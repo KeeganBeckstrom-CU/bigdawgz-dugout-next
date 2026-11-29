@@ -9,6 +9,7 @@
              weeks:  { mondayISO: { theme, focus: [cat], goal, notes } },
              days:   { dateISO: { time: 'HH:MM', where, note, blocks: [{ id, min, t, dr, note }] } } }
    Games and events go in the team schedule (S.sched), which players and parents see. */
+try { window._zFresh = typeof S !== 'undefined' && S && !S.zSeed2; } catch (e) {}
 (function () {
   if (typeof teamHTML !== 'function' || typeof S === 'undefined') return;
   var I = '../assets/img/';
@@ -108,10 +109,14 @@
     var by = {};
     (S.players || []).filter(function (p) { return !p.tmp; }).forEach(function (p) {
       (p.hw || []).forEach(function (h) {
-        var d = h.on || h.due || ''; if (!d) return;
-        var g = by[d] = by[d] || {}, k = h.id + '|' + (h.mode || 'do');
-        var x = g[k] = g[k] || { id: h.id, mode: h.mode || 'do', n: 0, done: 0, who: [] };
-        x.n++; if (h.done) x.done++; else x.who.push([p.id, safe(function () { return hwKey(h); })]);
+        /* homework stretches from the day it starts to the day it's due */
+        var st = h.on || h.at || h.due || '', en = h.due && h.due >= st ? h.due : st; if (!st) return;
+        var k = h.id + '|' + (h.mode || 'do') + '|' + st + '|' + en;
+        for (var d = st, n = 0; d <= en && n < 31; d = add(d, 1), n++) {
+          var g = by[d] = by[d] || {};
+          var x = g[k] = g[k] || { id: h.id, mode: h.mode || 'do', st: st, en: en, n: 0, done: 0, who: [] };
+          x.n++; if (h.done) x.done++; else x.who.push([p.id, safe(function () { return hwKey(h); })]);
+        }
       });
     });
     return by;
@@ -202,7 +207,7 @@
   function open(sh, back) {
     CC.back = back ? CC.sh : null; CC.sh = sh; CC.bx = -1; CC.newp = null; CC.del = '';
     if (sh.k === 'day') {
-      if (!CC.hw || CC.hw.d !== sh.d) CC.hw = { d: sh.d, ids: [], who: 'all', sel: [], mode: 'do', reps: '', note: '', due: sh.d };
+      if (!CC.hw || CC.hw.d !== sh.d) CC.hw = { d: sh.d, ids: [], who: 'all', sel: [], mode: 'do', reps: '', note: '', due: add(sh.d, 3) };
       if (!CC.ev || CC.ev.d !== sh.d) CC.ev = { d: sh.d, kind: 'practice', title: '', time: planTime(sh.d) || '', at: planWhere(sh.d) || '' };
       CC.add = !((C().days[sh.d] || {}).blocks || []).length;
     }
@@ -280,6 +285,12 @@
     return '<label class="zc-find"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" data-zs="' + kind + '" placeholder="' + ph + '" value="' + E(CC.q[kind]) + '" autocomplete="off" enterkeyhint="search" aria-label="' + ph + '"></label><div class="zc-hits" data-zsr="' + kind + '">' + findHits(kind) + '</div>';
   }
 
+  function dueChips(d, cur) {
+    var sun = add(mon(d), 6), opts = [[add(d, 1), 'Next day'], [add(d, 2), '2 days'], [add(d, 3), '3 days'], [add(d, 6), '1 week']];
+    if (sun > add(d, 1) && opts.every(function (o) { return o[0] !== sun; })) opts.splice(3, 0, [sun, 'End of week']);
+    return opts.map(function (o) { return '<button class="' + (cur === o[0] ? 'on' : '') + '" data-zc="hdue:' + o[0] + '">' + o[1] + '<small>' + D0(o[0]).toLocaleDateString('en-US', { weekday: 'short' }) + '</small></button>'; }).join('');
+  }
+
   /* --- saved place picker --- */
   function placePick(key, v) {
     var c = C(), cur = place(v), np = CC.newp && CC.newp.key === key ? CC.newp : null;
@@ -297,7 +308,7 @@
     var ed = canEdit(), w = mon(d), wk = weekOf(w), fo = focusOf(w), ph = phaseOf(d);
     var pl = C().days[d] || {}, bl = pl.blocks || [], ev = events()[d] || [], ls = lessons()[d] || [], hw = hwByDay()[d] || {}, nh = Object.keys(hw).length;
     var h = '<header class="zc-hd"><small>' + (ph ? E(ph.n) + ' · ' : '') + (wk.theme ? E(wk.theme) : 'Week of ' + short(w)) + '</small><h2>' + long(d) + '</h2>' + focusChips(fo.f) +
-      '<div class="zc-dnav"><button data-zc="dgo:-1">‹ ' + short(add(d, -1)) + '</button><button data-zc="dgo:1">' + short(add(d, 1)) + ' ›</button></div></header>' +
+      '<div class="zc-dnav"><button data-zc="dgo:-1">‹ ' + short(add(d, -1)) + '</button>' + (ed && (bl.length || ev.length || pl.time || pl.where || pl.note) ? '<button class="zc-clr" data-zc="dayclr">Clear day</button>' : '') + '<button data-zc="dgo:1">' + short(add(d, 1)) + ' ›</button></div></header>' +
       (ls.length ? '<div class="zc-lsn">' + ls.map(function (L) { return '<span><img src="' + I + 'museum.png" alt="">' + (L.k === 'quiz' ? E(L.t) : 'History lesson: ' + E(L.t)) + '</span>'; }).join('') + '</div>' : '') +
       '<div class="zc-tabs" role="tablist">' + [['plan', 'Practice', bl.length ? bl.reduce(function (a, b) { return a + (+b.min || 0); }, 0) + 'm' : ''], ['hw', 'Homework', nh || ''], ['ev', 'Schedule', ev.length || '']].map(function (x) {
         return '<button role="tab" aria-selected="' + (CC.tab === x[0]) + '" class="' + (CC.tab === x[0] ? 'on' : '') + '" data-zc="tab:' + x[0] + '">' + x[1] + (x[2] ? '<i>' + x[2] + '</i>' : '') + '</button>';
@@ -326,8 +337,8 @@
         '<small class="zc-lbl">Minutes</small><div class="zc-step"><button data-zc="bmin:' + i + ':-5">−5</button><b>' + (+b.min || 0) + ' min</b><button data-zc="bmin:' + i + ':5">+5</button></div>' +
         fld('Notes', '<input data-zb="note:' + i + '" placeholder="Groups, coaches, setup…" value="' + E(b.note || '') + '">') +
         (dr ? '<button class="zc-lnk" data-a="drill:' + dr.id + '">See the drill: ' + E(dr.n) + ' ›</button>' : '') +
-        '<div class="zc-acts"><button class="zc-btn sm" data-zc="bup:' + i + '" ' + (i ? '' : 'disabled') + '>Move up</button><button class="zc-btn sm" data-zc="bdn:' + i + '" ' + (i < bl.length - 1 ? '' : 'disabled') + '>Move down</button><button class="zc-btn sm warn" data-zc="bdel:' + i + '">Remove</button></div></div>' : '';
-      return '<li class="' + (open ? 'open' : '') + '" style="--c:' + (dr ? catCol(dr.c) : '#ffd35a') + '">' + head + body + '</li>';
+        '<div class="zc-acts"><button class="zc-btn sm" data-zc="bup:' + i + '" ' + (i ? '' : 'disabled') + '>Move up</button><button class="zc-btn sm" data-zc="bdn:' + i + '" ' + (i < bl.length - 1 ? '' : 'disabled') + '>Move down</button></div></div>' : '';
+      return '<li class="' + (open ? 'open' : '') + '" style="--c:' + (dr ? catCol(dr.c) : '#ffd35a') + '"><div class="zc-brow">' + head + (ed ? '<button class="zc-bdel" data-zc="bdel:' + i + '" aria-label="Remove ' + E(b.t) + '">✕</button>' : '') + '</div>' + body + '</li>';
     }).join('') + '</ol>';
     if (!bl.length) h += '<p class="zc-empty">' + (ed ? 'No plan yet. Tap blocks below and they line up with start times.' : 'No practice plan for this day.') + '</p>';
     if (!ed) return h;
@@ -338,7 +349,7 @@
     } else h += '<button class="zc-btn" data-zc="addo">+ Add to the plan</button>';
     var prev = Object.keys(C().days).filter(function (x) { return x < d && (C().days[x].blocks || []).length; }).sort().pop();
     h += '<div class="zc-acts">' + (prev && !bl.length ? '<button class="zc-btn sm" data-zc="pcopy:' + prev + '">Copy the ' + short(prev) + ' plan</button>' : '') +
-      (bl.length ? '<label class="zc-btn sm zc-copy">Copy to another day<input type="date" data-zf="pto" min="' + today() + '"></label><button class="zc-btn sm warn" data-zc="pclear">' + (CC.del === 'plan' ? 'Tap again to clear' : 'Clear plan') + '</button>' : '') + '</div>';
+      (bl.length ? '<label class="zc-btn sm zc-copy">Copy to another day<input type="date" data-zf="pto" min="' + today() + '"></label><button class="zc-btn sm warn" data-zc="pclear">' + 'Clear plan' + '</button>' : '') + '</div>';
     return h;
   }
 
@@ -347,7 +358,7 @@
     var MO = { watch: 'Watch', do: 'Watch + do it', video: 'Do it + send a video' };
     h += ks.length ? '<div class="zc-card">' + ks.map(function (k) {
       var x = hw[k], dr = typeof DR !== 'undefined' && DR[x.id];
-      return '<div class="zc-li zc-hwi" style="--c:' + (dr ? catCol(dr.c) : '#ffd35a') + '"><span><b>' + E(drillName(x.id)) + '</b><small>' + (dr && dr.film ? 'Film Room video' : MO[x.mode]) + ' · ' + plural(x.n, 'player') + ' · ' + x.done + ' done</small></span>' +
+      return '<div class="zc-li zc-hwi" style="--c:' + (dr ? catCol(dr.c) : '#ffd35a') + '"><span><b>' + E(drillName(x.id)) + '</b><small>' + (dr && dr.film ? 'Film Room video' : MO[x.mode]) + ' · ' + (x.st === x.en ? 'due ' + short(x.en) : short(x.st) + ' → due ' + short(x.en) + ' · day ' + (Math.round((D0(d) - D0(x.st)) / 864e5) + 1) + ' of ' + (Math.round((D0(x.en) - D0(x.st)) / 864e5) + 1)) + ' · ' + x.done + ' of ' + x.n + ' finished</small></span>' +
         (ed && x.who.length ? '<button class="zc-mini" data-zc="hwx:' + k + '">Take back</button>' : '') + '</div>';
     }).join('') + '</div>' : '<p class="zc-empty">No homework on this day yet.</p>';
     if (!ed) return h;
@@ -363,11 +374,11 @@
       '<small class="zc-lbl">What they do</small><div class="zc-seg">' + [['watch', 'Watch'], ['do', 'Watch + do it'], ['video', 'Send a video']].map(function (m) { return '<button class="' + (f.mode === m[0] ? 'on' : '') + '" data-zc="hmode:' + m[0] + '">' + m[1] + '</button>'; }).join('') + '</div>' +
       '<small class="zc-lbl">Who</small><div class="zc-seg"><button class="' + (f.who === 'all' ? 'on' : '') + '" data-zc="hwho:all">Everyone</button><button class="' + (f.who === 'pick' ? 'on' : '') + '" data-zc="hwho:pick">Pick players</button></div>' +
       (f.who === 'pick' ? '<div class="zc-pl">' + (S.players || []).filter(function (p) { return !p.tmp; }).map(function (p) { return '<button class="' + (f.sel.indexOf(p.id) >= 0 ? 'on' : '') + '" data-zc="hsel:' + p.id + '" style="--c:' + p.col + '"><i>' + E(p.num) + '</i>' + E(p.n) + '</button>'; }).join('') + '</div>' : '') +
-      (CC.more.hw ? '<div class="zc-two">' + fld('Reps / time', '<input data-zh="reps" placeholder="3 x 10" value="' + E(f.reps) + '">') + fld('Due', '<input type="date" data-zh="due" min="' + d + '" value="' + E(f.due || d) + '">') + '</div>' +
-        fld('Note to players', '<input data-zh="note" placeholder="' + (wk.theme ? E(wk.theme) + ' week!' : 'Optional') + '" value="' + E(f.note) + '">')
-        : '<button class="zc-lnk sp" data-zc="hmore">+ Reps, due date or a note</button>') +
+      '<small class="zc-lbl">Due · they have from ' + short(d) + ' until ' + E(long(f.due)) + '</small><div class="zc-dues">' + dueChips(d, f.due) + '<label class="zc-duep">Pick<input type="date" data-zh="due" min="' + d + '" value="' + E(f.due) + '"></label></div>' +
+      (CC.more.hw ? '<div class="zc-two">' + fld('Reps / time', '<input data-zh="reps" placeholder="3 x 10" value="' + E(f.reps) + '">') + fld('Note to players', '<input data-zh="note" placeholder="' + (wk.theme ? E(wk.theme) + ' week!' : 'Optional') + '" value="' + E(f.note) + '">') + '</div>'
+        : '<button class="zc-lnk sp" data-zc="hmore">+ Reps or a note</button>') +
       '<button class="zc-btn go" data-zc="hsend" ' + (ready ? '' : 'disabled') + '>' + (f.ids.length ? 'Send ' + plural(f.ids.length, 'drill') + ' to ' + (f.who === 'all' ? 'everyone' : plural(f.sel.length, 'player')) : 'Pick a drill to send') + '</button>' +
-      '<p class="zc-sub c">Shows on their Home screen ' + (d === t ? 'now' : 'on ' + short(d)) + '.</p></div>';
+      '<p class="zc-sub c">On their Home screen ' + (d === t ? 'starting now' : 'starting ' + short(d)) + ', every day until it\'s finished (due ' + short(f.due) + ').</p></div>';
     return h;
   }
 
@@ -375,7 +386,7 @@
     var h = ev.length ? '<div class="zc-card">' + ev.map(function (e) {
       var p = place(e.at), ad = e.addr || (p && p.addr);
       return '<div class="zc-li"><i class="zc-em">' + E(e.e || '📅') + '</i><span><b>' + E(e.t) + '</b><small>' + E([e.time, e.at].filter(Boolean).join(' · ')) + (ad ? ' · <a class="zc-lnk" href="' + mapUrl(ad) + '" target="_blank" rel="noopener">Directions</a>' : '') + '</small></span>' +
-        (ed ? '<button class="zc-mini" data-zc="evdel:' + e.id + '">' + (CC.del === 'ev:' + e.id ? 'Tap again' : 'Delete') + '</button>' : '') + '</div>';
+        (ed ? '<button class="zc-mini" data-zc="evdel:' + e.id + '">' + 'Delete' + '</button>' : '') + '</div>';
     }).join('') + '</div>' : '<p class="zc-empty">Nothing on the team schedule this day.</p>';
     if (!ed) return h;
     var f = CC.ev, k = KINDS.filter(function (x) { return x[0] === f.kind; })[0] || KINDS[0], needT = f.kind === 'game' || f.kind === 'tourney' || f.kind === 'other';
@@ -403,7 +414,7 @@
       '<small class="zc-lbl">Focus' + (fo.from === 'phase' ? ' <em>(using ' + E(ph.n || 'the phase') + ' until you pick)</em>' : '') + '</small>' + catChips(wk.focus || [], 'wf') +
       fld('Goal for the week', '<input data-zw="goal" placeholder="Every player fields 50 clean ground balls" value="' + E(wk.goal || '') + '">') +
       fld('Notes', '<textarea data-zw="notes" rows="3" placeholder="Talking points, equipment, who to watch…">' + E(wk.notes || '') + '</textarea>') + '</div>' +
-      '<p class="zc-sub c">The focus puts its drills first when you plan practices and send homework.</p><button class="zc-btn go" data-zc="close">Done</button>';
+      '<p class="zc-sub c">The focus puts its drills first when you plan practices and send homework.</p><div class="zc-acts"><button class="zc-btn go" data-zc="close">Done</button><button class="zc-btn sm warn" data-zc="wkclr">Clear week</button></div><p class="zc-sub c">Clear week removes the theme and this week\'s practice plans. Homework and games stay.</p>';
   }
 
   /* ---------- development plan ---------- */
@@ -425,7 +436,7 @@
       '<small class="zc-lbl">Focus (each week uses this until you set its own)</small>' + catChips(p.focus || [], 'pf') +
       fld('Goals', '<textarea data-zp="goals" rows="4" placeholder="One per line: Throw 60 ft on a line…">' + E(p.goals || '') + '</textarea>') +
       '<small class="zc-lbl">Color</small><div class="zc-cols">' + COLS.map(function (c) { return '<button class="' + (p.col === c ? 'on' : '') + '" style="--c:' + c + '" data-zc="pcol:' + c + '" aria-label="Color"></button>'; }).join('') + '</div></div>' +
-      '<div class="zc-acts"><button class="zc-btn go" data-zc="back">Done</button><button class="zc-btn sm warn" data-zc="pdel">' + (CC.del === 'ph' ? 'Tap again to delete' : 'Delete phase') + '</button></div>';
+      '<div class="zc-acts"><button class="zc-btn go" data-zc="back">Done</button><button class="zc-btn sm warn" data-zc="pdel">' + 'Delete phase' + '</button></div>';
   }
 
   /* ---------- saved places ---------- */
@@ -434,7 +445,7 @@
     return '<header class="zc-hd"><small>Season setup</small><h2>Saved places</h2></header><p class="zc-sub">Pick these with one tap for practices and games. Add an address and the schedule gets a Directions link.</p>' +
       (c.places.length ? c.places.map(function (p) {
         return '<div class="zc-card zc-plc">' + (ed ? fld('Name', '<input data-zq="n:' + p.id + '" value="' + E(p.n) + '">') + fld('Address', '<input data-zq="addr:' + p.id + '" placeholder="Street, city" value="' + E(p.addr || '') + '">') : '<b class="zc-gt">' + E(p.n) + '</b><p class="zc-sub">' + E(p.addr || '') + '</p>') +
-          '<div class="zc-acts">' + (p.addr ? '<a class="zc-btn sm" href="' + mapUrl(p.addr) + '" target="_blank" rel="noopener">Directions</a>' : '') + (ed ? '<button class="zc-btn sm warn" data-zc="qdel:' + p.id + '">' + (CC.del === 'pl:' + p.id ? 'Tap again to delete' : 'Delete') + '</button>' : '') + '</div></div>';
+          '<div class="zc-acts">' + (p.addr ? '<a class="zc-btn sm" href="' + mapUrl(p.addr) + '" target="_blank" rel="noopener">Directions</a>' : '') + (ed ? '<button class="zc-btn sm warn" data-zc="qdel:' + p.id + '">' + 'Delete' + '</button>' : '') + '</div></div>';
       }).join('') : '<p class="zc-empty">No saved places yet.</p>') +
       (ed ? (CC.newp && CC.newp.key === 'list' ? '<div class="zc-card">' + fld('Place name', '<input data-zn="n" placeholder="Legacy Center" value="' + E(CC.newp.n) + '">') + fld('Address', '<input data-zn="addr" placeholder="Street, city" value="' + E(CC.newp.addr) + '">') + '<div class="zc-acts"><button class="zc-btn sm go" data-zc="padd:list">Save place</button><button class="zc-btn sm" data-zc="pcancel">Cancel</button></div></div>' : '<button class="zc-btn go" data-zc="pnew:list">+ Add a place</button>') : '');
   }
@@ -460,6 +471,32 @@
   function tog(a, v) { var i = a.indexOf(v); if (i >= 0) a.splice(i, 1); else a.push(v); return a; }
   function say(t) { safe(function () { toast(t); }); }
 
+  /* ---------- delete in one tap, with Undo ---------- */
+  var UNDO = null, undoT = null;
+  function snap() {
+    var hw = {}; (S.players || []).forEach(function (p) { hw[p.id] = JSON.stringify(p.hw || []); });
+    return { cal: JSON.stringify(S.cal || null), sched: JSON.stringify(S.sched || null), hw: hw };
+  }
+  function zap(label, fn) {
+    if (!canEdit()) return;
+    var sn = snap(); fn(); commit(); refresh();
+    UNDO = sn; clearTimeout(undoT);
+    var b = document.getElementById('zcundo'); if (!b) { b = document.createElement('div'); b.id = 'zcundo'; b.setAttribute('role', 'status'); document.body.appendChild(b); }
+    b.innerHTML = '<span>' + E(label) + '</span><button data-zc="undo">Undo</button>'; b.className = 'on';
+    undoT = setTimeout(function () { b.className = ''; UNDO = null; }, 7000);
+  }
+  function undo() {
+    var sn = UNDO; if (!sn || !canEdit()) return; UNDO = null;
+    S.cal = JSON.parse(sn.cal); S.sched = JSON.parse(sn.sched);
+    (S.players || []).forEach(function (p) {
+      if (!(p.id in sn.hw)) return;
+      var now = {}; (p.hw || []).forEach(function (h) { now[safe(function () { return hwKey(h); })] = 1; });
+      p.hw = JSON.parse(sn.hw[p.id]).map(function (h) { if (!now[safe(function () { return hwKey(h); })]) delete h.aid; return h; }); /* re-send what was taken back */
+    });
+    commit(); refresh(); var b = document.getElementById('zcundo'); if (b) b.className = ''; say('Put back');
+  }
+  function takeBack(list) { list.forEach(function (w2) { safe(function () { hwRemove(w2[0], [w2[1]]); }); }); }
+
   function setTime(key, v) {
     if (key === 'pt') { var p = dayPlan(CC.sh.d, true); p.time = v; tidyDay(CC.sh.d); commit(); refresh(); }
     else { CC.ev.time = v; draw(); }
@@ -473,7 +510,7 @@
     var f = CC.hw, t = today(), d = f.d; if (!f || !f.ids.length || d < t) return;
     var ids = f.who === 'all' ? (S.players || []).filter(function (p) { return !p.tmp; }).map(function (p) { return p.id; }) : f.sel.slice();
     if (!ids.length) return;
-    var due = f.due && f.due >= d ? f.due : d, skip = 0;
+    var due = f.due && f.due >= d ? f.due : add(d, 3), skip = 0;
     ids.forEach(function (pid) {
       var p = P(pid); if (!p) return; p.hw = p.hw || [];
       f.ids.forEach(function (x) {
@@ -484,8 +521,8 @@
       });
     });
     commit();
-    say('Sent ' + plural(f.ids.length, 'drill') + ' for ' + short(d) + (skip ? ' · ' + skip + ' skipped (other sport that day)' : ''));
-    CC.hw = { d: d, ids: [], who: f.who, sel: f.sel, mode: f.mode, reps: '', note: '', due: d };
+    say('Sent ' + plural(f.ids.length, 'drill') + ', due ' + short(due) + (skip ? ' · ' + skip + ' skipped (other sport that day)' : ''));
+    CC.hw = { d: d, ids: [], who: f.who, sel: f.sel, mode: f.mode, reps: '', note: '', due: f.due };
     refresh();
   }
   function addEvent() {
@@ -516,6 +553,7 @@
     if (k === 'places') { open({ k: 'places' }); return; }
     if (k === 'hist') { CC.hd = null; open({ k: 'hist' }); return; }
     if (k === 'phase' && v !== 'new') { open({ k: 'phase', id: v }, true); return; }
+    if (k === 'undo') { undo(); return; }
     if (k === 'tmore') { CC.more[v] = !CC.more[v]; draw(); return; }
     if (k === 'hmore') { CC.more.hw = 1; draw(); return; }
     if (k === 'pcancel') { CC.newp = null; draw(); return; }
@@ -536,23 +574,23 @@
       var ex = place(q.n.trim()); if (ex) { if (q.addr.trim()) ex.addr = q.addr.trim(); } else C().places.push({ id: id(), n: q.n.trim(), addr: q.addr.trim() });
       CC.newp = null; commit(); if (v !== 'list') setPlace(v, q.n.trim()); else refresh(); say('Place saved'); return;
     }
-    if (k === 'qdel') { if (CC.del !== 'pl:' + v) { CC.del = 'pl:' + v; draw(); return; } CC.del = ''; C().places = C().places.filter(function (x) { return x.id !== v; }); commit(); refresh(); return; }
+    if (k === 'qdel') { var qn = (C().places.filter(function (x) { return x.id === v; })[0] || {}).n; zap('Deleted ' + (qn || 'place'), function () { C().places = C().places.filter(function (x) { return x.id !== v; }); }); return; }
     if (k === 'wf') { var w = week(sh.m); w.focus = w.focus || []; tog(w.focus, v); tidyWeek(sh.m); commit(); refresh(); return; }
     if (k === 'pf') { var ph = phase(sh.id); ph.focus = ph.focus || []; tog(ph.focus, v); commit(); refresh(); return; }
     if (k === 'pcol') { phase(sh.id).col = v; commit(); refresh(); return; }
-    if (k === 'pdel') { if (CC.del !== 'ph') { CC.del = 'ph'; draw(); return; } CC.del = ''; C().phases = C().phases.filter(function (x) { return x.id !== sh.id; }); commit(); CC.sh = null; open({ k: 'phases' }); safe(function () { render(); }); return; }
+    if (k === 'pdel') { var pid = sh.id; CC.sh = null; open({ k: 'phases' }); zap('Deleted the phase', function () { C().phases = C().phases.filter(function (x) { return x.id !== pid; }); }); return; }
     if (k === 'addo') { CC.add = true; draw(); return; }
     if (k === 'addx') { CC.add = false; draw(); return; }
     if (k === 'bx') { CC.bx = CC.bx === +v ? -1 : +v; draw(); return; }
     if (k === 'bq') { var pl = dayPlan(sh.d, true), qq = +v >= 0 ? QUICK[+v] : ['New block', 10]; pl.blocks.push({ id: id(), min: qq[1], t: qq[0], note: '' }); if (+v < 0) CC.bx = pl.blocks.length - 1; commit(); refresh(); return; }
     if (k === 'bmin') { var bb = dayPlan(sh.d).blocks[+a2[0]]; if (!bb) return; bb.min = Math.max(0, Math.min(240, (+bb.min || 0) + +a2[1])); commit(); refresh(); return; }
-    if (k === 'bdel' || k === 'bup' || k === 'bdn') {
+    if (k === 'bup' || k === 'bdn') {
       var bl = dayPlan(sh.d).blocks, i = +v;
-      if (k === 'bdel') { bl.splice(i, 1); CC.bx = -1; } else { var j = k === 'bup' ? i - 1 : i + 1; if (j < 0 || j >= bl.length) return; var x = bl[i]; bl[i] = bl[j]; bl[j] = x; CC.bx = j; }
+      { var j = k === 'bup' ? i - 1 : i + 1; if (j < 0 || j >= bl.length) return; var x = bl[i]; bl[i] = bl[j]; bl[j] = x; CC.bx = j; }
       tidyDay(sh.d); commit(); refresh(); return;
     }
     if (k === 'pcopy') { var src = C().days[v]; if (!src) return; var cp = JSON.parse(JSON.stringify(src)), own = C().days[sh.d] || {}; cp.blocks.forEach(function (b) { b.id = id(); }); if (own.time) cp.time = own.time; if (own.where) cp.where = own.where; C().days[sh.d] = cp; CC.add = false; commit(); refresh(); say('Copied the ' + short(v) + ' plan'); return; }
-    if (k === 'pclear') { if (CC.del !== 'plan') { CC.del = 'plan'; draw(); return; } CC.del = ''; delete C().days[sh.d]; CC.add = true; commit(); refresh(); return; }
+    if (k === 'pclear') { CC.add = true; zap('Cleared the practice plan', function () { delete C().days[sh.d]; }); return; }
     if (k === 'tosched') {
       var tt = planTime(sh.d); if (!tt) return; var pz = place(planWhere(sh.d)), ne = { id: id(), d: sh.d, time: clock(tt), t: 'Baseball Practice', e: '⚾', at: planWhere(sh.d) || '' };
       if (pz && pz.addr) ne.addr = pz.addr; S.sched = schedList().concat(ne); commit(); refresh(); say('On the team schedule'); return;
@@ -560,19 +598,28 @@
     if (k === 'bdrill') { var xd = DR[v]; if (xd) { dayPlan(sh.d, true).blocks.push({ id: id(), min: xd.t || 10, t: xd.n, dr: xd.id, note: '' }); CC.q.pl = ''; commit(); refresh(); say('Added ' + xd.n); } return; }
     if (k === 'hadd') { if (CC.hw.ids.indexOf(v) < 0) CC.hw.ids.push(v); CC.q.hw = ''; draw(); return; }
     if (k === 'hrm') { CC.hw.ids = CC.hw.ids.filter(function (x) { return x !== v; }); draw(); return; }
+    if (k === 'hdue') { CC.hw.due = v; draw(); return; }
     if (k === 'hmode') { CC.hw.mode = v; draw(); return; }
     if (k === 'hwho') { CC.hw.who = v; draw(); return; }
     if (k === 'hsel') { tog(CC.hw.sel, v); draw(); return; }
     if (k === 'hsend') { sendHw(); return; }
     if (k === 'hwx') {
       var g = (hwByDay()[sh.d] || {})[v]; if (!g) return;
-      g.who.forEach(function (w2) { safe(function () { hwRemove(w2[0], [w2[1]]); }); });
-      commit(); setTimeout(refresh, 50); say('Took back ' + drillName(g.id) + ' from ' + plural(g.who.length, 'player')); return;
+      zap('Took back ' + drillName(g.id) + ' from ' + plural(g.who.length, 'player'), function () { takeBack(g.who); }); return;
+    }
+    if (k === 'bdel') { var bl0 = dayPlan(sh.d).blocks, bn = (bl0[+v] || {}).t; CC.bx = -1; zap('Removed ' + (bn || 'block'), function () { bl0.splice(+v, 1); tidyDay(sh.d); }); return; }
+    if (k === 'dayclr') {
+      var dd = sh.d, hwd = hwByDay()[dd] || {}, mine = [];
+      Object.keys(hwd).forEach(function (k2) { if (hwd[k2].st === dd) mine = mine.concat(hwd[k2].who); });
+      zap('Cleared ' + short(dd), function () { delete C().days[dd]; S.sched = schedList().filter(function (e) { return e.d !== dd; }); takeBack(mine); }); return;
+    }
+    if (k === 'wkclr') {
+      var m0 = sh.m; zap('Cleared the week of ' + short(m0), function () { delete C().weeks[m0]; for (var i = 0; i < 7; i++) delete C().days[add(m0, i)]; }); return;
     }
     if (k === 'ekind') { CC.ev.kind = v; CC.ev.title = ''; draw(); return; }
     if (k === 'eaway') { CC.ev.away = v === '1'; draw(); return; }
     if (k === 'eadd') { addEvent(); return; }
-    if (k === 'evdel') { if (CC.del !== 'ev:' + v) { CC.del = 'ev:' + v; draw(); return; } CC.del = ''; S.sched = schedList().filter(function (e) { return e.id !== v; }); commit(); refresh(); say('Deleted from the schedule'); return; }
+    if (k === 'evdel') { var en = (schedList().filter(function (e) { return e.id === v; })[0] || {}).t; zap('Deleted ' + (en || 'event'), function () { S.sched = schedList().filter(function (e) { return e.id !== v; }); }); return; }
     if (k === 'ld') { var hd = CC.hd; tog(hd.days, +v); if (hd.days.length > 3) hd.days.shift(); hd.days.sort(); draw(); return; }
     if (k === 'lq') { CC.hd.quiz = +v; draw(); return; }
     if (k === 'lsave') {
@@ -602,6 +649,7 @@
   document.addEventListener('change', function (e) {
     var el = e.target, sh = CC.sh; if (!sh || !el.closest || !el.closest('#zcsheet')) return;
     var ds = el.dataset, v = el.value;
+    if (ds.zh === 'due') { CC.hw.due = v < CC.hw.d ? CC.hw.d : v; draw(); return; }
     if (ds.zn || ds.zh || ds.zs) return;
     if (ds.ze) { draw(); return; }
     if (ds.zl) { CC.hd[ds.zl] = v; draw(); return; }

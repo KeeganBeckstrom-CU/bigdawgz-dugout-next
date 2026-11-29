@@ -34,6 +34,10 @@
 
 - **Watch time:** `assets/watch-time.js` (loaded in the app, Bullpen and Film Room). For a signed-in player it hooks every YouTube iframe to the YouTube player API and adds seconds that are actually playing with the page visible to `player.vw[ytId]` (`w` seconds, `mx` furthest second, `d` length, `pl` plays, `dw` per-day seconds, last 60 days). Coach's View → **Watch time** tab: this week / all time, by player (tap for each video, % reached, flags homework videos checked off with under 50% watched) or by video.
 
+- **Due dates + finished:** Calendar homework always has a due date (default 3 days, chips: next day / 2 days / 3 days / end of week / 1 week / pick). Homework stretches across the calendar from its start day to its due day ("day 2 of 4"). Players' Home shows "due Wed · 3 days left" / "due today" / overdue, a green **Finished** list for homework done but still in its window, and a "Finished! … You're finished!" banner when they complete one (end of `assets/app-screens.js`).
+- **Deleting in the calendar:** one tap with an **Undo** bar (7 s) for take-back homework, delete game/event, remove a practice block (✕ on each block), clear plan, **Clear day** (plan + that day's events + homework that starts that day), **Clear week** (theme + practice plans), delete phase, delete place. Undo restores the team save and re-sends taken-back homework.
+- **Sample data removed (test copy):** `assets/test-clean.js` runs once per device: drops sample homework, shouts and pitch logs dated before Nov 29, 2026 (everything on a brand-new device) and the sample lesson dates; `history-plan.js` no longer makes sample dates. Keeps the GameChanger schedule and the sample players.
+
 ## Done in this chat (all pushed, last commit 44a2bef)
 Assign uses a due-date picker (no "due in N days"); tap-to-open packs with spread-out cards; Museum on the field + in the app design; museum numbers cleaned up; Space bar pages stories; history lessons + weekly quiz; drill library field map; Clubhouse room.
 

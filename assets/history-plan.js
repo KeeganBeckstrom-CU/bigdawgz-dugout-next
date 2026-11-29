@@ -24,8 +24,6 @@
 
   function plan(S) {
     S = S || load();
-    /* test copy only: sample dates so the calendar shows something until the coach sets real ones */
-    if (!S.hist && S.zSeed2) { S.hist = { start: '2026-11-23', trip: '2027-07-17', days: [1, 3, 5], quiz: 6, sample: true }; var T = load(); T.hist = S.hist; store(T); }
     var p = S.hist || {};
     return {
       start: p.start || monday(today()),
