@@ -356,7 +356,7 @@
     var ready = f.ids.length && (f.who === 'all' || f.sel.length);
     h += '<div class="zc-card zc-give"><b class="zc-gt">Send homework for ' + short(d) + '</b>' +
       (f.ids.length ? '<div class="zc-picked">' + f.ids.map(function (x) { return '<button data-zc="hrm:' + x + '" style="--c:' + catCol(DR[x] && DR[x].c) + '" aria-label="Remove ' + E(drillName(x)) + '">' + E(drillName(x)) + ' ✕</button>'; }).join('') + '</div>' : '') +
-      findBox('hw', 'Search drills and Film Room videos') +
+      findBox('hw', 'Search drills and videos') +
       (sug.length ? '<small class="zc-lbl">This week\'s focus</small><div class="zc-sug">' + sug.map(function (x) { return '<button data-zc="hadd:' + x.id + '" style="--c:' + catCol(x.c) + '">+ ' + E(x.n) + '</button>'; }).join('') + '</div>' : '') +
       fld('Or browse drills', drillSelect('data-zf="hdr"', fo.f, 'Add a drill…')) +
       (window.zFilms ? fld('Or browse Film Room videos', '<select data-zf="hdr"><option value="">Add a video to watch…</option>' + zFilms().map(function (x) { return '<option value="' + x.id + '">' + E(x.n) + '</option>'; }).join('') + '</select>') : '') +
