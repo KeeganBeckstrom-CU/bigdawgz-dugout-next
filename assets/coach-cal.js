@@ -19,7 +19,7 @@
   /* event kinds for the schedule (the first five match the app's own) */
   var KINDS = [['practice', 'Baseball Practice', '⚾'], ['game', 'Game', '🏟️'], ['tourney', 'Tournament', '🏆'], ['bp', 'Batting Practice', '🏏'],
     ['pitch', 'Pitching Lessons', '🎯'], ['speed', 'Speed and Agility', '⚡'], ['class', 'Classroom Sessions', '🧠'], ['other', 'Other', '📅']];
-  var CC = { view: 'week', m: '', wk: '', sh: null, back: null, tab: 'plan', hw: null, ev: null, bx: -1, add: false, more: {}, newp: null, del: '' };
+  var CC = { view: 'week', m: '', wk: '', sh: null, back: null, tab: 'plan', hw: null, ev: null, bx: -1, add: false, more: {}, newp: null, del: '', q: { hw: '', pl: '' } };
 
   /* ---------- helpers ---------- */
   function safe(f, d) { try { return f(); } catch (e) { return d === undefined ? '' : d; } }
@@ -259,6 +259,27 @@
       '<div class="zc-tq">' + usedTimes().map(function (x) { return '<button class="' + (x === v ? 'on' : '') + '" data-zc="tset:' + key + ':' + x + '">' + clock(x) + '</button>'; }).join('') +
       '<button class="more" data-zc="tmore:' + key + '">' + (more ? 'Fewer times' : 'Other times') + '</button></div>' + grid + '</div>';
   }
+  /* --- type to find any drill (and, for homework, any Film Room video) --- */
+  function findItems(kind, q) {
+    q = String(q || '').trim().toLowerCase(); if (!q) return [];
+    var w = q.split(/\s+/), pool = (typeof D !== 'undefined' ? D : []).slice();
+    if (kind === 'hw') { if (typeof GD !== 'undefined') pool = pool.concat(GD); if (window.zFilms) pool = pool.concat(zFilms()); }
+    return pool.filter(function (x) {
+      var t = (x.n + ' ' + (x.aka || '') + ' ' + (x.why || '') + ' ' + catName(x.c) + ' ' + (x.film ? 'film room video watch ' + (x.src || '') : '')).toLowerCase();
+      return w.every(function (y) { return t.indexOf(y) >= 0; });
+    }).slice(0, 10);
+  }
+  function findHits(kind) {
+    var L = findItems(kind, CC.q[kind]); if (!CC.q[kind].trim()) return '';
+    if (!L.length) return '<p class="zc-sub">Nothing matches “' + E(CC.q[kind]) + '”.</p>';
+    return L.map(function (x) {
+      return '<button class="zc-hit" data-zc="' + (kind === 'hw' ? 'hadd:' : 'bdrill:') + x.id + '" style="--c:' + catCol(x.c) + '"><img src="' + I + 'cat/' + (x.film ? 'film' : x.gk ? 'star' : (x.c === 'game' ? 'star' : x.c)) + '.png" alt=""><span><b>' + E(x.n) + '</b><small>' + (x.film ? 'Film Room video' : x.gk ? 'App game' : E(catName(x.c)) + (x.t ? ' · ' + x.t + ' min' : '')) + '</small></span><i>+</i></button>';
+    }).join('');
+  }
+  function findBox(kind, ph) {
+    return '<label class="zc-find"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" data-zs="' + kind + '" placeholder="' + ph + '" value="' + E(CC.q[kind]) + '" autocomplete="off" enterkeyhint="search" aria-label="' + ph + '"></label><div class="zc-hits" data-zsr="' + kind + '">' + findHits(kind) + '</div>';
+  }
+
   /* --- saved place picker --- */
   function placePick(key, v) {
     var c = C(), cur = place(v), np = CC.newp && CC.newp.key === key ? CC.newp : null;
@@ -313,7 +334,7 @@
 
     if (CC.add) {
       h += '<div class="zc-card zc-addp"><small class="zc-lbl">Tap to add</small><div class="zc-quick">' + QUICK.map(function (q, i) { return '<button data-zc="bq:' + i + '">' + E(q[0]) + ' <i>' + q[1] + '</i></button>'; }).join('') + '<button data-zc="bq:-1">Blank block</button></div>' +
-        fld('Or add a drill', drillSelect('data-zf="bdr"', fo.f, 'Pick a drill (this week\'s focus first)…')) + (bl.length ? '<button class="zc-btn sm" data-zc="addx">Done adding</button>' : '') + '</div>';
+        '<small class="zc-lbl">Or add a drill</small>' + findBox('pl', 'Search drills') + fld('Or browse', drillSelect('data-zf="bdr"', fo.f, 'Pick a drill (this week\'s focus first)…')) + (bl.length ? '<button class="zc-btn sm" data-zc="addx">Done adding</button>' : '') + '</div>';
     } else h += '<button class="zc-btn" data-zc="addo">+ Add to the plan</button>';
     var prev = Object.keys(C().days).filter(function (x) { return x < d && (C().days[x].blocks || []).length; }).sort().pop();
     h += '<div class="zc-acts">' + (prev && !bl.length ? '<button class="zc-btn sm" data-zc="pcopy:' + prev + '">Copy the ' + short(prev) + ' plan</button>' : '') +
@@ -335,9 +356,10 @@
     var ready = f.ids.length && (f.who === 'all' || f.sel.length);
     h += '<div class="zc-card zc-give"><b class="zc-gt">Send homework for ' + short(d) + '</b>' +
       (f.ids.length ? '<div class="zc-picked">' + f.ids.map(function (x) { return '<button data-zc="hrm:' + x + '" style="--c:' + catCol(DR[x] && DR[x].c) + '" aria-label="Remove ' + E(drillName(x)) + '">' + E(drillName(x)) + ' ✕</button>'; }).join('') + '</div>' : '') +
+      findBox('hw', 'Search drills and Film Room videos') +
       (sug.length ? '<small class="zc-lbl">This week\'s focus</small><div class="zc-sug">' + sug.map(function (x) { return '<button data-zc="hadd:' + x.id + '" style="--c:' + catCol(x.c) + '">+ ' + E(x.n) + '</button>'; }).join('') + '</div>' : '') +
-      fld(sug.length ? 'Or any drill' : 'Drill', drillSelect('data-zf="hdr"', fo.f, 'Add a drill…')) +
-      (window.zFilms ? fld('Or a Film Room video', '<select data-zf="hdr"><option value="">Add a video to watch…</option>' + zFilms().map(function (x) { return '<option value="' + x.id + '">' + E(x.n) + '</option>'; }).join('') + '</select>') : '') +
+      fld('Or browse drills', drillSelect('data-zf="hdr"', fo.f, 'Add a drill…')) +
+      (window.zFilms ? fld('Or browse Film Room videos', '<select data-zf="hdr"><option value="">Add a video to watch…</option>' + zFilms().map(function (x) { return '<option value="' + x.id + '">' + E(x.n) + '</option>'; }).join('') + '</select>') : '') +
       '<small class="zc-lbl">What they do</small><div class="zc-seg">' + [['watch', 'Watch'], ['do', 'Watch + do it'], ['video', 'Send a video']].map(function (m) { return '<button class="' + (f.mode === m[0] ? 'on' : '') + '" data-zc="hmode:' + m[0] + '">' + m[1] + '</button>'; }).join('') + '</div>' +
       '<small class="zc-lbl">Who</small><div class="zc-seg"><button class="' + (f.who === 'all' ? 'on' : '') + '" data-zc="hwho:all">Everyone</button><button class="' + (f.who === 'pick' ? 'on' : '') + '" data-zc="hwho:pick">Pick players</button></div>' +
       (f.who === 'pick' ? '<div class="zc-pl">' + (S.players || []).filter(function (p) { return !p.tmp; }).map(function (p) { return '<button class="' + (f.sel.indexOf(p.id) >= 0 ? 'on' : '') + '" data-zc="hsel:' + p.id + '" style="--c:' + p.col + '"><i>' + E(p.num) + '</i>' + E(p.n) + '</button>'; }).join('') + '</div>' : '') +
@@ -535,7 +557,8 @@
       var tt = planTime(sh.d); if (!tt) return; var pz = place(planWhere(sh.d)), ne = { id: id(), d: sh.d, time: clock(tt), t: 'Baseball Practice', e: '⚾', at: planWhere(sh.d) || '' };
       if (pz && pz.addr) ne.addr = pz.addr; S.sched = schedList().concat(ne); commit(); refresh(); say('On the team schedule'); return;
     }
-    if (k === 'hadd') { if (CC.hw.ids.indexOf(v) < 0) CC.hw.ids.push(v); draw(); return; }
+    if (k === 'bdrill') { var xd = DR[v]; if (xd) { dayPlan(sh.d, true).blocks.push({ id: id(), min: xd.t || 10, t: xd.n, dr: xd.id, note: '' }); CC.q.pl = ''; commit(); refresh(); say('Added ' + xd.n); } return; }
+    if (k === 'hadd') { if (CC.hw.ids.indexOf(v) < 0) CC.hw.ids.push(v); CC.q.hw = ''; draw(); return; }
     if (k === 'hrm') { CC.hw.ids = CC.hw.ids.filter(function (x) { return x !== v; }); draw(); return; }
     if (k === 'hmode') { CC.hw.mode = v; draw(); return; }
     if (k === 'hwho') { CC.hw.who = v; draw(); return; }
@@ -574,11 +597,12 @@
     if (el.dataset.zn && CC.newp) CC.newp[el.dataset.zn] = el.value;
     if (el.dataset.ze) CC.ev[el.dataset.ze] = el.value;
     if (el.dataset.zh) CC.hw[el.dataset.zh] = el.value;
+    if (el.dataset.zs) { CC.q[el.dataset.zs] = el.value; var r = document.querySelector('#zcsheet [data-zsr="' + el.dataset.zs + '"]'); if (r) r.innerHTML = findHits(el.dataset.zs); }
   });
   document.addEventListener('change', function (e) {
     var el = e.target, sh = CC.sh; if (!sh || !el.closest || !el.closest('#zcsheet')) return;
     var ds = el.dataset, v = el.value;
-    if (ds.zn || ds.zh) return;
+    if (ds.zn || ds.zh || ds.zs) return;
     if (ds.ze) { draw(); return; }
     if (ds.zl) { CC.hd[ds.zl] = v; draw(); return; }
     if (!canEdit()) return;

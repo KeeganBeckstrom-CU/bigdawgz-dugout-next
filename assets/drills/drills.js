@@ -50,6 +50,18 @@
     });
   }
   function plain() { return !lib.q.trim() && !lib.cat; }
+  /* Film Room videos come up in drill searches too (coaches get a link to assign one) */
+  var COACH = (function () { try { return (JSON.parse(localStorage.getItem('dugout12u-v3') || 'null') || {}).who === 'coach'; } catch (e) { return false; } })();
+  function filmHits(q) {
+    q = (q || '').trim().toLowerCase(); if (!q || lib.cat) return [];
+    var w = q.split(/\s+/);
+    return (X.FILMS || []).filter(function (f) { var t = (f[1] + ' ' + f[2] + ' ' + (f[4] || '') + ' film room video watch').toLowerCase(); return w.every(function (x) { return t.indexOf(x) >= 0; }); });
+  }
+  function filmRow(f) {
+    var y = (String(f[3]).match(/(?:v=|youtu\.be\/)([A-Za-z0-9_-]{11})/) || [])[1] || '';
+    return '<div class="fmrow"><a class="fmw" href="../clubhouse/film.html#' + encodeURIComponent(f[0]) + '"><span class="fmth">' + (y ? '<img src="https://i.ytimg.com/vi/' + y + '/mqdefault.jpg" alt="" onerror="this.remove()">' : '') + '<i>▶</i></span><span class="fmtx"><small>Film Room video</small><b>' + esc(f[1]) + '</b><em>' + esc(f[2]) + '</em></span></a>' +
+      (COACH ? '<a class="fmas" href="../app/#coach&go=team&a=zcfilm:' + encodeURIComponent(f[0]) + '">Assign</a>' : '') + '</div>';
+  }
   function shelves() {
     var by = {};
     libList().forEach(function (x) { (by[x.c] = by[x.c] || []).push(x); });
@@ -83,8 +95,9 @@
   }
   function listHTML() {
     if (plain()) return fieldMap();
-    var L = libList();
-    return '<h2 class="grp"><b>' + esc(lib.cat ? CAT[lib.cat].n : lib.f.in ? 'Living Room' : 'Drills') + '</b><span>' + L.length + '</span></h2>' + grid(L);
+    var L = libList(), FM = filmHits(lib.q);
+    return (L.length || !FM.length ? '<h2 class="grp"><b>' + esc(lib.cat ? CAT[lib.cat].n : lib.f.in ? 'Living Room' : 'Drills') + '</b><span>' + L.length + '</span></h2>' + grid(L) : '') +
+      (FM.length ? '<h2 class="grp"><b>Film Room videos</b><span>' + FM.length + '</span></h2>' + FM.map(filmRow).join('') : '');
   }
   function libHTML() {
     var chip = function (k, t) { return '<button class="fchip ' + (lib.f[k] ? 'on' : '') + '" data-a="f:' + k + '">' + t + '</button>'; };

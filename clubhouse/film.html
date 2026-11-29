@@ -18,6 +18,7 @@
 .film small{display:block;padding:2px 6px 0;font-weight:600;font-size:12.5px;color:#ffe27a}
 .film p{margin:6px 6px 8px;font-weight:500;font-size:14px;line-height:1.4;color:#fbe9cc}
 .film .fchip{margin-left:6px}
+.film.hl{box-shadow:0 0 0 4px #ffd35a,0 8px 22px rgba(40,20,8,.45)!important}
 </style>
 </head>
 <body>
@@ -41,7 +42,7 @@
       '<div class="hubtitle"><img src="../assets/img/cat/film.png" alt=""><div><h1>Film Room</h1><p>Long videos that are fun and teach you the game</p></div></div>' +
       F.map(function (f) {
         var id = yt(f[3]);
-        return '<article class="film"><div class="ivid" id="fv-' + f[0] + '"><button class="vplay" data-play="' + f[0] + '" aria-label="Play ' + esc(f[1]) + '"><img src="https://i.ytimg.com/vi/' + id + '/hqdefault.jpg" alt="" onerror="this.remove()"><i>▶</i></button></div>' +
+        return '<article class="film" id="film-' + f[0] + '"><div class="ivid" id="fv-' + f[0] + '"><button class="vplay" data-play="' + f[0] + '" aria-label="Play ' + esc(f[1]) + '"><img src="https://i.ytimg.com/vi/' + id + '/hqdefault.jpg" alt="" onerror="this.remove()"><i>▶</i></button></div>' +
           '<b>' + esc(f[1]) + '</b><small>' + esc(f[2]) + '</small>' + (f[4] ? '<p>' + esc(f[4]) + '</p>' : '') +
           (coach ? '<a class="fchip" href="../app/#coach&go=team&a=zcfilm:' + encodeURIComponent(f[0]) + '">Assign as homework</a>' :
           '<button class="fchip ' + (p.seen[f[0]] ? 'on' : '') + '" data-seen="' + f[0] + '">' + (p.seen[f[0]] ? '✓ Watched' : (hw(f[0]).length ? 'Homework · I watched it +10 XP' : 'I watched it +10 XP')) + '</button>') + '</article>';
@@ -54,6 +55,9 @@
     if (s && !p.seen[s.dataset.seen]) { p.seen[s.dataset.seen] = Profile.today(); hw(s.dataset.seen).forEach(function (h) { h.done = Profile.today(); h.watched = 1; }); var up = Profile.award(10); Sound.tone(880, .1, 'triangle', .07); t.textContent = up ? 'Level up! You\'re ' + up + '.' : 'Nice! +10 XP'; t.classList.add('on'); setTimeout(function () { t.classList.remove('on'); }, 2200); s.classList.add('on'); s.textContent = '✓ Watched'; }
   });
   draw();
+  /* opened from a search: scroll to that video and light it up */
+  var h = decodeURIComponent(location.hash.slice(1)), el = h && document.getElementById('film-' + h);
+  if (el) { el.classList.add('hl'); setTimeout(function () { el.scrollIntoView({ block: 'center' }); }, 60); }
 })();
 </script>
 <script src="../assets/search.js"></script>

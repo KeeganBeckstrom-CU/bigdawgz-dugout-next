@@ -94,10 +94,12 @@
     var places = PLACES.filter(function (x) { return ok(x[5]) && (!q || hit(x[0] + ' ' + x[1] + ' ' + x[4])); });
     var games = q ? GAMES.filter(function (g) { return hit(g[1] + ' game arcade ' + g[0]); }) : [];
     var dr = q && drills ? drills.filter(function (d) { return hit(d.n + ' ' + (d.aka || '') + ' ' + d.c + ' ' + (d.cl || '')); }).slice(0, 12) : [];
+    var fm = q && window.DRL && DRL.FILMS ? DRL.FILMS.filter(function (f) { return hit(f[1] + ' ' + f[2] + ' ' + (f[4] || '') + ' film room video watch drill'); }).slice(0, 8) : [];
     var h = '';
     if (places.length) h += '<div class="zs-h">' + (q ? 'Places and tools' : 'Go anywhere') + '</div>' + places.slice(0, q ? 12 : 60).map(function (x) { return row(x[0], x[1], x[2], x[3]); }).join('');
     if (games.length) h += '<div class="zs-h">Games</div>' + games.map(function (g) { return row(g[1], 'Arcade game', 'games/' + g[0], BASE + 'play/' + (FX[g[0]] ? 'fx.html?g=' : 'game.html?g=') + g[0]); }).join('');
     if (dr.length) h += '<div class="zs-h">Drills</div>' + dr.map(function (d) { return row(d.n, (d.aka ? 'aka ' + d.aka + ' · ' : '') + d.t + ' min', 'cat/' + d.c, BASE + 'bullpen/#d/' + d.id); }).join('');
+    if (fm.length) h += '<div class="zs-h">Film Room videos</div>' + fm.map(function (f) { return coach ? row(f[1], 'Film Room video · tap to assign as homework', 'cat/film', A('coach&go=team&a=zcfilm:' + encodeURIComponent(f[0]))) : row(f[1], 'Film Room video · ' + f[2], 'cat/film', BASE + 'clubhouse/film.html#' + encodeURIComponent(f[0])); }).join('');
     L.innerHTML = h || '<div class="zs-e">Nothing found for “' + esc(q) + '”. Try “drills”, “cards”, “schedule” or a drill name.</div>';
   }
   function open() {

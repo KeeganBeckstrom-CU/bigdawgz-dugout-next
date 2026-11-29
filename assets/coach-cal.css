@@ -233,3 +233,17 @@ html.zc-lock,html.zc-lock body{overflow:hidden}
 .zf-x{position:absolute;top:12px;right:12px;width:40px;height:40px;border:0;border-radius:50%;background:rgba(40,20,8,.6);color:#ffe27a;font:700 18px Fredoka,sans-serif;cursor:pointer}
 .zf-done{display:block;width:100%;margin-top:14px;padding:14px;border:0;border-radius:14px;background:linear-gradient(180deg,#ffd35a,#e8a21c);color:#4a2a14;box-shadow:0 3px 0 #a86a10;font:700 16px Fredoka,sans-serif;cursor:pointer}
 .zf-done{text-align:center!important}
+
+/* search inside the calendar */
+.zc-find{display:flex;align-items:center;gap:8px;margin:8px 0 4px;padding:0 12px;border-radius:999px;background:rgba(40,20,8,.55);box-shadow:inset 0 0 0 2px rgba(255,211,90,.5);color:#ffe27a}
+html.paint .zc-find input{flex:1;min-width:0;height:46px;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;color:#fff4dc!important;font:600 16px Fredoka,sans-serif;outline:none}
+.zc-hits{display:flex;flex-direction:column;gap:5px}
+.zc-hits:empty{display:none}
+.zc-hit{display:flex;align-items:center;gap:10px;width:100%;padding:7px 10px;border:0;border-radius:12px;background:rgba(40,20,8,.45);box-shadow:inset 3px 0 0 var(--c);color:#fff4dc;text-align:left!important;cursor:pointer;font-family:Fredoka,sans-serif}
+.zc-hit img{flex:none;width:30px;height:30px;object-fit:contain}
+.zc-hit span{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}
+.zc-hit b{font-weight:700;font-size:14.5px}
+.zc-hit small{font-weight:500;font-size:12px;color:#f3d9ae}
+.zc-hit i{flex:none;font-style:normal;font-weight:700;font-size:22px;color:#ffe27a}
+html.paint #zcsheet .zc-find input[type=search]{border:0!important;background:none!important;box-shadow:none!important;padding:0!important;-webkit-appearance:none;appearance:none}
+#zcsheet .zc-find input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;width:16px;height:16px;background:radial-gradient(circle,#ffe27a 0 2px,transparent 2.5px),linear-gradient(45deg,transparent 45%,#ffe27a 45% 55%,transparent 55%),linear-gradient(-45deg,transparent 45%,#ffe27a 45% 55%,transparent 55%);cursor:pointer}
