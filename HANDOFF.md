@@ -32,6 +32,8 @@
 
 - **Search finds Film Room videos:** Bullpen search (`assets/drills/drills.js`, with an Assign button for coaches), the app-wide search (`assets/search.js`; coaches' results open the assign screen), and a type-to-search box in the Calendar's Homework tab (drills, app games, videos) and practice add panel (drills). `clubhouse/film.html#<id>` scrolls to and highlights that video.
 
+- **Watch time:** `assets/watch-time.js` (loaded in the app, Bullpen and Film Room). For a signed-in player it hooks every YouTube iframe to the YouTube player API and adds seconds that are actually playing with the page visible to `player.vw[ytId]` (`w` seconds, `mx` furthest second, `d` length, `pl` plays, `dw` per-day seconds, last 60 days). Coach's View → **Watch time** tab: this week / all time, by player (tap for each video, % reached, flags homework videos checked off with under 50% watched) or by video.
+
 ## Done in this chat (all pushed, last commit 44a2bef)
 Assign uses a due-date picker (no "due in N days"); tap-to-open packs with spread-out cards; Museum on the field + in the app design; museum numbers cleaned up; Space bar pages stories; history lessons + weekly quiz; drill library field map; Clubhouse room.
 
