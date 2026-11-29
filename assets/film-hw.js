@@ -15,7 +15,7 @@
     list().forEach(function (f) {
       var k = PRE + f[0];
       if (DR[k]) return;
-      DR[k] = { id: k, c: 'iq', n: f[1], t: 0, lv: 0, who: 'solo', where: 'inside', eq: 'Phone or TV', why: f[4] || '', steps: [], cues: [], game: '', v: f[3], film: 1, fid: f[0], src: f[2] || '' };
+      DR[k] = { id: k, c: 'iq', n: f[1], t: 0, lv: 0, who: 'solo', where: 'inside', eq: 'Phone or TV', why: f[4] || '', steps: [], cues: [], game: '', v: f[3], film: 1, fid: f[0], src: f[2] || '', sec: f[5] || '', len: f[6] || '', grown: f[7] === 'grown' };
     });
   }
   reg();
@@ -65,11 +65,20 @@
   }, true);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeFilm(); });
 
+  /* Film Room videos as <optgroup>s, one per Film Room section */
+  window.zFilmOptions = filmGroups;
+  function filmGroups(cur, pre) {
+    var F = zFilms(), S0 = (window.ZFILM && ZFILM.sections) || [['', 'Film Room videos']];
+    return S0.map(function (s) {
+      var L = F.filter(function (x) { return (x.sec || '') === s[0]; }); if (!L.length) return '';
+      return '<optgroup data-zfg="1" label="' + E((pre || '') + s[1]) + '">' + L.map(function (x) { return '<option value="' + x.id + '"' + (cur === x.id ? ' selected' : '') + '>' + E(x.n) + (x.len ? ' (' + x.len + ')' : '') + '</option>'; }).join('') + '</optgroup>';
+    }).join('');
+  }
   /* Quick assign (Assign tab): Film Room videos in the drill list */
   function inject() {
     var sel = document.querySelector('#app select#qd'); if (!sel || sel.querySelector('[data-zfg]')) return;
     var cur = safe(function () { return qa.id; }, '');
-    sel.insertAdjacentHTML('beforeend', '<optgroup data-zfg="1" label="🎬 Film Room videos (watch)">' + zFilms().map(function (x) { return '<option value="' + x.id + '"' + (cur === x.id ? ' selected' : '') + '>' + E(x.n) + '</option>'; }).join('') + '</optgroup>');
+    sel.insertAdjacentHTML('beforeend', filmGroups(cur, '🎬 '));
   }
   var r0 = render;
   render = function () { reg(); tidy(); r0(); safe(inject); };

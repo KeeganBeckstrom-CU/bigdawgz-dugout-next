@@ -65,6 +65,7 @@
 
   var drills = null, loading = false;
   function loadDrills(cb) {
+    if (!window.ZFILM && !document.querySelector('script[data-zfl]')) { var fl = document.createElement('script'); fl.src = BASE + 'assets/film-list.js'; fl.setAttribute('data-zfl', '1'); document.head.appendChild(fl); }
     if (drills || loading) return cb && drills && cb();
     if (window.DRL) { drills = window.DRL.D; return cb && cb(); }
     loading = true; var s = document.createElement('script'); s.src = BASE + 'assets/drills/data.js';
@@ -94,7 +95,8 @@
     var places = PLACES.filter(function (x) { return ok(x[5]) && (!q || hit(x[0] + ' ' + x[1] + ' ' + x[4])); });
     var games = q ? GAMES.filter(function (g) { return hit(g[1] + ' game arcade ' + g[0]); }) : [];
     var dr = q && drills ? drills.filter(function (d) { return hit(d.n + ' ' + (d.aka || '') + ' ' + d.c + ' ' + (d.cl || '')); }).slice(0, 12) : [];
-    var fm = q && window.DRL && DRL.FILMS ? DRL.FILMS.filter(function (f) { return hit(f[1] + ' ' + f[2] + ' ' + (f[4] || '') + ' film room video watch drill'); }).slice(0, 8) : [];
+    var FL = (window.ZFILM && ZFILM.films) || (window.DRL && DRL.FILMS) || [];
+    var fm = q ? FL.filter(function (f) { return (coach || f[7] !== 'grown') && hit(f[1] + ' ' + f[2] + ' ' + (f[4] || '') + ' film room video watch drill ' + (f[5] || '')); }).slice(0, 8) : [];
     var h = '';
     if (places.length) h += '<div class="zs-h">' + (q ? 'Places and tools' : 'Go anywhere') + '</div>' + places.slice(0, q ? 12 : 60).map(function (x) { return row(x[0], x[1], x[2], x[3]); }).join('');
     if (games.length) h += '<div class="zs-h">Games</div>' + games.map(function (g) { return row(g[1], 'Arcade game', 'games/' + g[0], BASE + 'play/' + (FX[g[0]] ? 'fx.html?g=' : 'game.html?g=') + g[0]); }).join('');

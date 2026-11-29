@@ -55,7 +55,7 @@
   function filmHits(q) {
     q = (q || '').trim().toLowerCase(); if (!q || lib.cat) return [];
     var w = q.split(/\s+/);
-    return (X.FILMS || []).filter(function (f) { var t = (f[1] + ' ' + f[2] + ' ' + (f[4] || '') + ' film room video watch').toLowerCase(); return w.every(function (x) { return t.indexOf(x) >= 0; }); });
+    return (X.FILMS || []).filter(function (f) { if (f[7] === 'grown' && !COACH) return false; var t = (f[1] + ' ' + f[2] + ' ' + (f[4] || '') + ' film room video watch').toLowerCase(); return w.every(function (x) { return t.indexOf(x) >= 0; }); });
   }
   function filmRow(f) {
     var y = (String(f[3]).match(/(?:v=|youtu\.be\/)([A-Za-z0-9_-]{11})/) || [])[1] || '';

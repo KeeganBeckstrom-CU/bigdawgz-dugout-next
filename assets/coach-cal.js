@@ -278,7 +278,7 @@ try { window._zFresh = typeof S !== 'undefined' && S && !S.zSeed2; } catch (e) {
     var L = findItems(kind, CC.q[kind]); if (!CC.q[kind].trim()) return '';
     if (!L.length) return '<p class="zc-sub">Nothing matches “' + E(CC.q[kind]) + '”.</p>';
     return L.map(function (x) {
-      return '<button class="zc-hit" data-zc="' + (kind === 'hw' ? 'hadd:' : 'bdrill:') + x.id + '" style="--c:' + catCol(x.c) + '"><img src="' + I + 'cat/' + (x.film ? 'film' : x.gk ? 'star' : (x.c === 'game' ? 'star' : x.c)) + '.png" alt=""><span><b>' + E(x.n) + '</b><small>' + (x.film ? 'Film Room video' : x.gk ? 'App game' : E(catName(x.c)) + (x.t ? ' · ' + x.t + ' min' : '')) + '</small></span><i>+</i></button>';
+      return '<button class="zc-hit" data-zc="' + (kind === 'hw' ? 'hadd:' : 'bdrill:') + x.id + '" style="--c:' + catCol(x.c) + '"><img src="' + I + 'cat/' + (x.film ? 'film' : x.gk ? 'star' : (x.c === 'game' ? 'star' : x.c)) + '.png" alt=""><span><b>' + E(x.n) + '</b><small>' + (x.film ? 'Film Room' + (x.sec && window.ZFILM && ZFILM.sec(x.sec) ? ' · ' + E(ZFILM.sec(x.sec)[1]) : '') + (x.len ? ' · ' + x.len : '') : x.gk ? 'App game' : E(catName(x.c)) + (x.t ? ' · ' + x.t + ' min' : '')) + '</small></span><i>+</i></button>';
     }).join('');
   }
   function findBox(kind, ph) {
@@ -370,7 +370,7 @@ try { window._zFresh = typeof S !== 'undefined' && S && !S.zSeed2; } catch (e) {
       findBox('hw', 'Search drills and videos') +
       (sug.length ? '<small class="zc-lbl">This week\'s focus</small><div class="zc-sug">' + sug.map(function (x) { return '<button data-zc="hadd:' + x.id + '" style="--c:' + catCol(x.c) + '">+ ' + E(x.n) + '</button>'; }).join('') + '</div>' : '') +
       fld('Or browse drills', drillSelect('data-zf="hdr"', fo.f, 'Add a drill…')) +
-      (window.zFilms ? fld('Or browse Film Room videos', '<select data-zf="hdr"><option value="">Add a video to watch…</option>' + zFilms().map(function (x) { return '<option value="' + x.id + '">' + E(x.n) + '</option>'; }).join('') + '</select>') : '') +
+      (window.zFilms ? fld('Or browse Film Room videos', '<select data-zf="hdr"><option value="">Add a video to watch…</option>' + (window.zFilmOptions ? zFilmOptions('') : '') + '</select>') : '') +
       '<small class="zc-lbl">What they do</small><div class="zc-seg">' + [['watch', 'Watch'], ['do', 'Watch + do it'], ['video', 'Send a video']].map(function (m) { return '<button class="' + (f.mode === m[0] ? 'on' : '') + '" data-zc="hmode:' + m[0] + '">' + m[1] + '</button>'; }).join('') + '</div>' +
       '<small class="zc-lbl">Who</small><div class="zc-seg"><button class="' + (f.who === 'all' ? 'on' : '') + '" data-zc="hwho:all">Everyone</button><button class="' + (f.who === 'pick' ? 'on' : '') + '" data-zc="hwho:pick">Pick players</button></div>' +
       (f.who === 'pick' ? '<div class="zc-pl">' + (S.players || []).filter(function (p) { return !p.tmp; }).map(function (p) { return '<button class="' + (f.sel.indexOf(p.id) >= 0 ? 'on' : '') + '" data-zc="hsel:' + p.id + '" style="--c:' + p.col + '"><i>' + E(p.num) + '</i>' + E(p.n) + '</button>'; }).join('') + '</div>' : '') +
