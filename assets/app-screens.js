@@ -113,7 +113,7 @@
 (function () {
   if (typeof teamHTML !== 'function') return;
   var I = '../assets/img/', prev = teamHTML;
-  var TABS = [['players', 'team-logo', 'Players'], ['master', 'binder', 'Masterfile'], ['money', 'coin', 'Money'], ['program', 'cat/path', 'Program'], ['assign', 'cat/goal', 'Assign'], ['settings', 'cat/star', 'Team']];
+  var TABS = [['players', 'team-logo', 'Players'], ['cal', 'scoreboard', 'Calendar'], ['master', 'binder', 'Masterfile'], ['money', 'coin', 'Money'], ['program', 'cat/path', 'Program'], ['assign', 'cat/goal', 'Assign'], ['settings', 'cat/star', 'Team']];
   function safe(f) { try { return f(); } catch (e) { return ''; } }
   /* the content of any tab except Players comes from the app's own panels */
   function tabBody(html) {
@@ -128,7 +128,7 @@
     var ct = window._ct || 'players', t = today(), L = S.players.filter(function (p) { return !p.tmp; });
     var act = L.filter(function (p) { return p.last === t; }).length,
       open = L.reduce(function (a, p) { return a + hwOpen(p).length; }, 0), dn = L.reduce(function (a, p) { return a + hwDone(p).length; }, 0);
-    var hero = '<section class="zcoach"><img src="' + I + 'team-logo.png" alt=""><div><small>' + esc(nice(t)) + '</small><h1>' + esc(S.team) + '</h1><p>Players, program, assigning and settings</p></div></section>';
+    var hero = '<section class="zcoach"><img src="' + I + 'team-logo.png" alt=""><div><small>' + esc(nice(t)) + '</small><h1>' + esc(S.team) + '</h1><p>Players, calendar, program, assigning and settings</p></div></section>';
     var tabs = '<nav class="ztabs seg six" aria-label="Coach sections">' + TABS.map(function (x) {
       return '<button class="' + (ct === x[0] ? 'on' : '') + '" data-a="ct:' + x[0] + '"><img src="' + I + x[1] + '.png" alt="">' + x[2] + '</button>';
     }).join('') + '</nav>';
@@ -152,7 +152,8 @@
             '<span class="zwk7">' + weekDays().map(function (d2) { return '<i class="' + ((p.act || {})[d2] ? 'on' : '') + '"></i>'; }).join('') + '<em>' + wkN(p) + '/7</em></span></span>' +
             '<span class="zside"><span class="' + (p.streak ? '' : 'cold') + '">🔥' + (p.streak || 0) + '</span>' + (r.ok ? '' : '<small class="rest">resting</small>') + '</span></button>';
         }).join(''));
-    } else body = tabBody(prev());
+    } else if (ct === 'cal') body = window.zCalHTML ? zCalHTML() : '';
+    else body = (ct === 'assign' ? '<button class="rowb zrow" data-a="ct:cal"><img src="' + I + 'scoreboard.png" alt=""><span class="dtx"><b>Plan homework on the calendar</b><small>Pick a day, see the week\'s theme and focus, and send drills that land on that day</small></span><span class="arr">›</span></button>' : '') + tabBody(prev());
     return topbar() + '<main class="zmain zcv">' + hero + tabs + body + '</main>' + nav();
   };
 })();

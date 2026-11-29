@@ -7,8 +7,10 @@
 (function () {
   var KEY = 'dugout12u-v3';
   var DAYN = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  function load() { try { return JSON.parse(localStorage.getItem(KEY) || 'null') || {}; } catch (e) { return {}; } }
-  function store(S) { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  /* inside the team app, use the app's live team save (so it syncs with the team); elsewhere, this device's copy */
+  function app() { try { return typeof S !== 'undefined' && S && Array.isArray(S.players) && typeof save === 'function' ? S : null; } catch (e) { return null; } }
+  function load() { var A = app(); if (A) return A; try { return JSON.parse(localStorage.getItem(KEY) || 'null') || {}; } catch (e) { return {}; } }
+  function store(X) { var A = app(); if (A && X === A) { try { save(); } catch (e) {} return; } try { localStorage.setItem(KEY, JSON.stringify(X)); } catch (e) {} }
   function iso(d) { var z = new Date(d.getTime() - d.getTimezoneOffset() * 6e4); return z.toISOString().slice(0, 10); }
   function D(s) { return new Date(s + 'T12:00:00'); }
   function today() { return iso(new Date()); }
