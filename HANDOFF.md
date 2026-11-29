@@ -30,6 +30,8 @@
 
 - **Film Room videos as homework:** `assets/film-hw.js`. Each Film Room video is registered as an assignable item `fm_<film id>` (Baseball IQ, always "watch"). Coach assigns from Calendar → a day → Homework ("Or a Film Room video"), from the Assign tab's Quick assign list, or from the Film Room page ("Assign as homework" when signed in as coach → opens today's Homework tab with it picked). Players tap it on Home → video plays in a sheet → "I watched it" checks it off (+10 XP). Watching it on the Film Room page checks it off too.
 
+- **Search finds Film Room videos:** Bullpen search (`assets/drills/drills.js`, with an Assign button for coaches), the app-wide search (`assets/search.js`; coaches' results open the assign screen), and a type-to-search box in the Calendar's Homework tab (drills, app games, videos) and practice add panel (drills). `clubhouse/film.html#<id>` scrolls to and highlights that video.
+
 ## Done in this chat (all pushed, last commit 44a2bef)
 Assign uses a due-date picker (no "due in N days"); tap-to-open packs with spread-out cards; Museum on the field + in the app design; museum numbers cleaned up; Space bar pages stories; history lessons + weekly quiz; drill library field map; Clubhouse room.
 
