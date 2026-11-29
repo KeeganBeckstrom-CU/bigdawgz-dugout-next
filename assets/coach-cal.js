@@ -179,6 +179,13 @@
       (P ? row('hist', 'museum.png', 'History lessons', P.trip ? 'Lessons ' + P.days.map(function (d) { return DN[d - 1]; }).join(', ') + ' · Cooperstown ' + short(P.trip) : 'Set the Cooperstown date') : '');
   }
 
+  /* open today's Homework tab with these already picked (used by the Film Room's Assign button) */
+  window.zCalAssign = function (ids) {
+    if (!safe(function () { return isCoach(); }, false)) return;
+    window._ct = 'cal'; safe(function () { view = 'team'; }); var t = today(); CC.wk = mon(t); CC.tab = 'hw'; safe(function () { render(); });
+    CC.sh = null; open({ k: 'day', d: t }); CC.hw.ids = (ids || []).filter(function (x) { return DR[x]; }); draw(true);
+  };
+
   window.zCalHTML = function () {
     if (!CC.m) CC.m = today().slice(0, 7);
     var c = S.cal || {}, own = canEdit() ? '' : '<p class="zc-own"><img src="' + I + 'binder.png" alt="">View only · ' + (c.ownerName ? E(c.ownerName) + ' plans' : 'the head coach plans') + ' this calendar</p>';
@@ -319,7 +326,7 @@
     var MO = { watch: 'Watch', do: 'Watch + do it', video: 'Do it + send a video' };
     h += ks.length ? '<div class="zc-card">' + ks.map(function (k) {
       var x = hw[k], dr = typeof DR !== 'undefined' && DR[x.id];
-      return '<div class="zc-li zc-hwi" style="--c:' + (dr ? catCol(dr.c) : '#ffd35a') + '"><span><b>' + E(drillName(x.id)) + '</b><small>' + MO[x.mode] + ' · ' + plural(x.n, 'player') + ' · ' + x.done + ' done</small></span>' +
+      return '<div class="zc-li zc-hwi" style="--c:' + (dr ? catCol(dr.c) : '#ffd35a') + '"><span><b>' + E(drillName(x.id)) + '</b><small>' + (dr && dr.film ? 'Film Room video' : MO[x.mode]) + ' · ' + plural(x.n, 'player') + ' · ' + x.done + ' done</small></span>' +
         (ed && x.who.length ? '<button class="zc-mini" data-zc="hwx:' + k + '">Take back</button>' : '') + '</div>';
     }).join('') + '</div>' : '<p class="zc-empty">No homework on this day yet.</p>';
     if (!ed) return h;
@@ -330,6 +337,7 @@
       (f.ids.length ? '<div class="zc-picked">' + f.ids.map(function (x) { return '<button data-zc="hrm:' + x + '" style="--c:' + catCol(DR[x] && DR[x].c) + '" aria-label="Remove ' + E(drillName(x)) + '">' + E(drillName(x)) + ' ✕</button>'; }).join('') + '</div>' : '') +
       (sug.length ? '<small class="zc-lbl">This week\'s focus</small><div class="zc-sug">' + sug.map(function (x) { return '<button data-zc="hadd:' + x.id + '" style="--c:' + catCol(x.c) + '">+ ' + E(x.n) + '</button>'; }).join('') + '</div>' : '') +
       fld(sug.length ? 'Or any drill' : 'Drill', drillSelect('data-zf="hdr"', fo.f, 'Add a drill…')) +
+      (window.zFilms ? fld('Or a Film Room video', '<select data-zf="hdr"><option value="">Add a video to watch…</option>' + zFilms().map(function (x) { return '<option value="' + x.id + '">' + E(x.n) + '</option>'; }).join('') + '</select>') : '') +
       '<small class="zc-lbl">What they do</small><div class="zc-seg">' + [['watch', 'Watch'], ['do', 'Watch + do it'], ['video', 'Send a video']].map(function (m) { return '<button class="' + (f.mode === m[0] ? 'on' : '') + '" data-zc="hmode:' + m[0] + '">' + m[1] + '</button>'; }).join('') + '</div>' +
       '<small class="zc-lbl">Who</small><div class="zc-seg"><button class="' + (f.who === 'all' ? 'on' : '') + '" data-zc="hwho:all">Everyone</button><button class="' + (f.who === 'pick' ? 'on' : '') + '" data-zc="hwho:pick">Pick players</button></div>' +
       (f.who === 'pick' ? '<div class="zc-pl">' + (S.players || []).filter(function (p) { return !p.tmp; }).map(function (p) { return '<button class="' + (f.sel.indexOf(p.id) >= 0 ? 'on' : '') + '" data-zc="hsel:' + p.id + '" style="--c:' + p.col + '"><i>' + E(p.num) + '</i>' + E(p.n) + '</button>'; }).join('') + '</div>' : '') +
@@ -450,7 +458,7 @@
         var dr = DR[x]; if (!dr) return;
         if (safe(function () { return isPhys(dr) && busyOn(p, d).length; }, false)) { skip++; return; }
         /* homework for today has no "on" date so it shows right away; later days wait until that day */
-        p.hw.push({ id: x, reps: f.reps.trim(), note: f.note.trim(), due: due, on: d > t ? d : '', at: t, done: '', mode: f.mode });
+        p.hw.push({ id: x, reps: f.reps.trim() || (dr.film ? 'Film Room video' : ''), note: f.note.trim(), due: due, on: d > t ? d : '', at: t, done: '', mode: dr.film ? 'watch' : f.mode });
       });
     });
     commit();

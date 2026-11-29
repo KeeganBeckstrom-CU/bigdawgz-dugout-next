@@ -31,6 +31,9 @@
 (function () {
   var F = DRL.FILMS, p = Profile.data, app = document.getElementById('app'), t = document.getElementById('toast');
   p.seen = p.seen || {};
+  var coach = Profile.who === 'coach';
+  /* open Film Room homework for this video (coach assigns it in Coach's View → Calendar) */
+  function hw(fid) { return (p.hw || []).filter(function (h) { return h.id === 'fm_' + fid && !h.done; }); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function yt(u) { var m = String(u).match(/(?:v=|youtu\.be\/)([A-Za-z0-9_-]{11})/); return m ? m[1] : ''; }
   function draw() {
@@ -40,14 +43,15 @@
         var id = yt(f[3]);
         return '<article class="film"><div class="ivid" id="fv-' + f[0] + '"><button class="vplay" data-play="' + f[0] + '" aria-label="Play ' + esc(f[1]) + '"><img src="https://i.ytimg.com/vi/' + id + '/hqdefault.jpg" alt="" onerror="this.remove()"><i>▶</i></button></div>' +
           '<b>' + esc(f[1]) + '</b><small>' + esc(f[2]) + '</small>' + (f[4] ? '<p>' + esc(f[4]) + '</p>' : '') +
-          '<button class="fchip ' + (p.seen[f[0]] ? 'on' : '') + '" data-seen="' + f[0] + '">' + (p.seen[f[0]] ? '✓ Watched' : 'I watched it +10 XP') + '</button></article>';
+          (coach ? '<a class="fchip" href="../app/#coach&go=team&a=zcfilm:' + encodeURIComponent(f[0]) + '">Assign as homework</a>' :
+          '<button class="fchip ' + (p.seen[f[0]] ? 'on' : '') + '" data-seen="' + f[0] + '">' + (p.seen[f[0]] ? '✓ Watched' : (hw(f[0]).length ? 'Homework · I watched it +10 XP' : 'I watched it +10 XP')) + '</button>') + '</article>';
       }).join('');
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-play]');
     if (b) { var f = F.find(function (x) { return x[0] === b.dataset.play; }); document.getElementById('fv-' + f[0]).innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + yt(f[3]) + '?rel=0&modestbranding=1&playsinline=1&autoplay=1" title="' + esc(f[1]) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>'; return; }
     var s = e.target.closest('[data-seen]');
-    if (s && !p.seen[s.dataset.seen]) { p.seen[s.dataset.seen] = Profile.today(); var up = Profile.award(10); Sound.tone(880, .1, 'triangle', .07); t.textContent = up ? 'Level up! You\'re ' + up + '.' : 'Nice! +10 XP'; t.classList.add('on'); setTimeout(function () { t.classList.remove('on'); }, 2200); s.classList.add('on'); s.textContent = '✓ Watched'; }
+    if (s && !p.seen[s.dataset.seen]) { p.seen[s.dataset.seen] = Profile.today(); hw(s.dataset.seen).forEach(function (h) { h.done = Profile.today(); h.watched = 1; }); var up = Profile.award(10); Sound.tone(880, .1, 'triangle', .07); t.textContent = up ? 'Level up! You\'re ' + up + '.' : 'Nice! +10 XP'; t.classList.add('on'); setTimeout(function () { t.classList.remove('on'); }, 2200); s.classList.add('on'); s.textContent = '✓ Watched'; }
   });
   draw();
 })();
