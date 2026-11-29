@@ -1,21 +1,25 @@
 /* Coach's season calendar (Coach's View → Calendar).
-   One place to plan the season: a development plan in phases, a theme and focus for every week,
-   a practice plan for any day, homework handed out for a day, and the Road to Cooperstown
-   history lessons on the same calendar.
+   Opens on the week. Tap a day for its Practice plan, Homework and Schedule (games and events).
+   Season setup holds the development plan, saved places and history lesson dates.
    Only coaches ever see it (it lives in Coach's View), and only the coach who owns it can change it.
    Data lives in the team save as S.cal (and S.hist for the lessons), so it syncs with the team doc:
    S.cal = { owner, ownerName,
+             places: [{ id, n, addr }],
              phases: [{ id, n, start, end, focus: [cat], goals, col }],
              weeks:  { mondayISO: { theme, focus: [cat], goal, notes } },
-             days:   { dateISO: { time, where, note, blocks: [{ id, min, t, dr, note }] } } } */
+             days:   { dateISO: { time: 'HH:MM', where, note, blocks: [{ id, min, t, dr, note }] } } }
+   Games and events go in the team schedule (S.sched), which players and parents see. */
 (function () {
   if (typeof teamHTML !== 'function' || typeof S === 'undefined') return;
   var I = '../assets/img/';
   var COLS = ['#ffd35a', '#5CC8FF', '#3DDC84', '#FF8A3D', '#C792EA', '#FF6FAE'];
   var DN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  var QUICK = [['Dynamic warm-up', 10, 'ath'], ['Arm care', 10, 'arm'], ['Throwing progression', 15, 'throw'], ['Stations', 30, ''], ['Team defense', 20, 'field'],
-    ['Batting practice', 30, 'hit'], ['Bullpens', 20, 'pitch'], ['Baserunning', 10, 'run'], ['Live / scrimmage', 30, 'game'], ['Water + team talk', 5, '']];
-  var CC = { m: '', sh: null, hw: null, wk: '' };
+  var QUICK = [['Dynamic warm-up', 10], ['Arm care', 10], ['Throwing progression', 15], ['Stations', 30], ['Team defense', 20],
+    ['Batting practice', 30], ['Bullpens', 20], ['Baserunning', 10], ['Live / scrimmage', 30], ['Water + team talk', 5]];
+  /* event kinds for the schedule (the first five match the app's own) */
+  var KINDS = [['practice', 'Baseball Practice', '⚾'], ['game', 'Game', '🏟️'], ['tourney', 'Tournament', '🏆'], ['bp', 'Batting Practice', '🏏'],
+    ['pitch', 'Pitching Lessons', '🎯'], ['speed', 'Speed and Agility', '⚡'], ['class', 'Classroom Sessions', '🧠'], ['other', 'Other', '📅']];
+  var CC = { view: 'week', m: '', wk: '', sh: null, back: null, tab: 'plan', hw: null, ev: null, bx: -1, add: false, more: {}, newp: null, del: '' };
 
   /* ---------- helpers ---------- */
   function safe(f, d) { try { return f(); } catch (e) { return d === undefined ? '' : d; } }
@@ -28,29 +32,47 @@
   function long(s) { return D0(s).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }); }
   function E(s) { return safe(function () { return esc(s == null ? '' : String(s)); }, ''); }
   function cat(k) { return (typeof CAT !== 'undefined' && CAT[k]) || null; }
-  function catName(k) { var c = cat(k); return c ? c.n : k === 'game' ? 'Games' : k; }
+  function catName(k) { var c = cat(k); return c ? c.n : k; }
   function catCol(k) { var c = cat(k); return c ? c.c : '#ffd35a'; }
   function id() { return safe(function () { return nid(); }) || Date.now().toString(36) + Math.random().toString(36).slice(2); }
   function net() { return safe(function () { return !!NET; }, false); }
   function meU() { return safe(function () { return ME || null; }, null); }
+  function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
+  function focusChips(f) { return f.length ? '<span class="zc-chips sm">' + f.map(function (k) { return '<i style="--c:' + catCol(k) + '">' + E(catName(k)) + '</i>'; }).join('') + '</span>' : ''; }
+
+  /* times: plans keep 'HH:MM', the team schedule keeps '6:00 PM' */
+  function to24(t) {
+    var m = String(t || '').match(/^(\d{1,2}):(\d\d)\s*(AM|PM)?/i); if (!m) return '';
+    var h = +m[1]; if (m[3]) { h = h % 12; if (/pm/i.test(m[3])) h += 12; }
+    return ('0' + h).slice(-2) + ':' + m[2];
+  }
+  function clock(t) {
+    var m = String(t || '').match(/^(\d\d):(\d\d)$/); if (!m) return t || '';
+    var h = +m[1], ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return h + ':' + m[2] + ' ' + ap;
+  }
+  function shift(t, min) {
+    var m = String(t || '').match(/^(\d\d):(\d\d)$/); if (!m) return '';
+    var x = ((+m[1] * 60 + +m[2] + min) % 1440 + 1440) % 1440;
+    return ('0' + Math.floor(x / 60)).slice(-2) + ':' + ('0' + x % 60).slice(-2);
+  }
+  function mapUrl(a) { return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(a); }
 
   function C() {
     var c = S.cal || (S.cal = {});
     c.phases = c.phases || []; c.weeks = c.weeks || {}; c.days = c.days || {};
+    if (!c.places) { /* start with the places already on the schedule */
+      var seen = {}; c.places = [];
+      safe(function () { schedList().forEach(function (e) { var n = (e.at || '').trim(); if (n && !seen[n.toLowerCase()]) { seen[n.toLowerCase()] = 1; c.places.push({ id: id(), n: n, addr: '' }); } }); });
+    }
     return c;
   }
   /* Only coaches see this. When the team is online, the first coach to edit it owns it,
-     and after that only that coach can make changes. Everyone else with a coach login sees it read-only. */
+     and after that only that coach can make changes. Other coach logins see it read-only. */
   function canEdit() {
     if (!safe(function () { return isCoach(); }, false) || S.peek) return false;
     var c = S.cal || {}, u = meU();
     if (!net() || !c.owner) return true;
     return !!u && u.id === c.owner;
-  }
-  function ownerLine() {
-    var c = S.cal || {};
-    if (canEdit()) return net() && c.owner ? 'Only you can make changes' : 'Only you can make changes · players and parents never see this';
-    return 'View only · ' + (c.ownerName ? E(c.ownerName) + ' plans' : 'the head coach plans') + ' this calendar';
   }
   function commit() {
     if (!canEdit()) return false;
@@ -62,11 +84,13 @@
 
   /* ---------- what's on each day ---------- */
   function phaseOf(d) { return C().phases.filter(function (p) { return p.start && p.end && p.start <= d && d <= p.end; })[0] || null; }
+  function phaseOfWeek(m) { return phaseOf(m) || phaseOf(add(m, 6)); }
   function weekOf(m) { return C().weeks[m] || {}; }
-  function focusOf(m) { var w = weekOf(m); if (w.focus && w.focus.length) return { f: w.focus, from: 'week' }; var p = phaseOf(m) || phaseOf(add(m, 6)); return { f: (p && p.focus) || [], from: p ? 'phase' : '' }; }
+  function focusOf(m) { var w = weekOf(m); if (w.focus && w.focus.length) return { f: w.focus, from: 'week' }; var p = phaseOfWeek(m); return { f: (p && p.focus) || [], from: p ? 'phase' : '' }; }
   function events() {
     var by = {};
     safe(function () { schedList().forEach(function (e) { (by[e.d] = by[e.d] || []).push(e); }); });
+    Object.keys(by).forEach(function (d) { by[d].sort(function (a, b) { return to24(a.time) < to24(b.time) ? -1 : 1; }); });
     return by;
   }
   function lessons() {
@@ -80,12 +104,11 @@
     });
     return by;
   }
-  function hwDay(h) { return h.on || h.due || ''; }
   function hwByDay() {
     var by = {};
     (S.players || []).filter(function (p) { return !p.tmp; }).forEach(function (p) {
       (p.hw || []).forEach(function (h) {
-        var d = hwDay(h); if (!d) return;
+        var d = h.on || h.due || ''; if (!d) return;
         var g = by[d] = by[d] || {}, k = h.id + '|' + (h.mode || 'do');
         var x = g[k] = g[k] || { id: h.id, mode: h.mode || 'do', n: 0, done: 0, who: [] };
         x.n++; if (h.done) x.done++; else x.who.push([p.id, safe(function () { return hwKey(h); })]);
@@ -94,290 +117,416 @@
     return by;
   }
   function drillName(x) { var d = typeof DR !== 'undefined' && DR[x]; return d ? d.n : x; }
+  function practiceEv(d) { return (events()[d] || []).filter(function (e) { return /practice/i.test(e.t); })[0] || null; }
+  /* a practice plan's start time and place, falling back to the practice on the schedule that day */
+  function planTime(d) { var p = C().days[d] || {}, e = practiceEv(d); return p.time || (e ? to24(e.time) : ''); }
+  function planWhere(d) { var p = C().days[d] || {}, e = practiceEv(d); return p.where || (e ? e.at || '' : ''); }
+  function place(n) { n = String(n || '').toLowerCase(); return C().places.filter(function (p) { return p.n.toLowerCase() === n; })[0] || null; }
 
-  /* ---------- the Calendar tab ---------- */
-  function grid() {
+  /* ================= the Calendar tab ================= */
+  function weekView() {
+    var t = today(), w = CC.wk || mon(t), wk = weekOf(w), fo = focusOf(w), ph = phaseOfWeek(w);
+    var ev = events(), ls = lessons(), hw = hwByDay(), c = C(), ed = canEdit();
+    var head = '<div class="zc-wh" style="--pc:' + (ph ? ph.col : 'rgba(255,227,168,.3)') + '">' +
+      '<div class="zc-wnav"><button class="zc-nav" data-zc="wk:-7" aria-label="Previous week">‹</button>' +
+      '<span><small>' + short(w) + ' – ' + short(add(w, 6)) + (ph ? ' · ' + E(ph.n) : '') + '</small><b>' + (wk.theme ? E(wk.theme) : 'Week of ' + short(w)) + '</b></span>' +
+      '<button class="zc-nav" data-zc="wk:7" aria-label="Next week">›</button></div>' +
+      (fo.f.length || wk.goal ? '<div class="zc-wmeta">' + focusChips(fo.f) + (wk.goal ? '<p>Goal: ' + E(wk.goal) + '</p>' : '') + '</div>' : '') +
+      '<div class="zc-wbtns">' + (w !== mon(t) ? '<button data-zc="wk:0">This week</button>' : '') + (ed ? '<button data-zc="week:' + w + '">' + (wk.theme ? 'Edit theme and focus' : '+ Theme this week') + '</button>' : '') + '</div></div>';
+    var days = '';
+    for (var i = 0; i < 7; i++) {
+      var d = add(w, i), pl = c.days[d], n = hw[d] ? Object.keys(hw[d]).length : 0, lines = [];
+      (ev[d] || []).forEach(function (e) { lines.push('<span class="zc-e"><i>' + E(e.e || '📅') + '</i>' + E(e.t) + '<em>' + E([e.time, e.at].filter(Boolean).join(' · ')) + '</em></span>'); });
+      if (pl && (pl.blocks || []).length) lines.push('<span class="zc-p"><img src="' + I + 'binder.png" alt="">Practice plan<em>' + plural(pl.blocks.length, 'block') + ' · ' + pl.blocks.reduce(function (a, b) { return a + (+b.min || 0); }, 0) + ' min</em></span>');
+      if (n) lines.push('<span class="zc-h"><img src="' + I + 'cat/goal.png" alt="">Homework<em>' + plural(n, 'drill') + '</em></span>');
+      (ls[d] || []).forEach(function (L) { lines.push('<span class="zc-l"><img src="' + I + 'museum.png" alt="">' + (L.k === 'quiz' ? 'History quiz' : E(L.t)) + '</span>'); });
+      days += '<button class="zc-dc' + (d === t ? ' td' : '') + (d < t ? ' past' : '') + '" data-zc="day:' + d + '"><span class="zc-dd"><small>' + DN[i] + '</small><b>' + (+d.slice(8)) + '</b></span>' +
+        '<span class="zc-dl">' + (lines.length ? lines.join('') : '<em class="none">' + (ed && d >= t ? 'Tap to plan' : 'Nothing planned') + '</em>') + '</span><span class="arr">›</span></button>';
+    }
+    return '<section class="zc-week">' + head + days + '</section>';
+  }
+
+  function monthView() {
     var t = today(), m = CC.m || t.slice(0, 7), first = m + '-01';
     var last = add(add(first, 32).slice(0, 7) + '-01', -1), st = mon(first), en = add(mon(last), 6);
     var ev = events(), ls = lessons(), hw = hwByDay(), c = C();
-    var title = D0(first).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-    var h = '<div class="zc-mhead"><button class="zc-nav" data-zc="mon:-1" aria-label="Previous month">‹</button><b>' + title + '</b><button class="zc-nav" data-zc="mon:1" aria-label="Next month">›</button></div>' +
+    var h = '<div class="zc-mhead"><button class="zc-nav" data-zc="mon:-1" aria-label="Previous month">‹</button><b>' + D0(first).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) + '</b><button class="zc-nav" data-zc="mon:1" aria-label="Next month">›</button></div>' +
       '<div class="zc-dn">' + DN.map(function (d) { return '<span>' + d.slice(0, 2) + '</span>'; }).join('') + '</div>';
     for (var w = st; w <= en; w = add(w, 7)) {
-      var wk = weekOf(w), ph = phaseOf(w) || phaseOf(add(w, 6)), fo = focusOf(w);
-      h += '<button class="zc-wk" data-zc="week:' + w + '" style="--pc:' + (ph ? ph.col : 'rgba(255,227,168,.25)') + '">' +
-        '<i></i><b>' + (wk.theme ? E(wk.theme) : '<em>' + (canEdit() ? '+ Theme the week of ' + short(w) : 'Week of ' + short(w)) + '</em>') + '</b>' +
-        '<span>' + fo.f.slice(0, 3).map(function (k) { return '<s style="--c:' + catCol(k) + '"></s>'; }).join('') + '</span></button><div class="zc-row">';
+      var wk = weekOf(w), ph = phaseOfWeek(w);
+      h += '<button class="zc-wk" data-zc="wsel:' + w + '" style="--pc:' + (ph ? ph.col : 'rgba(255,227,168,.25)') + '"><i></i><b>' + (wk.theme ? E(wk.theme) : '<em>Week of ' + short(w) + '</em>') + '</b><span>›</span></button><div class="zc-row">';
       for (var i = 0; i < 7; i++) {
-        var d = add(w, i), out = d.slice(0, 7) !== m, pl = c.days[d], hn = hw[d] ? Object.keys(hw[d]).length : 0;
-        var marks = (pl && (pl.blocks || []).length ? '<img src="' + I + 'binder.png" alt="">' : '') +
-          (ev[d] ? '<img src="' + I + 'scoreboard.png" alt="">' : '') +
-          (ls[d] ? '<img src="' + I + 'museum.png" alt="">' : '') +
-          (hn ? '<em>' + hn + '</em>' : '');
-        h += '<button class="zc-day' + (out ? ' out' : '') + (d === t ? ' td' : '') + (d < t ? ' past' : '') + '" data-zc="day:' + d + '" aria-label="' + long(d) + '"><b>' + (+d.slice(8)) + '</b><span>' + marks + '</span></button>';
+        var d = add(w, i), pl = c.days[d], dots = '';
+        if ((ev[d] || []).some(function (e) { return !/practice/i.test(e.t); })) dots += '<s class="g"></s>';
+        if ((ev[d] || []).some(function (e) { return /practice/i.test(e.t); }) || (pl && (pl.blocks || []).length)) dots += '<s class="p"></s>';
+        if (hw[d]) dots += '<s class="h"></s>';
+        if (ls[d]) dots += '<s class="l"></s>';
+        h += '<button class="zc-day' + (d.slice(0, 7) !== m ? ' out' : '') + (d === t ? ' td' : '') + (d < t ? ' past' : '') + '" data-zc="day:' + d + '" aria-label="' + long(d) + '"><b>' + (+d.slice(8)) + '</b><span>' + dots + '</span></button>';
       }
       h += '</div>';
     }
-    h += '<div class="zc-key"><span><img src="' + I + 'binder.png" alt="">Practice plan</span><span><img src="' + I + 'scoreboard.png" alt="">Game / event</span><span><img src="' + I + 'museum.png" alt="">History lesson</span><span><em>3</em>Homework drills</span></div>';
+    h += '<div class="zc-key"><span><s class="g"></s>Game / event</span><span><s class="p"></s>Practice</span><span><s class="h"></s>Homework</span><span><s class="l"></s>History lesson</span></div>';
     return '<section class="zc-cal">' + h + '</section>';
   }
 
-  function glance() {
-    var t = today(), w = CC.wk || mon(t), wk = weekOf(w), fo = focusOf(w), ph = phaseOf(w) || phaseOf(add(w, 6));
-    var ev = events(), ls = lessons(), hw = hwByDay(), c = C();
-    var rows = '';
-    for (var i = 0; i < 7; i++) {
-      var d = add(w, i), pl = c.days[d], bits = [];
-      if (pl && (pl.blocks || []).length) bits.push('<b>Practice' + (pl.time ? ' ' + E(clock(pl.time)) : '') + '</b> · ' + pl.blocks.slice(0, 3).map(function (b) { return E(b.t); }).join(', ') + (pl.blocks.length > 3 ? '…' : ''));
-      (ev[d] || []).forEach(function (e) { bits.push(E((e.e || '') + ' ' + e.t) + (e.time ? ' · ' + E(e.time) : '')); });
-      if (hw[d]) bits.push(Object.keys(hw[d]).length + ' homework drill' + (Object.keys(hw[d]).length === 1 ? '' : 's'));
-      (ls[d] || []).forEach(function (L) { bits.push(L.k === 'quiz' ? 'History quiz' : 'Lesson: ' + E(L.t)); });
-      rows += '<button class="zc-gl' + (d === t ? ' td' : '') + '" data-zc="day:' + d + '"><span class="zc-gd"><small>' + DN[i] + '</small><b>' + (+d.slice(8)) + '</b></span><span class="zc-gb">' + (bits.length ? bits.join('<br>') : '<em>' + (canEdit() && d >= t ? 'Tap to plan' : 'Nothing planned') + '</em>') + '</span></button>';
-    }
-    var head = '<div class="zc-gh"><button class="zc-nav" data-zc="wk:-7" aria-label="Previous week">‹</button><div><small>' + (ph ? E(ph.n) : 'Week of') + '</small><b>' + (wk.theme ? E(wk.theme) : 'Week of ' + short(w)) + '</b>' +
-      (fo.f.length ? '<span class="zc-chips sm">' + fo.f.map(function (k) { return '<i style="--c:' + catCol(k) + '">' + E(catName(k)) + '</i>'; }).join('') + '</span>' : '') +
-      (wk.goal ? '<p>Goal: ' + E(wk.goal) + '</p>' : '') + '</div><button class="zc-nav" data-zc="wk:7" aria-label="Next week">›</button></div>';
-    return zBoard('Week at a glance', short(w) + ' – ' + short(add(w, 6)), head + rows + (canEdit() ? '<button class="zc-btn" data-zc="week:' + w + '">Theme and plan this week</button>' : ''));
-  }
-
-  function phasesBoard() {
-    var c = C(), t = today();
-    var list = c.phases.slice().sort(function (a, b) { return (a.start || '') < (b.start || '') ? -1 : 1; });
-    var body = list.length ? list.map(function (p) {
-      var now = p.start <= t && t <= p.end, wks = p.start && p.end ? Math.round((D0(p.end) - D0(p.start) + 864e5) / 6048e5) : 0;
-      return '<button class="zc-ph' + (now ? ' now' : '') + '" data-zc="phase:' + p.id + '" style="--pc:' + p.col + '"><i></i><span><small>' + (p.start ? short(p.start) + ' – ' + short(p.end) + ' · ' + wks + ' wk' + (wks === 1 ? '' : 's') : 'Set the dates') + (now ? ' · now' : '') + '</small><b>' + E(p.n || 'Untitled phase') + '</b>' +
-        ((p.focus || []).length ? '<span class="zc-chips sm">' + p.focus.map(function (k) { return '<i style="--c:' + catCol(k) + '">' + E(catName(k)) + '</i>'; }).join('') + '</span>' : '') +
-        (p.goals ? '<em>' + E(p.goals).replace(/\n/g, '<br>') + '</em>' : '') + '</span><span class="arr">›</span></button>';
-    }).join('') : '<p class="zc-empty">Break the season into phases, like <b>Winter: arm strength and mechanics</b> or <b>Spring: game ready</b>. Each phase sets the focus for its weeks.</p>';
-    return zBoard('Development plan', list.length + ' phase' + (list.length === 1 ? '' : 's'), body + (canEdit() ? '<button class="zc-btn" data-zc="phase:new">+ Add a phase</button>' : ''));
-  }
-
-  function histBoard() {
-    if (!window.BPH || !BPH.on()) return '';
-    var P = BPH.plan();
-    return zBoard('History lessons', 'Road to Cooperstown',
-      '<div class="zc-hist"><img src="' + I + 'museum.png" alt=""><span><b>' + (P.trip ? 'Through ' + long(P.trip) : 'No Cooperstown date yet') + '</b><small>Starts ' + short(P.start) + ' · lessons ' + P.days.map(function (d) { return DN[d - 1]; }).join(', ') + ' · quiz ' + DN[P.quiz - 1] + (P.sample ? ' · sample dates' : '') + '</small></span></div>' +
-      (canEdit() ? '<button class="zc-btn" data-zc="hist">Change lesson days and dates</button>' : ''));
+  function setupRows() {
+    var c = C(), t = today(), now = c.phases.filter(function (p) { return p.start <= t && t <= p.end; })[0];
+    var P = window.BPH && BPH.on() ? BPH.plan() : null;
+    var row = function (act, img, b, s) { return '<button class="zc-set" data-zc="' + act + '"><img src="' + I + img + '" alt=""><span><b>' + b + '</b><small>' + s + '</small></span><span class="arr">›</span></button>'; };
+    return '<h2 class="zh2">Season setup</h2>' +
+      row('phases', 'cat/path.png', 'Development plan', c.phases.length ? plural(c.phases.length, 'phase') + (now ? ' · now: ' + E(now.n || 'untitled') : '') : 'Break the season into phases with a focus and goals') +
+      row('places', 'scoreboard.png', 'Saved places', c.places.length ? c.places.slice(0, 3).map(function (p) { return E(p.n); }).join(' · ') + (c.places.length > 3 ? ' +' + (c.places.length - 3) : '') : 'Fields and facilities you use for practices and games') +
+      (P ? row('hist', 'museum.png', 'History lessons', P.trip ? 'Lessons ' + P.days.map(function (d) { return DN[d - 1]; }).join(', ') + ' · Cooperstown ' + short(P.trip) : 'Set the Cooperstown date') : '');
   }
 
   window.zCalHTML = function () {
     if (!CC.m) CC.m = today().slice(0, 7);
-    return '<p class="zc-own"><img src="' + I + (canEdit() ? 'cat/star.png' : 'binder.png') + '" alt="">' + ownerLine() + '</p>' + grid() + glance() + phasesBoard() + histBoard();
+    var c = S.cal || {}, own = canEdit() ? '' : '<p class="zc-own"><img src="' + I + 'binder.png" alt="">View only · ' + (c.ownerName ? E(c.ownerName) + ' plans' : 'the head coach plans') + ' this calendar</p>';
+    return own + '<div class="zc-vt" role="tablist"><button role="tab" class="' + (CC.view === 'week' ? 'on' : '') + '" data-zc="view:week" aria-selected="' + (CC.view === 'week') + '">Week</button><button role="tab" class="' + (CC.view === 'month' ? 'on' : '') + '" data-zc="view:month" aria-selected="' + (CC.view === 'month') + '">Month</button></div>' +
+      (CC.view === 'month' ? monthView() : weekView()) + setupRows();
   };
 
-  /* ---------- sheets ---------- */
+  /* ================= sheets ================= */
   function box() {
     var b = document.getElementById('zcsheet');
     if (!b) { b = document.createElement('div'); b.id = 'zcsheet'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true'); document.body.appendChild(b); }
     return b;
   }
-  function open(sh) { CC.sh = sh; if (sh.k === 'day' && (!CC.hw || CC.hw.d !== sh.d)) CC.hw = { d: sh.d, ids: [], who: 'all', sel: [], mode: 'do', reps: '', note: '', due: sh.d }; draw(true); }
-  function close() { CC.sh = null; var b = document.getElementById('zcsheet'); if (b) { b.className = ''; b.innerHTML = ''; } document.documentElement.classList.remove('zc-lock'); }
+  function open(sh, back) {
+    CC.back = back ? CC.sh : null; CC.sh = sh; CC.bx = -1; CC.newp = null; CC.del = '';
+    if (sh.k === 'day') {
+      if (!CC.hw || CC.hw.d !== sh.d) CC.hw = { d: sh.d, ids: [], who: 'all', sel: [], mode: 'do', reps: '', note: '', due: sh.d };
+      if (!CC.ev || CC.ev.d !== sh.d) CC.ev = { d: sh.d, kind: 'practice', title: '', time: planTime(sh.d) || '', at: planWhere(sh.d) || '' };
+      CC.add = !((C().days[sh.d] || {}).blocks || []).length;
+    }
+    draw(true);
+  }
+  function close() { CC.sh = null; CC.back = null; var b = document.getElementById('zcsheet'); if (b) { b.className = ''; b.innerHTML = ''; } document.documentElement.classList.remove('zc-lock'); }
   function draw(top) {
     var b = box(), sh = CC.sh; if (!sh) return close();
     var sc = b.querySelector('.zc-sb'), y = sc ? sc.scrollTop : 0;
-    var h = sh.k === 'day' ? daySheet(sh.d) : sh.k === 'week' ? weekSheet(sh.m) : sh.k === 'phase' ? phaseSheet(sh.id) : sh.k === 'hist' ? histSheet() : '';
+    var h = sh.k === 'day' ? daySheet(sh.d) : sh.k === 'week' ? weekSheet(sh.m) : sh.k === 'phases' ? phasesSheet() : sh.k === 'phase' ? phaseSheet(sh.id) : sh.k === 'places' ? placesSheet() : sh.k === 'hist' ? histSheet() : '';
     b.className = 'on'; document.documentElement.classList.add('zc-lock');
-    b.innerHTML = '<div class="zc-bg" data-zc="close"></div><div class="zc-sh"><button class="zc-x" data-zc="close" aria-label="Close">✕</button><div class="zc-sb">' + h + '</div></div>';
+    b.innerHTML = '<div class="zc-bg" data-zc="close"></div><div class="zc-sh">' + (CC.back ? '<button class="zc-bk" data-zc="back">‹ Back</button>' : '') + '<button class="zc-x" data-zc="close" aria-label="Close">✕</button><div class="zc-sb">' + h + '</div></div>';
     var s2 = b.querySelector('.zc-sb'); if (s2) s2.scrollTop = top ? 0 : y;
   }
   function refresh() { draw(); safe(function () { render(); }); }
 
-  function chips(sel, act, on) {
+  function fld(lbl, inner) { return '<label class="zc-f"><span>' + lbl + '</span>' + inner + '</label>'; }
+  function catChips(sel, act) {
     return '<div class="zc-chips">' + (typeof CATS !== 'undefined' ? CATS : []).map(function (c) {
       var o = sel.indexOf(c.k) >= 0;
-      return '<button class="' + (o ? 'on' : '') + '" style="--c:' + c.c + '" ' + (on ? 'data-zc="' + act + ':' + c.k + '"' : 'disabled') + ' aria-pressed="' + o + '">' + E(c.n) + '</button>';
+      return '<button class="' + (o ? 'on' : '') + '" style="--c:' + c.c + '" data-zc="' + act + ':' + c.k + '" aria-pressed="' + o + '">' + E(c.n) + '</button>';
     }).join('') + '</div>';
   }
-  function fld(lbl, inner) { return '<label class="zc-f"><span>' + lbl + '</span>' + inner + '</label>'; }
   function drillSelect(attr, focus, ph) {
     if (typeof D === 'undefined') return '';
-    var groups = (focus || []).concat((typeof CATS !== 'undefined' ? CATS : []).map(function (c) { return c.k; }).filter(function (k) { return (focus || []).indexOf(k) < 0; }));
-    return '<select ' + attr + '><option value="">' + (ph || 'Add a drill…') + '</option>' +
+    var all = (typeof CATS !== 'undefined' ? CATS : []).map(function (c) { return c.k; });
+    var groups = (focus || []).concat(all.filter(function (k) { return (focus || []).indexOf(k) < 0; }));
+    return '<select ' + attr + '><option value="">' + ph + '</option>' +
       groups.map(function (k) {
         var L = D.filter(function (x) { return x.c === k; }); if (!L.length) return '';
-        return '<optgroup label="' + ((focus || []).indexOf(k) >= 0 ? '★ ' : '') + E(catName(k)) + '">' + L.map(function (x) { return '<option value="' + x.id + '">' + E(x.n) + (x.t ? ' (' + x.t + ' min)' : '') + '</option>'; }).join('') + '</optgroup>';
+        return '<optgroup label="' + ((focus || []).indexOf(k) >= 0 ? '★ This week: ' : '') + E(catName(k)) + '">' + L.map(function (x) { return '<option value="' + x.id + '">' + E(x.n) + (x.t ? ' (' + x.t + ' min)' : '') + '</option>'; }).join('') + '</optgroup>';
       }).join('') +
       (typeof GD !== 'undefined' && GD.length ? '<optgroup label="App games">' + GD.map(function (x) { return '<option value="' + x.id + '">' + E(x.n) + '</option>'; }).join('') + '</optgroup>' : '') + '</select>';
   }
-  function clock(t) {
-    var m = String(t || '').match(/^(\d\d):(\d\d)/); if (!m) return t || '';
-    var h = +m[1], ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return h + ':' + m[2] + ' ' + ap;
+
+  /* --- tap time picker: the times you use most, then any half hour, then ±15 --- */
+  function usedTimes() {
+    var n = {};
+    safe(function () { schedList().forEach(function (e) { var t = to24(e.time); if (t) n[t] = (n[t] || 0) + 1; }); });
+    Object.keys(C().days).forEach(function (d) { var t = C().days[d].time; if (t) n[t] = (n[t] || 0) + 2; });
+    var L = Object.keys(n).sort(function (a, b) { return n[b] - n[a] || (a < b ? -1 : 1); }).slice(0, 6);
+    return (L.length >= 3 ? L : L.concat(['09:00', '16:30', '17:00', '18:00', '18:30', '19:00'].filter(function (x) { return L.indexOf(x) < 0; })).slice(0, 6)).sort();
   }
-  function plus(t, min) {
-    var m = String(t || '').match(/^(\d\d):(\d\d)/); if (!m) return '';
-    var x = +m[1] * 60 + +m[2] + min; x = ((x % 1440) + 1440) % 1440;
-    return clock(('0' + Math.floor(x / 60)).slice(-2) + ':' + ('0' + x % 60).slice(-2));
-  }
-
-  /* --- a day: practice plan + homework --- */
-  function daySheet(d) {
-    var ed = canEdit(), t = today(), c = C(), w = mon(d), wk = weekOf(w), fo = focusOf(w), ph = phaseOf(d);
-    var pl = c.days[d] || {}, bl = pl.blocks || [], ev = events()[d] || [], ls = lessons()[d] || [], hw = hwByDay()[d] || {};
-    var tot = bl.reduce(function (a, b) { return a + (+b.min || 0); }, 0);
-    var h = '<header class="zc-hd"><small>' + (ph ? E(ph.n) + ' · ' : '') + (wk.theme ? 'Week: ' + E(wk.theme) : 'Week of ' + short(w)) + '</small><h2>' + long(d) + '</h2>' +
-      (fo.f.length ? '<span class="zc-chips sm">' + fo.f.map(function (k) { return '<i style="--c:' + catCol(k) + '">' + E(catName(k)) + '</i>'; }).join('') + '</span>' : '') +
-      '<div class="zc-dnav"><button data-zc="dgo:-1">‹ ' + short(add(d, -1)) + '</button><button data-zc="dgo:1">' + short(add(d, 1)) + ' ›</button></div></header>';
-
-    if (ev.length || ls.length) h += '<div class="zc-card">' + ev.map(function (e) { return '<div class="zc-li"><img src="' + I + 'scoreboard.png" alt=""><span><b>' + E((e.e || '') + ' ' + e.t) + '</b><small>' + E([e.time, e.at].filter(Boolean).join(' · ')) + '</small></span></div>'; }).join('') +
-      ls.map(function (L) { return '<div class="zc-li"><img src="' + I + 'museum.png" alt=""><span><b>' + (L.k === 'quiz' ? E(L.t) : 'History lesson: ' + E(L.t)) + '</b><small>' + (L.k === 'quiz' ? 'Players unlock a time capsule with 2 of 3' : E(L.yr || '') + (L.rev ? ' · review' : '')) + '</small></span></div>'; }).join('') + '</div>';
-
-    /* practice plan */
-    h += '<h3 class="zc-h3">Practice plan' + (bl.length ? ' <small>' + tot + ' min</small>' : '') + '</h3>';
-    if (ed) {
-      h += '<div class="zc-card"><div class="zc-two">' + fld('Starts', '<input type="time" data-zf="time" value="' + E(pl.time || '') + '">') + fld('Where', '<input data-zf="where" placeholder="Legacy Center, field 2…" value="' + E(pl.where || '') + '">') + '</div>' +
-        fld('Focus for today', '<input data-zf="note" placeholder="' + (wk.theme ? 'e.g. ' + E(wk.theme) : 'What this practice is about') + '" value="' + E(pl.note || '') + '">') + '</div>';
-    } else if (pl.time || pl.where || pl.note) h += '<p class="zc-sub">' + E([clock(pl.time), pl.where].filter(Boolean).join(' · ')) + (pl.note ? '<br><b>' + E(pl.note) + '</b>' : '') + '</p>';
-    var run = 0;
-    h += '<ol class="zc-blocks">' + bl.map(function (b, i) {
-      var at = pl.time ? plus(pl.time, run) : ''; run += +b.min || 0;
-      var dr = b.dr && typeof DR !== 'undefined' ? DR[b.dr] : null;
-      return '<li style="--c:' + (dr ? catCol(dr.c) : '#ffd35a') + '"><span class="zc-bt">' + (at ? '<small>' + at + '</small>' : '') + (ed ? '<input type="number" inputmode="numeric" min="0" max="240" data-zb="min:' + i + '" value="' + (+b.min || 0) + '" aria-label="Minutes">' : '<b>' + (+b.min || 0) + '</b>') + '<small>min</small></span>' +
-        '<span class="zc-bm">' + (ed ? '<input data-zb="t:' + i + '" value="' + E(b.t) + '" aria-label="Block">' : '<b>' + E(b.t) + '</b>') +
-        (dr ? '<button class="zc-lnk" data-a="drill:' + dr.id + '">' + E(dr.n) + ' · see drill ›</button>' : '') +
-        (ed ? '<input class="zc-bn" data-zb="note:' + i + '" placeholder="Notes, groups, coaches…" value="' + E(b.note || '') + '">' : b.note ? '<small>' + E(b.note) + '</small>' : '') + '</span>' +
-        (ed ? '<span class="zc-bx"><button data-zc="bup:' + i + '" aria-label="Move up" ' + (i ? '' : 'disabled') + '>▲</button><button data-zc="bdn:' + i + '" aria-label="Move down" ' + (i < bl.length - 1 ? '' : 'disabled') + '>▼</button><button data-zc="bdel:' + i + '" aria-label="Remove">✕</button></span>' : '') + '</li>';
-    }).join('') + '</ol>';
-    if (!bl.length && !ed) h += '<p class="zc-empty">No practice plan for this day.</p>';
-    if (ed) {
-      h += '<div class="zc-quick">' + QUICK.map(function (q, i) { return '<button data-zc="bq:' + i + '">+ ' + E(q[0]) + '</button>'; }).join('') + '<button data-zc="bq:-1">+ Blank block</button></div>' +
-        fld('Add a drill to the plan', drillSelect('data-zf="bdr"', fo.f, 'Pick a drill (week focus first)…'));
-      var prev = Object.keys(c.days).filter(function (x) { return x < d && (c.days[x].blocks || []).length; }).sort().pop();
-      h += '<div class="zc-acts">' + (prev && !bl.length ? '<button class="zc-btn sm" data-zc="pcopy:' + prev + '">Copy plan from ' + short(prev) + '</button>' : '') +
-        (bl.length ? '<label class="zc-btn sm zc-copy">Copy this plan to…<input type="date" data-zf="pto" min="' + t + '"></label><button class="zc-btn sm warn" data-zc="pclear">Clear plan</button>' : '') + '</div>';
+  function timePick(key, v) {
+    var more = CC.more[key], grid = '';
+    if (more) {
+      var rows = [['Morning', 7, 12], ['Afternoon', 12, 17], ['Evening', 17, 22]];
+      grid = rows.map(function (r) {
+        var b = ''; for (var h = r[1]; h < r[2]; h++) [0, 30].forEach(function (mm) { var x = ('0' + h).slice(-2) + ':' + (mm ? '30' : '00'); b += '<button class="' + (x === v ? 'on' : '') + '" data-zc="tset:' + key + ':' + x + '">' + clock(x).replace(/ [AP]M$/, '') + '</button>'; });
+        return '<small class="zc-tgl">' + r[0] + '</small><div class="zc-tg">' + b + '</div>';
+      }).join('');
     }
-
-    /* homework for the day */
-    var ks = Object.keys(hw);
-    h += '<h3 class="zc-h3">Homework for this day' + (ks.length ? ' <small>' + ks.length + ' drill' + (ks.length === 1 ? '' : 's') + '</small>' : '') + '</h3>';
-    var MO = { watch: 'Watch', do: 'Watch + do it', video: 'Do it + send a video' };
-    h += ks.length ? '<div class="zc-card">' + ks.map(function (k) {
-      var x = hw[k], dr = typeof DR !== 'undefined' && DR[x.id];
-      return '<div class="zc-li hw" style="--c:' + (dr ? catCol(dr.c) : '#ffd35a') + '">' + (dr ? '<img src="' + I + 'cat/' + (({ game: 'star' })[dr.c] || dr.c) + '.png" alt="" onerror="this.src=\'' + I + 'cat/star.png\'">' : '') +
-        '<span><b>' + E(drillName(x.id)) + '</b><small>' + MO[x.mode] + ' · ' + x.n + ' player' + (x.n === 1 ? '' : 's') + ' · ' + x.done + ' done</small></span>' +
-        (ed && x.who.length ? '<button class="zc-mini" data-zc="hwx:' + k + '" aria-label="Take back ' + E(drillName(x.id)) + '">Take back</button>' : '') + '</div>';
-    }).join('') + '</div>' : '<p class="zc-empty">No homework lands on this day yet.</p>';
-
-    if (ed && d >= t) {
-      var f = CC.hw, sug = (typeof D !== 'undefined' ? D : []).filter(function (x) { return fo.f.indexOf(x.c) >= 0 && f.ids.indexOf(x.id) < 0 && !hw[x.id + '|do'] && !hw[x.id + '|watch'] && !hw[x.id + '|video']; }).slice(0, 6);
-      h += '<div class="zc-card zc-give"><b class="zc-gt">Give out homework for ' + short(d) + '</b>' +
-        (f.ids.length ? '<div class="zc-picked">' + f.ids.map(function (x) { return '<button data-zc="hrm:' + x + '" style="--c:' + catCol(DR[x] && DR[x].c) + '">' + E(drillName(x)) + ' ✕</button>'; }).join('') + '</div>' : '') +
-        (sug.length ? '<small class="zc-lbl">From this week\'s focus</small><div class="zc-sug">' + sug.map(function (x) { return '<button data-zc="hadd:' + x.id + '" style="--c:' + catCol(x.c) + '">+ ' + E(x.n) + '</button>'; }).join('') + '</div>' : '') +
-        fld('Or pick any drill', drillSelect('data-zf="hdr"', fo.f, 'Add a drill…')) +
-        '<small class="zc-lbl">What they do</small><div class="zc-seg">' + [['watch', 'Watch'], ['do', 'Watch + do it'], ['video', 'Send a video']].map(function (m) { return '<button class="' + (f.mode === m[0] ? 'on' : '') + '" data-zc="hmode:' + m[0] + '">' + m[1] + '</button>'; }).join('') + '</div>' +
-        '<small class="zc-lbl">Who</small><div class="zc-seg"><button class="' + (f.who === 'all' ? 'on' : '') + '" data-zc="hwho:all">Everyone</button><button class="' + (f.who === 'pick' ? 'on' : '') + '" data-zc="hwho:pick">Pick players</button></div>' +
-        (f.who === 'pick' ? '<div class="zc-pl">' + (S.players || []).filter(function (p) { return !p.tmp; }).map(function (p) { return '<button class="' + (f.sel.indexOf(p.id) >= 0 ? 'on' : '') + '" data-zc="hsel:' + p.id + '" style="--c:' + p.col + '"><i>' + E(p.num) + '</i>' + E(p.n) + '</button>'; }).join('') + '</div>' : '') +
-        '<div class="zc-two">' + fld('Reps / time', '<input data-zh="reps" placeholder="3 x 10" value="' + E(f.reps) + '">') + fld('Due', '<input type="date" data-zh="due" min="' + d + '" value="' + E(f.due || d) + '">') + '</div>' +
-        fld('Note to players', '<input data-zh="note" placeholder="' + (wk.theme ? E(wk.theme) + ' week!' : 'Optional') + '" value="' + E(f.note) + '">') +
-        '<p class="zc-sub">Shows up on their Home screen on ' + short(d) + '.</p>' +
-        '<button class="zc-btn go" data-zc="hsend" ' + (f.ids.length && (f.who === 'all' || f.sel.length) ? '' : 'disabled') + '>' + (f.ids.length ? 'Send ' + f.ids.length + ' drill' + (f.ids.length === 1 ? '' : 's') + ' to ' + (f.who === 'all' ? 'everyone' : f.sel.length + ' player' + (f.sel.length === 1 ? '' : 's')) : 'Pick a drill to send') + '</button></div>';
-    } else if (ed) h += '<p class="zc-sub">This day has passed. Pick today or a later day to give out homework.</p>';
+    return '<div class="zc-tp"><div class="zc-tv"><button data-zc="tstep:' + key + ':-15" aria-label="15 minutes earlier">−15</button><b>' + (v ? clock(v) : 'Pick a time') + '</b><button data-zc="tstep:' + key + ':15" aria-label="15 minutes later">+15</button></div>' +
+      '<div class="zc-tq">' + usedTimes().map(function (x) { return '<button class="' + (x === v ? 'on' : '') + '" data-zc="tset:' + key + ':' + x + '">' + clock(x) + '</button>'; }).join('') +
+      '<button class="more" data-zc="tmore:' + key + '">' + (more ? 'Fewer times' : 'Other times') + '</button></div>' + grid + '</div>';
+  }
+  /* --- saved place picker --- */
+  function placePick(key, v) {
+    var c = C(), cur = place(v), np = CC.newp && CC.newp.key === key ? CC.newp : null;
+    var h = '<div class="zc-pp">' + c.places.map(function (p) { var o = cur ? cur.id === p.id : false; return '<button class="' + (o ? 'on' : '') + '" data-zc="pset:' + key + ':' + p.id + '">' + E(p.n) + '</button>'; }).join('') +
+      '<button class="new" data-zc="pnew:' + key + '">+ New place</button></div>';
+    if (v && !cur) h += '<p class="zc-sub">' + E(v) + ' · <button class="zc-lnk" data-zc="psave:' + key + '">Save this place</button></p>';
+    if (cur && cur.addr) h += '<p class="zc-sub">' + E(cur.addr) + ' · <a class="zc-lnk" href="' + mapUrl(cur.addr) + '" target="_blank" rel="noopener">Directions</a></p>';
+    if (np) h += '<div class="zc-np">' + fld('Place name', '<input data-zn="n" placeholder="Legacy Center" value="' + E(np.n) + '">') + fld('Address (for directions)', '<input data-zn="addr" placeholder="Street, city" value="' + E(np.addr) + '">') +
+      '<div class="zc-acts"><button class="zc-btn sm go" data-zc="padd:' + key + '">Save place</button><button class="zc-btn sm" data-zc="pcancel">Cancel</button></div></div>';
     return h;
   }
 
-  /* --- a week: theme, focus, goal --- */
-  function weekSheet(m) {
-    var ed = canEdit(), wk = weekOf(m), ph = phaseOf(m) || phaseOf(add(m, 6)), fo = focusOf(m), hw = hwByDay(), c = C();
-    var h = '<header class="zc-hd"><small>' + (ph ? E(ph.n) : 'Week') + '</small><h2>Week of ' + short(m) + '</h2><div class="zc-dnav"><button data-zc="wgo:-7">‹ Last week</button><button data-zc="wgo:7">Next week ›</button></div></header>';
+  /* ---------- a day: Practice · Homework · Schedule ---------- */
+  function daySheet(d) {
+    var ed = canEdit(), w = mon(d), wk = weekOf(w), fo = focusOf(w), ph = phaseOf(d);
+    var pl = C().days[d] || {}, bl = pl.blocks || [], ev = events()[d] || [], ls = lessons()[d] || [], hw = hwByDay()[d] || {}, nh = Object.keys(hw).length;
+    var h = '<header class="zc-hd"><small>' + (ph ? E(ph.n) + ' · ' : '') + (wk.theme ? E(wk.theme) : 'Week of ' + short(w)) + '</small><h2>' + long(d) + '</h2>' + focusChips(fo.f) +
+      '<div class="zc-dnav"><button data-zc="dgo:-1">‹ ' + short(add(d, -1)) + '</button><button data-zc="dgo:1">' + short(add(d, 1)) + ' ›</button></div></header>' +
+      (ls.length ? '<div class="zc-lsn">' + ls.map(function (L) { return '<span><img src="' + I + 'museum.png" alt="">' + (L.k === 'quiz' ? E(L.t) : 'History lesson: ' + E(L.t)) + '</span>'; }).join('') + '</div>' : '') +
+      '<div class="zc-tabs" role="tablist">' + [['plan', 'Practice', bl.length ? bl.reduce(function (a, b) { return a + (+b.min || 0); }, 0) + 'm' : ''], ['hw', 'Homework', nh || ''], ['ev', 'Schedule', ev.length || '']].map(function (x) {
+        return '<button role="tab" aria-selected="' + (CC.tab === x[0]) + '" class="' + (CC.tab === x[0] ? 'on' : '') + '" data-zc="tab:' + x[0] + '">' + x[1] + (x[2] ? '<i>' + x[2] + '</i>' : '') + '</button>';
+      }).join('') + '</div>';
+    if (CC.tab === 'hw') return h + hwTab(d, hw, fo, wk, ed);
+    if (CC.tab === 'ev') return h + evTab(d, ev, ed);
+    return h + planTab(d, pl, bl, fo, wk, ed);
+  }
+
+  function planTab(d, pl, bl, fo, wk, ed) {
+    var t0 = planTime(d), wh = planWhere(d), tot = bl.reduce(function (a, b) { return a + (+b.min || 0); }, 0), pe = practiceEv(d), h = '';
     if (ed) {
-      h += '<div class="zc-card">' + fld('Theme', '<input data-zw="theme" placeholder="Glove week, Get on top of the ball…" value="' + E(wk.theme || '') + '">') +
-        '<small class="zc-lbl">Focus' + (fo.from === 'phase' ? ' <em>(from ' + E(ph.n) + ' until you pick)</em>' : '') + '</small>' + chips(wk.focus || [], 'wf', true) +
-        fld('Goal for the week', '<input data-zw="goal" placeholder="Every player fields 50 clean ground balls" value="' + E(wk.goal || '') + '">') +
-        fld('Notes', '<textarea data-zw="notes" rows="3" placeholder="Talking points, equipment, who to watch…">' + E(wk.notes || '') + '</textarea>') + '</div>';
-    } else {
-      h += '<div class="zc-card"><b class="zc-gt">' + (wk.theme ? E(wk.theme) : 'No theme yet') + '</b>' + (fo.f.length ? '<span class="zc-chips sm">' + fo.f.map(function (k) { return '<i style="--c:' + catCol(k) + '">' + E(catName(k)) + '</i>'; }).join('') + '</span>' : '') +
-        (wk.goal ? '<p class="zc-sub">Goal: ' + E(wk.goal) + '</p>' : '') + (wk.notes ? '<p class="zc-sub">' + E(wk.notes).replace(/\n/g, '<br>') + '</p>' : '') + '</div>';
-    }
-    h += '<h3 class="zc-h3">Days</h3><div class="zc-card">';
-    for (var i = 0; i < 7; i++) {
-      var d = add(m, i), pl = c.days[d], n = hw[d] ? Object.keys(hw[d]).length : 0;
-      h += '<button class="zc-li btn" data-zc="day:' + d + '"><b class="zc-dd">' + DN[i] + '<small>' + (+d.slice(8)) + '</small></b><span><b>' + (pl && (pl.blocks || []).length ? 'Practice' + (pl.time ? ' ' + E(clock(pl.time)) : '') + ' · ' + pl.blocks.reduce(function (a, b) { return a + (+b.min || 0); }, 0) + ' min' : '<em>No practice plan</em>') + '</b><small>' + (n ? n + ' homework drill' + (n === 1 ? '' : 's') : 'No homework') + '</small></span><span class="arr">›</span></button>';
-    }
-    return h + '</div>';
+      h += '<div class="zc-card"><small class="zc-lbl">Starts</small>' + timePick('pt', t0) +
+        '<small class="zc-lbl">Where</small>' + placePick('pw', wh) +
+        fld('Today\'s focus', '<input data-zf="note" placeholder="' + (wk.theme ? E(wk.theme) : 'What this practice is about') + '" value="' + E(pl.note || '') + '">') +
+        (!pe && t0 && d >= today() ? '<button class="zc-btn sm" data-zc="tosched">Put this practice on the team schedule</button>' : '') + '</div>';
+    } else h += '<p class="zc-sub"><b>' + (E([clock(t0), wh].filter(Boolean).join(' · ')) || 'No time set') + '</b>' + (pl.note ? '<br>' + E(pl.note) : '') + '</p>';
+
+    h += '<h3 class="zc-h3">Plan' + (bl.length ? ' <small>' + tot + ' min' + (t0 ? ' · ends ' + clock(shift(t0, tot)) : '') + '</small>' : '') + '</h3>';
+    var run = 0;
+    h += '<ol class="zc-blocks">' + bl.map(function (b, i) {
+      var at = t0 ? clock(shift(t0, run)) : ''; run += +b.min || 0;
+      var dr = b.dr && typeof DR !== 'undefined' ? DR[b.dr] : null, open = ed && CC.bx === i;
+      var head = '<button class="zc-bh" ' + (ed ? 'data-zc="bx:' + i + '"' : 'tabindex="-1"') + ' aria-expanded="' + open + '"><span class="zc-bt">' + (at ? at.replace(' ', '<small>') + '</small>' : '') + '</span><span class="zc-bm"><b>' + E(b.t) + '</b>' + (b.note && !open ? '<small>' + E(b.note) + '</small>' : '') + '</span><span class="zc-bmin">' + (+b.min || 0) + '<small>min</small></span></button>';
+      var body = open ? '<div class="zc-be">' + fld('Name', '<input data-zb="t:' + i + '" value="' + E(b.t) + '">') +
+        '<small class="zc-lbl">Minutes</small><div class="zc-step"><button data-zc="bmin:' + i + ':-5">−5</button><b>' + (+b.min || 0) + ' min</b><button data-zc="bmin:' + i + ':5">+5</button></div>' +
+        fld('Notes', '<input data-zb="note:' + i + '" placeholder="Groups, coaches, setup…" value="' + E(b.note || '') + '">') +
+        (dr ? '<button class="zc-lnk" data-a="drill:' + dr.id + '">See the drill: ' + E(dr.n) + ' ›</button>' : '') +
+        '<div class="zc-acts"><button class="zc-btn sm" data-zc="bup:' + i + '" ' + (i ? '' : 'disabled') + '>Move up</button><button class="zc-btn sm" data-zc="bdn:' + i + '" ' + (i < bl.length - 1 ? '' : 'disabled') + '>Move down</button><button class="zc-btn sm warn" data-zc="bdel:' + i + '">Remove</button></div></div>' : '';
+      return '<li class="' + (open ? 'open' : '') + '" style="--c:' + (dr ? catCol(dr.c) : '#ffd35a') + '">' + head + body + '</li>';
+    }).join('') + '</ol>';
+    if (!bl.length) h += '<p class="zc-empty">' + (ed ? 'No plan yet. Tap blocks below and they line up with start times.' : 'No practice plan for this day.') + '</p>';
+    if (!ed) return h;
+
+    if (CC.add) {
+      h += '<div class="zc-card zc-addp"><small class="zc-lbl">Tap to add</small><div class="zc-quick">' + QUICK.map(function (q, i) { return '<button data-zc="bq:' + i + '">' + E(q[0]) + ' <i>' + q[1] + '</i></button>'; }).join('') + '<button data-zc="bq:-1">Blank block</button></div>' +
+        fld('Or add a drill', drillSelect('data-zf="bdr"', fo.f, 'Pick a drill (this week\'s focus first)…')) + (bl.length ? '<button class="zc-btn sm" data-zc="addx">Done adding</button>' : '') + '</div>';
+    } else h += '<button class="zc-btn" data-zc="addo">+ Add to the plan</button>';
+    var prev = Object.keys(C().days).filter(function (x) { return x < d && (C().days[x].blocks || []).length; }).sort().pop();
+    h += '<div class="zc-acts">' + (prev && !bl.length ? '<button class="zc-btn sm" data-zc="pcopy:' + prev + '">Copy the ' + short(prev) + ' plan</button>' : '') +
+      (bl.length ? '<label class="zc-btn sm zc-copy">Copy to another day<input type="date" data-zf="pto" min="' + today() + '"></label><button class="zc-btn sm warn" data-zc="pclear">' + (CC.del === 'plan' ? 'Tap again to clear' : 'Clear plan') + '</button>' : '') + '</div>';
+    return h;
   }
 
-  /* --- a phase of the development plan --- */
+  function hwTab(d, hw, fo, wk, ed) {
+    var t = today(), ks = Object.keys(hw), h = '';
+    var MO = { watch: 'Watch', do: 'Watch + do it', video: 'Do it + send a video' };
+    h += ks.length ? '<div class="zc-card">' + ks.map(function (k) {
+      var x = hw[k], dr = typeof DR !== 'undefined' && DR[x.id];
+      return '<div class="zc-li zc-hwi" style="--c:' + (dr ? catCol(dr.c) : '#ffd35a') + '"><span><b>' + E(drillName(x.id)) + '</b><small>' + MO[x.mode] + ' · ' + plural(x.n, 'player') + ' · ' + x.done + ' done</small></span>' +
+        (ed && x.who.length ? '<button class="zc-mini" data-zc="hwx:' + k + '">Take back</button>' : '') + '</div>';
+    }).join('') + '</div>' : '<p class="zc-empty">No homework on this day yet.</p>';
+    if (!ed) return h;
+    if (d < t) return h + '<p class="zc-sub">This day has passed. Pick today or a later day to send homework.</p>';
+    var f = CC.hw, sug = (typeof D !== 'undefined' ? D : []).filter(function (x) { return fo.f.indexOf(x.c) >= 0 && f.ids.indexOf(x.id) < 0 && !ks.some(function (k) { return k.split('|')[0] === x.id; }); }).slice(0, 6);
+    var ready = f.ids.length && (f.who === 'all' || f.sel.length);
+    h += '<div class="zc-card zc-give"><b class="zc-gt">Send homework for ' + short(d) + '</b>' +
+      (f.ids.length ? '<div class="zc-picked">' + f.ids.map(function (x) { return '<button data-zc="hrm:' + x + '" style="--c:' + catCol(DR[x] && DR[x].c) + '" aria-label="Remove ' + E(drillName(x)) + '">' + E(drillName(x)) + ' ✕</button>'; }).join('') + '</div>' : '') +
+      (sug.length ? '<small class="zc-lbl">This week\'s focus</small><div class="zc-sug">' + sug.map(function (x) { return '<button data-zc="hadd:' + x.id + '" style="--c:' + catCol(x.c) + '">+ ' + E(x.n) + '</button>'; }).join('') + '</div>' : '') +
+      fld(sug.length ? 'Or any drill' : 'Drill', drillSelect('data-zf="hdr"', fo.f, 'Add a drill…')) +
+      '<small class="zc-lbl">What they do</small><div class="zc-seg">' + [['watch', 'Watch'], ['do', 'Watch + do it'], ['video', 'Send a video']].map(function (m) { return '<button class="' + (f.mode === m[0] ? 'on' : '') + '" data-zc="hmode:' + m[0] + '">' + m[1] + '</button>'; }).join('') + '</div>' +
+      '<small class="zc-lbl">Who</small><div class="zc-seg"><button class="' + (f.who === 'all' ? 'on' : '') + '" data-zc="hwho:all">Everyone</button><button class="' + (f.who === 'pick' ? 'on' : '') + '" data-zc="hwho:pick">Pick players</button></div>' +
+      (f.who === 'pick' ? '<div class="zc-pl">' + (S.players || []).filter(function (p) { return !p.tmp; }).map(function (p) { return '<button class="' + (f.sel.indexOf(p.id) >= 0 ? 'on' : '') + '" data-zc="hsel:' + p.id + '" style="--c:' + p.col + '"><i>' + E(p.num) + '</i>' + E(p.n) + '</button>'; }).join('') + '</div>' : '') +
+      (CC.more.hw ? '<div class="zc-two">' + fld('Reps / time', '<input data-zh="reps" placeholder="3 x 10" value="' + E(f.reps) + '">') + fld('Due', '<input type="date" data-zh="due" min="' + d + '" value="' + E(f.due || d) + '">') + '</div>' +
+        fld('Note to players', '<input data-zh="note" placeholder="' + (wk.theme ? E(wk.theme) + ' week!' : 'Optional') + '" value="' + E(f.note) + '">')
+        : '<button class="zc-lnk sp" data-zc="hmore">+ Reps, due date or a note</button>') +
+      '<button class="zc-btn go" data-zc="hsend" ' + (ready ? '' : 'disabled') + '>' + (f.ids.length ? 'Send ' + plural(f.ids.length, 'drill') + ' to ' + (f.who === 'all' ? 'everyone' : plural(f.sel.length, 'player')) : 'Pick a drill to send') + '</button>' +
+      '<p class="zc-sub c">Shows on their Home screen ' + (d === t ? 'now' : 'on ' + short(d)) + '.</p></div>';
+    return h;
+  }
+
+  function evTab(d, ev, ed) {
+    var h = ev.length ? '<div class="zc-card">' + ev.map(function (e) {
+      var p = place(e.at), ad = e.addr || (p && p.addr);
+      return '<div class="zc-li"><i class="zc-em">' + E(e.e || '📅') + '</i><span><b>' + E(e.t) + '</b><small>' + E([e.time, e.at].filter(Boolean).join(' · ')) + (ad ? ' · <a class="zc-lnk" href="' + mapUrl(ad) + '" target="_blank" rel="noopener">Directions</a>' : '') + '</small></span>' +
+        (ed ? '<button class="zc-mini" data-zc="evdel:' + e.id + '">' + (CC.del === 'ev:' + e.id ? 'Tap again' : 'Delete') + '</button>' : '') + '</div>';
+    }).join('') + '</div>' : '<p class="zc-empty">Nothing on the team schedule this day.</p>';
+    if (!ed) return h;
+    var f = CC.ev, k = KINDS.filter(function (x) { return x[0] === f.kind; })[0] || KINDS[0], needT = f.kind === 'game' || f.kind === 'tourney' || f.kind === 'other';
+    h += '<div class="zc-card zc-give"><b class="zc-gt">Add to the team schedule</b><p class="zc-sub">Players and parents see this on their schedule.</p>' +
+      '<div class="zc-kinds">' + KINDS.map(function (x) { return '<button class="' + (f.kind === x[0] ? 'on' : '') + '" data-zc="ekind:' + x[0] + '"><i>' + x[2] + '</i>' + E(x[0] === 'practice' ? 'Practice' : x[1]) + '</button>'; }).join('') + '</div>' +
+      (needT ? fld(f.kind === 'game' ? 'Opponent' : f.kind === 'tourney' ? 'Tournament name' : 'What is it?', '<input data-ze="title" maxlength="40" placeholder="' + (f.kind === 'game' ? 'Michigan Bulls' : f.kind === 'tourney' ? 'Fall Classic' : 'Team photo day') + '" value="' + E(f.title) + '">') +
+        (f.kind === 'game' ? '<div class="zc-seg"><button class="' + (f.away ? '' : 'on') + '" data-zc="eaway:0">Home (vs)</button><button class="' + (f.away ? 'on' : '') + '" data-zc="eaway:1">Away (@)</button></div>' : '') : '') +
+      '<small class="zc-lbl">Time</small>' + timePick('et', f.time) +
+      '<small class="zc-lbl">Where</small>' + placePick('ew', f.at) +
+      '<button class="zc-btn go" data-zc="eadd">Add ' + E(evTitle(f, k)) + (f.time ? ' at ' + clock(f.time) : '') + '</button></div>';
+    return h;
+  }
+  function evTitle(f, k) {
+    if (f.kind === 'game') return f.title.trim() ? (f.away ? 'Game @ ' : 'Game vs ') + f.title.trim() : 'Game';
+    if (f.kind === 'tourney') return f.title.trim() || 'Tournament';
+    if (f.kind === 'other') return f.title.trim() || 'event';
+    return k[1];
+  }
+
+  /* ---------- a week: theme, focus, goal ---------- */
+  function weekSheet(m) {
+    var wk = weekOf(m), ph = phaseOfWeek(m), fo = focusOf(m);
+    return '<header class="zc-hd"><small>' + (ph ? E(ph.n) : 'Week') + '</small><h2>Week of ' + short(m) + '</h2><div class="zc-dnav"><button data-zc="wgo:-7">‹ Last week</button><button data-zc="wgo:7">Next week ›</button></div></header>' +
+      '<div class="zc-card">' + fld('Theme', '<input data-zw="theme" placeholder="Glove week, Get on top of the ball…" value="' + E(wk.theme || '') + '">') +
+      '<small class="zc-lbl">Focus' + (fo.from === 'phase' ? ' <em>(using ' + E(ph.n || 'the phase') + ' until you pick)</em>' : '') + '</small>' + catChips(wk.focus || [], 'wf') +
+      fld('Goal for the week', '<input data-zw="goal" placeholder="Every player fields 50 clean ground balls" value="' + E(wk.goal || '') + '">') +
+      fld('Notes', '<textarea data-zw="notes" rows="3" placeholder="Talking points, equipment, who to watch…">' + E(wk.notes || '') + '</textarea>') + '</div>' +
+      '<p class="zc-sub c">The focus puts its drills first when you plan practices and send homework.</p><button class="zc-btn go" data-zc="close">Done</button>';
+  }
+
+  /* ---------- development plan ---------- */
+  function phasesSheet() {
+    var c = C(), t = today(), ed = canEdit(), list = c.phases.slice().sort(function (a, b) { return (a.start || '') < (b.start || '') ? -1 : 1; });
+    return '<header class="zc-hd"><small>Season setup</small><h2>Development plan</h2></header>' +
+      (list.length ? list.map(function (p) {
+        var now = p.start <= t && t <= p.end, wks = p.start && p.end ? Math.round((D0(p.end) - D0(p.start) + 864e5) / 6048e5) : 0;
+        return '<button class="zc-ph' + (now ? ' now' : '') + '" data-zc="phase:' + p.id + '" style="--pc:' + p.col + '"><i></i><span><small>' + (p.start ? short(p.start) + ' – ' + short(p.end) + ' · ' + plural(wks, 'week') : 'Set the dates') + (now ? ' · now' : '') + '</small><b>' + E(p.n || 'Untitled phase') + '</b>' +
+          focusChips(p.focus || []) + (p.goals ? '<em>' + E(p.goals).replace(/\n/g, '<br>') + '</em>' : '') + '</span><span class="arr">›</span></button>';
+      }).join('') : '<p class="zc-empty">Break the season into phases, like <b>Winter: arm strength and mechanics</b> or <b>Spring: game ready</b>. Each phase sets the focus for its weeks.</p>') +
+      (ed ? '<button class="zc-btn go" data-zc="phase:new">+ Add a phase</button>' : '');
+  }
   function phaseSheet(pid) {
-    var ed = canEdit(), p = C().phases.filter(function (x) { return x.id === pid; })[0]; if (!p) return '';
-    var h = '<header class="zc-hd"><small>Development plan</small><h2>' + E(p.n || 'New phase') + '</h2></header>';
-    if (!ed) return h + '<div class="zc-card"><p class="zc-sub">' + (p.start ? short(p.start) + ' – ' + short(p.end) : '') + '</p>' + chips(p.focus || [], '', false) + (p.goals ? '<p class="zc-sub">' + E(p.goals).replace(/\n/g, '<br>') + '</p>' : '') + '</div>';
-    return h + '<div class="zc-card">' + fld('Name', '<input data-zp="n" placeholder="Winter: arm strength and mechanics" value="' + E(p.n || '') + '">') +
+    var p = C().phases.filter(function (x) { return x.id === pid; })[0]; if (!p) return '';
+    if (!canEdit()) return '<header class="zc-hd"><small>Development plan</small><h2>' + E(p.n) + '</h2></header><div class="zc-card"><p class="zc-sub">' + (p.start ? short(p.start) + ' – ' + short(p.end) : '') + '</p>' + focusChips(p.focus || []) + (p.goals ? '<p class="zc-sub">' + E(p.goals).replace(/\n/g, '<br>') + '</p>' : '') + '</div>';
+    return '<header class="zc-hd"><small>Development plan</small><h2>' + E(p.n || 'New phase') + '</h2></header><div class="zc-card">' + fld('Name', '<input data-zp="n" placeholder="Winter: arm strength and mechanics" value="' + E(p.n || '') + '">') +
       '<div class="zc-two">' + fld('Starts', '<input type="date" data-zp="start" value="' + E(p.start || '') + '">') + fld('Ends', '<input type="date" data-zp="end" min="' + E(p.start || '') + '" value="' + E(p.end || '') + '">') + '</div>' +
-      '<small class="zc-lbl">Focus (each week uses this until you set its own)</small>' + chips(p.focus || [], 'pf', true) +
-      fld('Goals', '<textarea data-zp="goals" rows="4" placeholder="One per line: Throw 60 ft on a line, Field position chosen…">' + E(p.goals || '') + '</textarea>') +
+      '<small class="zc-lbl">Focus (each week uses this until you set its own)</small>' + catChips(p.focus || [], 'pf') +
+      fld('Goals', '<textarea data-zp="goals" rows="4" placeholder="One per line: Throw 60 ft on a line…">' + E(p.goals || '') + '</textarea>') +
       '<small class="zc-lbl">Color</small><div class="zc-cols">' + COLS.map(function (c) { return '<button class="' + (p.col === c ? 'on' : '') + '" style="--c:' + c + '" data-zc="pcol:' + c + '" aria-label="Color"></button>'; }).join('') + '</div></div>' +
-      '<div class="zc-acts"><button class="zc-btn go" data-zc="close">Done</button><button class="zc-btn sm warn" data-zc="pdel">Delete phase</button></div>';
+      '<div class="zc-acts"><button class="zc-btn go" data-zc="back">Done</button><button class="zc-btn sm warn" data-zc="pdel">' + (CC.del === 'ph' ? 'Tap again to delete' : 'Delete phase') + '</button></div>';
   }
 
-  /* --- history lesson settings --- */
+  /* ---------- saved places ---------- */
+  function placesSheet() {
+    var c = C(), ed = canEdit();
+    return '<header class="zc-hd"><small>Season setup</small><h2>Saved places</h2></header><p class="zc-sub">Pick these with one tap for practices and games. Add an address and the schedule gets a Directions link.</p>' +
+      (c.places.length ? c.places.map(function (p) {
+        return '<div class="zc-card zc-plc">' + (ed ? fld('Name', '<input data-zq="n:' + p.id + '" value="' + E(p.n) + '">') + fld('Address', '<input data-zq="addr:' + p.id + '" placeholder="Street, city" value="' + E(p.addr || '') + '">') : '<b class="zc-gt">' + E(p.n) + '</b><p class="zc-sub">' + E(p.addr || '') + '</p>') +
+          '<div class="zc-acts">' + (p.addr ? '<a class="zc-btn sm" href="' + mapUrl(p.addr) + '" target="_blank" rel="noopener">Directions</a>' : '') + (ed ? '<button class="zc-btn sm warn" data-zc="qdel:' + p.id + '">' + (CC.del === 'pl:' + p.id ? 'Tap again to delete' : 'Delete') + '</button>' : '') + '</div></div>';
+      }).join('') : '<p class="zc-empty">No saved places yet.</p>') +
+      (ed ? (CC.newp && CC.newp.key === 'list' ? '<div class="zc-card">' + fld('Place name', '<input data-zn="n" placeholder="Legacy Center" value="' + E(CC.newp.n) + '">') + fld('Address', '<input data-zn="addr" placeholder="Street, city" value="' + E(CC.newp.addr) + '">') + '<div class="zc-acts"><button class="zc-btn sm go" data-zc="padd:list">Save place</button><button class="zc-btn sm" data-zc="pcancel">Cancel</button></div></div>' : '<button class="zc-btn go" data-zc="pnew:list">+ Add a place</button>') : '');
+  }
+
+  /* ---------- history lessons ---------- */
   function histSheet() {
     var P = BPH.plan(), d = CC.hd || (CC.hd = { start: P.start, trip: P.trip, days: P.days.slice(), quiz: P.quiz });
+    if (!canEdit()) return '<header class="zc-hd"><small>Road to Cooperstown</small><h2>History lessons</h2></header><p class="zc-sub">Lessons ' + P.days.map(function (x) { return DN[x - 1]; }).join(', ') + ' · quiz ' + DN[P.quiz - 1] + (P.trip ? ' · through ' + long(P.trip) : '') + '</p>';
     return '<header class="zc-hd"><small>Road to Cooperstown</small><h2>History lessons</h2></header><div class="zc-card">' +
       '<div class="zc-two">' + fld('Lessons start', '<input type="date" data-zl="start" value="' + E(d.start) + '">') + fld('Cooperstown', '<input type="date" data-zl="trip" value="' + E(d.trip) + '">') + '</div>' +
       '<small class="zc-lbl">Lesson days (pick 3)</small><div class="zc-seg w7">' + DN.map(function (n, i) { return '<button class="' + (d.days.indexOf(i + 1) >= 0 ? 'on' : '') + '" data-zc="ld:' + (i + 1) + '">' + n + '</button>'; }).join('') + '</div>' +
       '<small class="zc-lbl">Quiz day</small><div class="zc-seg w7">' + DN.map(function (n, i) { return '<button class="' + (d.quiz === i + 1 ? 'on' : '') + '" data-zc="lq:' + (i + 1) + '">' + n + '</button>'; }).join('') + '</div>' +
-      '<p class="zc-sub">3 lessons a week on different days, a quiz at the end of the week. Lessons show on the calendar and on players\' Home screens.</p>' +
+      '<p class="zc-sub">3 lessons a week on different days and a quiz at the end of the week. They show on the calendar and on players\' Home screens.</p>' +
       '<button class="zc-btn go" data-zc="lsave" ' + (d.days.length === 3 && d.trip ? '' : 'disabled') + '>Save lesson calendar</button></div>';
   }
 
-  /* ---------- actions ---------- */
+  /* ================= actions ================= */
   function dayPlan(d, make) { var c = C(); if (!c.days[d] && make) c.days[d] = { blocks: [] }; var p = c.days[d]; if (p) p.blocks = p.blocks || []; return p; }
   function tidyDay(d) { var c = C(), p = c.days[d]; if (p && !(p.blocks || []).length && !p.time && !p.where && !p.note) delete c.days[d]; }
   function week(m) { var c = C(); return c.weeks[m] || (c.weeks[m] = {}); }
   function tidyWeek(m) { var c = C(), w = c.weeks[m]; if (w && !w.theme && !(w.focus || []).length && !w.goal && !w.notes) delete c.weeks[m]; }
   function phase(pid) { return C().phases.filter(function (x) { return x.id === pid; })[0]; }
   function tog(a, v) { var i = a.indexOf(v); if (i >= 0) a.splice(i, 1); else a.push(v); return a; }
+  function say(t) { safe(function () { toast(t); }); }
+
+  function setTime(key, v) {
+    if (key === 'pt') { var p = dayPlan(CC.sh.d, true); p.time = v; tidyDay(CC.sh.d); commit(); refresh(); }
+    else { CC.ev.time = v; draw(); }
+  }
+  function setPlace(key, name) {
+    if (key === 'pw') { var p = dayPlan(CC.sh.d, true); p.where = name; tidyDay(CC.sh.d); commit(); refresh(); }
+    else if (key === 'ew') { CC.ev.at = name; draw(); }
+  }
 
   function sendHw() {
     var f = CC.hw, t = today(), d = f.d; if (!f || !f.ids.length || d < t) return;
     var ids = f.who === 'all' ? (S.players || []).filter(function (p) { return !p.tmp; }).map(function (p) { return p.id; }) : f.sel.slice();
     if (!ids.length) return;
-    var due = f.due && f.due >= d ? f.due : d, n = 0, skip = 0;
+    var due = f.due && f.due >= d ? f.due : d, skip = 0;
     ids.forEach(function (pid) {
       var p = P(pid); if (!p) return; p.hw = p.hw || [];
       f.ids.forEach(function (x) {
         var dr = DR[x]; if (!dr) return;
         if (safe(function () { return isPhys(dr) && busyOn(p, d).length; }, false)) { skip++; return; }
+        /* homework for today has no "on" date so it shows right away; later days wait until that day */
         p.hw.push({ id: x, reps: f.reps.trim(), note: f.note.trim(), due: due, on: d > t ? d : '', at: t, done: '', mode: f.mode });
-        n++;
       });
     });
     commit();
-    safe(function () { toast('Sent ' + f.ids.length + ' drill' + (f.ids.length === 1 ? '' : 's') + ' for ' + short(d) + (skip ? ' · ' + skip + ' skipped (other sport that day)' : '')); });
+    say('Sent ' + plural(f.ids.length, 'drill') + ' for ' + short(d) + (skip ? ' · ' + skip + ' skipped (other sport that day)' : ''));
     CC.hw = { d: d, ids: [], who: f.who, sel: f.sel, mode: f.mode, reps: '', note: '', due: d };
     refresh();
   }
-  /* homework set for today has no "on" date, so it shows right away; for later days it waits until that day */
+  function addEvent() {
+    var f = CC.ev, k = KINDS.filter(function (x) { return x[0] === f.kind; })[0] || KINDS[0];
+    if (f.kind === 'other' && !f.title.trim()) { say('Say what it is first'); return; }
+    var p = place(f.at), e = { id: id(), d: f.d, time: f.time ? clock(f.time) : '', t: evTitle(f, k), e: k[2], at: f.at || '' };
+    if (p && p.addr) e.addr = p.addr;
+    S.sched = schedList().concat(e); commit();
+    say('Added ' + e.t + ' on ' + short(f.d));
+    CC.ev = { d: f.d, kind: f.kind, title: '', time: f.time, at: f.at, away: f.away };
+    refresh();
+  }
 
-  function act(k, v, el) {
-    var sh = CC.sh, ed = canEdit();
+  function act(k, v) {
+    var sh = CC.sh, ed = canEdit(), a2 = v.split(':');
     if (k === 'close') { close(); safe(function () { render(); }); return; }
-    if (k === 'mon') { var d = D0((CC.m || today().slice(0, 7)) + '-01'); d.setMonth(d.getMonth() + +v); CC.m = iso(d).slice(0, 7); render(); return; }
-    if (k === 'wk') { CC.wk = add(CC.wk || mon(today()), +v); render(); return; }
+    if (k === 'back') { var b = CC.back; CC.sh = null; if (b) open(b); else close(); safe(function () { render(); }); return; }
+    if (k === 'view') { CC.view = v; if (v === 'month' && CC.wk) CC.m = CC.wk.slice(0, 7); render(); return; }
+    if (k === 'mon') { var dm = D0((CC.m || today().slice(0, 7)) + '-01'); dm.setMonth(dm.getMonth() + +v); CC.m = iso(dm).slice(0, 7); render(); return; }
+    if (k === 'wk') { CC.wk = +v ? add(CC.wk || mon(today()), +v) : mon(today()); render(); return; }
+    if (k === 'wsel') { CC.wk = v; CC.view = 'week'; render(); scrollTo(0, 0); return; }
     if (k === 'day') { CC.wk = mon(v); open({ k: 'day', d: v }); return; }
-    if (k === 'dgo') { var nd = add(sh.d, +v); CC.wk = mon(nd); open({ k: 'day', d: nd }); return; }
-    if (k === 'week') { CC.wk = v; open({ k: 'week', m: v }); return; }
-    if (k === 'wgo') { var nw = add(sh.m, +v); CC.wk = nw; open({ k: 'week', m: nw }); return; }
-    if (k === 'phase') {
-      if (v === 'new') { if (!ed) return; var t = today(), last = C().phases.map(function (p) { return p.end; }).filter(Boolean).sort().pop(), s0 = last && last >= t ? add(last, 1) : mon(t);
-        var p = { id: id(), n: '', start: s0, end: add(s0, 7 * 6 - 1), focus: [], goals: '', col: COLS[C().phases.length % COLS.length] }; C().phases.push(p); commit(); v = p.id; }
-      open({ k: 'phase', id: v }); return;
-    }
+    if (k === 'dgo') { var nd = add(sh.d, +v); CC.wk = mon(nd); open({ k: 'day', d: nd }); safe(function () { render(); }); return; }
+    if (k === 'tab') { CC.tab = v; CC.bx = -1; CC.newp = null; draw(true); return; }
+    if (k === 'week') { open({ k: 'week', m: v }); return; }
+    if (k === 'wgo') { var nw = add(sh.m, +v); CC.wk = nw; open({ k: 'week', m: nw }); safe(function () { render(); }); return; }
+    if (k === 'phases') { open({ k: 'phases' }); return; }
+    if (k === 'places') { open({ k: 'places' }); return; }
     if (k === 'hist') { CC.hd = null; open({ k: 'hist' }); return; }
+    if (k === 'phase' && v !== 'new') { open({ k: 'phase', id: v }, true); return; }
+    if (k === 'tmore') { CC.more[v] = !CC.more[v]; draw(); return; }
+    if (k === 'hmore') { CC.more.hw = 1; draw(); return; }
+    if (k === 'pcancel') { CC.newp = null; draw(); return; }
     if (!ed) return;
-    /* everything below changes the plan: owner only */
+    /* ----- everything below changes the plan: owner only ----- */
+    if (k === 'phase') {
+      var t = today(), last = C().phases.map(function (p) { return p.end; }).filter(Boolean).sort().pop(), s0 = last && last >= t ? add(last, 1) : mon(t);
+      var np = { id: id(), n: '', start: s0, end: add(s0, 7 * 6 - 1), focus: [], goals: '', col: COLS[C().phases.length % COLS.length] };
+      C().phases.push(np); commit(); open({ k: 'phase', id: np.id }, true); return;
+    }
+    if (k === 'tset') { CC.more[a2[0]] = false; setTime(a2[0], a2.slice(1).join(':')); return; }
+    if (k === 'tstep') { var cur = a2[0] === 'pt' ? planTime(sh.d) : CC.ev.time; setTime(a2[0], cur ? shift(cur, +a2[1]) : '18:00'); return; }
+    if (k === 'pset') { var pp = C().places.filter(function (x) { return x.id === a2[1]; })[0]; if (pp) setPlace(a2[0], pp.n); return; }
+    if (k === 'pnew') { CC.newp = { key: v, n: '', addr: '' }; draw(); var f0 = document.querySelector('#zcsheet [data-zn="n"]'); if (f0) f0.focus(); return; }
+    if (k === 'psave') { CC.newp = { key: v, n: v === 'pw' ? planWhere(sh.d) : CC.ev.at, addr: '' }; draw(); return; }
+    if (k === 'padd') {
+      var q = CC.newp; if (!q || !q.n.trim()) { say('Give the place a name'); return; }
+      var ex = place(q.n.trim()); if (ex) { if (q.addr.trim()) ex.addr = q.addr.trim(); } else C().places.push({ id: id(), n: q.n.trim(), addr: q.addr.trim() });
+      CC.newp = null; commit(); if (v !== 'list') setPlace(v, q.n.trim()); else refresh(); say('Place saved'); return;
+    }
+    if (k === 'qdel') { if (CC.del !== 'pl:' + v) { CC.del = 'pl:' + v; draw(); return; } CC.del = ''; C().places = C().places.filter(function (x) { return x.id !== v; }); commit(); refresh(); return; }
     if (k === 'wf') { var w = week(sh.m); w.focus = w.focus || []; tog(w.focus, v); tidyWeek(sh.m); commit(); refresh(); return; }
     if (k === 'pf') { var ph = phase(sh.id); ph.focus = ph.focus || []; tog(ph.focus, v); commit(); refresh(); return; }
     if (k === 'pcol') { phase(sh.id).col = v; commit(); refresh(); return; }
-    if (k === 'pdel') { if (CC.del !== sh.id) { CC.del = sh.id; el.textContent = 'Tap again to delete'; el.classList.add('arm'); return; } CC.del = null; C().phases = C().phases.filter(function (x) { return x.id !== sh.id; }); commit(); close(); render(); return; }
-    if (k === 'bq') { var pl = dayPlan(sh.d, true), q = +v >= 0 ? QUICK[+v] : ['New block', 10]; pl.blocks.push({ id: id(), min: q[1], t: q[0], note: '' }); commit(); refresh(); return; }
+    if (k === 'pdel') { if (CC.del !== 'ph') { CC.del = 'ph'; draw(); return; } CC.del = ''; C().phases = C().phases.filter(function (x) { return x.id !== sh.id; }); commit(); CC.sh = null; open({ k: 'phases' }); safe(function () { render(); }); return; }
+    if (k === 'addo') { CC.add = true; draw(); return; }
+    if (k === 'addx') { CC.add = false; draw(); return; }
+    if (k === 'bx') { CC.bx = CC.bx === +v ? -1 : +v; draw(); return; }
+    if (k === 'bq') { var pl = dayPlan(sh.d, true), qq = +v >= 0 ? QUICK[+v] : ['New block', 10]; pl.blocks.push({ id: id(), min: qq[1], t: qq[0], note: '' }); if (+v < 0) CC.bx = pl.blocks.length - 1; commit(); refresh(); return; }
+    if (k === 'bmin') { var bb = dayPlan(sh.d).blocks[+a2[0]]; if (!bb) return; bb.min = Math.max(0, Math.min(240, (+bb.min || 0) + +a2[1])); commit(); refresh(); return; }
     if (k === 'bdel' || k === 'bup' || k === 'bdn') {
-      var b = dayPlan(sh.d).blocks, i = +v;
-      if (k === 'bdel') b.splice(i, 1); else { var j = k === 'bup' ? i - 1 : i + 1; if (j < 0 || j >= b.length) return; var x = b[i]; b[i] = b[j]; b[j] = x; }
+      var bl = dayPlan(sh.d).blocks, i = +v;
+      if (k === 'bdel') { bl.splice(i, 1); CC.bx = -1; } else { var j = k === 'bup' ? i - 1 : i + 1; if (j < 0 || j >= bl.length) return; var x = bl[i]; bl[i] = bl[j]; bl[j] = x; CC.bx = j; }
       tidyDay(sh.d); commit(); refresh(); return;
     }
-    if (k === 'pcopy') { var src = C().days[v]; if (!src) return; C().days[sh.d] = JSON.parse(JSON.stringify(src)); C().days[sh.d].blocks.forEach(function (b) { b.id = id(); }); commit(); refresh(); safe(function () { toast('Copied the ' + short(v) + ' plan'); }); return; }
-    if (k === 'pclear') { delete C().days[sh.d]; commit(); refresh(); return; }
+    if (k === 'pcopy') { var src = C().days[v]; if (!src) return; var cp = JSON.parse(JSON.stringify(src)), own = C().days[sh.d] || {}; cp.blocks.forEach(function (b) { b.id = id(); }); if (own.time) cp.time = own.time; if (own.where) cp.where = own.where; C().days[sh.d] = cp; CC.add = false; commit(); refresh(); say('Copied the ' + short(v) + ' plan'); return; }
+    if (k === 'pclear') { if (CC.del !== 'plan') { CC.del = 'plan'; draw(); return; } CC.del = ''; delete C().days[sh.d]; CC.add = true; commit(); refresh(); return; }
+    if (k === 'tosched') {
+      var tt = planTime(sh.d); if (!tt) return; var pz = place(planWhere(sh.d)), ne = { id: id(), d: sh.d, time: clock(tt), t: 'Baseball Practice', e: '⚾', at: planWhere(sh.d) || '' };
+      if (pz && pz.addr) ne.addr = pz.addr; S.sched = schedList().concat(ne); commit(); refresh(); say('On the team schedule'); return;
+    }
     if (k === 'hadd') { if (CC.hw.ids.indexOf(v) < 0) CC.hw.ids.push(v); draw(); return; }
     if (k === 'hrm') { CC.hw.ids = CC.hw.ids.filter(function (x) { return x !== v; }); draw(); return; }
     if (k === 'hmode') { CC.hw.mode = v; draw(); return; }
@@ -387,14 +536,18 @@
     if (k === 'hwx') {
       var g = (hwByDay()[sh.d] || {})[v]; if (!g) return;
       g.who.forEach(function (w2) { safe(function () { hwRemove(w2[0], [w2[1]]); }); });
-      commit(); setTimeout(refresh, 50); safe(function () { toast('Took back ' + drillName(g.id) + ' from ' + g.who.length + ' player' + (g.who.length === 1 ? '' : 's')); }); return;
+      commit(); setTimeout(refresh, 50); say('Took back ' + drillName(g.id) + ' from ' + plural(g.who.length, 'player')); return;
     }
+    if (k === 'ekind') { CC.ev.kind = v; CC.ev.title = ''; draw(); return; }
+    if (k === 'eaway') { CC.ev.away = v === '1'; draw(); return; }
+    if (k === 'eadd') { addEvent(); return; }
+    if (k === 'evdel') { if (CC.del !== 'ev:' + v) { CC.del = 'ev:' + v; draw(); return; } CC.del = ''; S.sched = schedList().filter(function (e) { return e.id !== v; }); commit(); refresh(); say('Deleted from the schedule'); return; }
     if (k === 'ld') { var hd = CC.hd; tog(hd.days, +v); if (hd.days.length > 3) hd.days.shift(); hd.days.sort(); draw(); return; }
     if (k === 'lq') { CC.hd.quiz = +v; draw(); return; }
     if (k === 'lsave') {
       var H = CC.hd; if (H.days.length !== 3 || !H.trip) return;
       BPH.setPlan({ start: H.start, trip: H.trip, days: H.days, quiz: H.quiz }); commit(); CC.hd = null; close(); render();
-      safe(function () { toast('Lesson calendar saved'); }); return;
+      say('Lesson calendar saved'); return;
     }
   }
 
@@ -402,18 +555,23 @@
     var b = e.target.closest && e.target.closest('[data-zc]'); if (!b || b.disabled) return;
     if (!safe(function () { return isCoach(); }, false)) return;
     e.preventDefault();
-    var a = b.dataset.zc.split(':'); act(a[0], a.slice(1).join(':'), b);
+    var a = b.dataset.zc.split(':'); act(a[0], a.slice(1).join(':'));
   });
   /* drill links inside the sheet open the drill page on top */
-  document.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('#zcsheet [data-a^="drill:"]'); if (b) { close(); }
-  }, true);
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#zcsheet [data-a^="drill:"]')) close(); }, true);
 
-  /* text fields save when they lose focus (no re-render while typing) */
+  /* typing never re-renders; fields save when they lose focus */
+  document.addEventListener('input', function (e) {
+    var el = e.target; if (!el.closest || !el.closest('#zcsheet')) return;
+    if (el.dataset.zn && CC.newp) CC.newp[el.dataset.zn] = el.value;
+    if (el.dataset.ze) CC.ev[el.dataset.ze] = el.value;
+    if (el.dataset.zh) CC.hw[el.dataset.zh] = el.value;
+  });
   document.addEventListener('change', function (e) {
     var el = e.target, sh = CC.sh; if (!sh || !el.closest || !el.closest('#zcsheet')) return;
     var ds = el.dataset, v = el.value;
-    if (ds.zh) { CC.hw[ds.zh] = v; return; }
+    if (ds.zn || ds.zh) return;
+    if (ds.ze) { draw(); return; }
     if (ds.zl) { CC.hd[ds.zl] = v; draw(); return; }
     if (!canEdit()) return;
     if (ds.zf === 'hdr') { if (v && CC.hw.ids.indexOf(v) < 0) CC.hw.ids.push(v); draw(); return; }
@@ -421,20 +579,33 @@
     if (ds.zf === 'pto') {
       if (!v || v === sh.d) return; var src = C().days[sh.d]; if (!src) return;
       C().days[v] = JSON.parse(JSON.stringify(src)); C().days[v].blocks.forEach(function (b) { b.id = id(); }); commit(); refresh();
-      safe(function () { toast('Copied to ' + short(v)); }); return;
+      say('Copied to ' + short(v)); return;
     }
     if (ds.zf) { dayPlan(sh.d, true)[ds.zf] = v.trim(); tidyDay(sh.d); commit(); refresh(); return; }
-    if (ds.zb) { var p = ds.zb.split(':'), bl = dayPlan(sh.d).blocks[+p[1]]; if (!bl) return; bl[p[0]] = p[0] === 'min' ? Math.max(0, Math.min(240, +v || 0)) : v.trim(); commit(); refresh(); return; }
+    if (ds.zb) { var p = ds.zb.split(':'), bl = dayPlan(sh.d).blocks[+p[1]]; if (!bl) return; bl[p[0]] = v.trim(); commit(); refresh(); return; }
     if (ds.zw) { week(sh.m)[ds.zw] = v.trim(); tidyWeek(sh.m); commit(); refresh(); return; }
-    if (ds.zp) {
-      var ph = phase(sh.id); ph[ds.zp] = v.trim();
-      if (ph.start && ph.end && ph.end < ph.start) ph.end = ph.start;
+    if (ds.zq) {
+      var q = ds.zq.split(':'), pl = C().places.filter(function (x) { return x.id === q[1]; })[0]; if (!pl) return;
+      var old = pl.n; pl[q[0]] = v.trim(); if (q[0] === 'n' && !pl.n) pl.n = old;
+      if (q[0] === 'n' && old !== pl.n) Object.keys(C().days).forEach(function (d) { if (C().days[d].where === old) C().days[d].where = pl.n; });
       commit(); refresh(); return;
     }
+    if (ds.zp) { var ph = phase(sh.id); ph[ds.zp] = v.trim(); if (ph.start && ph.end && ph.end < ph.start) ph.end = ph.start; commit(); refresh(); return; }
   });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && CC.sh) { close(); safe(function () { render(); }); } });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && CC.sh) { close(); safe(function () { render(); }); }
+    if (e.key === 'Enter' && e.target.dataset && e.target.dataset.zn && CC.newp) { e.preventDefault(); act('padd', CC.newp.key); }
+  });
 
-  /* ---------- the calendar travels with the team save (online: coach writes, everyone else can't) ---------- */
+  /* Directions on the team schedule for any event at a saved place with an address */
+  safe(function () {
+    var er = evRow; evRow = function (e) {
+      var h = er(e), a = e.addr || safe(function () { var q = ((S.cal && S.cal.places) || []).filter(function (x) { return x.n.toLowerCase() === String(e.at || '').toLowerCase(); })[0]; return q && q.addr; });
+      return a ? h.replace(/(<span class="dtx">[\s\S]*?)(<\/small><\/span>)/, '$1 · <a class="zc-map" href="' + mapUrl(a) + '" target="_blank" rel="noopener">Directions</a>$2') : h;
+    };
+  });
+
+  /* ---------- the calendar travels with the team save ---------- */
   safe(function () {
     var td = teamDoc; teamDoc = function () { var d = td(); d.cal = S.cal || null; d.hist = S.hist || null; return d; };
     var tdo = teamDocOf; teamDocOf = function (b) { var d = tdo(b); d.cal = (b && b.cal) || null; d.hist = (b && b.hist) || null; return d; };
@@ -447,7 +618,7 @@
       return x;
     };
   });
-  /* leaving Coach's View closes any open sheet */
+  /* leaving the Calendar closes any open sheet */
   safe(function () {
     var r0 = render; render = function () { r0(); if (CC.sh && !(isCoach() && view === 'team' && window._ct === 'cal')) close(); };
   });
