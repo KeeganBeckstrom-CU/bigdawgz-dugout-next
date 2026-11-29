@@ -12,6 +12,12 @@
     var r = 26, c = 2 * Math.PI * r;
     return '<span class="zring"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="' + r + '" class="t"/><circle cx="32" cy="32" r="' + r + '" class="f" stroke-dasharray="' + (c * pct / 100).toFixed(1) + ' ' + c.toFixed(1) + '"/></svg><b>' + lv + '</b></span>';
   }
+  /* how long they have: due today, N days left, or overdue */
+  function dueTxt(h, t) {
+    if (!h.due) return '';
+    var n = Math.round((new Date(h.due + 'T12:00:00') - new Date(t + 'T12:00:00')) / 864e5);
+    return n < 0 ? '<em>overdue</em>' : n === 0 ? '<em class="zdt">due today</em>' : 'due ' + nice(h.due) + ' · ' + n + ' day' + (n === 1 ? '' : 's') + ' left';
+  }
   function board(title, sub, body, cls) {
     return '<section class="zboard ' + (cls || '') + '"><div class="zplank"><img src="' + I + 'plank.png" alt=""><b>' + title + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>' + body + '</section>';
   }
@@ -23,6 +29,8 @@
       open = all.filter(function (h) { return (!h.on || h.on <= t) && !(h.wk && isPhys(DR[h.id]) && busyOn(p, t).length); }),
       later = all.filter(function (h) { return h.on && h.on > t; }),
       doneToday = p.hw.filter(function (h) { return h.done === t; }).length;
+    /* homework they finished that is still in its window (until the due date): show it as done so they know */
+    var fin = p.hw.filter(function (h) { return h.done && DR[h.id] && ((h.due || h.done) >= t || h.done === t); });
     var q = safe(function () { return econ(p) || p; }, p), bank = +(q.bank || 0);
     var dd = DV()[hash(t + p.id) % DV().length], tq = hash(t + 'q') % TRIVIA.length, sh = (p.shouts || []).slice(-2).reverse();
     var hello = ['Let\'s get better today', 'Time to put in work', 'Every rep counts', 'Go get it'][hash(t) % 4];
@@ -40,13 +48,14 @@
         '<a class="zview" href="' + href + '" aria-label="' + (x.kind === 'quiz' ? 'Take the quiz' : 'Read: ' + esc(title)) + '">▶<small>' + (x.kind === 'quiz' ? 'Quiz' : 'Read') + '</small></a></div>';
     }).join('');
     var hero = '<section class="zhero zhw-hero todo-box zt"><div class="zhtop"><img class="zchest" src="' + I + (open.length ? 'chest.png' : 'chest-open.png') + '" alt="">' +
-      '<div class="zhi"><small>' + esc(nice(t)) + '</small><h1>Hey, ' + esc(p.n) + '</h1><p>' + (open.length ? 'Today\'s homework: ' + open.length + ' drill' + (open.length === 1 ? '' : 's') + (doneToday ? ' · ' + doneToday + ' done' : '') : doneToday ? 'Homework done for today. Nice work!' : hello) + '</p></div></div>' +
+      '<div class="zhi"><small>' + esc(nice(t)) + '</small><h1>Hey, ' + esc(p.n) + '</h1><p>' + (open.length ? 'Homework to do: ' + open.length + (fin.length ? ' · ' + fin.length + ' finished' : '') : fin.length ? 'You\'re finished! All your homework is done.' : hello) + '</p></div></div>' +
       (open.length || histRows ? '<div class="zhlist">' + histRows + open.map(function (h) {
         var x = DR[h.id]; if (!x) return '';
         var late = h.due < t, m = mOf(h), vd = h.vid && h.vid.st === 'sent';
-        return '<div class="hw zhw" style="--c:' + CAT[x.c].c + '"><button class="hwm" data-a="drill:' + x.id + '">' + icon(x.c) + '<span class="dtx"><span class="zmode m-' + m + '">' + MODE[m][0] + '</span><b>' + esc(x.n) + '</b><small>' + esc(h.reps || x.t + ' min') + ' · ' + (late ? '<em>overdue</em>' : 'due ' + nice(h.due)) + '</small>' + (h.note ? '<small class="note">“' + esc(h.note) + '”</small>' : '') + '</span></button>' +
+        return '<div class="hw zhw" style="--c:' + CAT[x.c].c + '"><button class="hwm" data-a="drill:' + x.id + '">' + icon(x.c) + '<span class="dtx"><span class="zmode m-' + m + '">' + MODE[m][0] + '</span><b>' + esc(x.n) + '</b><small>' + esc(h.reps || (x.t ? x.t + ' min' : '')) + (h.reps || x.t ? ' · ' : '') + dueTxt(h, t) + '</small>' + (h.note ? '<small class="note">“' + esc(h.note) + '”</small>' : '') + '</span></button>' +
           (x.gk ? '<button class="done zdone" data-a="game:' + x.gk + '">Play</button>' : '<button class="zview" data-a="drill:' + x.id + '" aria-label="View: ' + esc(x.n) + '">' + (vd ? '✓' : '▶') + '<small>View</small></button>') + '</div>';
-      }).join('') + '</div>' : '<div class="zempty"><img src="' + I + 'trophy.png" alt=""><b>' + (doneToday ? 'All done for today!' : 'No homework today') + '</b><span>Play a game or pick a drill in the Bullpen for bonus XP.</span></div>') + '</section>';
+      }).join('') + '</div>' : '<div class="zempty"><img src="' + I + 'trophy.png" alt=""><b>' + (fin.length ? 'You\'re finished!' : 'No homework right now') + '</b><span>' + (fin.length ? 'All your homework is done. Play a game or pick a drill in the Bullpen for bonus XP.' : 'Play a game or pick a drill in the Bullpen for bonus XP.') + '</span></div>') +
+      (fin.length ? '<div class="zfinl"><small>Finished</small>' + fin.map(function (h) { var x = DR[h.id]; return '<div class="zfinr"><i>✓</i><b>' + esc(x.n) + '</b><span>Done ' + (h.done === t ? 'today' : esc(nice(h.done))) + '</span></div>'; }).join('') + '</div>' : '') + '</section>';
     var todo = '';
     var shouts = sh.length ? '<section class="shouts zsh">' + sh.map(function (s) {
       return '<div class="zbub"><img src="' + I + 'team-logo.png" alt=""><div><small>' + (s.from ? esc(s.from) + ' says' : 'Coach says') + '</small><b>' + esc(s.t) + '</b></div></div>';
@@ -206,4 +215,31 @@ window.zSteps = function () {
     if (b.dataset.a === 'send') setTimeout(function () { dates.asg = ''; }, 0);
     if (b.dataset.a === 'qsend') setTimeout(function () { dates.qa = ''; }, 0);
   }, true);
+})();
+
+/* ================= "You're finished" when a player completes homework ================= */
+(function () {
+  if (typeof render !== 'function') return;
+  var seen = null, who = null;
+  function doneKeys(p) { var o = {}; (p.hw || []).forEach(function (h, i) { if (h.done) o[(h.aid || h.id + '|' + (h.at || '') + '|' + (h.due || '')) ] = h; }); return o; }
+  function banner(h, left) {
+    var x = (typeof DR !== 'undefined' && DR[h.id]) || { n: 'Homework' };
+    var b = document.getElementById('zfin'); if (!b) { b = document.createElement('div'); b.id = 'zfin'; b.setAttribute('role', 'status'); document.body.appendChild(b); }
+    b.innerHTML = '<i>✓</i><span><b>Finished! ' + esc(x.n) + ' is done.</b><small>' + (left ? left + ' more to go' + (left === 1 ? '' : '') + '. Keep it up!' : 'That\'s all your homework. You\'re finished!') + '</small></span>';
+    b.className = 'on'; clearTimeout(b._t); b._t = setTimeout(function () { b.className = ''; }, 4200);
+  }
+  var r0 = render;
+  render = function () {
+    r0();
+    try {
+      var p = !isCoach() && !isParent() && !S.peek ? me() : null;
+      if (!p) { seen = null; who = null; return; }
+      var now = doneKeys(p);
+      if (seen && who === p.id) {
+        var fresh = Object.keys(now).filter(function (k) { return !seen[k]; });
+        if (fresh.length) banner(now[fresh[fresh.length - 1]], hwOpen(p).filter(function (h) { return !h.on || h.on <= today(); }).length);
+      }
+      seen = now; who = p.id;
+    } catch (e) {}
+  };
 })();
