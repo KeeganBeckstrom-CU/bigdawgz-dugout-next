@@ -76,7 +76,7 @@
     var ph = app.querySelector('.ph');
     if (ph && !ph.querySelector('.phi')) { var k = TI[view] || 'team-logo'; ph.insertAdjacentHTML('afterbegin', '<img class="phi" src="' + I + k + '.png" alt="">'); }
     var nav = app.querySelector('.nav') || document.querySelector('nav.nav');
-    if (nav && !nav.querySelector('.navpark')) nav.insertAdjacentHTML('afterbegin', '<a class="navpark" href="../"><span><img class="pi" src="' + I + 'park-btn.png" alt="" onerror="this.outerHTML=\'⛳\'"></span><small>Park</small></a>');
+    if (nav && !nav.querySelector('.navpark')) nav.insertAdjacentHTML('afterbegin', '<a class="navpark" href="../"><span>⛳</span><small>Park</small></a>');
     if (window.zSteps) window.zSteps();
     if (window.zDates) window.zDates();
     var zh = app.querySelector('.zhero');

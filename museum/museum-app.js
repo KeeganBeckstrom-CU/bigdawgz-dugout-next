@@ -114,3 +114,18 @@
   document.addEventListener('click', function () { setTimeout(sync, 0); setTimeout(sync, 400); });
   sync();
 })();
+
+/* copy every museum save into the signed-in player's account (see museum-acct.js) */
+(function () {
+  if (typeof save !== 'function') return;
+  var sv = save;
+  save = function () {
+    sv.apply(this, arguments);
+    try {
+      var T = JSON.parse(localStorage.getItem('dugout12u-v3') || 'null');
+      if (!T || !T.who || /^(coach|parent)$/.test(T.who)) return;
+      var p = (T.players || []).filter(function (x) { return x.id === T.who; })[0]; if (!p) return;
+      p.mus = JSON.parse(JSON.stringify(S)); localStorage.setItem('dugout12u-v3', JSON.stringify(T));
+    } catch (e) {}
+  };
+})();
