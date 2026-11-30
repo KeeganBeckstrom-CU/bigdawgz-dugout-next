@@ -58,7 +58,7 @@
         return '<button class="zzpc" data-a="who:' + p.id + '" style="--c:' + p.col + '"><span class="zzav"><b>' + esc(p.num) + '</b></span><b>' + esc(p.n) + '</b><small>' + esc(lvl(p.xp).n) + '</small></button>';
       }).join('') + '</div><button class="ghost zzb" data-zk="">‹ Not a player</button>';
     }
-    return h + '<p class="fine zzf">Test copy: sample team, saves on this device only.</p></div>';
+    return h + '</div>';
   };
   document.addEventListener('click', function (e) { var b = e.target.closest('[data-zk]'); if (!b) return; e.stopPropagation(); pickMode = b.dataset.zk; render(); scrollTo(0, 0); }, true);
 
