@@ -290,10 +290,21 @@ try { window._zFresh = typeof S !== 'undefined' && S && !S.zSeed2; } catch (e) {
     return '<label class="zc-find"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" data-zs="' + kind + '" placeholder="' + ph + '" value="' + E(CC.q[kind]) + '" autocomplete="off" enterkeyhint="search" aria-label="' + ph + '"></label><div class="zc-hits" data-zsr="' + kind + '">' + findHits(kind) + '</div>';
   }
 
+  /* videos-only homework is always "Watch" */
+  function filmMode() { var L = CC.hw.ids; if (L.length && L.every(function (x) { return DR[x] && DR[x].film; })) CC.hw.mode = 'watch'; }
+  function hwCount(L) { var v = L.filter(function (x) { return DR[x] && DR[x].film; }).length, n = L.length - v; return [n ? plural(n, 'drill') : '', v ? plural(v, 'video') : ''].filter(Boolean).join(' + '); }
   function dueChips(d, cur) {
-    var sun = add(mon(d), 6), opts = [[add(d, 1), 'Next day'], [add(d, 2), '2 days'], [add(d, 3), '3 days'], [add(d, 6), '1 week']];
-    if (sun > add(d, 1) && opts.every(function (o) { return o[0] !== sun; })) opts.splice(3, 0, [sun, 'End of week']);
-    return opts.map(function (o) { return '<button class="' + (cur === o[0] ? 'on' : '') + '" data-zc="hdue:' + o[0] + '">' + o[1] + '<small>' + D0(o[0]).toLocaleDateString('en-US', { weekday: 'short' }) + '</small></button>'; }).join('');
+    /* a week strip starting on the homework's first day (tap a day), then quick longer picks and a date picker */
+    var t = today(), ds = D0(d), strip = '', i;
+    function lab(x) { return x === t ? 'Today' : x === add(t, 1) ? 'Tmrw' : D0(x).toLocaleDateString('en-US', { weekday: 'short' }); }
+    for (i = 0; i < 7; i++) {
+      var x = add(d, i), on = cur === x, inr = cur && x > d && x < cur;
+      strip += '<button class="' + (on ? 'on' : inr ? 'in' : '') + (i === 0 ? ' st' : '') + '" data-zc="hdue:' + x + '" aria-label="Due ' + E(long(x)) + '"><small>' + lab(x) + '</small><b>' + (+x.slice(8)) + '</b>' + (+x.slice(8) === 1 || i === 0 ? '<em>' + D0(x).toLocaleDateString('en-US', { month: 'short' }) + '</em>' : '') + '</button>';
+    }
+    var far = [[add(d, 7), '1 week'], [add(d, 14), '2 weeks']], shown = cur && cur <= add(d, 6) || far.some(function (o) { return o[0] === cur; });
+    var row = far.map(function (o) { return '<button class="' + (cur === o[0] ? 'on' : '') + '" data-zc="hdue:' + o[0] + '">' + o[1] + '<small>' + short(o[0]) + '</small></button>'; }).join('') +
+      '<label class="zc-duep' + (shown ? '' : ' on') + '">' + (shown ? 'Pick a date' : short(cur)) + '<small>' + (shown ? 'Calendar' : 'Change') + '</small><input type="date" data-zh="due" min="' + d + '" value="' + E(cur) + '"></label>';
+    return '<div class="zc-dstrip">' + strip + '</div><div class="zc-dues">' + row + '</div>';
   }
 
   /* --- saved place picker --- */
@@ -411,10 +422,10 @@ try { window._zFresh = typeof S !== 'undefined' && S && !S.zSeed2; } catch (e) {
       '<small class="zc-lbl">What they do</small><div class="zc-seg">' + [['watch', 'Watch'], ['do', 'Watch + do it'], ['video', 'Send a video']].map(function (m) { return '<button class="' + (f.mode === m[0] ? 'on' : '') + '" data-zc="hmode:' + m[0] + '">' + m[1] + '</button>'; }).join('') + '</div>' +
       '<small class="zc-lbl">Who</small><div class="zc-seg"><button class="' + (f.who === 'all' ? 'on' : '') + '" data-zc="hwho:all">Everyone</button><button class="' + (f.who === 'pick' ? 'on' : '') + '" data-zc="hwho:pick">Pick players</button></div>' +
       (f.who === 'pick' ? '<div class="zc-pl">' + (S.players || []).filter(function (p) { return !p.tmp; }).map(function (p) { return '<button class="' + (f.sel.indexOf(p.id) >= 0 ? 'on' : '') + '" data-zc="hsel:' + p.id + '" style="--c:' + p.col + '"><i>' + E(p.num) + '</i>' + E(p.n) + '</button>'; }).join('') + '</div>' : '') +
-      '<small class="zc-lbl">Due · they have from ' + short(d) + ' until ' + E(long(f.due)) + '</small><div class="zc-dues">' + dueChips(d, f.due) + '<label class="zc-duep">Pick<input type="date" data-zh="due" min="' + d + '" value="' + E(f.due) + '"></label></div>' +
+      '<small class="zc-lbl">Due ' + (f.due === d ? 'the same day' : '· they have from ' + short(d) + ' until ' + E(long(f.due))) + '</small>' + dueChips(d, f.due) +
       (CC.more.hw ? '<div class="zc-two">' + fld('Reps / time', '<input data-zh="reps" placeholder="3 x 10" value="' + E(f.reps) + '">') + fld('Note to players', '<input data-zh="note" placeholder="' + (wk.theme ? E(wk.theme) + ' week!' : 'Optional') + '" value="' + E(f.note) + '">') + '</div>'
         : '<button class="zc-lnk sp" data-zc="hmore">+ Reps or a note</button>') +
-      '<button class="zc-btn go" data-zc="hsend" ' + (ready ? '' : 'disabled') + '>' + (f.ids.length ? 'Send ' + plural(f.ids.length, 'drill') + ' to ' + (f.who === 'all' ? 'everyone' : plural(f.sel.length, 'player')) : 'Pick a drill to send') + '</button>' +
+      '<button class="zc-btn go" data-zc="hsend" ' + (ready ? '' : 'disabled') + '>' + (f.ids.length ? 'Send ' + hwCount(f.ids) + ' to ' + (f.who === 'all' ? 'everyone' : plural(f.sel.length, 'player')) : 'Pick a drill to send') + '</button>' +
       '<p class="zc-sub c">On their Home screen ' + (d === t ? 'starting now' : 'starting ' + short(d)) + ', every day until it\'s finished (due ' + short(f.due) + ').</p></div>';
     return h;
   }
@@ -642,7 +653,7 @@ try { window._zFresh = typeof S !== 'undefined' && S && !S.zSeed2; } catch (e) {
       if (pz && pz.addr) ne.addr = pz.addr; S.sched = schedList().concat(ne); commit(); refresh(); say('On the team schedule'); return;
     }
     if (k === 'bdrill') { var xd = DR[v]; if (xd) { dayPlan(sh.d, true).blocks.push({ id: id(), min: xd.t || 10, t: xd.n, dr: xd.id, note: '' }); CC.q.pl = ''; commit(); refresh(); say('Added ' + xd.n); } return; }
-    if (k === 'hadd') { if (CC.hw.ids.indexOf(v) < 0) CC.hw.ids.push(v); CC.q.hw = ''; draw(); return; }
+    if (k === 'hadd') { if (CC.hw.ids.indexOf(v) < 0) CC.hw.ids.push(v); filmMode(); CC.q.hw = ''; draw(); return; }
     if (k === 'hrm') { CC.hw.ids = CC.hw.ids.filter(function (x) { return x !== v; }); draw(); return; }
     if (k === 'hdue') { CC.hw.due = v; draw(); return; }
     if (k === 'hmode') { CC.hw.mode = v; draw(); return; }
@@ -700,7 +711,7 @@ try { window._zFresh = typeof S !== 'undefined' && S && !S.zSeed2; } catch (e) {
     if (ds.ze) { draw(); return; }
     if (ds.zl) { CC.hd[ds.zl] = v; draw(); return; }
     if (!canEdit()) return;
-    if (ds.zf === 'hdr') { if (v && CC.hw.ids.indexOf(v) < 0) CC.hw.ids.push(v); draw(); return; }
+    if (ds.zf === 'hdr') { if (v && CC.hw.ids.indexOf(v) < 0) CC.hw.ids.push(v); filmMode(); draw(); return; }
     if (ds.zf === 'sdr') { if (v) stAdd(v); return; }
     if (ds.zt) { var zt = ds.zt.split(':'), tb = dayPlan(sh.d).blocks[+zt[1]], ts = tb && tb.st && tb.st[+zt[2]]; if (!ts) return; ts[zt[0]] = v.trim() || (zt[0] === 'n' ? 'Station ' + (+zt[2] + 1) : ''); commit(); refresh(); return; }
     if (ds.zf === 'bdr') { var x = DR[v]; if (x) { dayPlan(sh.d, true).blocks.push({ id: id(), min: x.t || 10, t: x.n, dr: x.id, note: '' }); commit(); refresh(); } return; }
