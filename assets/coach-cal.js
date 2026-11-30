@@ -188,7 +188,7 @@ try { window._zFresh = typeof S !== 'undefined' && S && !S.zSeed2; } catch (e) {
   window.zCalAssign = function (ids) {
     if (!safe(function () { return isCoach(); }, false)) return;
     window._ct = 'cal'; safe(function () { view = 'team'; }); var t = today(); CC.wk = mon(t); CC.tab = 'hw'; safe(function () { render(); });
-    CC.sh = null; open({ k: 'day', d: t }); CC.hw.ids = (ids || []).filter(function (x) { return DR[x]; }); draw(true);
+    CC.sh = null; open({ k: 'day', d: t }); CC.hw.ids = (ids || []).filter(function (x) { return DR[x]; }); filmMode(); draw(true);
   };
 
   window.zCalHTML = function () {
@@ -293,20 +293,6 @@ try { window._zFresh = typeof S !== 'undefined' && S && !S.zSeed2; } catch (e) {
   /* videos-only homework is always "Watch" */
   function filmMode() { var L = CC.hw.ids; if (L.length && L.every(function (x) { return DR[x] && DR[x].film; })) CC.hw.mode = 'watch'; }
   function hwCount(L) { var v = L.filter(function (x) { return DR[x] && DR[x].film; }).length, n = L.length - v; return [n ? plural(n, 'drill') : '', v ? plural(v, 'video') : ''].filter(Boolean).join(' + '); }
-  function dueChips(d, cur) {
-    /* a week strip starting on the homework's first day (tap a day), then quick longer picks and a date picker */
-    var t = today(), ds = D0(d), strip = '', i;
-    function lab(x) { return x === t ? 'Today' : x === add(t, 1) ? 'Tmrw' : D0(x).toLocaleDateString('en-US', { weekday: 'short' }); }
-    for (i = 0; i < 7; i++) {
-      var x = add(d, i), on = cur === x, inr = cur && x > d && x < cur;
-      strip += '<button class="' + (on ? 'on' : inr ? 'in' : '') + (i === 0 ? ' st' : '') + '" data-zc="hdue:' + x + '" aria-label="Due ' + E(long(x)) + '"><small>' + lab(x) + '</small><b>' + (+x.slice(8)) + '</b>' + (+x.slice(8) === 1 || i === 0 ? '<em>' + D0(x).toLocaleDateString('en-US', { month: 'short' }) + '</em>' : '') + '</button>';
-    }
-    var far = [[add(d, 7), '1 week'], [add(d, 14), '2 weeks']], shown = cur && cur <= add(d, 6) || far.some(function (o) { return o[0] === cur; });
-    var row = far.map(function (o) { return '<button class="' + (cur === o[0] ? 'on' : '') + '" data-zc="hdue:' + o[0] + '">' + o[1] + '<small>' + short(o[0]) + '</small></button>'; }).join('') +
-      '<label class="zc-duep' + (shown ? '' : ' on') + '">' + (shown ? 'Pick a date' : short(cur)) + '<small>' + (shown ? 'Calendar' : 'Change') + '</small><input type="date" data-zh="due" min="' + d + '" value="' + E(cur) + '"></label>';
-    return '<div class="zc-dstrip">' + strip + '</div><div class="zc-dues">' + row + '</div>';
-  }
-
   /* --- saved place picker --- */
   function placePick(key, v) {
     var c = C(), cur = place(v), np = CC.newp && CC.newp.key === key ? CC.newp : null;
@@ -422,7 +408,7 @@ try { window._zFresh = typeof S !== 'undefined' && S && !S.zSeed2; } catch (e) {
       '<small class="zc-lbl">What they do</small><div class="zc-seg">' + [['watch', 'Watch'], ['do', 'Watch + do it'], ['video', 'Send a video']].map(function (m) { return '<button class="' + (f.mode === m[0] ? 'on' : '') + '" data-zc="hmode:' + m[0] + '">' + m[1] + '</button>'; }).join('') + '</div>' +
       '<small class="zc-lbl">Who</small><div class="zc-seg"><button class="' + (f.who === 'all' ? 'on' : '') + '" data-zc="hwho:all">Everyone</button><button class="' + (f.who === 'pick' ? 'on' : '') + '" data-zc="hwho:pick">Pick players</button></div>' +
       (f.who === 'pick' ? '<div class="zc-pl">' + (S.players || []).filter(function (p) { return !p.tmp; }).map(function (p) { return '<button class="' + (f.sel.indexOf(p.id) >= 0 ? 'on' : '') + '" data-zc="hsel:' + p.id + '" style="--c:' + p.col + '"><i>' + E(p.num) + '</i>' + E(p.n) + '</button>'; }).join('') + '</div>' : '') +
-      '<small class="zc-lbl">Due ' + (f.due === d ? 'the same day' : '· they have from ' + short(d) + ' until ' + E(long(f.due))) + '</small>' + dueChips(d, f.due) +
+      '<small class="zc-lbl">Due ' + (f.due === d ? 'the same day' : '· they have from ' + short(d) + ' until ' + E(long(f.due))) + '</small><label class="zc-f zc-due1"><input type="date" data-zh="due" min="' + d + '" value="' + E(f.due) + '"></label>' +
       (CC.more.hw ? '<div class="zc-two">' + fld('Reps / time', '<input data-zh="reps" placeholder="3 x 10" value="' + E(f.reps) + '">') + fld('Note to players', '<input data-zh="note" placeholder="' + (wk.theme ? E(wk.theme) + ' week!' : 'Optional') + '" value="' + E(f.note) + '">') + '</div>'
         : '<button class="zc-lnk sp" data-zc="hmore">+ Reps or a note</button>') +
       '<button class="zc-btn go" data-zc="hsend" ' + (ready ? '' : 'disabled') + '>' + (f.ids.length ? 'Send ' + hwCount(f.ids) + ' to ' + (f.who === 'all' ? 'everyone' : plural(f.sel.length, 'player')) : 'Pick a drill to send') + '</button>' +
