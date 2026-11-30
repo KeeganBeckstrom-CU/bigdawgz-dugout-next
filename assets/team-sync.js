@@ -68,7 +68,7 @@
     TS.mirror = function () {
       if (typeof NET === 'undefined' || !NET) return;
       if (!ME || !S || S.peek || S.who === 'pending') return;
-      var s = JSON.stringify(S); put(TEAM, s); put(BASE, s); put(WHO, ME.id); del(STALE);
+      var s = JSON.stringify(S); put(TEAM, s); put(BASE, s); put(WHO, ME.id); if (typeof TOK !== 'undefined' && TOK) put('dz-mirror-tok', TOK); del(STALE);
     };
     /* bring in anything the pages changed but couldn't send yet */
     TS.adopt = function () {
@@ -84,7 +84,7 @@
       } else if (r === 'coach' && !same(L.hist, B.hist)) { S.hist = merge(S.hist || null, B.hist, L.hist); ch = true; }
       return ch;
     };
-    TS.forget = function () { del(TEAM); del(BASE); del(WHO); del(STALE); };
+    TS.forget = function () { del(TEAM); del(BASE); del(WHO); del(STALE); del('dz-mirror-tok'); };
     return;
   }
 
@@ -111,6 +111,7 @@
     return;
   }
 
+  tok = get('dz-mirror-tok') || tok;   /* the account the team app actually had open (a kid's profile on a parent's phone) */
   var R = role(L0); if (R !== 'player' && R !== 'coach') return;
   var timer = 0, busy = false, again = false;
 
