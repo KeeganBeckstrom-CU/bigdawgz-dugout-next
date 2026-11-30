@@ -1,11 +1,12 @@
 /* Road to Cooperstown history lessons (12U).
-   The coach sets a start date and the Cooperstown date. Every week players get three short history
-   lessons on three different days, then a quiz at the end of the week on those three. The lessons walk
+   The coach sets a start date and the Cooperstown date. Every week players get two short history
+   lessons on two different days, then a quiz at the end of the week on those two. The lessons walk
    through baseball history in order, spread out so the last one lands right before the trip.
    Shared by the museum and the app's Home screen. The plan and each player's progress live in the
    team save (dugout12u-v3): S.hist = plan, player.hist = { l: {momentId: date}, q: {week: best score} }. */
 (function () {
   var KEY = 'dugout12u-v3';
+  var PER = 2; /* lessons a week */
   var DAYN = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   /* inside the team app, use the app's live team save (so it syncs with the team); elsewhere, this device's copy */
   function app() { try { return typeof S !== 'undefined' && S && Array.isArray(S.players) && typeof save === 'function' ? S : null; } catch (e) { return null; } }
@@ -28,7 +29,7 @@
     return {
       start: p.start || monday(today()),
       trip: p.trip || '',
-      days: (p.days && p.days.length === 3 ? p.days : [1, 3, 5]).slice().sort(),
+      days: (p.days && p.days.length >= PER ? p.days.slice().sort().slice(0, PER) : [2, 4]).sort(),
       quiz: p.quiz || 6,
       sample: !!p.sample
     };
@@ -45,19 +46,19 @@
     P = P || plan();
     var M = window.BP_MOMENTS || [], out = [];
     if (!P.trip) return out;
-    var mon = monday(P.start), qd = Math.max(P.quiz, P.days[2] + 1);
+    var mon = monday(P.start), qd = Math.max(P.quiz, P.days[PER - 1] + 1);
     var W = 0; while (add(mon, W * 7 + qd - 1) < P.trip) W++;
-    var N = Math.min(W * 3, M.length), pick = [];
+    var N = Math.min(W * PER, M.length), pick = [];
     for (var i = 0; i < N; i++) pick.push(M[N >= M.length ? i : Math.round(i * (M.length - 1) / Math.max(1, N - 1))]);
     for (var k = 0; k < W; k++) {
       var base = add(mon, k * 7), ls = [];
-      for (var j = 0; j < 3; j++) {
-        var m = pick[k * 3 + j];
+      for (var j = 0; j < PER; j++) {
+        var m = pick[k * PER + j];
         if (m) ls.push({ id: m[0], era: m[1], yr: m[2], t: m[3], date: add(base, P.days[j] - 1) });
       }
       var rev = !ls.length;
-      if (rev) { /* past the last Moment: review weeks mix three earlier lessons */
-        for (var r = 0; r < 3 && pick.length; r++) { var x = pick[(k * 7 + r * 13) % pick.length]; ls.push({ id: x[0], era: x[1], yr: x[2], t: x[3], date: add(base, P.days[r] - 1), review: 1 }); }
+      if (rev) { /* past the last Moment: review weeks mix earlier lessons */
+        for (var r = 0; r < PER && pick.length; r++) { var x = pick[(k * 7 + r * 13) % pick.length]; ls.push({ id: x[0], era: x[1], yr: x[2], t: x[3], date: add(base, P.days[r] - 1), review: 1 }); }
       }
       out.push({ n: k + 1, start: base, lessons: ls, quiz: add(base, qd - 1), review: rev });
     }
@@ -106,6 +107,6 @@
 
   /* test copy only: sample dates so the calendar shows something until the coach sets real ones */
 
-  window.BPH = { on: on, plan: plan, setPlan: setPlan, weeks: weeks, prog: prog, mark: mark, lessonState: lessonState, quizState: quizState,
+  window.BPH = { PER: PER, on: on, plan: plan, setPlan: setPlan, weeks: weeks, prog: prog, mark: mark, lessonState: lessonState, quizState: quizState,
     current: current, todo: todo, today: today, add: add, nice: nice, monday: monday, DAYN: DAYN, load: load };
 })();

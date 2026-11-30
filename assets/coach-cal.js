@@ -493,10 +493,10 @@ try { window._zFresh = typeof S !== 'undefined' && S && !S.zSeed2; } catch (e) {
     if (!canEdit()) return '<header class="zc-hd"><small>Road to Cooperstown</small><h2>History lessons</h2></header><p class="zc-sub">Lessons ' + P.days.map(function (x) { return DN[x - 1]; }).join(', ') + ' · quiz ' + DN[P.quiz - 1] + (P.trip ? ' · through ' + long(P.trip) : '') + '</p>';
     return '<header class="zc-hd"><small>Road to Cooperstown</small><h2>History lessons</h2></header><div class="zc-card">' +
       '<div class="zc-two">' + fld('Lessons start', '<input type="date" data-zl="start" value="' + E(d.start) + '">') + fld('Cooperstown', '<input type="date" data-zl="trip" value="' + E(d.trip) + '">') + '</div>' +
-      '<small class="zc-lbl">Lesson days (pick 3)</small><div class="zc-seg w7">' + DN.map(function (n, i) { return '<button class="' + (d.days.indexOf(i + 1) >= 0 ? 'on' : '') + '" data-zc="ld:' + (i + 1) + '">' + n + '</button>'; }).join('') + '</div>' +
+      '<small class="zc-lbl">Lesson days (pick 2)</small><div class="zc-seg w7">' + DN.map(function (n, i) { return '<button class="' + (d.days.indexOf(i + 1) >= 0 ? 'on' : '') + '" data-zc="ld:' + (i + 1) + '">' + n + '</button>'; }).join('') + '</div>' +
       '<small class="zc-lbl">Quiz day</small><div class="zc-seg w7">' + DN.map(function (n, i) { return '<button class="' + (d.quiz === i + 1 ? 'on' : '') + '" data-zc="lq:' + (i + 1) + '">' + n + '</button>'; }).join('') + '</div>' +
-      '<p class="zc-sub">3 lessons a week on different days and a quiz at the end of the week. They show on the calendar and on players\' Home screens.</p>' +
-      '<button class="zc-btn go" data-zc="lsave" ' + (d.days.length === 3 && d.trip ? '' : 'disabled') + '>Save lesson calendar</button></div>';
+      '<p class="zc-sub">2 lessons a week on different days and a quiz at the end of the week. They show on the calendar and on players\' Home screens.</p>' +
+      '<button class="zc-btn go" data-zc="lsave" ' + (d.days.length === 2 && d.trip ? '' : 'disabled') + '>Save lesson calendar</button></div>';
   }
 
   /* ================= actions ================= */
@@ -666,10 +666,10 @@ try { window._zFresh = typeof S !== 'undefined' && S && !S.zSeed2; } catch (e) {
     if (k === 'eaway') { CC.ev.away = v === '1'; draw(); return; }
     if (k === 'eadd') { addEvent(); return; }
     if (k === 'evdel') { var en = (schedList().filter(function (e) { return e.id === v; })[0] || {}).t; zap('Deleted ' + (en || 'event'), function () { S.sched = schedList().filter(function (e) { return e.id !== v; }); }); return; }
-    if (k === 'ld') { var hd = CC.hd; tog(hd.days, +v); if (hd.days.length > 3) hd.days.shift(); hd.days.sort(); draw(); return; }
+    if (k === 'ld') { var hd = CC.hd; tog(hd.days, +v); if (hd.days.length > 2) hd.days.shift(); hd.days.sort(); draw(); return; }
     if (k === 'lq') { CC.hd.quiz = +v; draw(); return; }
     if (k === 'lsave') {
-      var H = CC.hd; if (H.days.length !== 3 || !H.trip) return;
+      var H = CC.hd; if (H.days.length !== 2 || !H.trip) return;
       BPH.setPlan({ start: H.start, trip: H.trip, days: H.days, quiz: H.quiz }); commit(); CC.hd = null; close(); render();
       say('Lesson calendar saved'); return;
     }

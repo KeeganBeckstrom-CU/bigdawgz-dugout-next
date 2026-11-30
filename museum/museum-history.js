@@ -1,4 +1,4 @@
-/* Lessons tab in the museum: three history lessons a week, a quiz at the end of the week,
+/* Lessons tab in the museum: two history lessons a week, a quiz at the end of the week,
    spread out until Cooperstown. The coach sets the dates here. Uses assets/history-plan.js. */
 (function () {
   if (!window.BPH) return;
@@ -29,7 +29,7 @@
     cards.forEach(function (c) { if (/homework|reps too/i.test(c.textContent)) c.remove(); });
     var v = document.querySelector('#s-caps .vault');
     if (v && !document.getElementById('capHow')) {
-      v.insertAdjacentHTML('afterend', '<button class="card zhow" id="capHow"><img src="../assets/img/museum.png" alt=""><span><b>How you earn capsules</b><small>Do your 3 history lessons each week, then pass the week’s quiz (2 of 3 right) to earn a time capsule.</small></span><span class="arr" aria-hidden="true">›</span></button>');
+      v.insertAdjacentHTML('afterend', '<button class="card zhow" id="capHow"><img src="../assets/img/museum.png" alt=""><span><b>How you earn capsules</b><small>Do your 2 history lessons each week, then pass the week’s quiz (both right) to earn a time capsule.</small></span><span class="arr" aria-hidden="true">›</span></button>');
       document.getElementById('capHow').onclick = function () { go('les'); };
     }
     document.querySelectorAll('#s-caps .shelf div').forEach(function (d) { if (/Finish homework/.test(d.textContent)) d.textContent = 'No capsules yet. Pass a weekly quiz to earn one.'; });
@@ -49,10 +49,10 @@
   }
   function quizRow(w, pr) {
     var s = pr ? H.quizState(w, pr) : 'locked', sc = pr && pr.q[w.n];
-    var tag = s === 'passed' ? '<span class="zst ok">✓ ' + sc + '/3</span>' : s === 'open' ? '<span class="zst go">Take it ›</span>' : s === 'needs' ? '<span class="zst lock">Finish lessons</span>' : '<span class="zst lock">🔒 ' + H.nice(w.quiz).split(',')[0] + '</span>';
+    var tag = s === 'passed' ? '<span class="zst ok">✓ ' + sc + '/' + w.lessons.length + '</span>' : s === 'open' ? '<span class="zst go">Take it ›</span>' : s === 'needs' ? '<span class="zst lock">Finish lessons</span>' : '<span class="zst lock">🔒 ' + H.nice(w.quiz).split(',')[0] + '</span>';
     return '<button class="zl zq s-' + s + '" data-quiz="' + w.n + '"' + (s === 'open' || s === 'passed' ? '' : ' aria-disabled="true"') + ' aria-label="Week ' + w.n + ' quiz, ' + esc(H.nice(w.quiz)) + '">' +
       '<span class="zday zqd"><b>Quiz</b><small>' + H.nice(w.quiz).split(', ')[1] + '</small></span>' +
-      '<span class="ztx"><small>End of week ' + w.n + '</small><b>Week ' + w.n + ' quiz · 3 questions</b></span>' + tag + '</button>';
+      '<span class="ztx"><small>End of week ' + w.n + '</small><b>Week ' + w.n + ' quiz · ' + w.lessons.length + ' questions</b></span>' + tag + '</button>';
   }
   function eraOf(w) { var L = w.lessons[0]; return L ? (w.review ? 'Review week' : (ERAS[L.era] || '')) : ''; }
 
@@ -62,7 +62,7 @@
     var done = pr ? Object.keys(pr.l).filter(function (k) { return k.indexOf('r:') !== 0; }).length : 0;
     var weeksLeft = P.trip ? Math.max(0, Math.ceil((new Date(P.trip + 'T12:00') - new Date(t + 'T12:00')) / 6048e5)) : 0;
     var h = '<div class="sec zles"><h2 class="h1">Road to Cooperstown</h2>' +
-      '<p class="sub">Three short history lessons a week, then a quiz to finish the week. ' + (P.trip ? '<b>' + weeksLeft + ' week' + (weeksLeft === 1 ? '' : 's') + '</b> until Cooperstown (' + esc(H.nice(P.trip)) + ').' : '') + '</p>';
+      '<p class="sub">Two short history lessons a week, then a quiz to finish the week. ' + (P.trip ? '<b>' + weeksLeft + ' week' + (weeksLeft === 1 ? '' : 's') + '</b> until Cooperstown (' + esc(H.nice(P.trip)) + ').' : '') + '</p>';
     if (pr && total) h += '<div class="zprog" role="progressbar" aria-valuemin="0" aria-valuemax="' + total + '" aria-valuenow="' + done + '" aria-label="Lessons done"><i style="width:' + Math.round(done / total * 100) + '%"></i></div><p class="zpl"><b>' + done + '</b> of ' + total + ' lessons done</p>';
     if (coach) h += planner(P, ws);
     if (!P.trip) {
@@ -87,7 +87,7 @@
       return '<div><b>Week ' + w.n + '</b><span>' + esc(eraOf(w)) + '</span><small>starts ' + esc(H.nice(w.start)) + '</small></div>';
     }).join('') + '</div>';
     if (pr && past.length) h += '<h3 class="zh3">Your quizzes</h3><div class="zqs">' + past.concat(cur && H.quizState(cur, pr) === 'passed' ? [cur] : []).map(function (w) {
-      var sc = pr.q[w.n]; return '<span class="' + (sc >= 2 ? 'ok' : '') + '">Wk ' + w.n + '<b>' + (sc == null ? '–' : sc + '/3') + '</b></span>';
+      var sc = pr.q[w.n]; return '<span class="' + (sc >= 2 ? 'ok' : '') + '">Wk ' + w.n + '<b>' + (sc == null ? '–' : sc + '/' + w.lessons.length) + '</b></span>';
     }).join('') + '</div>';
     if (coach) h += teamCard(ws, cur);
     h += '</div>';
@@ -103,7 +103,7 @@
       (P.sample ? '<p class="zwarn">These are sample dates. Put in your real dates.</p>' : '') +
       '<label class="zf"><span>Lessons start</span><input type="date" id="hpStart" value="' + esc(d.start) + '"></label>' +
       '<label class="zf"><span>Cooperstown date</span><input type="date" id="hpTrip" value="' + esc(d.trip) + '" min="' + esc(d.start) + '"></label>' +
-      '<div class="zf"><span id="hpDl">Lesson days (pick 3)</span><div class="zchips" role="group" aria-labelledby="hpDl">' + days + '</div></div>' +
+      '<div class="zf"><span id="hpDl">Lesson days (pick 2)</span><div class="zchips" role="group" aria-labelledby="hpDl">' + days + '</div></div>' +
       '<div class="zf"><span id="hpQl">Quiz day</span><div class="zchips" role="group" aria-labelledby="hpQl">' + (qd || '<small>Pick lesson days earlier in the week</small>') + '</div></div>' +
       '<button class="btn" id="hpSave">Save calendar</button>' +
       (P.trip ? '<p class="zsum">' + n + ' weeks · ' + nl + ' lessons, oldest to newest' + (nl < 100 ? ' (' + nl + ' of the 100 Moments, spread across every era)' : '') + '. Last quiz ' + esc(H.nice(ws.length ? ws[ws.length - 1].quiz : P.trip)) + '.</p>' : '') + '</div>';
@@ -115,22 +115,22 @@
     return '<h3 class="zh3">Team this week</h3><div class="card zteam">' + ps.map(function (p) {
       var pr = H.prog(p.id, S), n = cur.lessons.filter(function (L) { return H.lessonState(L, pr) === 'done'; }).length, q = pr.q[cur.n];
       var all = Object.keys(pr.l).filter(function (k) { return k.indexOf('r:') !== 0; }).length;
-      return '<div><b>' + esc(p.n) + '</b><span class="zdots" aria-label="' + n + ' of 3 lessons">' + [0, 1, 2].map(function (i) { return '<i class="' + (i < n ? 'f' : '') + '"></i>'; }).join('') + '</span><small>Quiz ' + (q == null ? '–' : q + '/3') + ' · ' + all + ' total</small></div>';
+      return '<div><b>' + esc(p.n) + '</b><span class="zdots" aria-label="' + n + ' of 2 lessons">' + [0, 1].map(function (i) { return '<i class="' + (i < n ? 'f' : '') + '"></i>'; }).join('') + '</span><small>Quiz ' + (q == null ? '–' : q + '/2') + ' · ' + all + ' total</small></div>';
     }).join('') + '</div>';
   }
 
   function bind() {
     sec.querySelectorAll('[data-les]').forEach(function (b) { b.onclick = function () { if (b.getAttribute('aria-disabled')) { toast('Opens ' + H.nice(b.dataset.date)); return; } openLesson(b.dataset.les, b.dataset.date, !!b.dataset.rev); }; });
-    sec.querySelectorAll('[data-quiz]').forEach(function (b) { b.onclick = function () { if (b.getAttribute('aria-disabled')) { toast(/Finish/.test(b.textContent) ? 'Finish this week’s 3 lessons first' : 'The quiz opens at the end of the week'); return; } quiz(+b.dataset.quiz); }; });
+    sec.querySelectorAll('[data-quiz]').forEach(function (b) { b.onclick = function () { if (b.getAttribute('aria-disabled')) { toast(/Finish/.test(b.textContent) ? 'Finish this week’s 2 lessons first' : 'The quiz opens at the end of the week'); return; } quiz(+b.dataset.quiz); }; });
     if (!coach) return;
     var d = draft || (draft = (function () { var P = H.plan(); return { start: P.start, trip: P.trip, days: P.days.slice(), quiz: P.quiz }; })());
     var S1 = document.getElementById('hpStart'), T1 = document.getElementById('hpTrip');
     S1.onchange = function () { d.start = S1.value; render(); };
     T1.onchange = function () { d.trip = T1.value; render(); };
-    sec.querySelectorAll('[data-day]').forEach(function (b) { b.onclick = function () { var k = +b.dataset.day, i = d.days.indexOf(k); if (i >= 0) { if (d.days.length > 1) d.days.splice(i, 1); } else { d.days.push(k); if (d.days.length > 3) d.days.shift(); } d.days.sort(); if (d.quiz <= Math.max.apply(null, d.days)) d.quiz = Math.min(7, Math.max.apply(null, d.days) + 1); render(); }; });
+    sec.querySelectorAll('[data-day]').forEach(function (b) { b.onclick = function () { var k = +b.dataset.day, i = d.days.indexOf(k); if (i >= 0) { if (d.days.length > 1) d.days.splice(i, 1); } else { d.days.push(k); if (d.days.length > 2) d.days.shift(); } d.days.sort(); if (d.quiz <= Math.max.apply(null, d.days)) d.quiz = Math.min(7, Math.max.apply(null, d.days) + 1); render(); }; });
     sec.querySelectorAll('[data-qday]').forEach(function (b) { b.onclick = function () { d.quiz = +b.dataset.qday; render(); }; });
     document.getElementById('hpSave').onclick = function () {
-      if (d.days.length !== 3) { toast('Pick 3 lesson days'); return; }
+      if (d.days.length !== 2) { toast('Pick 2 lesson days'); return; }
       if (!d.trip || d.trip <= d.start) { toast('Put in the Cooperstown date'); return; }
       H.setPlan({ start: d.start, trip: d.trip, days: d.days, quiz: d.quiz }); draft = null; render(); toast('Calendar saved'); chime && chime('c');
     };
@@ -183,7 +183,7 @@
       });
     }
     function end() {
-      var pass = right >= 2, before = pid ? H.prog(pid).q[n] : null, first = pass && !(before >= 2);
+      var pass = right >= Math.min(2, qs.length), before = pid ? H.prog(pid).q[n] : null, first = pass && !(before >= 2);
       if (pid) H.mark(pid, 'q', String(n), right);
       if (first) { S.caps++; save(); renderAll(); chime && chime('l'); confetti && confetti(80); }
       openModal('<div class="zquiz zend"><small>Week ' + n + ' quiz</small><div class="zbig">' + right + '/' + qs.length + '</div><h3>' + (pass ? (first ? 'You earned a time capsule!' : 'Passed!') : 'So close. Read the stories again and retry.') + '</h3>' +
