@@ -1,0 +1,84 @@
+"""Checks for the test site: real tasks as player, parent and coach. Needs playwright + chromium.
+Run from the test/ folder:  python3 -m http.server 8765 &   then   python3 tools/check.py"""
+import re
+from playwright.sync_api import sync_playwright
+B='http://localhost:8765/'
+def ctx(p):
+    b=p.chromium.launch(); c=b.new_context(**{k:v for k,v in p.devices['iPhone 13'].items() if k!='default_browser_type'})
+    c.route(re.compile(r'https?://(?!localhost)'),lambda r:r.abort()); return b,c
+ok=0;bad=[]
+def T(n,c):
+    global ok
+    if c: ok+=1
+    else: bad.append(n)
+    print('PASS' if c else 'FAIL',n)
+with sync_playwright() as p:
+    errs=[];db=[]
+    def new(who,old=False):
+        b,c=ctx(p); c.on('request',lambda r:db.append(r.url) if 'supabase' in r.url or '.invalid' in r.url else None); g=c.new_page(); g.set_default_timeout(5000)
+        g.on('pageerror',lambda e:errs.append(who+' '+g.url.replace(B,'/')+' '+str(e)[:140])); g.on('dialog',lambda d:d.dismiss())
+        g.goto(B+'app/#'+who); g.wait_for_timeout(1800)
+        if old: g.evaluate("localStorage.setItem('bp-simple','0')"); g.goto(B+'app/?o#'+who); g.wait_for_timeout(1500)
+        return b,g
+    W=lambda g,t=700:g.wait_for_timeout(t)
+    navs="[...document.querySelectorAll('nav,#pnav,.znav')].filter(n=>{const r=n.getBoundingClientRect(),c=getComputedStyle(n);return r.height>30&&r.bottom>innerHeight-40&&c.display!='none'&&(c.position=='fixed'||n.className=='znav')}).length"
+    # player
+    b,g=new('p3'); T('player opens on Today',g.evaluate('view')=='home' and g.inner_text('#zbar .on')=='Today')
+    d0=g.evaluate("S.players.find(x=>x.id=='p3').hw.filter(h=>h.done).length"); g.locator('[data-a^="drill:"]').first.click(); W(g); T('bar hides behind a drill',not g.locator('#zbar').is_visible())
+    g.locator('[data-a^="did:"]').first.click(); W(g,1200); T('finishing homework saves',g.evaluate("JSON.parse(localStorage.getItem('dugout12u-v3')).players.find(x=>x.id=='p3').hw.filter(h=>h.done).length")==d0+1)
+    g.evaluate("sheet=null;render()"); W(g); g.get_by_text('Log other practice').click(); W(g,300); g.locator('[data-a^="xtopen"]').click(); W(g); T('practice log stays open',g.evaluate("document.querySelector('.sm-fold').open"))
+    for v in ['home','sched','me','xp','cards','cguide','locker','trade','chal','boards','hsp','duel','live','osp','acct','path']:
+        g.evaluate("v=>go(v)",v); W(g,350); T('player '+v,g.evaluate("document.querySelector('#app main')&&document.querySelector('#app main').innerText.length>15") and g.evaluate(navs)==1)
+    g.evaluate("go('cards')"); W(g); g.locator('#app .top .parkb').click(); W(g); T('back from Cards goes to Me',g.evaluate('view')=='me')
+    for u in ['bullpen/','clubhouse/film.html','clubhouse/leaders.html','museum/','play/','play/game.html?g=trivia','play/fx.html?g=derby']:
+        g.goto(B+u); W(g,1100); T('player page '+u,g.evaluate(navs)==1 and len(g.inner_text('body'))>60)
+    g.goto(B); W(g,1500); T('park goes to Today','/app/' in g.url); g.goto(B+'clubhouse/'); W(g,1200); T('clubhouse goes to Play',g.url.endswith('/play/'))
+    g.locator('.gcard[href*="g=trivia"]').first.click(); W(g,900); g.locator('[data-a="lv:0"]').click(); W(g,900); T('game starts, bar hidden',not g.locator('#zbar').is_visible())
+    g.goto(B+'play/'); W(g,900); g.locator('.gcard[href*="g=trivia"]').first.click(); W(g,1000); T('game reopens at last level',g.locator('[data-a="lv:0"]').count()==0)
+    T('all 23 games listed',(g.goto(B+'play/'),W(g,900),g.evaluate("document.querySelectorAll('.sm-fold .gcard').length"))[2]==23)
+    # throwing lock
+    g.goto(B+'bullpen/'); W(g,900); T('throwing hidden',g.evaluate("DRL.D.filter(d=>d.c=='throw').length")==0); g.goto(B+'bullpen/?1#program'); W(g,900); T('program link blocked',g.evaluate("location.hash")!='#program')
+    g.locator('#q').fill('crow hop'); W(g,500); T('throwing not in search','Crow Hop' not in g.inner_text('#app'))
+    g.goto(B+'bullpen/?2'); W(g,700)
+    for h in ['#finder','#path/gb','#d/h1']: g.goto(B+'bullpen/?3'+h); W(g,700); T('drills '+h,len(g.inner_text('body'))>200)
+    g.goto(B+'app/'); W(g,900); g.evaluate("S.throwOpen=true;save()"); g.goto(B+'bullpen/'); W(g,900); T('unlock brings throwing back',g.evaluate("DRL.D.filter(d=>d.c=='throw').length")==17)
+    # limits
+    def lim(o): g.goto(B+'app/'); W(g,900); g.evaluate("o=>{const p=S.players.find(x=>x.id=='p3'),t=today();p.scrl=o;p.scr={[t]:99999};p.scrf={[t]:99999};save()}",o)
+    def locked(u): g.goto(B+u); W(g,900); return g.locator('#zlimit').count()==1
+    lim({'lim':30,'mode':'fun','bed':''}); T('limit locks Play',locked('play/')); T('limit locks a game',locked('play/game.html?g=trivia')); T('limit locks field games',locked('play/fx.html?g=derby')); T('drills stay open',not locked('bullpen/')); T('videos stay open',not locked('clubhouse/film.html'))
+    lim({'lim':30,'mode':'all','bed':''}); T('whole-app limit locks drills',locked('bullpen/')); T('whole-app limit locks history',locked('museum/')); T('whole-app limit locks videos',locked('clubhouse/film.html'))
+    g.goto(B+'app/'); W(g,900); g.evaluate("()=>{const p=S.players.find(x=>x.id=='p3');p.scrl={lim:0,mode:'fun',bed:''};save()}"); T('no limit, no lock',not locked('play/'))
+    b.close()
+    # time counting
+    b,g=new('p3'); g.goto(B+'play/'); W(g,31500); T('time in Play is counted',g.evaluate("(()=>{const p=JSON.parse(localStorage.getItem('dugout12u-v3')).players.find(x=>x.id=='p3');return Object.values(p.scrf||{})[0]||0})()")>=30); b.close()
+    # parent
+    b,g=new('parent'); T('parent opens on Home',g.evaluate('view')=='fam' and g.inner_text('#zbar .on')=='Home'); tx=g.inner_text('#app main'); T('next practice and payment first',tx.find('Next:')<tx.find("day") and '$375' in tx[:260])
+    for i,v in [(2,'sched'),(3,'money'),(5,'zmore'),(1,'fam')]: g.click('#zbar a:nth-child(%d)'%i); W(g,400); T('parent tab '+v,g.evaluate('view')==v and g.evaluate(navs)==1)
+    for tab in ['week','arm','screen']: g.evaluate("t=>{const b=[...document.querySelectorAll('.tiles.four button,.ptabs button')].find(x=>new RegExp(t,'i').test(x.dataset.a||''));b&&b.click()}",tab); W(g,400); T('parent '+tab,len(g.inner_text('#app main'))>100)
+    g.click('#zbar a:nth-child(1)'); W(g); T('Home returns to the day',"day" in g.inner_text('#app main')); g.get_by_text('Cheer them on').click(); W(g,300); g.get_by_text('Proud of you!').first.click(); W(g); 
+    g.evaluate("window._kid='p7';render()"); W(g); T('switch child','Player 7' in g.inner_text('#app main'))
+    g.click('#zbar a:nth-child(5)'); W(g); n=g.locator('.sm-row').count()
+    for i in range(n):
+        g.goto(B+'app/#go=zmore'); W(g,900); t=g.locator('.sm-row').nth(i).inner_text().split('\n')[0]; g.locator('.sm-row').nth(i).click(); W(g,900); T('parent More > '+t,len(g.inner_text('body'))>80 and g.evaluate(navs)==1)
+    g.goto(B+'sponsor/ask/'); W(g); vis="[...document.querySelectorAll('#list>*:not(.sm-more)')].filter(x=>x.offsetHeight).length"; T('tracker shows 10',g.evaluate(vis)==10); g.click('.sm-more'); W(g,300); T('then 20',g.evaluate(vis)==20); b.close()
+    # coach
+    b,g=new('coach'); T('coach opens on Today',g.evaluate('view')=='ztoday'); g.click('[data-zx=ann]'); g.fill('#annt','Test note'); g.click('[data-a=annadd]'); W(g); T('announcement posts',g.evaluate("S.ann.slice(-1)[0].t")=='Test note' and 'Test note' in g.inner_text('#app main') and g.locator('#annt').count()==0)
+    h0=g.evaluate("S.players.reduce((a,p)=>a+p.hw.length,0)"); g.click('[data-zx=assign]'); W(g); g.locator('#zcsheet select').first.select_option(index=3); W(g,500); g.locator('[data-zc^=hsend]').click(); W(g); T('assign reaches all 12',g.evaluate("S.players.reduce((a,p)=>a+p.hw.length,0)")==h0+12)
+    g.goto(B+'app/?s1#coach'); W(g,1200); g.locator('[data-a="bpvopen"]').first.click(); W(g); T('player videos opens',len(g.inner_text('body'))>200)
+    g.goto(B+'app/?1#coach'); W(g,1200); nd=g.locator('.nudges button,.nudges [data-a]').first; nd.click(); W(g); T('nudge opens a player',g.evaluate("!!document.querySelector('#sheet.on')||view!='ztoday'")); 
+    g.goto(B+'app/?2#coach&go=zmore'); W(g,1200); n=g.locator('.sm-row').count()
+    for i in range(n):
+        g.goto(B+'app/?%d#coach&go=zmore'%(i+3)); W(g,900); t=g.locator('.sm-row').nth(i).inner_text().split('\n')[0]; g.locator('.sm-row').nth(i).click(); W(g,800); T('coach More > '+t,len(g.inner_text('body'))>60)
+    for i,t in [(2,'Calendar'),(3,'Players')]: g.goto(B+'app/?9%d#coach'%i); W(g,1000); g.click('#zbar a:nth-child(%d)'%i); W(g,500); T('coach tab '+t,g.inner_text('.sm-title h1')==t)
+    for c in ['hw','act']: g.click('[data-sm="ct:%s"]'%c); W(g,500); T('coach players '+c,g.locator('.sm-chips .on').count()==1 and g.evaluate('window._ct')==c)
+    g.evaluate("go('vrev')"); W(g,900); g.click('[data-zx=vn]'); W(g,300); T('video review one at a time',g.evaluate("[...document.querySelectorAll('.ibc')].filter(x=>x.offsetHeight).length")==1 and '2 of' in g.inner_text('.sm-one'))
+    T('nothing saved outside the test area',g.evaluate("(()=>{const o=[];for(let i=0;i<localStorage.length;i++)o.push(localStorage.key(i));return o.filter(k=>!k.startsWith('test:')).length})()")==0); b.close()
+    # old design switch
+    b,g=new('p3',True); T('old design still there',g.locator('#zbar').count()==0 and g.locator('nav.nav').is_visible()); g.click('#ztest .zt'); W(g,200); g.click('#ztest [data-t=new]'); W(g,1800); T('switch back to new',g.locator('#zbar').is_visible()); g.click('#ztest .zt'); g.click('#ztest [data-t=coach]'); W(g,1800); T('see it as Coach',g.evaluate('view')=='ztoday'); b.close()
+    # sizes
+    b,c=ctx(p); g=c.new_page()
+    for w,h in [(320,568),(375,667),(430,932)]:
+        for r in ['p3','parent','coach']:
+            g.set_viewport_size({'width':w,'height':h}); g.goto(B+'app/?w%d#%s'%(w,r)); W(g,1500); T(f'{w}px {r} no sideways scroll',g.evaluate("document.documentElement.scrollWidth<=innerWidth+1")); T(f'{w}px {r} tabs fit',g.evaluate("[...document.querySelectorAll('#zbar b')].every(b=>b.scrollWidth<=b.parentNode.clientWidth)"))
+    b.close()
+    print('\nPASSED',ok,'FAILED',bad); print('PAGE ERRORS',sorted(set(errs))); print('DATABASE CALLS',len(db))
