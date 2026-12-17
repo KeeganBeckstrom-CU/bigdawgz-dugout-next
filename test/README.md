@@ -5,3 +5,11 @@ A safe place to try the simplified design. Copied from the live app on Dec 17, 2
 - Runs on sample players. The team database is off, and `assets/test-mode.js` also blocks any call to it.
 - Everything saved here is kept apart from the real app on the same phone (keys start with `test:`).
 - When a change is approved, bring the changed files to the live repo, but never `assets/test-mode.js`, the script tag that loads it, or the `DZ_NET=null` line.
+
+## Simpler layout (Dec 17, 2026)
+
+- `assets/simple.js` + `assets/simple.css`: one bottom bar on every page, new opening screens, shorter pages. A layer on top; the old design is still underneath (`localStorage 'bp-simple' = '0'`).
+- `assets/rules.js`: the coach's throwing lock and parents' screen-time limit on the Bullpen, Arcade, Museum and Film Room.
+- `app/index.html`: parents see homework by its due date, not the day it was sent (`hwStat`, `hwRow` text), and `window.ZHASH`.
+- Test only, never copy to live: `assets/test-mode.js`, `assets/test-seed.js`, `DZ_NET=null`, the blanked database address.
+- Not tried yet: real sign-in, team chat and live team data.
