@@ -97,3 +97,14 @@ html.sm-tc a.back{background:color-mix(in srgb,var(--tp) 60%,#0f0b18)!important}
 
 /* no Park anywhere in the new design */
 html.simple .zl-park,html.simple .zzhd,html.simple .parkb[href="../"]{display:none!important}
+
+/* drills: skill paths wrap onto more lines instead of one long row */
+html.simple .shelf .srow{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;overflow:visible;margin:0;padding:2px 0 8px}
+html.simple .shelf .srow>.pcard{width:auto}
+html.simple .shelf .shh{flex-wrap:wrap}
+
+/* "‹ More" on pages opened from More */
+.sm-backmore{position:relative;z-index:5;display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:calc(10px + env(safe-area-inset-top)) 0 0 12px;padding:0 14px 0 8px;border-radius:999px;background:color-mix(in srgb,var(--tp,#24406E) 60%,#0d0a16);color:#fff;text-decoration:none;font:700 16px Inter,-apple-system,sans-serif}
+.sm-backmore svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+html.sm-frommore .pback[href*="go=fam"]{display:none!important}
+html.simple .sm-fold .shelf .shh b{display:none}

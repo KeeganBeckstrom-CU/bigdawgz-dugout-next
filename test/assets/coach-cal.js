@@ -20,7 +20,7 @@ try { window._zFresh = typeof S !== 'undefined' && S && !S.zSeed2; } catch (e) {
   /* event kinds for the schedule (the first five match the app's own) */
   var KINDS = [['practice', 'Baseball Practice', '⚾'], ['game', 'Game', '🏟️'], ['tourney', 'Tournament', '🏆'], ['bp', 'Batting Practice', '🏏'],
     ['pitch', 'Pitching Lessons', '🎯'], ['speed', 'Speed and Agility', '⚡'], ['class', 'Classroom Sessions', '🧠'], ['other', 'Other', '📅']];
-  var CC = { view: 'week', m: '', wk: '', sh: null, back: null, tab: 'plan', hw: null, ev: null, bx: -1, add: false, more: {}, newp: null, del: '', q: { hw: '', pl: '', st: '' }, sx: null };
+  var CC = { view: 'week', m: '', wk: '', sh: null, back: null, tab: 'ev', hw: null, ev: null, bx: -1, add: false, more: {}, newp: null, del: '', q: { hw: '', pl: '', st: '' }, sx: null };
 
   /* ---------- helpers ---------- */
   function safe(f, d) { try { return f(); } catch (e) { return d === undefined ? '' : d; } }
@@ -84,7 +84,7 @@ try { window._zFresh = typeof S !== 'undefined' && S && !S.zSeed2; } catch (e) {
   }
 
   /* ---------- what's on each day ---------- */
-  function phaseOf(d) { return C().phases.filter(function (p) { return p.start && p.end && p.start <= d && d <= p.end; })[0] || null; }
+  function phaseOf(d) { return null; }   /* Dec 17: Development plan removed (phases kept in the save, not shown) */
   function phaseOfWeek(m) { return phaseOf(m) || phaseOf(add(m, 6)); }
   function weekOf(m) { return C().weeks[m] || {}; }
   function focusOf(m) { var w = weekOf(m); if (w.focus && w.focus.length) return { f: w.focus, from: 'week' }; var p = phaseOfWeek(m); return { f: (p && p.focus) || [], from: p ? 'phase' : '' }; }
@@ -179,7 +179,7 @@ try { window._zFresh = typeof S !== 'undefined' && S && !S.zSeed2; } catch (e) {
     var P = window.BPH && BPH.on() ? BPH.plan() : null;
     var row = function (act, img, b, s) { return '<button class="zc-set" data-zc="' + act + '"><img src="' + I + img + '" alt=""><span><b>' + b + '</b><small>' + s + '</small></span><span class="arr">›</span></button>'; };
     return '<h2 class="zh2">Season setup</h2>' +
-      row('phases', 'cat/path.png', 'Development plan', c.phases.length ? plural(c.phases.length, 'phase') + (now ? ' · now: ' + E(now.n || 'untitled') : '') : 'Break the season into phases with a focus and goals') +
+      /* Dec 17: no Development plan */
       row('places', 'scoreboard.png', 'Saved places', c.places.length ? c.places.slice(0, 3).map(function (p) { return E(p.n); }).join(' · ') + (c.places.length > 3 ? ' +' + (c.places.length - 3) : '') : 'Fields and facilities you use for practices and games') +
       (P ? row('hist', 'museum-icon.png', 'History lessons', P.trip ? 'Lessons ' + P.days.map(function (d) { return DN[d - 1]; }).join(', ') + ' · Cooperstown ' + short(P.trip) : 'Set the Cooperstown date') : '');
   }
@@ -251,18 +251,9 @@ try { window._zFresh = typeof S !== 'undefined' && S && !S.zSeed2; } catch (e) {
     var L = Object.keys(n).sort(function (a, b) { return n[b] - n[a] || (a < b ? -1 : 1); }).slice(0, 6);
     return (L.length >= 3 ? L : L.concat(['09:00', '16:30', '17:00', '18:00', '18:30', '19:00'].filter(function (x) { return L.indexOf(x) < 0; })).slice(0, 6)).sort();
   }
-  function timePick(key, v) {
-    var more = CC.more[key], grid = '';
-    if (more) {
-      var rows = [['Morning', 7, 12], ['Afternoon', 12, 17], ['Evening', 17, 22]];
-      grid = rows.map(function (r) {
-        var b = ''; for (var h = r[1]; h < r[2]; h++) [0, 30].forEach(function (mm) { var x = ('0' + h).slice(-2) + ':' + (mm ? '30' : '00'); b += '<button class="' + (x === v ? 'on' : '') + '" data-zc="tset:' + key + ':' + x + '">' + clock(x).replace(/ [AP]M$/, '') + '</button>'; });
-        return '<small class="zc-tgl">' + r[0] + '</small><div class="zc-tg">' + b + '</div>';
-      }).join('');
-    }
-    return '<div class="zc-tp"><div class="zc-tv"><button data-zc="tstep:' + key + ':-15" aria-label="15 minutes earlier">−15</button><b>' + (v ? clock(v) : 'Pick a time') + '</b><button data-zc="tstep:' + key + ':15" aria-label="15 minutes later">+15</button></div>' +
-      '<div class="zc-tq">' + usedTimes().map(function (x) { return '<button class="' + (x === v ? 'on' : '') + '" data-zc="tset:' + key + ':' + x + '">' + clock(x) + '</button>'; }).join('') +
-      '<button class="more" data-zc="tmore:' + key + '">' + (more ? 'Fewer times' : 'Other times') + '</button></div>' + grid + '</div>';
+  function timePick(key, v) {   /* Dec 17: any time, down to the minute (the phone's own time wheel) */
+    return '<div class="zc-tp"><input class="zc-time" type="time" step="60" data-ztime="' + key + '" value="' + E(v || '') + '" aria-label="Time">' +
+      (v ? '<span class="zc-tshow">' + clock(v) + '</span>' : '<span class="zc-tshow dim">Tap to pick a time</span>') + '</div>';
   }
   /* --- type to find any drill (and, for homework, any Film Room video) --- */
   function findItems(kind, q) {
@@ -312,12 +303,11 @@ try { window._zFresh = typeof S !== 'undefined' && S && !S.zSeed2; } catch (e) {
     var h = '<header class="zc-hd"><small>' + (ph ? E(ph.n) + ' · ' : '') + (wk.theme ? E(wk.theme) : 'Week of ' + short(w)) + '</small><h2>' + long(d) + '</h2>' + focusChips(fo.f) +
       '<div class="zc-dnav"><button data-zc="dgo:-1">‹ ' + short(add(d, -1)) + '</button>' + (ed && (bl.length || ev.length || pl.time || pl.where || pl.note) ? '<button class="zc-clr" data-zc="dayclr">Clear day</button>' : '') + '<button data-zc="dgo:1">' + short(add(d, 1)) + ' ›</button></div></header>' +
       (ls.length ? '<div class="zc-lsn">' + ls.map(function (L) { return '<span><img src="' + I + 'museum-icon.png" alt="">' + (L.k === 'quiz' ? E(L.t) : 'History lesson: ' + E(L.t)) + '</span>'; }).join('') + '</div>' : '') +
-      '<div class="zc-tabs" role="tablist">' + [['plan', 'Practice', bl.length ? bl.reduce(function (a, b) { return a + (+b.min || 0); }, 0) + 'm' : ''], ['hw', 'Homework', nh || ''], ['ev', 'Schedule', ev.length || '']].map(function (x) {
+      '<div class="zc-tabs" role="tablist">' + [['ev', 'Schedule', ev.length || ''], ['hw', 'Homework', nh || '']].map(function (x) {
         return '<button role="tab" aria-selected="' + (CC.tab === x[0]) + '" class="' + (CC.tab === x[0] ? 'on' : '') + '" data-zc="tab:' + x[0] + '">' + x[1] + (x[2] ? '<i>' + x[2] + '</i>' : '') + '</button>';
       }).join('') + '</div>';
     if (CC.tab === 'hw') return h + hwTab(d, hw, fo, wk, ed);
-    if (CC.tab === 'ev') return h + evTab(d, ev, ed);
-    return h + planTab(d, pl, bl, fo, wk, ed);
+    return h + evTab(d, ev, ed);   /* Dec 17: the Practice tab is gone; Schedule does it */
   }
 
   /* ---------- stations: a block split into groups that rotate ---------- */
@@ -689,10 +679,14 @@ try { window._zFresh = typeof S !== 'undefined' && S && !S.zSeed2; } catch (e) {
     if (el.dataset.zh) CC.hw[el.dataset.zh] = el.value;
     if (el.dataset.zs) { CC.q[el.dataset.zs] = el.value; var r = document.querySelector('#zcsheet [data-zsr="' + el.dataset.zs + '"]'); if (r) r.innerHTML = findHits(el.dataset.zs); }
   });
+  document.addEventListener('click', function (e) {   /* the time box opens the phone's time wheel (and the picker on a computer) */
+    var t = e.target.closest && e.target.closest('.zc-tp'); if (!t) return; var i = t.querySelector('.zc-time'); if (i && i.showPicker && e.target !== i) try { i.showPicker(); } catch (x) {}
+  });
   document.addEventListener('change', function (e) {
     var el = e.target, sh = CC.sh; if (!sh || !el.closest || !el.closest('#zcsheet')) return;
     var ds = el.dataset, v = el.value;
     if (ds.zh === 'due') { CC.hw.due = v < CC.hw.d ? CC.hw.d : v; draw(); return; }
+    if (ds.ztime) { if (canEdit()) setTime(ds.ztime, v); return; }
     if (ds.zn || ds.zh || ds.zs) return;
     if (ds.ze) { draw(); return; }
     if (ds.zl) { CC.hd[ds.zl] = v; draw(); return; }

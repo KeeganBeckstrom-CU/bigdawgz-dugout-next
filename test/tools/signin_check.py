@@ -4,7 +4,7 @@ for Supabase: /rest/v1/rpc/<fn> runs the real SQL function as the anon role, and
 copied in Python, putting each emailed link or code in OUTBOX instead of sending it.
 Run from test/:  python3 -m http.server 8765 &   then   python3 tools/signin_check.py"""
 import json, re, time
-import psycopg2
+import psycopg2, psycopg2.extras
 from playwright.sync_api import sync_playwright
 
 B = 'http://localhost:8765/'
@@ -22,7 +22,8 @@ def call(fn, args, role='anon'):
     try:
         cur.execute('set role ' + role)
         names = ', '.join('%s => %%s' % k for k in args)
-        cur.execute('select to_jsonb(%s(%s))' % (fn, names), list(args.values()))
+        vals = [psycopg2.extras.Json(v) if (k == 'p_val' or isinstance(v, (dict, list))) else v for k, v in args.items()]   # like PostgREST: JSON args stay JSON
+        cur.execute('select to_jsonb(%s(%s))' % (fn, names), vals)
         return 200, cur.fetchone()[0]
     except psycopg2.Error as e:
         m = (e.pgerror or str(e)).split('\n')[0].replace('ERROR:  ', '')
@@ -163,6 +164,54 @@ with sync_playwright() as p:
     g.click('.si-back'); g.click('.si-back'); W(g, 300)
     g.fill('#si-em', 'kidsam1'); g.fill('#si-pw', 'kidpass1'); g.press('#si-pw', 'Enter'); W(g, 2200)
     T('kid signs in with a username', g.evaluate('view') in ('bphome', 'zlaunch', 'bwwho') and g.evaluate('!!TOK'))
+    c.close()
+
+    # ---- Dec 17 evening: team search as you type, players ask to join, two team chats ----
+    def sql(q, a=()):
+        cur = DB.cursor(); cur.execute(q, a)
+        try: return cur.fetchall()
+        except Exception: return None
+    sql("delete from dg_users where email in ('cj-coach@check.test','cj-kid@check.test','cj-par@check.test')"); sql("delete from dg_orgs where name='Search Hawks'")
+    for e, n, r in [('cj-coach@check.test', 'Cara Coach', 'coach'), ('cj-kid@check.test', 'Kyle Kid', 'player'), ('cj-par@check.test', 'Pam Parent', 'parent')]:
+        call('dz_signup', {'p_email': e, 'p_pw': 'pass1234', 'p_name': n, 'p_role': r})
+    sql("insert into dg_orgs(name, age) values ('Search Hawks', '12U')")
+    sql("insert into dg_members(org_id, account_id, role, status) select o.id, u.id, u.role, 'active' from dg_orgs o, dg_users u where o.name='Search Hawks' and u.email in ('cj-coach@check.test','cj-kid@check.test','cj-par@check.test')")
+    sql("insert into dg_players_all(org_id, name, num) select id, 'Kyle K.', '9' from dg_orgs where name='Search Hawks'")
+    c, g = ctx(); g.goto(B + 'app/'); W(g, 2000)
+    g.fill('#si-em', 'lou-search@check.test') if False else None
+    call('dz_signup', {'p_email': 'finder@check.test', 'p_pw': 'pass1234', 'p_name': 'Fay Finder', 'p_role': 'parent'})
+    g.fill('#si-em', 'finder@check.test'); g.fill('#si-pw', 'pass1234'); g.press('#si-pw', 'Enter'); W(g, 2200)
+    g.evaluate("go('bpfind')"); W(g, 500); g.type('#bpq', 'hawk', delay=60); W(g, 1200)
+    T('team search shows matches as you type', 'Search Hawks' in txt(g) and g.evaluate("document.activeElement && document.activeElement.id") == 'bpq')
+    g.fill('#bpq', ''); g.type('#bpq', 'x', delay=40); W(g, 900); T('...1 letter clears the list', 'Search Hawks' not in txt(g))
+    c.close()
+    # the player: no roster list, just "you asked to join"
+    c, g = ctx(); g.goto(B + 'app/'); W(g, 2000); g.fill('#si-em', 'cj-kid@check.test'); g.fill('#si-pw', 'pass1234'); g.press('#si-pw', 'Enter'); W(g, 2200)
+    oid = sql("select id from dg_orgs where name='Search Hawks'")[0][0]
+    g.evaluate("id=>bpEnter(id)", str(oid)); W(g, 5000)
+    if '/app/' not in g.url: g.goto(B + 'app/'); W(g, 3000)
+    T('player: no "pick your name" list', 'Which one is you' not in txt(g) and 'Pick me' not in txt(g))
+    T('player: "You asked to join" + Check again', 'You asked to join' in txt(g) and g.locator('button', has_text='Check again').is_visible())
+    c.close()
+    # the coach matches them
+    c, g = ctx(); g.goto(B + 'app/'); W(g, 2000); g.fill('#si-em', 'cj-coach@check.test'); g.fill('#si-pw', 'pass1234'); g.press('#si-pw', 'Enter'); W(g, 2200)
+    g.evaluate("id=>bpEnter(id)", str(oid)); W(g, 5000)
+    if '/app/' not in g.url: g.goto(B + 'app/'); W(g, 3000)
+    g.goto(B + 'app/#go=zmore'); g.wait_for_selector('#app .sm-row', timeout=15000); W(g, 7000); g.locator('#app .sm-row', has_text='Roster and logins').click(); W(g, 1500)
+    T('coach: "Players asking to join" shows Kyle', 'Players asking to join' in txt(g) and 'Kyle Kid' in txt(g))
+    sel = g.locator('select.mfas2').first; pid = sel.evaluate("s=>s.options[1].value"); sel.select_option(pid); W(g, 2000)
+    T('coach: picking his roster spot links him', sql("select count(*) from dg_players_all p join dg_users u on u.id=p.claimed_by where u.email='cj-kid@check.test'")[0][0] == 1)
+    # team chats with the real backend
+    g.goto(B + 'parents-chat/'); W(g, 1800)
+    T('coach chat: two rooms, coaches & parents first', g.is_visible('#rooms') and 'Players can' in g.inner_text('#sub'))
+    g.fill('#tx', 'cp hello'); g.click('#send'); W(g, 900); g.click('[data-room=all]'); W(g, 900); g.fill('#tx', 'all hello'); g.click('#send'); W(g, 900)
+    T('coach chat: posts go to the right room', sql("select string_agg(room||':'||body, ',' order by id) from dg_pchat where body like '%% hello'")[0][0] == 'cp:cp hello,all:all hello')
+    c.close()
+    c, g = ctx(); g.goto(B + 'app/'); W(g, 2000); g.fill('#si-em', 'cj-kid@check.test'); g.fill('#si-pw', 'pass1234'); g.press('#si-pw', 'Enter'); W(g, 2200)
+    g.evaluate("id=>bpEnter(id)", str(oid)); W(g, 5000)
+    g.goto(B + 'parents-chat/'); W(g, 1800)
+    T('player chat: only Everyone, sees the team post', not g.is_visible('#rooms') and 'all hello' in g.inner_text('#msgs') and 'cp hello' not in g.inner_text('#msgs'))
+    g.goto(B + 'app/'); W(g, 2500); T('opening again with one account: straight to the team or My teams (no "Who\'s here?")', 'Who\'s here' not in g.inner_text('body'))
     c.close()
 
     # ---- email not set up yet: no buttons that don't work ----
