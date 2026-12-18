@@ -52,7 +52,7 @@
     ['Add your own drill', 'Write a new drill', 'bats', A('coach&go=newdrill'), 'new drill create custom', 'c'],
     ['Arm care and pitch counts', 'Pitch Smart rest days', 'cat/arm', A('coach&go=arm'), 'pitch count rest arm pitching log outing', 'c'],
     ['Player high scores', 'Every player, every game', 'scoreboard', A('coach&go=hstab'), 'scores table players games', 'c'],
-    ['More coach tools', 'Everything else', 'cat/star', BASE + 'more/', 'more tools coach extras', 'c'],
+    ['More coach tools', 'Everything else', 'cat/star', BASE + 'app/#go=zmore', 'more tools coach extras', 'c'],
     ['My Player', "Your player's week", 'team-logo', A('parent&go=fam'), 'my player kid child week', 'f'],
     ['Payments', 'Season fee and Venmo', 'coin', A('parent&go=money'), 'pay venmo fee dues owed', 'f'],
     ['Account', 'Your settings', 'cat/star', A('go=acct'), 'account settings', 'cf']

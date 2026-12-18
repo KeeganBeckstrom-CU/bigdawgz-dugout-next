@@ -21,6 +21,7 @@
   /* Pages the bottom bar replaces: the park (signed in) and the Clubhouse room */
   if (role() && page === '') { location.replace(ROOT + 'app/#go=' + (role() === 'coach' ? 'ztoday' : role() === 'parent' ? 'fam' : 'home')); return; }
   if (page === 'clubhouse/') { location.replace(ROOT + 'play/'); return; }
+  if (role() && page === 'more/') { location.replace(ROOT + 'app/#go=' + (role() === 'player' ? 'me' : 'zmore')); return; }   /* the old second More page */
   if (role() && /^(cards|packs)\//.test(page)) { location.replace(ROOT + 'app/#go=' + (role() === 'player' ? 'me' : role() === 'coach' ? 'ztoday' : 'fam')); return; }
   H.classList.add('simple');
 
