@@ -10,6 +10,9 @@
 (function () {
   var P = Storage.prototype, g = P.getItem, s = P.setItem, r = P.removeItem, r0 = r;
   if (/reset=[0-9a-f]{64}/.test(location.hash)) try { s.call(localStorage, 'test:bp-real', '1'); } catch (e) {}
+  /* a plain link that switches it: app/?real=1 (real sign-in) or app/?real=0 (sample data) */
+  var q = (location.search.match(/[?&]real=([01])/) || [])[1];
+  if (q) try { if (q === '1') s.call(localStorage, 'test:bp-real', '1'); else r.call(localStorage, 'test:bp-real'); history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
   var REAL = false; try { REAL = g.call(localStorage, 'test:bp-real') === '1'; } catch (e) {}
   var PRE = REAL ? 'testreal:' : 'test:';
   window.BP_REAL = REAL;
