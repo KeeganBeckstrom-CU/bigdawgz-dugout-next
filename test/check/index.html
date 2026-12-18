@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head><meta name="bp-build" content="20261217204410">
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>Sign-in check · Basepaths</title>
+<style>
+  :root{color-scheme:dark}
+  body{margin:0;background:#0b1220;color:#f2f4f8;font:400 16px/1.45 Inter,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{max-width:560px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 18px 48px}
+  h1{margin:0 0 4px;font-size:26px}
+  h2{margin:28px 0 8px;font-size:19px}
+  p{margin:0 0 10px;color:#c3cad6}
+  .row{display:grid;grid-template-columns:32px 1fr;gap:4px 10px;align-items:start;padding:14px;border-radius:16px;background:#121a2b;border:1px solid #26304a;margin-bottom:10px}
+  .row .ic{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:15px;background:#26304a;color:#c3cad6}
+  .row.ok .ic{background:#1f8a4c;color:#fff}.row.bad .ic{background:#c0392b;color:#fff}.row.warn .ic{background:#b7791f;color:#fff}
+  .row b{display:block;font-size:16px}.row small{grid-column:2;color:#aab3c2;font-size:14.5px}
+  .row .fix{grid-column:2;margin-top:6px;padding:10px 12px;border-radius:12px;background:#1b2436;color:#f2f4f8;font-size:14.5px}
+  .row .fix code{background:#0b1220;padding:1px 5px;border-radius:6px;font-size:13.5px}
+  button,.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin-top:10px;border-radius:14px;border:0;font:700 16px Inter,sans-serif;cursor:pointer;text-decoration:none;box-sizing:border-box}
+  .pri{background:#3D8BFF;color:#08111f}.sec{background:#1c2638;color:#fff;border:1.5px solid #34405a}
+  button:disabled{opacity:.55;cursor:default}
+  label{display:block;margin:14px 0 6px;font-weight:600}
+  input{width:100%;box-sizing:border-box;min-height:52px;padding:12px 14px;border-radius:14px;border:1.5px solid #34405a;background:#0c1220;color:#fff;font:500 17px Inter,sans-serif}
+  input:focus{outline:none;border-color:#3D8BFF;box-shadow:0 0 0 3px rgba(61,139,255,.3)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .note{padding:12px 14px;border-radius:14px;background:#151d2e;border:1px solid #26304a;color:#c3cad6;font-size:14.5px}
+  #sum{font-weight:700;margin:14px 0}
+</style>
+</head>
+<body>
+<main>
+  <h1>Sign-in check</h1>
+  <p>Runs every part of signing in against the real team database, so you know it works before families try it. Nothing here touches a team: the practice account it makes is deleted at the end.</p>
+  <div id="sum" role="status" aria-live="polite">Checking…</div>
+  <div id="auto"></div>
+  <button class="sec" id="again" type="button">Run the check again</button>
+
+  <h2>Try it with your own email</h2>
+  <p>This sends a real email, the same one a parent would get.</p>
+  <label for="me">Your email</label>
+  <input id="me" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="you@email.com">
+  <div class="two"><button class="sec" id="link" type="button">Send me a reset link</button><button class="sec" id="code" type="button">Send me a sign-in code</button></div>
+  <div id="codebox" hidden>
+    <label for="cd">Code from the email</label>
+    <input id="cd" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456">
+    <button class="pri" id="cdgo" type="button">Check the code</button>
+  </div>
+  <div id="manual"></div>
+  <p class="note">The reset link opens the test app with real sign-in turned on. Pick a new password there and it really changes your password.</p>
+
+  <h2>Try the screens yourself</h2>
+  <a class="btn pri" id="open" href="../app/">Open the test app with real sign-in</a>
+  <a class="btn sec" href="../app/" id="sample">Back to the test app with sample data</a>
+</main>
+<script>
+(function () {
+  var URL = 'https://xyteghqsegpbywmylmdz.supabase.co', KEY = 'sb_publishable_pEL9sXmNbJ1fOln4-3qnRA_5gGxcnFV';
+  var $ = function (s) { return document.querySelector(s); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  async function rpc(fn, args) {
+    var r; try { r = await fetch(URL + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) }); }
+    catch (e) { throw new Error('offline'); }
+    var t = await r.text(), j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+    if (!r.ok) { var m = (j && j.message) || 'error'; var e2 = new Error(m); e2.status = r.status; e2.code = j && j.code; throw e2; }
+    return j;
+  }
+  async function mail(body) {
+    var r; try { r = await fetch(URL + '/functions/v1/account-email', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
+    catch (e) { return { status: 0, j: null }; }
+    var j = null; try { j = await r.json(); } catch (e) {}
+    return { status: r.status, j: j };
+  }
+  var missing = function (e) { return /could not find the function|does not exist|PGRST202/i.test((e && (e.message + ' ' + e.code)) || ''); };
+  function row(box, state, title, detail, fix) {
+    var d = document.createElement('div'); d.className = 'row ' + state;
+    d.innerHTML = '<span class="ic" aria-hidden="true">' + (state === 'ok' ? '✓' : state === 'bad' ? '✕' : state === 'warn' ? '!' : '…') + '</span><b>' + esc(title) + '</b>' +
+      (detail ? '<small>' + detail + '</small>' : '') + (fix ? '<div class="fix"><b>How to fix:</b> ' + fix + '</div>' : '');
+    d.setAttribute('aria-label', (state === 'ok' ? 'Works: ' : state === 'bad' ? 'Not working: ' : state === 'warn' ? 'Not set up yet: ' : '') + title);
+    box.appendChild(d); return d;
+  }
+  var R = { ok: 0, bad: 0, warn: 0 };
+  function put(state, title, detail, fix) { R[state] = (R[state] || 0) + 1; return row($('#auto'), state, title, detail, fix); }
+
+  async function run() {
+    $('#auto').innerHTML = ''; R = { ok: 0, bad: 0, warn: 0 }; $('#sum').textContent = 'Checking…'; $('#again').disabled = true;
+    /* 1. database */
+    var db = false;
+    try { await rpc('dz_login', { p_email: 'nobody-' + Date.now() + '@example.com', p_pw: 'x' }); put('bad', 'Team database answers', 'It let a made-up account in. Tell Claude.'); }
+    catch (e) {
+      if (/bad_login/.test(e.message)) { db = true; put('ok', 'Team database answers', 'Wrong passwords are turned away.'); }
+      else put('bad', 'Team database answers', esc(e.message === 'offline' ? "Couldn't reach it. Check your internet." : e.message));
+    }
+    if (!db) return done();
+    /* 2. the new sign-in setup */
+    var sql = false;
+    try { var c = await rpc('dz_reset_check', { p_token: 'x' }); sql = c && c.ok === false; put(sql ? 'ok' : 'bad', 'New sign-in setup is in the database', sql ? 'Forgot password links and sign-in codes are ready on the database side.' : 'Unexpected answer.'); }
+    catch (e) { put('warn', 'New sign-in setup is in the database', 'Not added yet.', missing(e) ? 'Supabase → SQL Editor → New query → paste all of <code>test/supabase/basepaths-signin.sql</code> → Run.' : esc(e.message)); }
+    /* 3. email */
+    var m = await mail({ action: 'ready' }), mailOk = !!(m.j && m.j.ready);
+    if (mailOk) put('ok', 'Emails can go out', 'Forgot password and "Email me a code" show in the app.');
+    else if (m.status === 404) put('warn', 'Emails can go out', 'The account-email function isn\'t deployed yet. Until it is, the app hides the email buttons and Forgot password says to ask the coach.', 'Supabase → Edge Functions → Deploy a new function → name it <code>account-email</code> → paste <code>test/supabase/functions/account-email/index.ts</code>.');
+    else if (m.j && m.j.why === 'gmail') put('warn', 'Emails can go out', 'The function is there, but it has no Gmail to send from.', 'Supabase → Edge Functions → Secrets → add <code>GMAIL_USER</code> (the team Gmail) and <code>GMAIL_APP_PASSWORD</code> (make one at myaccount.google.com/apppasswords).');
+    else if (m.j && m.j.why === 'sql') put('warn', 'Emails can go out', 'Gmail is set, but the database part isn\'t added yet (step above).');
+    else put('bad', 'Emails can go out', m.status ? 'The function answered ' + m.status + '.' : "Couldn't reach the function.");
+    /* 4. a practice account, start to finish */
+    var em = 'signin-check-' + Date.now().toString(36) + '@example.com', pw = 'chk-' + Math.random().toString(36).slice(2, 10), tok = null, name = 'Sign-in Check';
+    try { tok = (await rpc('dz_signup', { p_email: em, p_pw: pw, p_name: name, p_role: 'parent' })).token; put('ok', 'Create an account', 'Made a practice account.'); }
+    catch (e) { put('bad', 'Create an account', esc(e.message)); return done(); }
+    try { var h = await rpc('dz_home', { p_tok: tok }); put(h && h.user && h.user.name === name ? 'ok' : 'bad', 'New account opens My teams', h && h.user ? 'Signed in as the practice account.' : 'No account came back.'); }
+    catch (e) { put('bad', 'New account opens My teams', esc(e.message)); }
+    try { await rpc('dz_login', { p_email: em, p_pw: pw + 'x' }); put('bad', 'Wrong password is turned away', 'It let the wrong password in.'); }
+    catch (e) { put(/bad_login/.test(e.message) ? 'ok' : 'bad', 'Wrong password is turned away', /bad_login/.test(e.message) ? '' : esc(e.message)); }
+    try { var t2 = (await rpc('dz_login', { p_email: em.toUpperCase(), p_pw: pw })).token; put(t2 ? 'ok' : 'bad', 'Sign in with email and password', 'Capital letters in the email don\'t matter.'); if (t2) await rpc('dz_logout', { p_tok: t2 }).catch(function () {}); }
+    catch (e) { put('bad', 'Sign in with email and password', esc(e.message)); }
+    if (sql) {
+      try { await rpc('dz_signup', { p_email: em, p_pw: pw, p_name: name, p_role: 'parent' }); put('bad', 'Same email can\'t sign up twice', 'It made a second account.'); }
+      catch (e) { put(/taken/.test(e.message) ? 'ok' : 'bad', 'Same email can\'t sign up twice', /taken/.test(e.message) ? 'The app offers to sign in instead.' : esc(e.message)); }
+    }
+    try { await rpc('dz_account_delete', { p_tok: tok, p_pw: pw }); put('ok', 'Delete an account', 'The practice account is gone.'); }
+    catch (e) { put('bad', 'Delete an account', 'Couldn\'t delete the practice account (' + esc(e.message) + '). It\'s ' + esc(em) + ', on no team.'); }
+    done();
+  }
+  function done() {
+    $('#again').disabled = false;
+    $('#sum').textContent = R.bad ? R.bad + ' thing' + (R.bad === 1 ? '' : 's') + ' not working. See below.' : R.warn ? 'Signing in works. ' + R.warn + ' thing' + (R.warn === 1 ? '' : 's') + ' left to set up.' : 'Everything works.';
+  }
+  $('#again').onclick = run;
+
+  /* ---- with their own email ---- */
+  var M = $('#manual');
+  function say(state, t, d, f) { M.innerHTML = ''; row(M, state, t, d, f); }
+  var ERR = { no_account: "There's no account with that email.", code_wait: 'One email a minute. Wait a moment and try again.', code_limit: "That's the most emails for today.", bad_email: "That doesn't look like an email.", email_failed: "The email didn't send." };
+  async function send(kind) {
+    var em = $('#me').value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return say('bad', 'Type your email first');
+    $('#link').disabled = $('#code').disabled = true; say('', 'Sending…');
+    var m = await mail({ action: kind, email: em, site: 'test' });
+    $('#link').disabled = $('#code').disabled = false;
+    if (m.status === 404) return say('warn', 'Email isn\'t set up yet', 'See "Emails can go out" above.');
+    if (!m.j || m.j.error) return say('bad', ERR[(m.j && m.j.error)] || 'It didn\'t send', m.j && m.j.error === 'email_failed' ? 'Usually the Gmail app password is wrong or missing.' : '');
+    if (kind === 'link') say('ok', 'Reset link sent', 'Check ' + esc(em) + ' (and spam). Tap the button in the email on your phone. It opens the test app with real sign-in, where you pick a new password.');
+    else { say('ok', 'Code sent', 'Type it below.'); $('#codebox').hidden = false; $('#cd').focus(); }
+  }
+  $('#link').onclick = function () { send('link'); };
+  $('#code').onclick = function () { send('code'); };
+  $('#cdgo').onclick = async function () {
+    var em = $('#me').value.trim(), c = $('#cd').value.replace(/\D/g, '');
+    if (c.length !== 6) return say('bad', 'The code is 6 numbers');
+    try {
+      var r = await rpc('dz_code_login', { p_email: em, p_code: c });
+      if (!r.ok) return say('bad', r.err === 'bad_code' ? 'That code isn\'t right' : 'That code ran out', 'Send a new one and try again.');
+      await rpc('dz_logout', { p_tok: r.token }).catch(function () {});
+      say('ok', 'Sign-in codes work', 'The code signed you in. (This check signed that session right back out.)'); $('#codebox').hidden = true; $('#cd').value = '';
+    } catch (e) { say('bad', 'Couldn\'t check the code', esc(e.message)); }
+  };
+
+  /* the test app's real sign-in switch (same storage key the gold tag uses) */
+  $('#open').onclick = function () { try { localStorage.setItem('test:bp-real', '1'); } catch (e) {} };
+  $('#sample').onclick = function () { try { localStorage.removeItem('test:bp-real'); } catch (e) {} };
+  run();
+})();
+</script>
+<script src="../assets/auto-update.js"></script>
+</body>
+</html>

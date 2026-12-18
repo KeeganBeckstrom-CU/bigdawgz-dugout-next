@@ -118,8 +118,11 @@
   function signInScreen() {
     booting = false;
     ssSet('bp-want', { uid: null, org: null, park: true, any: true });
-    TOK = null; BP.home = null; L = { step: 'role', login: true }; view = 'zlaunch'; render(); scrollTo(0, 0);
+    TOK = null; BP.home = null;
+    if (window.zSign) return zSign('in');   /* Dec 17: one sign-in screen, no "who are you?" first (assets/signin.js) */
+    L = { step: 'role', login: true }; view = 'zlaunch'; render(); scrollTo(0, 0);
   }
+  window.zBooting = function () { return booting && net(); };
   /* after the role is picked on the login screen: the sign-in form for that role */
   function signInAs(role) {
     ssSet('bp-want', { uid: null, org: null, park: true, any: true });
@@ -299,7 +302,9 @@
     else if (a[0] === 'signin') {
       var role = L.step === 'accts' ? null : L.role === 'sib' ? 'player' : (L.role || 'player');
       ssSet('bp-want', { uid: null, org: null, park: true, any: true });
-      TOK = null; BP.home = null; view = 'auth';
+      TOK = null; BP.home = null;
+      if (window.zSign) return zSign('in');
+      view = 'auth';
       auth = { mode: 'in', msg: '', busy: false, pw: '', role: role, keep: {} }; render(); scrollTo(0, 0);
     }
   }, true);

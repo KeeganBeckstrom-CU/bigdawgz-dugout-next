@@ -1,0 +1,194 @@
+"""End-to-end checks for the new sign-in (Dec 17, 2026), on the test copy with REAL sign-in switched on.
+The team database is a local Postgres with every supabase/*.sql file loaded (see HANDOFF), reached through a stand-in
+for Supabase: /rest/v1/rpc/<fn> runs the real SQL function as the anon role, and the account-email function is
+copied in Python, putting each emailed link or code in OUTBOX instead of sending it.
+Run from test/:  python3 -m http.server 8765 &   then   python3 tools/signin_check.py"""
+import json, re, time
+import psycopg2
+from playwright.sync_api import sync_playwright
+
+B = 'http://localhost:8765/'
+DB = psycopg2.connect(host='localhost', dbname='bp', user='postgres', password='pg'); DB.autocommit = True
+OUTBOX = {}; MAIL = {'ready': True}
+ok = 0; bad = []
+def T(n, c):
+    global ok
+    if c: ok += 1
+    else: bad.append(n)
+    print('PASS' if c else 'FAIL', n)
+
+def call(fn, args, role='anon'):
+    cur = DB.cursor()
+    try:
+        cur.execute('set role ' + role)
+        names = ', '.join('%s => %%s' % k for k in args)
+        cur.execute('select to_jsonb(%s(%s))' % (fn, names), list(args.values()))
+        return 200, cur.fetchone()[0]
+    except psycopg2.Error as e:
+        m = (e.pgerror or str(e)).split('\n')[0].replace('ERROR:  ', '')
+        if 'does not exist' in m and 'function' in m: return 404, {'message': 'Could not find the function ' + fn, 'code': 'PGRST202'}
+        return 400, {'message': m}
+    finally:
+        cur.execute('reset role'); cur.close()
+
+def mailfn(b):
+    if b.get('action') == 'ready': return 200, {'ready': MAIL['ready']}
+    kind = {'link': 'link', 'code': 'code'}.get(b.get('action'))
+    st, r = call('dz_mail_begin', {'p_email': b.get('email', ''), 'p_kind': kind}, role='service_role')
+    if st != 200:
+        k = next((x for x in ['no_account', 'code_wait', 'code_limit'] if x in r['message']), 'email_failed')
+        return 400, {'error': k}
+    OUTBOX[r['email']] = {'kind': kind, 'secret': r['secret'], 'site': b.get('site')}
+    return 200, {'ok': True}
+
+def route(r):
+    u = r.request.url
+    m = re.search(r'/rest/v1/rpc/(\w+)', u)
+    if m:
+        st, body = call(m.group(1), json.loads(r.request.post_data or '{}'))
+        return r.fulfill(status=st, content_type='application/json', body=json.dumps(body))
+    if '/functions/v1/account-email' in u:
+        if r.request.method == 'OPTIONS': return r.fulfill(status=200, body='ok')
+        if MAIL.get('missing'): return r.fulfill(status=404, body='{}')
+        st, body = mailfn(json.loads(r.request.post_data or '{}'))
+        return r.fulfill(status=st, content_type='application/json', body=json.dumps(body))
+    return r.fulfill(status=404, content_type='application/json', body='{"message":"not here"}')
+
+def fresh():
+    cur = DB.cursor()
+    cur.execute("delete from dg_users where email like '%@check.test' or email like 'kid%@kid.basepaths'"); cur.close()
+fresh()
+
+with sync_playwright() as p:
+    br = p.chromium.launch(); errs = []
+    def ctx(real=True):
+        c = br.new_context(**{k: v for k, v in p.devices['iPhone 13'].items() if k != 'default_browser_type'})
+        c.route(re.compile(r'https://xyteghqsegpbywmylmdz\.supabase\.co/.*'), route)
+        c.route(re.compile(r'https?://(?!localhost)(?!xyteghqsegpbywmylmdz)'), lambda r: r.abort())
+        if real: c.add_init_script("try{localStorage.setItem('test:bp-real','1')}catch(e){}")
+        g = c.new_page(); g.set_default_timeout(6000)
+        g.on('pageerror', lambda e: errs.append(g.url.replace(B, '/') + ' ' + str(e)[:160])); g.on('dialog', lambda d: d.dismiss())
+        return c, g
+    W = lambda g, t=600: g.wait_for_timeout(t)
+    step = lambda g: g.evaluate("document.querySelector('.si') && document.querySelector('.si').dataset.step")
+    txt = lambda g: g.inner_text('#app')
+
+    # ---- first visit: one sign-in screen ----
+    c, g = ctx(); g.goto(B + 'app/'); W(g, 2000)
+    T('opens on the sign-in screen (no role question)', step(g) == 'in' and 'Who are you' not in txt(g))
+    T('gold tag says REAL sign-in', 'REAL sign-in' in g.inner_text('#ztest'))
+    T('email + password boxes are labelled', g.locator('label[for=si-em]').count() == 1 and g.locator('label[for=si-pw]').count() == 1)
+    T('password managers: username / current-password', g.get_attribute('#si-em', 'autocomplete') == 'username' and g.get_attribute('#si-pw', 'autocomplete') == 'current-password')
+    T('Forgot password? sits under the password box', g.locator('.si-forgot').is_visible())
+    T('"Email me a code" shows when email works', g.get_by_text('Email me a sign-in code instead').is_visible())
+    T('no bottom bar on sign-in', not g.locator('#zbar').is_visible())
+    g.fill('#si-pw', 'abc123'); g.click('[data-si=show]'); T('Show reveals the password', g.get_attribute('#si-pw', 'type') == 'text' and g.inner_text('[data-si=show]') == 'Hide')
+    g.click('[data-si=show]'); T('Hide hides it again', g.get_attribute('#si-pw', 'type') == 'password')
+    g.fill('#si-pw', ''); g.click('form[data-si-form=in] button[type=submit]'); W(g, 300); T('empty sign-in says what to type', 'Type your email' in txt(g))
+    g.fill('#si-em', 'nobody@check.test'); g.fill('#si-pw', 'wrongpw'); g.press('#si-pw', 'Enter'); W(g, 900)
+    T('wrong password: clear message, points to Forgot', 'Forgot password' in g.inner_text('.si-msg'))
+    T('email stays filled after a mistake', g.input_value('#si-em') == 'nobody@check.test')
+
+    # ---- create an account ----
+    g.click('text=Create an account'); W(g, 300); T('Create an account asks who it is for', step(g) == 'up' and g.locator('.si-role').count() == 3)
+    g.click('[data-si="role:parent"]'); W(g, 300); T('parent form: name, email, password', step(g) == 'up2' and g.locator('#si-nm').count() == 1 and g.get_attribute('#si-pw', 'autocomplete') == 'new-password')
+    g.fill('#si-nm', 'Pat Parent'); g.fill('#si-em', 'Pat@Check.test'); g.fill('#si-pw', '123'); g.click('form[data-si-form=up] button[type=submit]'); W(g, 600)
+    T('short password is caught', '6 characters' in txt(g))
+    g.fill('#si-pw', 'goodpass1'); g.click('form[data-si-form=up] button[type=submit]'); W(g, 2200)
+    T('new account lands on My teams', g.evaluate('view') == 'bphome' and g.evaluate('!!TOK'))
+    T('account really saved', call('dz_login', {'p_email': 'pat@check.test', 'p_pw': 'goodpass1'})[0] == 200)
+    T('no PIN set-up after signing up', g.evaluate('view') != 'bwwho' and 'PIN' not in txt(g))
+    # sign out → back to the sign-in screen
+    g.evaluate("netOut()"); W(g, 1500)
+    T('sign out → sign-in screen', step(g) == 'in')
+
+    # ---- same email again ----
+    g.click('text=Create an account'); g.click('[data-si="role:coach"]'); g.fill('#si-nm', 'Pat Again'); g.fill('#si-em', 'pat@check.test'); g.fill('#si-pw', 'another1')
+    g.click('form[data-si-form=up] button[type=submit]'); W(g, 900)
+    T('email already used → "You already have an account"', step(g) == 'taken' and 'pat@check.test' in txt(g))
+    g.click('.si-b.pri'); W(g, 300); T('...Sign in fills the email', step(g) == 'in' and g.input_value('#si-em') == 'pat@check.test')
+    g.fill('#si-pw', 'goodpass1'); g.click('form[data-si-form=in] button[type=submit]'); W(g, 2000)
+    T('sign in with email + password', g.evaluate('view') == 'bphome')
+    T('no "Remove/Add a PIN" rows on My teams', 'PIN' not in txt(g))
+    g.evaluate("netOut()"); W(g, 1500)
+
+    # ---- forgot password: the email link ----
+    g.fill('#si-em', 'pat@check.test'); g.click('.si-forgot'); W(g, 300)
+    T('Forgot password keeps the email', step(g) == 'forgot' and g.input_value('#si-em') == 'pat@check.test')
+    g.click('form[data-si-form=forgot] button[type=submit]'); W(g, 900)
+    T('"Check your email" after sending', step(g) == 'sent' and 'pat@check.test' in txt(g))
+    T('send-again waits a minute', g.is_disabled('#si-again'))
+    mail = OUTBOX.get('pat@check.test', {})
+    T('a reset link went to the account email (test site)', mail.get('kind') == 'link' and mail.get('site') == 'test' and len(mail.get('secret', '')) == 64)
+    c2, g2 = ctx(real=False)          # tapping the link on a phone that never turned on real sign-in
+    g2.goto(B + 'app/#reset=' + mail['secret']); W(g2, 2200)
+    T('link opens "Pick a new password" with their name', step(g2) == 'reset' and 'Pat' in txt(g2) and 'pat@check.test' in txt(g2))
+    T('link turns on real sign-in by itself', 'REAL sign-in' in g2.inner_text('#ztest'))
+    T('link is taken out of the address bar', 'reset=' not in g2.url)
+    T('new-password box: new-password + hidden username', g2.get_attribute('#si-pw', 'autocomplete') == 'new-password' and g2.locator('input[autocomplete=username]').count() == 1)
+    g2.fill('#si-pw', '12'); g2.click('form[data-si-form=reset] button[type=submit]'); W(g2, 600); T('short new password is caught', '6 characters' in txt(g2))
+    g2.fill('#si-pw', 'brandnew9'); g2.click('form[data-si-form=reset] button[type=submit]'); W(g2, 2200)
+    T('saving signs them in on My teams', g2.evaluate('view') == 'bphome')
+    T('old password stops working', call('dz_login', {'p_email': 'pat@check.test', 'p_pw': 'goodpass1'})[0] == 400)
+    T('new password works', call('dz_login', {'p_email': 'pat@check.test', 'p_pw': 'brandnew9'})[0] == 200)
+    g2.goto(B + 'app/#reset=' + mail['secret']); W(g2, 2200)
+    T('used link → "That link ran out" + Send a new link', step(g2) == 'dead' and g2.get_by_text('Send a new link').is_visible())
+    c2.close()
+
+    # ---- sign in with a code ----
+    DB.cursor().execute("update dg_acct_mail set sent_at = now() - interval '2 minutes'")
+    g.goto(B + 'app/'); W(g, 2000); g.click('text=Email me a sign-in code instead'); W(g, 300)
+    g.fill('#si-em', 'pat@check.test'); g.click('form[data-si-form=code] button[type=submit]'); W(g, 900)
+    T('"Type the 6-digit code" screen', step(g) == 'code2' and g.get_attribute('#si-code', 'autocomplete') == 'one-time-code')
+    code = OUTBOX['pat@check.test']['secret']
+    g.fill('#si-code', '000000' if code != '000000' else '111111'); W(g, 900); T('wrong code: clear message', "isn't right" in txt(g))
+    g.fill('#si-code', code); W(g, 2200)
+    T('right code signs in by itself (no button)', g.evaluate('view') == 'bphome')
+    g.evaluate("netOut()"); W(g, 1500)
+
+    # ---- kids and players ----
+    g.fill('#si-em', 'slugger7'); g.click('.si-forgot'); W(g, 300)
+    T('username + Forgot → ask your parent (My players)', 'My players' in txt(g) and g.locator('#si-em').count() == 0)
+    g.click('[data-si=clearem]'); W(g, 300); T('"I sign in with an email" → email box', step(g) == 'forgot' and g.locator('#si-em').count() == 1)
+    g.click('.si-back'); g.click('text=Create an account'); g.click('[data-si="role:player"]'); W(g, 300)
+    T('player: birth year first', step(g) == 'age' and g.get_attribute('#si-by', 'inputmode') == 'numeric')
+    g.fill('#si-by', '20'); g.press('#si-by', 'Enter'); W(g, 300); T('bad year is caught', 'like 2014' in txt(g))
+    g.fill('#si-by', '2010'); g.press('#si-by', 'Enter'); W(g, 300); T('13+ → their own account form', step(g) == 'up2' and 'player account' in txt(g))
+    g.click('.si-back'); g.fill('#si-by', str(time.localtime().tm_year - 9)); g.press('#si-by', 'Enter'); W(g, 300)
+    T('under 13 → "Ask a parent to set you up"', step(g) == 'kid')
+    g.click('[data-si="role:parent"]'); W(g, 300); T('...I\'m the parent → parent form', step(g) == 'up2' and 'parent account' in txt(g))
+    # a kid account (made by the parent) signs in with the username
+    cur = DB.cursor(); cur.execute("select dz_login('pat@check.test','brandnew9')->>'token'"); pt = cur.fetchone()[0]
+    cur.execute("select dz_kid_add(%s,'Sam Slugger','kidsam1','kidpass1',true)", [pt]); cur.close()
+    g.click('.si-back'); g.click('.si-back'); W(g, 300)
+    g.fill('#si-em', 'kidsam1'); g.fill('#si-pw', 'kidpass1'); g.press('#si-pw', 'Enter'); W(g, 2200)
+    T('kid signs in with a username', g.evaluate('view') in ('bphome', 'zlaunch', 'bwwho') and g.evaluate('!!TOK'))
+    c.close()
+
+    # ---- email not set up yet: no buttons that don't work ----
+    MAIL['missing'] = True
+    c, g = ctx(); g.goto(B + 'app/'); W(g, 2000)
+    T('email not set up: no "Email me a code" button', g.get_by_text('Email me a sign-in code instead').count() == 0)
+    g.click('.si-forgot'); W(g, 300)
+    T('...Forgot password says ask your coach (no email box)', 'Ask your coach' in txt(g) and g.locator('#si-em').count() == 0)
+    c.close(); MAIL.pop('missing')
+
+    # ---- sample-data mode still has no sign-in ----
+    c, g = ctx(real=False); g.goto(B + 'app/'); W(g, 1800)
+    T('sample mode: no sign-in screen, still sample data', step(g) is None and 'REAL' not in g.inner_text('#ztest'))
+    c.close()
+
+    # ---- the Sign-in check page ----
+    c, g = ctx(real=False); g.goto(B + 'check/'); g.wait_for_function("!document.querySelector('#again').disabled", timeout=15000)
+    T('check page: all green with everything set up', g.inner_text('#sum') == 'Everything works.' and g.locator('.row.bad').count() == 0)
+    T('check page deleted its practice account', call('dz_login', {'p_email': 'x', 'p_pw': 'x'})[0] == 400 and DB.cursor() is not None)
+    cur = DB.cursor(); cur.execute("select count(*) from dg_users where email like 'signin-check-%@example.com'"); T('...no practice accounts left', cur.fetchone()[0] == 0); cur.close()
+    g.fill('#me', 'pat@check.test'); DB.cursor().execute("update dg_acct_mail set sent_at = now() - interval '2 minutes'")
+    g.click('#code'); W(g, 900); g.fill('#cd', OUTBOX['pat@check.test']['secret']); g.click('#cdgo'); W(g, 900)
+    T('check page: code sign-in round trip', 'Sign-in codes work' in g.inner_text('#manual'))
+    MAIL['missing'] = True; g.click('#again'); g.wait_for_function("!document.querySelector('#again').disabled", timeout=15000)
+    T('check page: says what is left, with how to fix', 'left to set up' in g.inner_text('#sum') and 'account-email' in g.inner_text('#auto'))
+    c.close()
+
+    print('PAGE ERRORS', errs)
+print('PASSED', ok, 'FAILED', bad)

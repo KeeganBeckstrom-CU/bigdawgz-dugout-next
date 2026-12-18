@@ -79,7 +79,7 @@
   }
   function bar() {
     var r = role(), el = document.getElementById('zbar');
-    var hide = !r || (APP && safe(function () { return view === 'pick' || view === 'auth' || view === 'zlaunch' || view === 'bwwho' || view === 'bphome' || /^bp/.test(view) || (NET && (!ME || BP.out)) || (view === 'game' && G); }, false));
+    var hide = !r || (APP && safe(function () { return view === 'pick' || view === 'auth' || view === 'zsign' || view === 'zlaunch' || view === 'bwwho' || view === 'bphome' || /^bp/.test(view) || (NET && (!ME || BP.out)) || (view === 'game' && G); }, false));
     if (hide) { if (el) el.remove(); return; }
     if (!el) { el = document.createElement('nav'); el.id = 'zbar'; el.setAttribute('aria-label', 'Main'); document.body.appendChild(el); }
     var t = tabNow(), key = r + t + badge();
