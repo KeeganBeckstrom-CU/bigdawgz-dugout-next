@@ -125,7 +125,7 @@
   if (APP) {
     var _home = homeView; homeView = function () { return isCoach() ? 'ztoday' : _home(); };
     tutMark = function () {};                                /* no step-by-step checklist, so no pop-ups about it */
-    var MINE = { ztoday: 'coach', zmore: 'coach parent' };
+    var MINE = { ztoday: 'coach', zmore: 'coach parent', zreq: 'coach' };
     var NOCARDS = /^(cards|trade|cguide|prog)$/;   /* + the old throwing program screen (removed Dec 17) */                 /* cards are left out for now; everyone's saved cards stay as they are */
     var _r = render;
     render = function () {
@@ -133,7 +133,7 @@
       if (MINE[view] && MINE[view].indexOf(r || '-') < 0) view = r ? homeView() : view;
       var ready = safe(function () { return S.who && !(NET && (!ME || BP.out)); }, false);
       if (MINE[view] && r && ready) {
-        $1('#app').innerHTML = topbar() + '<main class="zmain">' + (view === 'ztoday' ? coachToday() : r === 'coach' ? coachMore() : parentMore()) + '</main>';
+        $1('#app').innerHTML = topbar() + '<main class="zmain">' + (view === 'ztoday' ? coachToday() : view === 'zreq' ? reqPage() : r === 'coach' ? coachMore() : parentMore()) + '</main>';
         /* a drill, player or video sheet opened from here is drawn by the app's own code */
         if (typeof sheet !== 'undefined' && sheet) {
           var keep = $1('#app').innerHTML, v0 = view; view = 'team'; _r(); view = v0; $1('#app').innerHTML = keep;
@@ -156,14 +156,56 @@
         '<div class="sm-tiles"><button type="button" data-sm="ct:hw"><b>' + dn + '/' + (dn + op) + '</b><small>Homework done</small></button><button type="button" data-sm="ct:hw"><b>' + late + '</b><small>Players behind</small></button><button type="button" data-sm="ct:act"><b>' + act + '/' + PL.length + '</b><small>Active today</small></button></div>' +
         '<h2 class="sm-sec">Next up</h2>' + (U ? row({ img: 'scoreboard', t: E(U.t), s: (U.d === t ? 'Today' : nice(U.d)) + (U.time ? ' · ' + E(U.time) : '') + (U.at ? ' · ' + E(U.at) : ''), go: 'ct:cal' }) : row({ img: 'scoreboard', t: 'Nothing scheduled', s: 'Add a practice or game', go: 'ct:cal' })) +
         '<div class="sm-list" style="margin-top:8px">' + row({ img: 'cat/film', t: 'Player videos', s: 'Clips waiting for you to watch', a: 'bpvopen' }) + '</div>' +
+        (function () { var n = safe(reqCount, 0); return n ? '<div class="sm-list" style="margin-top:8px">' + row({ ic: 'team', t: n + ' team request' + (n === 1 ? '' : 's'), s: 'Tap to approve or match them', go: 'zreq' }) + '</div>' : ''; })() +
         safe(nudgeHTML, '') +
         (ann ? '<h2 class="sm-sec">Last announcement</h2><div class="annrow form"><span class="dtx"><b>' + E(ann.t) + '</b><small>' + nice(ann.at) + '</small></span><button class="lnk" data-a="anndel:' + ann.id + '">Delete</button></div>' : '');
     }
     /* ---- coach: More ---- */
+    /* ---- coach: Team requests (Dec 17): everyone waiting on the coach, in one place, with Refresh ---- */
+    function reqs() {
+      var A = safe(accts, []) || [], Ls = safe(links, []) || [], L = (S.players || []).filter(function (p) { return !p.tmp; }), took = {};
+      L.forEach(function (p) { if (p.claimed) took[p.claimed] = 1; });
+      return {
+        coach: A.filter(function (a) { return a.role === 'coach' && a.status === 'pending'; }),
+        join: A.filter(function (a) { return a.status === 'pending' && a.role !== 'coach'; }),
+        par: Ls.filter(function (l) { return l.status === 'pending'; }),
+        match: A.filter(function (a) { return a.role === 'player' && a.status !== 'pending' && !took[a.id]; }),
+        open: L.filter(function (p) { return !p.claimed; }), A: A, L: L
+      };
+    }
+    function reqCount() { var q = reqs(); return q.coach.length + q.join.length + q.par.length + q.match.length; }
+    window.zReqCount = reqCount;
+    var REQ = { t: 0, busy: false };
+    function reqPage() {
+      var q = reqs(), n = q.coach.length + q.join.length + q.par.length + q.match.length;
+      var nm = function (id) { return q.A.filter(function (a) { return a.id === id; })[0] || { name: 'Someone', email: '' }; };
+      var kid = function (id) { return (q.L.filter(function (p) { return p.id === id; })[0] || {}).n || 'a player'; };
+      var card = function (b, sm, btns) { return '<div class="sm-req"><span><b>' + b + '</b>' + (sm ? '<small>' + sm + '</small>' : '') + '</span><div>' + btns + '</div></div>'; };
+      var yesno = function (yes, no) { return '<button type="button" class="sm-ok" data-a="' + yes + '">Approve</button><button type="button" class="sm-no" data-a="' + no + '">Deny</button>'; };
+      var h = title('Team requests', 'zmore', n ? n + ' waiting on you' : 'All caught up') +
+        '<button type="button" class="sm-refresh" data-zr="refresh"' + (REQ.busy ? ' disabled' : '') + '>' + (REQ.busy ? 'Checking…' : '↻ Refresh') + '</button>' +
+        (REQ.t ? '<p class="sm-upd">Checked ' + new Date(REQ.t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + '</p>' : '');
+      if (!n) return h + '<div class="sm-none">Nobody is waiting. New requests show up here when you tap Refresh.</div>';
+      if (q.join.length) h += sec('Want to join the team', q.join.map(function (u) { return card(E(u.name) + ' · ' + E(safe(function () { return bpRole(u.role); }, u.role)), E(u.email), yesno('xapr:' + u.id, 'xrm:' + u.id)); }));
+      if (q.coach.length) h += sec('Want to be a coach', q.coach.map(function (u) { return card(E(u.name), E(u.email), yesno('xapr:' + u.id, 'xrm:' + u.id)); }));
+      if (q.par.length) h += sec('Parents of a player', q.par.map(function (l) { var u = nm(l.parent); return card(E(u.name) + ' says they\u2019re ' + E(kid(l.kid)) + '\u2019s parent', E(u.email), yesno('xlok:' + l.parent + ':' + l.kid, 'xunl:' + l.parent + ':' + l.kid)); }));
+      if (q.match.length) h += sec('Players to add to the roster', q.match.map(function (u) {
+        return card(E(u.name), E(u.email), q.open.length ? '<select class="mfas2" data-uid="' + u.id + '" aria-label="Which player is ' + E(u.name) + '?"><option value="">Which player is this?</option>' + q.open.map(function (p) { return '<option value="' + p.id + '">' + E(p.n) + (p.num ? ' #' + p.num : '') + '</option>'; }).join('') + '</select>'
+          : '<button type="button" class="sm-no" data-sm="ct:master">Add them in Roster</button>');
+      }));
+      return h;
+    }
+    document.addEventListener('click', async function (e) {
+      var b = e.target.closest && e.target.closest('[data-zr="refresh"]'); if (!b || REQ.busy) return; e.preventDefault(); e.stopImmediatePropagation();
+      REQ.busy = true; render();
+      try { if (typeof netPull === 'function' && NET) await netPull(false); } catch (x) {}
+      REQ.busy = false; REQ.t = Date.now(); render(); toast('Up to date');
+    }, true);
     function coachMore() {
       var bookish = typeof famOn === 'function' && safe(famOn, false);
+      var rq = safe(reqCount, 0);
       return title('More') +
-        sec('Team', [row({ img: 'cat/star', t: 'Team logo and colors', s: 'Logo, pictures, colors and team name', a: 'zlook' }), row({ img: 'coin', t: 'Team Venmo', s: 'Where parents send dues. Each team adds its own.', a: 'zlook:venmo' }), row({ img: 'coin', t: 'Money', s: 'Dues, payments and fundraising', go: 'ct:money' }), row({ img: 'binder', t: 'Roster and logins', s: 'Players, parents and approvals', go: 'ct:master' }), row({ img: 'trophy', t: 'Sponsors', s: 'Levels and who is asking', go: 'ct:spon' }), row({ img: 'cat/iq', t: 'Parent meetings', s: 'Your private notes', go: 'ct:meet' }), row({ img: 'cat/star', t: 'Team settings', s: 'Name, announcements, throwing lock', go: 'ct:settings' })]) +
+        sec('Team', [row({ ic: 'team', t: 'Team requests', s: 'People asking to join, parents and new players', go: 'zreq', tag: rq ? rq + ' waiting' : '' }), row({ img: 'cat/star', t: 'Team logo and colors', s: 'Logo, pictures, colors and team name', a: 'zlook' }), row({ img: 'coin', t: 'Team Venmo', s: 'Where parents send dues. Each team adds its own.', a: 'zlook:venmo' }), row({ img: 'coin', t: 'Money', s: 'Dues, payments and fundraising', go: 'ct:money' }), row({ img: 'binder', t: 'Roster and logins', s: 'Players, parents and approvals', go: 'ct:master' }), row({ img: 'trophy', t: 'Sponsors', s: 'Levels and who is asking', go: 'ct:spon' }), row({ img: 'cat/iq', t: 'Parent meetings', s: 'Your private notes', go: 'ct:meet' }), row({ img: 'cat/star', t: 'Team settings', s: 'Name, announcements, throwing lock', go: 'ct:settings' })]) +
         sec('Drills and arms', [row({ img: 'bats', t: 'Drill library', s: 'Every drill, with videos', href: ROOT + 'bullpen/' }), row({ img: 'cat/arm', t: 'Arm care', s: 'Pitch counts and who can pitch', go: 'arm' }), row({ img: 'cat/goal', t: 'Review videos', s: 'One at a time', go: 'vrev' }), row({ img: 'chest-open', t: 'Drill inbox', s: 'Clips you saved from social media', go: 'inbox' }), row({ img: 'cat/hit', t: 'Add a drill', s: 'Paste a video link', go: 'qdrill' }), row({ img: 'cat/film', t: 'Who watched what', s: 'Every video and its views', go: 'vdb' })]) +
         sec('What the kids use', [row({ img: 'glove', t: 'Arcade', href: ROOT + 'play/' }), row({ img: 'scoreboard', t: 'High scores', go: 'hstab' }), row({ img: 'cat/path', t: 'Film Room', href: ROOT + 'clubhouse/film.html' }), row({ img: 'museum-icon', t: 'Baseball history', href: ROOT + 'museum/' })]) +
         sec('See the app as someone else', [row({ ic: 'me', t: 'Player or parent view', s: 'Nothing you tap there is saved', a: 'pvopen' })]) +

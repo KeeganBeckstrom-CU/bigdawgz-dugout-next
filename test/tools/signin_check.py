@@ -201,6 +201,16 @@ with sync_playwright() as p:
     T('coach: "Players asking to join" shows Kyle', 'Players asking to join' in txt(g) and 'Kyle Kid' in txt(g))
     sel = g.locator('select.mfas2').first; pid = sel.evaluate("s=>s.options[1].value"); sel.select_option(pid); W(g, 2000)
     T('coach: picking his roster spot links him', sql("select count(*) from dg_players_all p join dg_users u on u.id=p.claimed_by where u.email='cj-kid@check.test'")[0][0] == 1)
+    # Team requests page: a new parent asks to join; Refresh brings it in; Approve
+    sql("delete from dg_users where email='cj-new@check.test'")
+    call('dz_signup', {'p_email': 'cj-new@check.test', 'p_pw': 'pass1234', 'p_name': 'Nina New', 'p_role': 'parent'})
+    g.goto(B + 'app/#go=zmore'); g.wait_for_selector('#app .sm-row', timeout=15000); W(g, 5000)
+    g.locator('#app .sm-row', has_text='Team requests').click(); W(g, 1000)
+    sql("insert into dg_members(org_id, account_id, role, status) select o.id, u.id, 'parent', 'pending' from dg_orgs o, dg_users u where o.name='Search Hawks' and u.email='cj-new@check.test'")
+    T('requests: not there before Refresh', 'Nina New' not in txt(g))
+    g.click('[data-zr=refresh]'); W(g, 2500); T('requests: Refresh brings in the new request', 'Nina New' in txt(g))
+    g.locator('.sm-req', has_text='Nina New').locator('.sm-ok').click(); W(g, 2500)
+    T('requests: Approve makes her a team member', sql("select m.status from dg_members m join dg_users u on u.id=m.account_id where u.email='cj-new@check.test'")[0][0] == 'active')
     # team chats with the real backend
     g.goto(B + 'parents-chat/'); W(g, 1800)
     T('coach chat: two rooms, coaches & parents first', g.is_visible('#rooms') and 'Players can' in g.inner_text('#sub'))
