@@ -119,6 +119,23 @@ with sync_playwright() as p:
     n0=g.locator('.sm-req').count(); g.locator('.sm-req .sm-ok').first.click(); W(g,700); T('Approve takes it off the list',g.locator('.sm-req').count()==n0-1 and g.evaluate('view')=='zreq')
     g.click('[data-zr=refresh]'); W(g,700); T('Refresh shows when it checked','Checked' in g.inner_text('#app') and g.evaluate('view')=='zreq')
     b.close()
+    # ---- Dec 18: My teams button, Film Room "Show less", sample team keeps its BigDawgz look ----
+    for who,v in [('coach','ztoday'),('parent','fam'),('p3','home')]:
+        b,g=new(who); T(who+': "My teams" button at the top of the first screen',g.locator('#app main .sm-teams').count()==1 and g.locator('#app main > *').first.get_attribute('class')=='sm-teams')
+        g.click('#app .sm-teams',position={'x':12,'y':20}); W(g,400); T(who+': ...sample data says it needs real sign-in','real sign-in' in g.inner_text('#toast') and g.evaluate('view')==v)
+        b.close()
+    b,g=new('coach'); g.evaluate("go('zmore')"); W(g,400); T('My teams button on More',g.locator('#app .sm-teams').count()==1)
+    g.evaluate("go('bplook')") if False else None
+    g.locator('#app .sm-row',has_text='Roster and logins').click(); W(g,800); T('no My teams button on deeper pages',g.locator('#app .sm-teams').count()==0)
+    T('sample team still shows the BigDawgz logo (its own)',g.evaluate("LOGO.slice(0,15)")=='data:image/webp')
+    b.close()
+    b,g=new('p3'); g.goto(B+'clubhouse/film.html'); W(g,1500)
+    sec=g.locator('.fmsec').filter(has=g.locator('[data-more]')).first; key=sec.locator('[data-more]').get_attribute('data-more'); shown=lambda:g.evaluate("k=>[...document.querySelector('[data-more=\"'+k+'\"],[data-less=\"'+k+'\"]').closest('.fmsec').querySelectorAll('article.film')].filter(a=>a.offsetHeight).length",key)
+    n1=shown(); sec.locator('[data-more]').click(); W(g,500); n2=shown()
+    T('Film Room: Show all opens the topic',n2>n1 and g.locator('[data-less="%s"]'%key).is_visible())
+    g.click('[data-less="%s"]'%key); W(g,500); T('Film Room: Show less folds it back up',shown()==n1 and g.locator('[data-more="%s"]'%key).is_visible())
+    T('Film Room: no pitbull on the "Great teams" topic',g.locator('.fmsh img[src$="team-logo.png"]').count()==0)
+    b.close()
     # sizes
     b,c=ctx(p); g=c.new_page()
     for w,h in [(320,568),(375,667),(430,932)]:

@@ -86,7 +86,9 @@
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   var ov = null;
-  function row(t, s, ic, href) { return '<a class="zs-r" href="' + href + '"><img ' + (/team-logo/.test(ic) ? 'class="rd" ' : '') + 'src="' + IMG + ic + '.png" alt=""><span><b>' + esc(t) + '</b><small>' + esc(s) + '</small></span><i>›</i></a>'; }
+  function TLG() { try { if (typeof LOGO === 'string' && LOGO) return /^(data:|https?:)/.test(LOGO) ? LOGO : ROOTU(LOGO); } catch (e) {} var z = window.ZTC && ZTC.logo; return z && z !== 'TEAMLOGO' ? z : IMG + 'team-logo.png'; }   /* Dec 18: the team's own logo */
+  function ROOTU(u) { return u.indexOf('icon-192') === 0 ? IMG.replace(/assets\/img\/$/, '') + u : u; }
+  function row(t, s, ic, href) { return '<a class="zs-r" href="' + href + '"><img ' + (/team-logo/.test(ic) ? 'class="rd" ' : '') + 'src="' + (ic === 'team-logo' ? TLG() : IMG + ic + '.png') + '" alt=""><span><b>' + esc(t) + '</b><small>' + esc(s) + '</small></span><i>›</i></a>'; }
   function draw(q) {
     var L = ov.querySelector('.zs-list'); q = (q || '').trim().toLowerCase();
     var words = q.split(/\s+/).filter(Boolean), hit = function (txt) { txt = txt.toLowerCase(); return words.every(function (w) { return txt.indexOf(w) >= 0; }); };

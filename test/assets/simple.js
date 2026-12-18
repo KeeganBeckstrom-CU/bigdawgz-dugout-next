@@ -175,6 +175,22 @@
     }
     function reqCount() { var q = reqs(); return q.coach.length + q.join.length + q.par.length + q.match.length; }
     window.zReqCount = reqCount;
+    /* Dec 18: "My teams" in the top-left of each main screen, to switch teams (parents and coaches on more than one team) */
+    var _rt = render;
+    render = function () {
+      _rt.apply(this, arguments);
+      try {
+        var m = $1('#app main'); if (!m || !rootView() || !role() || $1('.sm-teams', m)) return;
+        if (safe(function () { return S.peek || (NET && (!ME || BP.out || BP.legacy)); }, false)) return;   /* not while previewing as a player or parent */
+        var lg = safe(function () { return LOGO; }, IMG + 'team-logo.png');
+        m.insertAdjacentHTML('afterbegin', '<button type="button" class="sm-teams" data-smteams="1" aria-label="My teams: switch team"><img src="' + E(lg) + '" alt=""><span>My teams</span><i aria-hidden="true">⇄</i></button>');
+      } catch (e) {}
+    };
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-smteams]'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation();
+      if (safe(function () { return !!(NET && TOK); }, false)) { bpGoHome(true); return; }
+      toast('My teams works with real sign-in. Here it\u2019s one sample team.');
+    }, true);
     var REQ = { t: 0, busy: false };
     function reqPage() {
       var q = reqs(), n = q.coach.length + q.join.length + q.par.length + q.match.length;
@@ -384,13 +400,15 @@
   /* ================= the other pages ================= */
   function ready(f) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', f); else f(); }
   /* pages that don't load the team's colors themselves (chat, sponsors, and every page for parents) */
-  function colors() {
-    if (getComputedStyle(document.body).getPropertyValue('--tp').trim()) return;
+  function colors(force) {
+    if (!force && getComputedStyle(document.body).getPropertyValue('--tp').trim()) return;
+    if (force && H.classList.contains('ztc')) return;   /* team-colors.js already repainted this page */
     var J = function (k) { return safe(function () { return JSON.parse(localStorage.getItem(k) || 'null'); }, null) || {}; };
     var hex = function (v) { return /^#[0-9a-f]{6}$/i.test(v || '') ? v : ''; }, last = J('bp-last').org, c = last ? J('bp-brand-' + last) : {}, b = c.b || {};
     var bd = b.preset === 'bigdawgz' || (!c.b && /big\s*dawgz/i.test(J('dugout12u-v3').team || ''));
     H.style.setProperty('--tp', bd ? '#6A3BD6' : hex(b.primary) || '#24406E'); H.style.setProperty('--ta', bd ? '#FFC93D' : hex(b.accent) || '#3D8BFF');
   }
+  window.zSimpleColors = function () { colors(true); };
   ready(function () {
     var r = role(); if (!r) return; colors(); bar();
     if (/^(parents-chat|sponsor)\//.test(page)) H.classList.add('sm-tc');
@@ -440,7 +458,7 @@
         $$('.hubtitle h1', ap).forEach(function (h) { if (h.textContent !== 'Videos') h.textContent = 'Videos'; });
         var secs = $$('.fmsec', ap);
         if (secs.length > 2) secs.forEach(function (s) {   /* one pick per topic; the rest open with Show all */
-          if (s.dataset.smok) return; s.dataset.smok = 1; var more = $1('.fmore', s); if (!more) return;
+          if (s.dataset.smok) return; s.dataset.smok = 1; var more = $1('.fmore:not(.fless)', s); if (!more) return;
           $$('article.film', s).slice(1).forEach(function (a) { a.style.display = 'none'; });
         });
         b2 = false;
