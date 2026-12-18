@@ -94,3 +94,6 @@ html.sm-tc .bar{background:color-mix(in srgb,var(--tp) 30%,#0f0b18)!important}
 html.sm-tc a.back{background:color-mix(in srgb,var(--tp) 60%,#0f0b18)!important}
 
 .ghead .sm-mute{margin-left:auto;border:0;color:#fff4dc;cursor:pointer}.ghead .sm-mute .off{display:none}.ghead .sm-mute.muted .on{display:none}.ghead .sm-mute.muted .off{display:inline}
+
+/* no Park anywhere in the new design */
+html.simple .zl-park,html.simple .zzhd,html.simple .parkb[href="../"]{display:none!important}
