@@ -95,6 +95,8 @@
     if (ready()) { var h = pend; pend = ''; route(h); }
   }
   var _r2 = render; render = function () { _r2.apply(this, arguments); if (pend) setTimeout(later, 0); };
+  /* a link still waiting for the team to load is dropped once they tap something themselves (Dec 17) */
+  document.addEventListener('click', function () { if (pend && view !== 'auth' && view !== 'zsign') pend = ''; }, true);
   function fromHash() {
     var h = decodeURIComponent(location.hash.replace(/^#/, '')); if (!h) return;
     try {
@@ -121,6 +123,7 @@
     if (to) {
       if (isCoach() && ['home', 'me', 'xp', 'fam', 'sched'].indexOf(to) >= 0) to = to === 'sched' ? 'team' : 'team';
       if (isParent() && ['home', 'me', 'xp', 'locker', 'cards', 'cguide', 'team', 'more'].indexOf(to) >= 0) to = 'fam';
+      if (/^z(more|today)$/.test(to)) { view = to; render(); } else   /* the new design's own screens */
       try { _go(to); } catch (e) { try { _go(homeView()); } catch (e2) {} }
     }
     if (act) { var b = document.createElement('button'); b.dataset.a = act; b.style.display = 'none'; document.body.appendChild(b); b.click(); b.remove(); }

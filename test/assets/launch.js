@@ -99,7 +99,8 @@
         try { bwRemember(tok, h.user); } catch (x) {}
         ssSet('bp-want', { uid: h.user.id, org: null, park: true });
         BP.out = true; ME = null;
-        if (then === 'teams') view = 'bphome';
+        var one = safe(function () { return bwAccts().length <= 1; }, true);   /* Dec 17: one account on this phone → straight to My teams */
+        if (then === 'teams' || one) view = 'bphome';
         else { L = { step: 'role' }; view = 'zlaunch'; }   /* signed in: now "Who's here?", then the team */
         render(); scrollTo(0, 0);
         return true;
@@ -139,6 +140,7 @@
   /* ---- whose look: parents get the clean team-color look, players/coaches/siblings the painted park ---- */
   function hex6(v) { return /^#[0-9a-f]{6}$/i.test(v || '') ? v : ''; }
   function aud() {
+    if (document.documentElement.classList.contains('simple')) return 'par';   /* Dec 17: the new design has one clean look outside a team */
     var u = safe(function () { return BP.home && BP.home.user; }, null);
     if (u) return u.role === 'parent' ? 'par' : 'kid';
     var T = lsGet('dugout12u-v3') || {};
@@ -152,7 +154,7 @@
   window.zLook = look;
   function loadHTML() {
     var k = look(), st = ' style="--tp:' + k.tp + ';--ta:' + k.ta + '"';
-    if (k.aud === 'par') return '<div class="zload zp"' + st + ' role="status" aria-label="Loading"><div class="zlcard"><span class="zllogo">' + mark(96) + '</span>' + safe(function () { return BPWM; }, '<b>Basepaths</b>') + '<small>Loading…</small><i class="zlspin"></i></div></div>';
+    if (true) return '<div class="zload zp"' + st + ' role="status" aria-label="Loading"><div class="zlcard"><span class="zllogo">' + mark(96) + '</span>' + safe(function () { return BPWM; }, '<b>Basepaths</b>') + '<small>Loading…</small><i class="zlspin"></i></div></div>';
     return '<div class="zload zk"' + st + ' role="status" aria-label="Loading"><img class="zlbg" src="' + I + 'park.jpg" alt=""><div class="zlmid"><span class="zllogo">' + mark(120) + '</span>' +
       '<span class="zlboard"><img src="' + I + 'plank.png" alt=""><span><b>Basepaths</b><small>Loading…</small></span></span><img class="zlball" src="' + I + 'ball.png" alt=""></div></div>';
   }
@@ -165,7 +167,7 @@
     var name = (o.name || 'Your team') + (o.age ? ' ' + o.age : ''), st = ' style="--tp:' + tp + ';--ta:' + ta + '"';
     var logo = safe(function () { return bpLogoOf(o, b); }, '');
     var img = logo ? '<img class="zllogo" src="' + E(logo) + '" alt="">' : '<span class="zllogo">' + mark(110) + '</span>';
-    if (aud() === 'par') return '<div class="zload zp"' + st + ' role="status" aria-label="Opening ' + E(name) + '"><div class="zlcard">' + img + '<small>' + E(name) + '</small><b>Opening your team</b><i class="zlspin"></i></div></div>';
+    if (true) return '<div class="zload zp"' + st + ' role="status" aria-label="Opening ' + E(name) + '"><div class="zlcard">' + img + '<small>' + E(name) + '</small><b>Opening your team</b><i class="zlspin"></i></div></div>';
     return '<div class="zload zk"' + st + ' role="status" aria-label="Opening ' + E(name) + '"><img class="zlbg" src="' + I + 'park.jpg" alt=""><div class="zlmid">' + img +
       '<span class="zlboard"><img src="' + I + 'plank.png" alt=""><span><b>' + E(name) + '</b><small>Loading your team…</small></span></span><img class="zlball" src="' + I + 'ball.png" alt=""></div></div>';
   }

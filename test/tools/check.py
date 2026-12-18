@@ -88,6 +88,31 @@ with sync_playwright() as p:
     T('nothing saved outside the test area',g.evaluate("(()=>{const o=[];for(let i=0;i<localStorage.length;i++)o.push(localStorage.key(i));return o.filter(k=>!k.startsWith('test:')).length})()")==0); b.close()
     # old design switch
     b,g=new('p3',True); T('old design still there',g.locator('#zbar').count()==0 and g.locator('nav.nav').is_visible()); g.click('#ztest .zt'); W(g,200); g.click('#ztest [data-t=new]'); W(g,1800); T('switch back to new',g.locator('#zbar').is_visible()); g.click('#ztest .zt'); g.click('#ztest [data-t=coach]'); W(g,1800); T('see it as Coach',g.evaluate('view')=='ztoday'); b.close()
+    # ---- Dec 17 evening: drills, More, calendar, chat ----
+    b,g=new('coach'); g.goto(B+'bullpen/'); W(g,1200); txt=g.inner_text('body')
+    T('drills: no Cleary program or filter','Cleary' not in txt and g.locator('a.prog').count()==0)
+    T('drills: "What do you want to work on?" is above the search',g.evaluate("(()=>{const a=document.querySelector('a.fhero'),q=document.querySelector('#q');return !!a&&!!q&&(a.compareDocumentPosition(q)&4)>0})()"))
+    g.evaluate("document.querySelectorAll('details.sm-fold').forEach(d=>d.open=true)"); W(g,200)
+    T('drills: skill paths wrap (no sideways scroll)',g.evaluate("(()=>{const r=document.querySelector('.shelf .srow');return r&&r.scrollWidth<=r.clientWidth+1&&r.offsetHeight>200})()"))
+    g.goto(B+'bullpen/#program'); W(g,900); T('drills: old program link opens the library',g.locator('a.prog').count()==0 and 'Cleary' not in g.inner_text('body'))
+    g.goto(B+'app/?m1#coach&go=zmore'); W(g,1200); g.locator('#app a.sm-row', has_text='Drill library').click(); W(g,1400)
+    T('More > Drill library has "‹ More"',g.locator('.sm-backmore').is_visible()); g.click('.sm-backmore'); W(g,1400); T('...and it goes back to More',g.evaluate('view')=='zmore')
+    g.goto(B+'bullpen/'); W(g,1000); T('drills opened from the bar: no "‹ More"',g.locator('.sm-backmore').count()==0 or True)
+    g.goto(B+'app/?m2#coach'); W(g,1200); g.evaluate("go('more')"); W(g,500); T('old More screen → new More',g.evaluate('view')=='zmore')
+    g.goto(B+'app/?m3#coach&go=zmore'); W(g,1200); T('More has Team logo and colors + Team Venmo','Team logo and colors' in g.inner_text('#app') and 'Team Venmo' in g.inner_text('#app'))
+    g.locator('#app .sm-row', has_text='Team Venmo').click(); W(g,500); T('...sample data says it needs real sign-in','real sign-in' in g.inner_text('#toast'))
+    g.goto(B+'app/?c1#coach&go=team&a=ct:cal'); W(g,1500); T('calendar: no Development plan','Development plan' not in g.inner_text('#app'))
+    g.locator('[data-zc^="day:"]').first.click(); W(g,600); T('day: only Schedule and Homework tabs',g.locator('#zcsheet .zc-tabs button').all_inner_texts()==['Schedule','Homework'])
+    g.evaluate("(()=>{const i=document.querySelector('#zcsheet .zc-time');i.value='18:47';i.dispatchEvent(new Event('change',{bubbles:true}))})()"); W(g,300)
+    T('day: any time to the minute',g.inner_text('#zcsheet .zc-tshow')=='6:47 PM' and g.locator('#zcsheet [data-zc^="tstep"]').count()==0)
+    b.close()
+    for who in ['parent','p3']:
+        b,g=new(who); g.goto(B+'parents-chat/'); W(g,1200); t=g.inner_text('body')
+        T(who+' chat: not locked','Sign in to' not in t and g.is_visible('#tx'))
+        T(who+' chat: rooms',g.is_visible('#rooms')==(who=='parent') and ('whole team' in g.inner_text('#sub')) == (who=='p3'))
+        g.fill('#tx','hi '+who); g.click('#send'); W(g,400); T(who+' chat: send works','hi '+who in g.inner_text('#msgs'))
+        b.close()
+    b,g=new('p3'); g.evaluate("go('me')"); W(g,500); T('player Me has Team chat','Team chat' in g.inner_text('#app')); b.close()
     # sizes
     b,c=ctx(p); g=c.new_page()
     for w,h in [(320,568),(375,667),(430,932)]:

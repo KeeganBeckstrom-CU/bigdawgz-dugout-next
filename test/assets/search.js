@@ -30,7 +30,6 @@
     ['Schedule', 'Practices and games', 'scoreboard', A('go=sched'), 'calendar games practice events when where', 'pf'],
     ['Bullpen', 'All drills', 'bats', BASE + 'bullpen/', 'drills library practice videos', 'a'],
     ['What do you want to work on?', 'Pick a goal, get a plan', 'cat/goal', BASE + 'bullpen/#finder', 'goals plan finder improve', 'a'],
-    ['Cleary Throwing Program', 'Warm-up, throw, arm care', 'cat/throw', BASE + 'bullpen/#program', 'throwing program arm care cleary warm up plyo', 'a'],
     ['Skill paths', 'Beginner to advanced', 'cat/path', BASE + 'bullpen/#path/gb', 'paths levels progression', 'a'],
     ['Living room drills', 'Drills you can do inside', 'cat/inside', BASE + 'bullpen/', 'inside indoor home living room', 'a'],
     ['Arcade', '23 baseball games', 'games/derby', BASE + 'play/', 'games play fun', 'a'],
