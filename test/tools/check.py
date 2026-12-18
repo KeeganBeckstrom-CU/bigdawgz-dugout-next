@@ -113,6 +113,12 @@ with sync_playwright() as p:
         g.fill('#tx','hi '+who); g.click('#send'); W(g,400); T(who+' chat: send works','hi '+who in g.inner_text('#msgs'))
         b.close()
     b,g=new('p3'); g.evaluate("go('me')"); W(g,500); T('player Me has Team chat','Team chat' in g.inner_text('#app')); b.close()
+    b,g=new('coach'); g.goto(B+'app/?r1#coach&go=zmore'); W(g,1300); T('More: Team requests first, with a count','Team requests' in g.locator('#app .sm-row').first.inner_text())
+    g.locator('#app .sm-row', has_text='Team requests').click(); W(g,800); t=g.inner_text('#app')
+    T('Team requests page: parent request + Refresh','Team requests' in t and 'parent' in t and g.locator('[data-zr=refresh]').is_visible())
+    n0=g.locator('.sm-req').count(); g.locator('.sm-req .sm-ok').first.click(); W(g,700); T('Approve takes it off the list',g.locator('.sm-req').count()==n0-1 and g.evaluate('view')=='zreq')
+    g.click('[data-zr=refresh]'); W(g,700); T('Refresh shows when it checked','Checked' in g.inner_text('#app') and g.evaluate('view')=='zreq')
+    b.close()
     # sizes
     b,c=ctx(p); g=c.new_page()
     for w,h in [(320,568),(375,667),(430,932)]:
