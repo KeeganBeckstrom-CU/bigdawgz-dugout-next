@@ -21,6 +21,7 @@
   /* Pages the bottom bar replaces: the park (signed in) and the Clubhouse room */
   if (role() && page === '') { location.replace(ROOT + 'app/#go=' + (role() === 'coach' ? 'ztoday' : role() === 'parent' ? 'fam' : 'home')); return; }
   if (page === 'clubhouse/') { location.replace(ROOT + 'play/'); return; }
+  if (role() && /^(cards|packs)\//.test(page)) { location.replace(ROOT + 'app/#go=' + (role() === 'player' ? 'me' : role() === 'coach' ? 'ztoday' : 'fam')); return; }
   H.classList.add('simple');
 
   /* ---------- icons ---------- */
@@ -118,6 +119,7 @@
     var _home = homeView; homeView = function () { return isCoach() ? 'ztoday' : _home(); };
     tutMark = function () {};                                /* no step-by-step checklist, so no pop-ups about it */
     var MINE = { ztoday: 'coach', zmore: 'coach parent' };
+    var NOCARDS = /^(cards|trade|cguide)$/;                 /* cards are left out for now; everyone's saved cards stay as they are */
     var _r = render;
     render = function () {
       var r = role();
@@ -178,8 +180,11 @@
 
     /* ---- reshape the screens the app draws ---- */
     function after() {
-      var r = role(); bar(); safe(chromeFix);
-      H.classList.toggle('sm-coins', r === 'player' && /^(cards|locker|trade|cguide)$/.test(view));
+      var r = role();
+      if (NOCARDS.test(view) && r) { setTimeout(function () { go(r === 'player' ? 'me' : homeView()); }, 0); return; }
+      bar(); safe(chromeFix);
+      $$('#app [data-a="go:cards"], #app [data-a="go:trade"], #app .cardsbtn').forEach(function (b) { b.remove(); });
+      H.classList.toggle('sm-coins', r === 'player' && /^(locker)$/.test(view));
       var m = $1('#app > main'); if (!m || m.dataset.smok) return; m.dataset.smok = 1;
       drop(m, '.tutc'); drop(m, '.tuttip');
       if (r === 'player') { if (view === 'home') playerToday(m); else if (view === 'me') playerMe(m); else if (view === 'locker') m.classList.add('sm-lock'); }
@@ -211,7 +216,6 @@
     function playerMe(m) {
       var q = kid(m, '.zquick'), tut = kid(m, '[data-a="ztreplay"]'); if (tut) tut.remove();
       var L = el('<div class="sm-list" style="margin:14px 0">' + [
-        row({ img: 'binder', t: 'My cards', s: 'Open packs, build a squad, trade', go: 'cards' }),
         row({ img: 'glove', t: 'Locker', s: 'Jersey and gear', go: 'locker' }),
         row({ img: 'coin', t: 'My XP', s: 'Level and how to earn more', go: 'xp' }),
         row({ img: 'trophy', t: 'My high scores', go: 'x:hsp' }),
@@ -353,6 +357,18 @@
         hub.append(el('<div class="sm-list">' + row({ img: 'trophy', t: 'Leaderboards', s: 'Team top scores', href: A('boards') }) + '</div>'));
       }
       $$('.hubtitle h1').forEach(function (h) { h.textContent = 'Play'; }); $$('.legend').forEach(function (x) { all.lastChild.prepend(x); });
+    }
+    if (/^play\//.test(page) && window.Sound) {             /* mute, on the Play page and in every game (it used to live on the Park) */
+      var mutePaint = function (b) { b.classList.toggle('muted', Sound.muted); b.setAttribute('aria-pressed', String(Sound.muted)); b.setAttribute('aria-label', Sound.muted ? 'Turn sound on' : 'Mute sound'); };
+      var muteAdd = function () {
+        $$('.ghead').forEach(function (h) {
+          if ($1('.sm-mute', h)) return;
+          var b = el('<button type="button" class="gx sm-mute"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button>');
+          b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); Sound.setMuted(!Sound.muted); mutePaint(b); if (!Sound.muted) Sound.pop(); });
+          mutePaint(b); h.append(b);
+        });
+      };
+      muteAdd(); new MutationObserver(muteAdd).observe(document.body, { childList: true, subtree: true });
     }
     if (/^play\/(game|fx)\.html$/.test(page)) {            /* start at the level they played last; the back arrow still opens the level list */
       var inGame = function () { document.body.classList.toggle('sm-nobar', !$1('[data-a^="lv:"]')); };   /* no bar in the middle of a game */

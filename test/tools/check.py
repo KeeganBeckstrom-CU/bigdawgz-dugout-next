@@ -27,9 +27,22 @@ with sync_playwright() as p:
     d0=g.evaluate("S.players.find(x=>x.id=='p3').hw.filter(h=>h.done).length"); g.locator('[data-a^="drill:"]').first.click(); W(g); T('bar hides behind a drill',not g.locator('#zbar').is_visible())
     g.locator('[data-a^="did:"]').first.click(); W(g,1200); T('finishing homework saves',g.evaluate("JSON.parse(localStorage.getItem('dugout12u-v3')).players.find(x=>x.id=='p3').hw.filter(h=>h.done).length")==d0+1)
     g.evaluate("sheet=null;render()"); W(g); g.get_by_text('Log other practice').click(); W(g,300); g.locator('[data-a^="xtopen"]').click(); W(g); T('practice log stays open',g.evaluate("document.querySelector('.sm-fold').open"))
-    for v in ['home','sched','me','xp','cards','cguide','locker','trade','chal','boards','hsp','duel','live','osp','acct','path']:
+    for v in ['home','sched','me','xp','locker','chal','boards','hsp','duel','live','osp','acct','path']:
         g.evaluate("v=>go(v)",v); W(g,350); T('player '+v,g.evaluate("document.querySelector('#app main')&&document.querySelector('#app main').innerText.length>15") and g.evaluate(navs)==1)
-    g.evaluate("go('cards')"); W(g); g.locator('#app .top .parkb').click(); W(g); T('back from Cards goes to Me',g.evaluate('view')=='me')
+    for v in ['cards','trade','cguide']:
+        g.evaluate("v=>go(v)",v); W(g,500); T('cards left out: '+v+' goes to Me',g.evaluate('view')=='me')
+    g.evaluate("go('me')"); W(g); T('no cards row on Me',g.locator('#app [data-a="go:cards"]').count()==0 and 'My cards' not in g.inner_text('#app'))
+    g.evaluate("go('xp')"); W(g); T('no packs button on XP',g.locator('#app [data-a="go:cards"]').count()==0)
+    n0=g.evaluate("JSON.stringify((S.players.find(x=>x.id=='p3')||{}).cards||[])")
+    for u in ['cards/','packs/']:
+        g.goto(B+u); W(g,1200); T('page '+u+' goes to Me','/app/' in g.url and g.evaluate('view')=='me')
+    T('saved cards untouched',g.evaluate("JSON.stringify((S.players.find(x=>x.id=='p3')||{}).cards||[])")==n0)
+    for u in ['play/','play/game.html?g=trivia','play/fx.html?g=derby']:
+        g.goto(B+u); W(g,1000); m=g.locator('.ghead .sm-mute'); T('mute button on '+u,m.count()==1 and m.is_visible())
+    g.goto(B+'play/game.html?g=trivia'); W(g,1000); g.locator('.ghead .sm-mute').click(); W(g,200)
+    T('mute is saved',g.evaluate("localStorage.getItem('bp-muted')")=='1' and g.evaluate('Sound.muted'))
+    g.goto(B+'play/fx.html?g=derby'); W(g,1000); T('mute carries to other games',g.locator('.ghead .sm-mute.muted').count()==1)
+    g.locator('.ghead .sm-mute').click(); W(g,200); T('unmute works',g.evaluate("localStorage.getItem('bp-muted')")=='0')
     for u in ['bullpen/','clubhouse/film.html','clubhouse/leaders.html','museum/','play/','play/game.html?g=trivia','play/fx.html?g=derby']:
         g.goto(B+u); W(g,1100); T('player page '+u,g.evaluate(navs)==1 and len(g.inner_text('body'))>60)
     g.goto(B); W(g,1500); T('park goes to Today','/app/' in g.url); g.goto(B+'clubhouse/'); W(g,1200); T('clubhouse goes to Play',g.url.endswith('/play/'))
