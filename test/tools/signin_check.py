@@ -224,6 +224,60 @@ with sync_playwright() as p:
     g.goto(B + 'app/'); W(g, 2500); T('opening again with one account: straight to the team or My teams (no "Who\'s here?")', 'Who\'s here' not in g.inner_text('body'))
     c.close()
 
+    # ---- Dec 18: a brand-new team, My teams button, adding an account, Team look, player view, More ----
+    sql("delete from dg_users where email in ('owl-coach@check.test')"); sql("delete from dg_orgs where name in ('Lake Owls','River Cats')")
+    call('dz_signup', {'p_email': 'owl-coach@check.test', 'p_pw': 'pass1234', 'p_name': 'Olly Coach', 'p_role': 'coach'})
+    for n in ['Lake Owls', 'River Cats']:
+        sql("insert into dg_orgs(name, age) values (%s, '10U')", (n,))
+        sql("insert into dg_members(org_id, account_id, role, status, head) select o.id, u.id, 'coach', 'active', true from dg_orgs o, dg_users u where o.name=%s and u.email='owl-coach@check.test'", (n,))
+    owl = str(sql("select id from dg_orgs where name='Lake Owls'")[0][0]); cat = str(sql("select id from dg_orgs where name='River Cats'")[0][0])
+    c, g = ctx(); g.goto(B + 'app/'); W(g, 2000); g.fill('#si-em', 'owl-coach@check.test'); g.fill('#si-pw', 'pass1234'); g.press('#si-pw', 'Enter'); W(g, 2500)
+    T('My teams: no big "different account" button at the top', g.locator('.zl-other').count() == 0)
+    T('My teams: "Add or switch account" row', g.locator('[data-zl=accts]', has_text='Add or switch account').is_visible())
+    T('My teams: a team with no logo shows the Basepaths logo', g.locator('.bpo', has=g.locator('[data-a="bpopen:%s"]' % owl)).locator('img.bpol').get_attribute('src').startswith('icon-192'))
+    g.click('[data-zl=accts]'); W(g, 1200)
+    T('Switch account screen: "Sign in someone new" + "Make my child\'s sign-in"', g.locator('[data-zl=signin]', has_text='Sign in someone new').is_visible() and g.locator('[data-zl=kids]').is_visible())
+    g.click('[data-zl=kids]'); W(g, 1200); T('...Make my child\'s sign-in opens My players', 'Kids under 13 get their Basepaths sign-in' in txt(g))
+    g.evaluate("go('bphome')") if False else None
+    g.goto(B + 'app/'); W(g, 3000)
+    if g.evaluate('view') != 'bphome': g.evaluate("bpGoHome(true)"); W(g, 2000)
+    g.click('[data-a="bpopen:%s"]' % owl); W(g, 7000)
+    T('new team: its own name, not BigDawgz', 'Lake Owls 10U' in txt(g) and 'BigDawgz' not in txt(g))
+    T('new team: no BigDawgz practice schedule', 'Toca Football' not in txt(g) and 'Nothing scheduled' in txt(g))
+    T('new team: "My teams" button with the Basepaths logo', g.locator('#app .sm-teams img').get_attribute('src').startswith('icon-192'))
+    g.click('#app .sm-teams', position={'x': 12, 'y': 20}); W(g, 2500); T('"My teams" button goes to My teams', g.evaluate('view') == 'bphome')
+    g.click('[data-a="bpopen:%s"]' % cat); W(g, 7000)
+    T('switching teams: the other team opens, loading screen gone', 'River Cats 10U' in txt(g) and g.locator('#zteamload').count() == 0 and g.evaluate('view') == 'ztoday')
+    g.click('#app .sm-teams', position={'x': 12, 'y': 20}); W(g, 2500); g.click('[data-a="bpopen:%s"]' % owl); W(g, 7000)
+    # Team look: Basepaths logo before anything is set, then the team's own look everywhere
+    g.evaluate("go('zmore')"); W(g, 800); g.locator('#app .sm-row', has_text='Team logo and colors').click(); W(g, 1500)
+    T('Team look: Basepaths logo before a logo is uploaded', g.locator('.ph .phi').get_attribute('src').startswith('icon-192') and g.locator('.lkprev .lkpt img').get_attribute('src').startswith('icon-192'))
+    T('Team look: no pitbull anywhere', g.evaluate("[...document.images].filter(i=>/team-logo\\.png/.test(i.src)||i.src.startsWith('data:image/webp')).length") == 0)
+    LG = 'data:image/svg+xml;utf8,' + '%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 10 10%22%3E%3Ccircle cx=%225%22 cy=%225%22 r=%225%22 fill=%22%230E5E3C%22/%3E%3C/svg%3E'
+    PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+    g.evaluate("I=>{bpLkKeep();Object.assign(BP.lk,{logo:I[0],bg:I[0],banner:I[0],primary:'#0E5E3C',accent:'#F0B428'});bpLkRefresh()}", [PNG]); W(g, 300)
+    g.click('[data-a="bplkapply"]'); W(g, 2500)
+    T('Team look: after Update, the page header uses the team logo', g.locator('.ph .phi').get_attribute('src') == PNG)
+    T('Team look: after Update, the background is the team photo', g.evaluate("document.documentElement.classList.contains('ztc-bg') && getComputedStyle(document.body,'::before').opacity==='1'"))
+    T('Team look: after Update, the team colors are on the page', g.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--tp').trim().toUpperCase()") == '#0E5E3C')
+    g.evaluate("go('ztoday')"); W(g, 1000); T('Today: "My teams" button shows the team logo', g.locator('#app .sm-teams img').get_attribute('src') == PNG)
+    g.goto(B + 'bullpen/'); W(g, 2500); T('Drills page: team photo behind it too', g.evaluate("document.documentElement.classList.contains('ztc-bg')"))
+    g.goto(B + 'app/'); W(g, 6000)
+    # player view with no players
+    g.evaluate("go('zmore')"); W(g, 800); g.locator('#app .sm-row', has_text='Player or parent view').click(); W(g, 800)
+    T('Switch view: Player works with no players ("A sample player")', 'A sample player' in g.inner_text('#sheet') and g.locator('#sheet [data-a="pv:sample"]').count() == 1)
+    g.click('#sheet [data-a="pv:sample"]'); W(g, 2500)
+    T('...opens the player side as Sample Player', g.evaluate('[view,S.who,S.peek]') == ['home', 'preview', True] and 'Sample Player' in txt(g))
+    T('...no "My teams" button while previewing', g.locator('#app .sm-teams').count() == 0)
+    g.click('[data-a="who:coach"]'); W(g, 2000)
+    # More during a background sync stays on More
+    g.evaluate("go('ztoday')"); W(g, 800)
+    g.evaluate("""(()=>{const r0=rpc;rpc=async function(fn,a){const x=await r0(fn,a);if(fn==='dz_sync'&&window._hold){await new Promise(res=>{window._go=res})}return x}})()""")
+    g.evaluate("window._hold=1;netPull(false);0"); W(g, 800); g.locator('#zbar a', has_text='More').click(); W(g, 500)
+    g.evaluate("window._hold=0;window._go&&window._go()"); W(g, 1500)
+    T('tapping More while the team syncs stays on More', g.evaluate('view') == 'zmore')
+    c.close()
+
     # ---- email not set up yet: no buttons that don't work ----
     MAIL['missing'] = True
     c, g = ctx(); g.goto(B + 'app/'); W(g, 2000)

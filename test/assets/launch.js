@@ -47,6 +47,8 @@
   var be = bpEnter; bpEnter = async function (id) {
     window._zOrg = id;
     var r = await be.apply(this, arguments);
+    /* Dec 18: the new design draws its own screens, so take the "Opening your team" screen down here too */
+    try { var tl0 = document.getElementById('zteamload'); if (tl0 && !BP.busy && !window.zLeaving) tl0.remove(); } catch (e) {}
     try {
       if (!BP.out && ME) {
         window._zOrg = (BP.org && BP.org.id) || id;
@@ -55,6 +57,9 @@
         var w = ssGet('bp-want');
         if (w && w.park && safe(function () { return isParent(); }, false)) ssSet('bp-want', null);
         else if (w && w.park) { ssSet('bp-want', null); window.zLeaving = true; try { if (window.zTeamSync && zTeamSync.mirror) zTeamSync.mirror(); } catch (e) {} setTimeout(function () { location.href = '../'; }, 150); }
+        /* Dec 18: opened (or switched) from My teams after the app was already running: reload so every page picks up
+           this team's colors, logo and background from the start (the boot reopens this team by itself) */
+        else if (!booting) { window.zLeaving = true; try { if (window.zTeamSync && zTeamSync.mirror) zTeamSync.mirror(); } catch (e) {} setTimeout(function () { location.replace(location.pathname); }, 150); }
       }
     } catch (e) {}
     return r;
@@ -267,11 +272,15 @@
     }
     var list = L.list || [];
     if (L.step === 'accts') {
-      return '<div class="zl">' + retitle(head, 'Switch account', 'Pick an account on this phone, or sign in with a different email.') +
+      var grown = safe(function () { var u = BP.home && BP.home.user; return !!(TOK && u && !u.kid && u.role !== 'player'); }, false);
+      return '<div class="zl">' + retitle(head, 'Switch account', 'Pick someone already on this phone, or sign in someone new.') +
         (L.busy ? '<div class="zl-spin" aria-label="Loading"></div>' : '<div class="zl-roles">' + list.map(function (c, i) {
           return '<button class="zl-r" data-zl="apick:' + i + '"><span class="zl-av">' + E(safe(function () { return bpInit(c.row.name); }, (c.row.name || '?')[0])) + '</span><span><b>' + E(c.row.name) + '</b><small>' + E(c.team) + '</small></span><i>›</i></button>';
         }).join('') + '</div>') +
-        '<div class="zl-acts"><button class="cta" data-zl="signin">Sign in with a different email</button>' + (safe(function () { return TOK && BP.home; }, false) ? '<button class="ghost" data-zl="teams">‹ My teams</button>' : '') + '</div></div>';
+        '<div class="zl-acts"><button class="cta" data-zl="signin">Sign in someone new</button>' +
+        (grown ? '<button class="ghost" data-zl="kids">Make my child\'s sign-in</button>' : '') +
+        (safe(function () { return TOK && BP.home; }, false) ? '<button class="ghost" data-zl="teams">‹ My teams</button>' : '') + '</div>' +
+        (grown ? '<p class="zl-tip">Kids under 13 sign in with the username and password you make for them. Make it first, then tap <b>Sign in someone new</b> and type their username.</p>' : '') + '</div>';
     }
     return '<div class="zl">' + head + '<h2 class="zl-h">' + E(roleName(L.role)) + '</h2>' +
       (L.busy ? '<div class="zl-spin" aria-label="Loading"></div>' :
@@ -297,6 +306,7 @@
     if (a[0] === 'role') chooseRole(a[1]);
     else if (a[0] === 'accts') showAccts();
     else if (a[0] === 'teams') { view = 'bphome'; BP.out = true; render(); scrollTo(0, 0); }
+    else if (a[0] === 'kids') { view = 'bphome'; BP.out = true; render(); var kb = document.createElement('button'); kb.dataset.a = 'bkkids'; kb.hidden = true; document.body.appendChild(kb); kb.click(); kb.remove(); }
     else if (a[0] === 'apick') { var c0 = (L.list || [])[+a[1]]; if (c0) go(c0); }
     else if (a[0] === 'pick') { var c = (L.list || [])[+a[1]]; if (c) go(c); }
     else if (a[0] === 'back') { L = { step: 'role' }; render(); }
@@ -336,7 +346,7 @@
     try {
       if (net() && view === 'bphome') {
         var bp = document.querySelector('#app .bp'), hd = bp && bp.querySelector('.bph');
-        if (hd && !bp.querySelector('.zl-other')) hd.insertAdjacentHTML('afterend', '<button class="zl-other" data-zl="accts"><span>⇄</span><b>Sign in with a different account</b><i>›</i></button>');
+        /* Dec 18: no big button at the top any more. "Add or switch account" sits with My players under the teams. */
       }
     } catch (e) {}
   };

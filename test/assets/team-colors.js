@@ -8,6 +8,10 @@
   var H = document.documentElement, ROOT = (document.currentScript && document.currentScript.src || '').replace(/assets\/team-colors\.js.*$/, '');
   function js(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   function hex(v) { return /^#[0-9a-f]{6}$/i.test(v || '') ? v : ''; }
+  /* Dec 18: runs again when a coach presses "Update my team's look", so the page changes right away */
+  window.zTeamColors = function () { run(); };
+  run();
+  function run() {
   var T = js('dugout12u-v3') || {};
   if (T.who === 'parent') return;
   var q = new URLSearchParams(location.search);
@@ -18,7 +22,12 @@
   var ta = hex(q.get('ta')) || (bd ? '#FFC93D' : hex(b.accent) || '#FF8A3D');
   var ini = (name || 'Team').replace(/[^A-Za-z0-9 ]/g, '').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase() || 'T';
   var badge = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="' + tp + '" stroke="' + ta + '" stroke-width="6"/><text x="50" y="64" font-family="Arial Black,Arial" font-weight="900" font-size="38" text-anchor="middle" fill="#fff">' + ini + '</text></svg>');
-  var logo = q.get('tp') ? badge : typeof b.logo === 'string' && /^data:image\//.test(b.logo) ? b.logo : bd ? 'TEAMLOGO' : badge;
+  /* no logo uploaded yet: the Basepaths logo (Dec 18), never another team's */
+  var logo = q.get('tp') ? badge : typeof b.logo === 'string' && /^data:image\//.test(b.logo) ? b.logo : bd ? 'TEAMLOGO' : ROOT + 'icon-192.png';
+  /* the team's own background and banner photos, when they uploaded them */
+  var pic = function (v) { return typeof v === 'string' && /^data:image\//.test(v) ? v : ''; }, tbg = pic(b.bg), tban = pic(b.banner);
+  H.style.setProperty('--tbg', tbg ? 'url("' + tbg + '")' : 'none'); H.classList.toggle('ztc-bg', !!tbg);
+  H.style.setProperty('--tban', tban ? 'url("' + tban + '")' : 'none'); H.classList.toggle('ztc-ban', !!tban);
 
   /* hue of the team color, for tinting the wood */
   var r = parseInt(tp.substr(1, 2), 16) / 255, g = parseInt(tp.substr(3, 2), 16) / 255, bl = parseInt(tp.substr(5, 2), 16) / 255;
@@ -62,4 +71,5 @@
     }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', crest); else crest();
+  }
 })();
