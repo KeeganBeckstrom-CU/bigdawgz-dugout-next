@@ -430,7 +430,7 @@ with sync_playwright() as p:
         n = pl.locator('.lvgift').count(); won.first.click(); W(pl, 500)
         T('tapping the IOU keeps it (saved for later)', pl.locator('.lvgift').count() == n and 'is saved' in pl.inner_text('#toast'))
     else:
-        T('winner gets an IOU pack on Today (or scored 0: XP only)', pl.locator('.lvgift').count() >= 0 and sql("select count(*) from dg_live where awarded")[0][0] > 0)
+        T('winner gets an IOU pack on Today (or scored 0: XP only)', sql("select count(*) from dg_inbox_all where item->>'t' like 'Dugout Live:%%' and at > now() - interval '5 minutes'")[0][0] > 0)
     c1.close(); c2.close()
 
     # ---- email not set up yet: no buttons that don't work ----
