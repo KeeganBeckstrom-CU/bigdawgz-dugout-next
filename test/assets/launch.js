@@ -172,7 +172,8 @@
     var name = (o.name || 'Your team') + (o.age ? ' ' + o.age : ''), st = ' style="--tp:' + tp + ';--ta:' + ta + '"';
     var logo = safe(function () { return bpLogoOf(o, b); }, '');
     var img = logo ? '<img class="zllogo" src="' + E(logo) + '" alt="">' : '<span class="zllogo">' + mark(110) + '</span>';
-    if (true) return '<div class="zload zp"' + st + ' role="status" aria-label="Opening ' + E(name) + '"><div class="zlcard">' + img + '<small>' + E(name) + '</small><b>Opening your team</b><i class="zlspin"></i></div></div>';
+    var l3 = typeof b.logo3 === 'string' && /^data:image\//.test(b.logo3) ? '<img class="zlstamp" src="' + E(b.logo3) + '" alt="">' : '';   /* Dec 18: the team's other logo, faint */
+    if (true) return '<div class="zload zp"' + st + ' role="status" aria-label="Opening ' + E(name) + '"><div class="zlcard">' + l3 + img + '<small>' + E(name) + '</small><b>Opening your team</b><i class="zlspin"></i></div></div>';
     return '<div class="zload zk"' + st + ' role="status" aria-label="Opening ' + E(name) + '"><img class="zlbg" src="' + I + 'park.jpg" alt=""><div class="zlmid">' + img +
       '<span class="zlboard"><img src="' + I + 'plank.png" alt=""><span><b>' + E(name) + '</b><small>Loading your team…</small></span></span><img class="zlball" src="' + I + 'ball.png" alt=""></div></div>';
   }
@@ -408,6 +409,7 @@
     'html.zlp .bpt{font:800 30px/1.05 Inter,-apple-system,sans-serif!important;letter-spacing:-.02em}html.zlp .bpot b{font:700 17px/1.15 Inter,-apple-system,sans-serif}' +
     'html.zlp .bpch{background:color-mix(in srgb,var(--ta) 14%,transparent);color:var(--ta)}html.zlp .zl-other{background:var(--ta);box-shadow:none}' +
     /* the Basepaths mark on these screens */
+    '#zteamload .zlcard{position:relative;overflow:hidden}#zteamload .zlstamp{position:absolute;right:-30px;bottom:-34px;width:170px;height:170px;object-fit:contain;opacity:.13;transform:rotate(-12deg);pointer-events:none}' +
     '#zteamload .zload{z-index:200}.zload img.zllogo{object-fit:contain;border-radius:0}.zload .zllogo{display:block}.zllogo svg{display:block;width:100%;height:100%;border-radius:22%}.zp .zllogo{width:96px;height:96px}.zp .bpwm{font:italic 800 30px/1 Archivo,"Arial Black",sans-serif;font-stretch:125%;color:#fff}.zp .bpwm span{color:var(--ta)}.zp small{color:#98A1B3}' +
     '.zl-mark{display:block;width:84px;height:84px;margin:0 auto;filter:drop-shadow(0 8px 14px rgba(0,0,0,.45))}.zl-mark svg{display:block;width:100%;height:100%;border-radius:22%}' +
     'html.zlk .bpwm{color:#fff4dc;text-shadow:0 2px 0 #4a2a14}html.zlk .bpwm span{color:#ffd35a}html.zlp .zl-other{color:#fff}';

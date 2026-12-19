@@ -225,7 +225,7 @@ with sync_playwright() as p:
     c.close()
 
     # ---- Dec 18: a brand-new team, My teams button, adding an account, Team look, player view, More ----
-    sql("delete from dg_users where email in ('owl-coach@check.test')"); sql("delete from dg_orgs where name in ('Lake Owls','River Cats')")
+    sql("delete from dg_users where email in ('owl-coach@check.test')"); sql("delete from dg_orgs where name in ('Lake Owls','River Cats','Legends')")
     call('dz_signup', {'p_email': 'owl-coach@check.test', 'p_pw': 'pass1234', 'p_name': 'Olly Coach', 'p_role': 'coach'})
     for n in ['Lake Owls', 'River Cats']:
         sql("insert into dg_orgs(name, age) values (%s, '10U')", (n,))
@@ -255,13 +255,31 @@ with sync_playwright() as p:
     T('Team look: no pitbull anywhere', g.evaluate("[...document.images].filter(i=>/team-logo\\.png/.test(i.src)||i.src.startsWith('data:image/webp')).length") == 0)
     LG = 'data:image/svg+xml;utf8,' + '%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 10 10%22%3E%3Ccircle cx=%225%22 cy=%225%22 r=%225%22 fill=%22%230E5E3C%22/%3E%3C/svg%3E'
     PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
-    g.evaluate("I=>{bpLkKeep();Object.assign(BP.lk,{logo:I[0],bg:I[0],banner:I[0],primary:'#0E5E3C',accent:'#F0B428'});bpLkRefresh()}", [PNG]); W(g, 300)
+    T('Team look: no banner, big logo or background photo uploads', g.locator('[data-lkimg=banner],[data-lkimg=bg],[data-lkimg=word]').count() == 0 and g.locator('[data-lkimg=logo2]').count() == 1 and g.locator('[data-lkimg=logo3]').count() == 1)
+    # logo clean-up: a logo on a white box, with white inside the logo
+    cl = g.evaluate("""async()=>{const c=document.createElement('canvas');c.width=300;c.height=300;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,300,300);x.fillStyle='#10204A';x.beginPath();x.arc(150,150,100,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(150,150,40,0,7);x.fill();
+      const r=await bpCleanLogo(c.toDataURL('image/png'));const im=new Image();await new Promise(z=>{im.onload=z;im.src=r.url});const o=document.createElement('canvas');o.width=im.width;o.height=im.height;const y=o.getContext('2d');y.drawImage(im,0,0);
+      const px=(a,b)=>Array.from(y.getImageData(Math.round(a*im.width),Math.round(b*im.height),1,1).data);return {bg:r.bg,w:im.width,h:im.height,corner:px(.02,.02),mid:px(.5,.5),ring:px(.5,.15)}}""")
+    T('Clean-up: takes out the white box', cl['bg'] and cl['corner'][3] == 0)
+    T('Clean-up: keeps the white inside the logo', cl['mid'][3] == 255 and min(cl['mid'][:3]) > 230)
+    T('Clean-up: trims to the logo (square, no empty border)', cl['w'] == cl['h'] and cl['ring'][3] == 255)
+    clean = g.evaluate("async()=>{const c=document.createElement('canvas');c.width=200;c.height=200;const x=c.getContext('2d');x.fillStyle='#10204A';x.beginPath();x.arc(100,100,100,0,7);x.fill();const r=await bpCleanLogo(c.toDataURL('image/png'));return r.bg}")
+    T('Clean-up: leaves a logo that is already clean alone', clean is False)
+    rimc = g.evaluate("""async()=>{const c=document.createElement('canvas');c.width=300;c.height=300;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,300,300);x.fillStyle='#10204A';x.fillRect(60,60,180,180);
+      const px=async on=>{const r=await bpCleanLogo(c.toDataURL('image/png'),on);const im=new Image();await new Promise(z=>{im.onload=z;im.src=r.url});const o=document.createElement('canvas');o.width=im.width;o.height=im.height;const y=o.getContext('2d');y.drawImage(im,0,0);
+        const row=Array.from(y.getImageData(0,Math.round(im.height/2),im.width,1).data);let k=0;while(k<im.width&&row[k*4+3]<250)k++;return row.slice(k*4,k*4+4)};return [await px(true),await px(false)]}""")
+    T('Clean-up: sticker edge on = a white rim around the logo', rimc[0][3] == 255 and min(rimc[0][:3]) > 230)
+    T('Clean-up: sticker edge off = no rim', max(rimc[1][:3]) < 90)
+    g.evaluate("I=>{bpLkKeep();Object.assign(BP.lk,{logo:I[0],logo2:I[1],logo3:I[2],primary:'#0E5E3C',accent:'#F0B428'});bpLkRefresh()}", [PNG, PNG + '#2', PNG + '#3']); W(g, 300)
     g.click('[data-a="bplkapply"]'); W(g, 2500)
     T('Team look: after Update, the page header uses the team logo', g.locator('.ph .phi').get_attribute('src') == PNG)
-    T('Team look: after Update, the background is the team photo', g.evaluate("document.documentElement.classList.contains('ztc-bg') && getComputedStyle(document.body,'::before').opacity==='1'"))
+    T('Team look: after Update, the background is the team colors (no photo)', g.evaluate("document.documentElement.classList.contains('ztc-team') && /repeating-linear-gradient/.test(getComputedStyle(document.body,'::before').backgroundImage) && !/url\(/.test(getComputedStyle(document.body,'::before').backgroundImage)"))
+    T('Team look: only the three logos are saved (no banner, big logo or photo)', g.evaluate("Object.keys(BP.brand).filter(k=>/logo|bg|banner|word/.test(k)).sort().join()") == 'logo,logo2,logo3')
     T('Team look: after Update, the team colors are on the page', g.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--tp').trim().toUpperCase()") == '#0E5E3C')
-    g.evaluate("go('ztoday')"); W(g, 1000); T('Today: "My teams" button shows the team logo', g.locator('#app .sm-teams img').get_attribute('src') == PNG)
-    g.goto(B + 'bullpen/'); W(g, 2500); T('Drills page: team photo behind it too', g.evaluate("document.documentElement.classList.contains('ztc-bg')"))
+    g.evaluate("go('ztoday')"); W(g, 1000); T('Today: "My teams" button shows the second logo', g.locator('#app .sm-teams img').get_attribute('src') == PNG + '#2')
+    T('Today: the other logo is a faint stamp', g.locator('#app .sm-stamp').get_attribute('src') == PNG + '#3' and g.evaluate("getComputedStyle(document.querySelector('.sm-stamp')).display") == 'block')
+    T('Today: the stamp doesn\'t make the page wider', g.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+    g.goto(B + 'bullpen/'); W(g, 2500); T('Drills page: team colors behind it, no photo', g.evaluate("document.documentElement.classList.contains('ztc-team') && (!document.querySelector('img.bgfill') || getComputedStyle(document.querySelector('img.bgfill')).display==='none') && /repeating-linear-gradient/.test(getComputedStyle(document.body).backgroundImage)"))
     g.goto(B + 'app/'); W(g, 6000)
     # player view with no players
     g.evaluate("go('zmore')"); W(g, 800); g.locator('#app .sm-row', has_text='Player or parent view').click(); W(g, 800)

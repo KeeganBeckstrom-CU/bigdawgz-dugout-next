@@ -100,7 +100,12 @@ html.ztc-full.zmus .znav a.on small{color:var(--w3)!important}
 html.ztc-full.zmus .hall{background:var(--w3)!important}
 html.ztc-full.zmus .h-ext::before{background:linear-gradient(180deg,color-mix(in srgb,var(--w3) 15%,transparent) 0,transparent 35%,color-mix(in srgb,var(--w3) 75%,transparent) 70%,var(--w3) 100%)!important}
 
-/* Dec 18: a team that uploaded a background photo gets it behind everything instead of the park (lightly blurred, washed in the team color) */
-html.ztc-bg.paint body::before,html.ztc-bg.zmus body::before,html.ztc-full.ztc-bg.paint body::before,html.ztc-full.ztc-bg.zmus body::before{background:linear-gradient(180deg,color-mix(in srgb,var(--tp) 45%,transparent),color-mix(in srgb,var(--tp) 30%,transparent)),var(--tbg) center/cover no-repeat!important;filter:blur(4px) brightness(.62) saturate(.95)!important;opacity:1!important;mix-blend-mode:normal!important;inset:-40px!important;z-index:-1!important}
-/* ...and their banner photo across the top of the home screen */
-html.ztc-ban.simple .sm-park{background:var(--tban) 50% 50%/cover no-repeat!important}
+/* Dec 18: the background is the team's own colors (no photos): the main color fading darker down the page,
+   a glow of the accent color at the top, and thin jersey pinstripes */
+html.ztc-team.paint body::before,html.ztc-team.zmus body::before{content:""!important;position:fixed!important;inset:0!important;z-index:-1!important;pointer-events:none!important;
+  background:repeating-linear-gradient(90deg,transparent 0 27px,rgba(255,255,255,.04) 27px 29px),radial-gradient(130% 55% at 50% -8%,color-mix(in srgb,var(--ta) 30%,transparent),transparent 62%),linear-gradient(180deg,color-mix(in srgb,var(--tp) 80%,#04060b) 0%,color-mix(in srgb,var(--tp) 48%,#04060b) 58%,color-mix(in srgb,var(--tp) 30%,#04060b) 100%)!important;
+  filter:none!important;opacity:1!important;mix-blend-mode:normal!important;transform:none!important}
+html.ztc-team.paint body,html.ztc-team.zmus body{background:color-mix(in srgb,var(--tp) 30%,#04060b)!important}
+/* ...the same team-color background on the Drills, Play, Film Room and Arcade pages (they used a blurred photo) */
+html.ztc-team:not(.zpar) img.bgfill{display:none!important}
+html.ztc-team:not(.zpar):not(.paint):not(.zmus) body{background:repeating-linear-gradient(90deg,transparent 0 27px,rgba(255,255,255,.04) 27px 29px),radial-gradient(130% 55% at 50% -8%,color-mix(in srgb,var(--ta) 30%,transparent),transparent 62%),linear-gradient(180deg,color-mix(in srgb,var(--tp) 80%,#04060b) 0%,color-mix(in srgb,var(--tp) 48%,#04060b) 58%,color-mix(in srgb,var(--tp) 30%,#04060b) 100%) fixed!important;background-color:color-mix(in srgb,var(--tp) 30%,#04060b)!important}

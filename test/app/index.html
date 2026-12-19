@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html class="paint" lang="en"><head><script>window.ZHASH=location.hash</script><script src="../assets/test-mode.js"></script><meta name="robots" content="noindex"><meta name="bp-build" content="20261218181201"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<html class="paint" lang="en"><head><script>window.ZHASH=location.hash</script><script src="../assets/test-mode.js"></script><meta name="robots" content="noindex"><meta name="bp-build" content="20261218201726"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Basepaths</title><meta name="theme-color" content="#0C0F16">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,100,500..700;1,100..125,700..800&family=Inter:wght@400;500;600;700&family=Bungee&family=Press+Start+2P&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
@@ -600,6 +600,7 @@ body.bpm #app{max-width:none;padding-bottom:0}
 .lkpbtn{justify-self:start;background:var(--pa);color:#1B1026;font:400 15px var(--fd);padding:10px 16px;border-radius:12px}
 .lkpchip{justify-self:start;background:var(--pk);border:1.5px solid var(--pt);color:#fff;font-weight:800;font-size:13px;padding:4px 10px;border-radius:999px}
 .lkimgs{display:grid;gap:10px}.lki{display:grid;grid-template-columns:72px 1fr;gap:12px;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:10px}
+.lkpteams{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:999px;background:rgba(0,0,0,.3);color:#fff;font-weight:800;font-size:12px;margin-bottom:8px}.lkpteams img{width:22px;height:22px;border-radius:50%;object-fit:contain}.lkpc{position:relative;overflow:hidden}.lkpstamp{position:absolute;right:-14px;bottom:-18px;width:96px;height:96px;object-fit:contain;opacity:.16;transform:rotate(-12deg);pointer-events:none}.lkhint{margin-top:-4px}.lkib{flex-wrap:wrap;gap:6px 14px}.lkib .lnk{white-space:nowrap}
 .lkth{width:72px;height:72px;border-radius:12px;background:var(--blk);display:grid;place-items:center;overflow:hidden;font-size:28px}.lkth img{width:100%;height:100%;object-fit:contain}.lkth.banner img,.lkth.bg img{object-fit:cover}
 .lki small{display:block;color:var(--mute);font-weight:700;font-size:12.5px}.lkib{display:flex;align-items:center;gap:10px;margin-top:6px}.lkup{display:inline-flex;align-items:center;width:auto;cursor:pointer;min-height:40px}
 .lkcols{display:grid;gap:10px}.lkc{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:10px 12px}
@@ -4595,19 +4596,19 @@ async function bpSa(act,id,val,ok,then){try{await rpc("dz_sa",{p_tok:TOK,p_actio
 
 /* --- Team look (coach): logo, pictures, colors. One tap updates the whole team. --- */
 function bpLkInit(){const b=BP.brand||{},o=BP.org||{},leg=b.preset==="bigdawgz";
-  BP.lk={primary:b.primary||BP_DEF.primary,accent:b.accent||BP_DEF.accent,dark:b.dark||BP_DEF.dark,logo:b.logo||"",word:b.word||"",banner:b.banner||"",bg:b.bg||"",venmo:b.venmo||"",
+  BP.lk={primary:b.primary||BP_DEF.primary,accent:b.accent||BP_DEF.accent,dark:b.dark||BP_DEF.dark,logo:b.logo||"",logo2:b.logo2||"",logo3:b.logo3||"",venmo:b.venmo||"",
     name:o.name||"",age:o.age||"",year:o.year||"",city:o.city||"",leg}}
 function bpLkSrc(v){return v==="builtin:bigdawgz"?BD_LOGO:v}
 function bpLookHTML(){if(!BP.lk)bpLkInit();const d=BP.lk,p=bpPal(d),H=toHex,logo=bpLkSrc(d.logo)||"icon-192.png?v=3";
   const pv=`--pb:${H(p.bg)};--pb2:${H(p.bg2)};--pc:${H(p.card)};--pa:${H(p.amber)};--pk:${H(p.blk)};--pt:${H(p.trim)};--pm:${H(p.mute)}`;
   const col=(k,l,hint)=>`<div class="lkc"><label for="lk-${k}">${l}<small>${hint}</small></label><div class="lkcr"><input type="color" id="lkp-${k}" data-lk="${k}" value="${(hx(d[k])?toHex(hx(d[k])):"#000000").toLowerCase()}" aria-label="${l} color picker"><input id="lk-${k}" data-lk="${k}" value="${esc(d[k])}" maxlength="7" spellcheck="false" autocapitalize="characters" aria-label="${l} hex code"></div></div>`;
-  const img=(k,l,hint)=>{const v=bpLkSrc(d[k]);return `<div class="lki"><div class="lkth ${k}">${v?`<img src="${v}" alt="">`:`<span>${k==="logo"?"🛡️":k==="word"?"🔤":k==="banner"?"🏟️":"🖼️"}</span>`}</div><div class="dtx"><b>${l}</b><small>${hint}</small>
-    <div class="lkib"><label class="ghost sm lkup">${v?"Change":"Upload"}<input type="file" accept="image/*" data-lkimg="${k}" hidden></label>${v?`<button class="lnk" data-a="bplkrm:${k}">Remove</button>`:""}</div></div></div>`};
-  return topbar("Team look","Your logo, pictures and colors")+`<main class="lk">
+  const img=(k,l,hint)=>{const v=bpLkSrc(d[k]),raw=BP.lkRaw&&BP.lkRaw[k],own=v&&/^data:/.test(v);return `<div class="lki"><div class="lkth ${k}">${v?`<img src="${v}" alt="">`:`<span>${k==="logo"?"🛡️":k==="logo2"?"🅱️":"⭐"}</span>`}</div><div class="dtx"><b>${l}</b><small>${hint}</small>
+    <div class="lkib"><label class="ghost sm lkup">${v?"Change":"Upload"}<input type="file" accept="image/*" data-lkimg="${k}" hidden></label>${own&&!raw?`<button class="lnk" data-a="bplkcut:${k}" aria-label="Clean up: take out a plain background">✂️ Clean up</button>`:""}${raw&&BP.lkBgCut&&BP.lkBgCut[k]?`<button class="lnk lkedge" data-a="bplkedge:${k}" role="switch" aria-checked="${BP.lkEdge&&BP.lkEdge[k]?"true":"false"}">Sticker edge: ${BP.lkEdge&&BP.lkEdge[k]?"On":"Off"}</button>`:""}${raw?`<button class="lnk" data-a="bplkraw:${k}" aria-label="Undo clean-up">↩ Undo</button>`:""}${v?`<button class="lnk" data-a="bplkrm:${k}">Remove</button>`:""}</div></div></div>`};
+  return topbar("Team look","Your logos and colors")+`<main class="lk">
   <section class="lkprev" style="${pv}" aria-label="Preview"><div class="lkpt"><img src="${logo}" alt=""><div><b>${esc(d.name||"Your team")}</b><small>${esc([d.age,d.year].filter(Boolean).join(" · "))}</small></div></div>
-   ${d.banner?`<img class="lkpbn" src="${d.banner}" alt="">`:""}<div class="lkpb" ${d.bg?`style="background-image:linear-gradient(180deg,${rgba(p.bg,.86)},${rgba(p.bg2,.95)}),url('${d.bg}')"`:""}><div class="lkpc"><small>Today's work</small><b>Glove work · 10 min</b><i></i></div><span class="lkpbtn">Start practice</span><span class="lkpchip">🔥 5 day streak</span></div></section>
+   <div class="lkpb"><span class="lkpteams"><img src="${bpLkSrc(d.logo2)||logo}" alt="">My teams ⇄</span><div class="lkpc">${d.logo3?`<img class="lkpstamp" src="${bpLkSrc(d.logo3)}" alt="">`:""}<small>Today's work</small><b>Glove work · 10 min</b><i></i></div><span class="lkpbtn">Start practice</span><span class="lkpchip">🔥 5 day streak</span></div></section>
   <p class="pgs">This is how your team's app will look. Press <b>Update my team's look</b> and everyone on the team gets it.</p>
-  <h3 class="sec">Pictures</h3><div class="lkimgs">${img("logo","Team logo","Top bar, player cards and the team list. Square works best.")}${img("word","Big logo (optional)","The large logo on welcome screens. Uses your team logo if empty.")}${img("banner","Banner photo (optional)","Shows across the top of the home screen.")}${img("bg","Background photo (optional)","Sits behind everything, blended into your team colors.")}</div>
+  <h3 class="sec">Logos</h3><p class="pgs lkhint">Got a logo on a white box? We take the white out and trim the edges when you upload it, leaving a thin <b>sticker edge</b> so dark parts still show on your team color. Tap <b>↩ Undo</b> if it looks wrong.</p><div class="lkimgs">${img("logo","Team logo","Page headers, the team list and player cards.")}${img("logo2","Second logo (optional)","A simple mark, like a cap letter. Used in small spots like the My teams button.")}${img("logo3","Other logo (optional)","A mascot or script logo. Shows as a faint stamp on the Today card and the loading screen.")}</div>
   <h3 class="sec">Colors <span><button class="lnk" data-a="bplkpull" ${bpLkSrc(d.logo)&&/^data:/.test(bpLkSrc(d.logo))?"":"disabled"}>🎯 Pull from my logo</button></span></h3>
   <div class="lkcols">${col("primary","Main color","Backgrounds and cards")}${col("accent","Accent color","Buttons, highlights, borders")}${col("dark","Dark color","Top bar and boxes")}</div>
   <p class="pgs">Type a hex code like #1E3A8A or use the color picker. Very light main colors get darkened and very dark accents get brightened so words stay easy to read.</p>
@@ -4620,6 +4621,37 @@ function bpLookHTML(){if(!BP.lk)bpLkInit();const d=BP.lk,p=bpPal(d),H=toHex,logo
 function bpLkRefresh(){const y=scrollY;render();scrollTo(0,y)}
 function bpImg(file,max,type,q){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));c.getContext("2d").drawImage(im,0,0,c.width,c.height);
   let u=c.toDataURL(type,q);if(type==="image/webp"&&!/^data:image\/webp/.test(u))u=c.toDataURL("image/png");res(u)};im.onerror=()=>rej(new Error("bad_image"));im.src=r.result};r.onerror=()=>rej(new Error("bad_image"));r.readAsDataURL(file)})}
+/* Dec 18: logo clean-up. If the edges of the picture are one plain color (a white or colored box around the logo),
+   that color is taken out from the edges inward (so white inside the logo stays), the edge is softened, and the
+   empty space around the logo is trimmed. Returns {url, cut}. */
+function bpCleanLogo(src,rim){return new Promise(res=>{const im=new Image();im.onload=()=>{try{
+  const sc=Math.min(1,600/Math.max(im.width,im.height)),w=Math.max(1,Math.round(im.width*sc)),h=Math.max(1,Math.round(im.height*sc)),c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.drawImage(im,0,0,w,h);
+  const I=x.getImageData(0,0,w,h),D=I.data,N=w*h,at=(i)=>[D[i*4],D[i*4+1],D[i*4+2],D[i*4+3]];
+  const edge=[];for(let i=0;i<w;i++){edge.push(i,(h-1)*w+i)}for(let j=1;j<h-1;j++){edge.push(j*w,j*w+w-1)}
+  const op=edge.filter(i=>D[i*4+3]>200);let cut=false;
+  if(op.length>edge.length*.6){const med=k=>{const a=op.map(i=>D[i*4+k]).sort((p,q)=>p-q);return a[a.length>>1]},bg=[med(0),med(1),med(2)];
+    const dist=i=>Math.hypot(D[i*4]-bg[0],D[i*4+1]-bg[1],D[i*4+2]-bg[2]),T=46,T2=110;
+    if(op.filter(i=>dist(i)<T).length>op.length*.82){const seen=new Uint8Array(N),st=[];edge.forEach(i=>{if(D[i*4+3]>0&&dist(i)<T){seen[i]=1;st.push(i)}});
+      while(st.length){const i=st.pop(),px=i%w,py=(i-px)/w;D[i*4+3]=0;for(const n of[px>0?i-1:-1,px<w-1?i+1:-1,py>0?i-w:-1,py<h-1?i+w:-1])if(n>=0&&!seen[n]&&D[n*4+3]>0&&dist(n)<T){seen[n]=1;st.push(n)}}
+      /* soften: pixels touching the removed area that are close to the background color fade out, with the background color taken back out of them */
+      for(let i=0;i<N;i++){if(seen[i]||D[i*4+3]===0)continue;const px=i%w,py=(i-px)/w;let nb=false;for(const n of[px>0?i-1:-1,px<w-1?i+1:-1,py>0?i-w:-1,py<h-1?i+w:-1])if(n>=0&&seen[n]){nb=true;break}if(!nb)continue;
+        const d=dist(i);if(d>=T2)continue;const a=Math.max(.15,(d-T*.5)/(T2-T*.5));for(let k=0;k<3;k++)D[i*4+k]=Math.max(0,Math.min(255,Math.round((D[i*4+k]-(1-a)*bg[k])/a)));D[i*4+3]=Math.round(D[i*4+3]*a)}
+      /* sticker edge: a thin rim of the old background color hugging the logo, so dark parts still show on a dark team color */
+      if(rim!==false){const R=Math.max(3,Math.round(Math.max(w,h)*.022)),dd=new Float32Array(N).fill(1e9),q=[];
+        for(let i=0;i<N;i++)if(!seen[i]&&D[i*4+3]>40){dd[i]=0;q.push(i)}
+        for(let qi=0;qi<q.length;qi++){const i=q[qi],px=i%w,py=(i-px)/w,d0=dd[i];if(d0>=R)continue;
+          for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){if(!ox&&!oy)continue;const nx=px+ox,ny=py+oy;if(nx<0||ny<0||nx>=w||ny>=h)continue;const n=ny*w+nx,nd=d0+(ox&&oy?1.414:1);if(nd<dd[n]&&seen[n]){dd[n]=nd;q.push(n)}}}
+        for(let i=0;i<N;i++){if(!seen[i]||dd[i]>R)continue;const a=Math.max(0,Math.min(1,R+.5-dd[i]));for(let k=0;k<3;k++)D[i*4+k]=bg[k];D[i*4+3]=Math.round(255*a)}
+        /* the softened edge pixels sit on the rim now: make them solid */
+        for(let i=0;i<N;i++){if(seen[i]||D[i*4+3]===0||D[i*4+3]===255)continue;const a=D[i*4+3]/255;for(let k=0;k<3;k++)D[i*4+k]=Math.round(D[i*4+k]*a+bg[k]*(1-a));D[i*4+3]=255}}
+      cut=true}}
+  /* trim the empty space, keep a little room, make it square */
+  let x0=w,y0=h,x1=-1,y1=-1;for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(D[(j*w+i)*4+3]>16){if(i<x0)x0=i;if(i>x1)x1=i;if(j<y0)y0=j;if(j>y1)y1=j}
+  if(x1<0){res({url:src,cut:false,bg:false});return}
+  const trim=x0>2||y0>2||x1<w-3||y1<h-3;if(!cut&&!trim){res({url:src,cut:false,bg:false});return}
+  x.putImageData(I,0,0);const bw=x1-x0+1,bh=y1-y0+1,side=Math.round(Math.max(bw,bh)*1.06),o=document.createElement("canvas"),S=Math.min(400,side);o.width=S;o.height=S;const z=S/side;
+  o.getContext("2d").drawImage(c,x0,y0,bw,bh,Math.round((S-bw*z)/2),Math.round((S-bh*z)/2),Math.round(bw*z),Math.round(bh*z));
+  let u=o.toDataURL("image/webp",.92);if(!/^data:image\/webp/.test(u))u=o.toDataURL("image/png");res({url:u,cut:cut||trim,bg:cut})}catch(e){res({url:src,cut:false,bg:false})}};im.onerror=()=>res({url:src,cut:false,bg:false});im.src=src})}
 /* the 2 most-used real colors in the logo (skips white, black and greys) */
 function bpPull(src){return new Promise(res=>{const im=new Image();im.onload=()=>{const c=document.createElement("canvas"),n=48;c.width=n;c.height=n;const x=c.getContext("2d");x.drawImage(im,0,0,n,n);let D;try{D=x.getImageData(0,0,n,n).data}catch(e){res(null);return}
   const B={};for(let i=0;i<D.length;i+=4){if(D[i+3]<200)continue;const r=D[i],g=D[i+1],b=D[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b);if(mx-mn<38||mx<35||mn>225)continue;const k=(r>>5)+","+(g>>5)+","+(b>>5);(B[k]=B[k]||{n:0,s:[0,0,0]}).n++;B[k].s[0]+=r;B[k].s[1]+=g;B[k].s[2]+=b}
@@ -4628,12 +4660,12 @@ function bpPull(src){return new Promise(res=>{const im=new Image();im.onload=()=
   const main=lum(a)<=lum(b2)?a:b2,acc=main===a?b2:a;res({primary:toHex(main),accent:toHex(acc)})};im.onerror=()=>res(null);im.src=src})}
 async function bpLkApply(){const d=BP.lk;bpLkKeep();for(const k of["primary","accent","dark"])if(!hx(d[k])){toast("That "+({primary:"main",accent:"accent",dark:"dark"})[k]+" color isn't a hex code. Try one like #1E3A8A.");return}
   if(!d.name.trim()){toast("Add your team's name.");return}if(d.year&&!/^\d{4}$/.test(String(d.year))){toast("Season should look like "+bpSeason()+".");return}
-  const old=BP.brand||{},same=d.leg&&old.preset==="bigdawgz"&&["primary","accent","dark","logo","word","banner","bg"].every(k=>(d[k]||"")===(old[k]||""));
-  const b={primary:toHex(hx(d.primary)),accent:toHex(hx(d.accent)),dark:toHex(hx(d.dark)),venmo:d.venmo.replace(/^@/,"").trim()};["logo","word","banner","bg"].forEach(k=>{if(d[k])b[k]=d[k]});if(same){b.preset="bigdawgz";b.legacy=true}
+  const old=BP.brand||{},same=d.leg&&old.preset==="bigdawgz"&&["primary","accent","dark","logo","logo2","logo3"].every(k=>(d[k]||"")===(old[k]||""));
+  const b={primary:toHex(hx(d.primary)),accent:toHex(hx(d.accent)),dark:toHex(hx(d.dark)),venmo:d.venmo.replace(/^@/,"").trim()};["logo","logo2","logo3"].forEach(k=>{if(d[k])b[k]=d[k]});if(same){b.preset="bigdawgz";b.legacy=true}
   const o={name:d.name.trim(),age:d.age.trim(),year:String(d.year||"").trim(),city:d.city.trim()};BP.lkBusy=true;bpLkRefresh();
   try{const r=await rpc("dz_brand_save",{p_tok:TOK,p_brand:b,p_org:o});BP.bv=r.brand_v;try{localStorage.setItem("bp-brand-"+BP.org.id,JSON.stringify({v:r.brand_v,b}))}catch(e){}
     bpApply(Object.assign({},BP.org,{name:o.name,age:o.age.toUpperCase(),year:o.year?+o.year:null,city:o.city,logo:b.logo||null,colors:{primary:b.primary,accent:b.accent,dark:b.dark}}),b);
-    const tn=(o.name+" "+o.age.toUpperCase()).trim();if(S.team!==tn){S.team=tn;save()}BP.lkBusy=false;BP.lk=null;burst&&burst();toast("Updated! Everyone on the team gets the new look.");try{window.zTeamColors&&zTeamColors();window.zSimpleColors&&zSimpleColors()}catch(x){}bpLkRefresh()}
+    const tn=(o.name+" "+o.age.toUpperCase()).trim();if(S.team!==tn){S.team=tn;save()}BP.lkBusy=false;BP.lk=null;BP.lkRaw=null;BP.lkEdge=null;BP.lkBgCut=null;burst&&burst();toast("Updated! Everyone on the team gets the new look.");try{window.zTeamColors&&zTeamColors();window.zSimpleColors&&zSimpleColors()}catch(x){}bpLkRefresh()}
   catch(e){BP.lkBusy=false;toast(nmsg(e));bpLkRefresh()}}
 function bpLkKeep(){if(!BP.lk)return;document.querySelectorAll("[data-lk]").forEach(i=>{if(i.type!=="color")BP.lk[i.dataset.lk]=i.value})}
 document.addEventListener("input",e=>{const i=e.target.closest&&e.target.closest("[data-lk]");if(!i||!BP.lk)return;const k=i.dataset.lk;
@@ -4641,8 +4673,9 @@ document.addEventListener("input",e=>{const i=e.target.closest&&e.target.closest
   if(["primary","accent","dark"].includes(k)&&hx(BP.lk[k])){const p=bpPal(BP.lk),pv=$(".lkprev");if(pv){const H=toHex;[["--pb",p.bg],["--pb2",p.bg2],["--pc",p.card],["--pa",p.amber],["--pk",p.blk],["--pt",p.trim],["--pm",p.mute]].forEach(x=>pv.style.setProperty(x[0],H(x[1])))}}
   if(k==="name"){const b=$(".lkpt b");if(b)b.textContent=BP.lk.name||"Your team"}});
 document.addEventListener("change",async e=>{const i=e.target.closest&&e.target.closest("[data-lkimg]");
-  if(i&&BP.lk){const f=i.files&&i.files[0];if(!f)return;bpLkKeep();const k=i.dataset.lkimg,spec={logo:[400,"image/webp",.9],word:[700,"image/webp",.9],banner:[1200,"image/jpeg",.8],bg:[1100,"image/jpeg",.72]}[k];
-    try{BP.lk[k]=await bpImg(f,spec[0],spec[1],spec[2]);if(k==="logo"&&BP.lk.leg)BP.lk.leg=false;toast("Looks good. Press Update when you're ready.")}catch(x){toast("That picture didn't work. Try a PNG or JPG.")}bpLkRefresh();return}
+  if(i&&BP.lk){const f=i.files&&i.files[0];if(!f)return;bpLkKeep();const k=i.dataset.lkimg;
+    try{const raw=await bpImg(f,600,"image/png");BP.lkEdge=BP.lkEdge||{};BP.lkEdge[k]=true;const c=await bpCleanLogo(raw,true);BP.lk[k]=c.url;BP.lkRaw=BP.lkRaw||{};BP.lkBgCut=BP.lkBgCut||{};BP.lkBgCut[k]=!!c.bg;if(c.cut)BP.lkRaw[k]=raw;else delete BP.lkRaw[k];if(k==="logo"&&BP.lk.leg)BP.lk.leg=false;
+      toast(c.bg?"Took out the background and trimmed the edges. Press Update when you're ready.":c.cut?"Trimmed the empty space around it. Press Update when you're ready.":"Looks good. Press Update when you're ready.")}catch(x){toast("That picture didn't work. Try a PNG or JPG.")}bpLkRefresh();return}
   const r=e.target.closest&&e.target.closest("[data-bpsarole]");if(r){const[o,acc,st]=r.dataset.bpsarole.split(":");bpSa("member_set",o,{account:acc,role:r.value,status:st},"Role updated",()=>bpSaMem(o));return}
   const u=e.target.closest&&e.target.closest("[data-bpsaurole]");if(u){bpSa("user_role",u.dataset.bpsaurole,u.value,"Updated",bpSaUsers);return}});
 document.addEventListener("keydown",e=>{if(e.key!=="Enter")return;const id=e.target&&e.target.id;if(id==="bpq"){e.preventDefault();bpSearch()}else if(id==="saq"){e.preventDefault();BP.saQ=e.target.value.trim();bpSaUsers()}});
@@ -4676,7 +4709,10 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!t
   if(k==="bpsaadm"){bpSa("user_admin",v,a[2],a[2]==="true"?"They're an admin now":"Admin removed",bpSaUsers);return}
   if(k==="bpsaudel"){if(BP.saRm!==v){BP.saRm=v;render();return}BP.saRm="";bpSa("user_delete",v,null,"Account deleted",bpSaUsers);return}
   if(k==="bplook"){BP.lk=null;go("bplook");return}
-  if(k==="bplkrm"){bpLkKeep();BP.lk[v]="";if(v==="logo")BP.lk.leg=false;bpLkRefresh();return}
+  if(k==="bplkedge"){bpLkKeep();const raw=BP.lkRaw&&BP.lkRaw[v];if(!raw)return;BP.lkEdge=BP.lkEdge||{};BP.lkEdge[v]=!BP.lkEdge[v];bpCleanLogo(raw,BP.lkEdge[v]).then(c=>{BP.lk[v]=c.url;toast(BP.lkEdge[v]?"Sticker edge on: a thin rim keeps dark parts easy to see.":"Sticker edge off.");bpLkRefresh()});return}
+  if(k==="bplkcut"){bpLkKeep();const raw=bpLkSrc(BP.lk[v]);BP.lkEdge=BP.lkEdge||{};BP.lkEdge[v]=true;bpCleanLogo(raw,true).then(c=>{if(!c.cut){toast("No plain background to take out. It's already clean.");return}if(!c.bg)toast("No plain background, but I trimmed the empty space around it.");BP.lkBgCut=BP.lkBgCut||{};BP.lkBgCut[v]=!!c.bg;BP.lkRaw=BP.lkRaw||{};BP.lkRaw[v]=raw;BP.lk[v]=c.url;if(v==="logo")BP.lk.leg=false;if(c.bg)toast("Took out the background. Press Update to keep it.");bpLkRefresh()});return}
+  if(k==="bplkraw"){bpLkKeep();if(BP.lkRaw&&BP.lkRaw[v]){BP.lk[v]=BP.lkRaw[v];delete BP.lkRaw[v];toast("Back to the logo as you uploaded it.");bpLkRefresh()}return}
+  if(k==="bplkrm"){bpLkKeep();if(BP.lkRaw)delete BP.lkRaw[v];BP.lk[v]="";if(v==="logo")BP.lk.leg=false;bpLkRefresh();return}
   if(k==="bplkpull"){bpLkKeep();const s=bpLkSrc(BP.lk.logo);if(!s){toast("Upload your logo first.");return}bpPull(s).then(c=>{if(!c){toast("Couldn't find team colors in that logo. Type them in instead.");return}Object.assign(BP.lk,c);toast("Pulled your logo's colors. Press Update to use them.");bpLkRefresh()});return}
   if(k==="bplkapply"){bpLkApply();return}
   if(k==="bplkreset"){bpLkKeep();Object.assign(BP.lk,BP_DEF,{leg:false});toast("Basepaths colors. Press Update to use them.");bpLkRefresh();return}
@@ -5084,6 +5120,12 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.getElement
 /* --- background logo: see-through, always centered, never stretched --- */
 {const _b=bpThemeCSS;bpThemeCSS=function(b){const bg=b&&b.bg&&/^data:image\//.test(b.bg)?b.bg:"";if(!bg)return _b(b);
   return _b(Object.assign({},b,{bg:""}))+`\nbody::before{content:"";position:fixed;left:0;right:0;top:0;bottom:0;z-index:0;pointer-events:none;background:url("${bg}") 50% 50%/min(78vw,440px) auto no-repeat;opacity:.17;mix-blend-mode:screen}#app{position:relative;z-index:1}`}}
+/* Dec 18: team pages use the team colors for the background. The big logo, banner photo and background photo are gone
+   (even from older saves). A team can add a second logo (small spots) and an other logo (a faint stamp). */
+var LOGO2="",LOGO3="";
+{const _a=bpApply;bpApply=function(o,b){b=b?Object.assign({},b):b;if(b){delete b.word;delete b.banner;delete b.bg}_a(o,b);
+  const ok=v=>typeof v==="string"&&/^data:image\//.test(v)?v:"";LOGO2=ok(b&&b.logo2);LOGO3=ok(b&&b.logo3)}}
+{const _c=bpClearTheme;bpClearTheme=function(){_c.apply(this,arguments);LOGO2="";LOGO3=""}}
 
 {const st=document.createElement("style");st.textContent=`
 #toast{top:calc(10px + env(safe-area-inset-top));transform:translate(-50%,calc(-100% - 60px));visibility:hidden;transition:transform .25s,visibility 0s linear .25s}
@@ -5222,7 +5264,7 @@ nav,.nav{background:rgba(8,6,12,.94)!important}
 .top{background:#000!important}
 .sheet{background:linear-gradient(180deg,#3A1F6B,#1C0E36 240px)!important}`}
 {const _a=bpApply;bpApply=function(o,b){_a(o,b);if(!bwIsBD(BP.org,b))return;const st=document.getElementById("bptheme");if(!st)return;
-  const img=b&&b.bg&&/^data:image\//.test(b.bg)?b.bg:(b&&b.logo&&/^data:image\//.test(b.logo)?b.logo:BD_LOGO);
+  const img=b&&b.logo&&/^data:image\//.test(b.logo)?b.logo:BD_LOGO;/* Dec 18: no background photo */
   st.textContent=st.textContent.replace(/body::before\{[^}]*\}#app\{position:relative;z-index:1\}/,"")+"\n"+bwBlackCSS(img);
   const m=document.querySelector('meta[name="theme-color"]');if(m)m.content="#000000"}}
 
