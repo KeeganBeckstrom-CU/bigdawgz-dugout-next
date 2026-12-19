@@ -109,3 +109,5 @@ html.ztc-team.paint body,html.ztc-team.zmus body{background:color-mix(in srgb,va
 /* ...the same team-color background on the Drills, Play, Film Room and Arcade pages (they used a blurred photo) */
 html.ztc-team:not(.zpar) img.bgfill{display:none!important}
 html.ztc-team:not(.zpar):not(.paint):not(.zmus) body{background:repeating-linear-gradient(90deg,transparent 0 27px,rgba(255,255,255,.04) 27px 29px),radial-gradient(130% 55% at 50% -8%,color-mix(in srgb,var(--ta) 30%,transparent),transparent 62%),linear-gradient(180deg,color-mix(in srgb,var(--tp) 80%,#04060b) 0%,color-mix(in srgb,var(--tp) 48%,#04060b) 58%,color-mix(in srgb,var(--tp) 30%,#04060b) 100%) fixed!important;background-color:color-mix(in srgb,var(--tp) 30%,#04060b)!important}
+/* Dec 18 night: the page behind everything (seen when you pull past the top or bottom on a phone) is the team color too, never brown */
+html.ztc-team:not(.zpar){background:color-mix(in srgb,var(--tp) 30%,#04060b)!important}

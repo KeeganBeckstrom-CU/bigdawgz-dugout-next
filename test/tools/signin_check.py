@@ -232,6 +232,7 @@ with sync_playwright() as p:
         sql("insert into dg_members(org_id, account_id, role, status, head) select o.id, u.id, 'coach', 'active', true from dg_orgs o, dg_users u where o.name=%s and u.email='owl-coach@check.test'", (n,))
     owl = str(sql("select id from dg_orgs where name='Lake Owls'")[0][0]); cat = str(sql("select id from dg_orgs where name='River Cats'")[0][0])
     c, g = ctx(); g.goto(B + 'app/'); W(g, 2000); g.fill('#si-em', 'owl-coach@check.test'); g.fill('#si-pw', 'pass1234'); g.press('#si-pw', 'Enter'); W(g, 2500)
+    NAV = []; g.on('framenavigated', lambda f: NAV.append(f.url) if f == g.main_frame else None)
     T('My teams: no big "different account" button at the top', g.locator('.zl-other').count() == 0)
     T('My teams: "Add or switch account" row', g.locator('[data-zl=accts]', has_text='Add or switch account').is_visible())
     T('My teams: a team with no logo shows the Basepaths logo', g.locator('.bpo', has=g.locator('[data-a="bpopen:%s"]' % owl)).locator('img.bpol').get_attribute('src').startswith('icon-192'))
@@ -247,6 +248,8 @@ with sync_playwright() as p:
     T('new team: "My teams" button with the Basepaths logo', g.locator('#app .sm-teams img').get_attribute('src').startswith('icon-192'))
     g.click('#app .sm-teams', position={'x': 12, 'y': 20}); W(g, 2500); T('"My teams" button goes to My teams', g.evaluate('view') == 'bphome')
     g.click('[data-a="bpopen:%s"]' % cat); W(g, 7000)
+    T('opening a team never goes through the park page', not any(u.rstrip('/').endswith(':8765') or '?park' in u for u in NAV))
+    T('loading screen is gone once the team is drawn', g.locator('#zsplash').count() == 0)
     T('switching teams: the other team opens, loading screen gone', 'River Cats 10U' in txt(g) and g.locator('#zteamload').count() == 0 and g.evaluate('view') == 'ztoday')
     g.click('#app .sm-teams', position={'x': 12, 'y': 20}); W(g, 2500); g.click('[data-a="bpopen:%s"]' % owl); W(g, 7000)
     # Team look: Basepaths logo before anything is set, then the team's own look everywhere

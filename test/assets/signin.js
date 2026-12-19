@@ -278,7 +278,7 @@
 
   var st = document.createElement('style');
   st.textContent =
-    'html.si-on body{background:#0b1220 url(../assets/img/park.jpg) center/cover fixed}' +
+    'html.si-on body{background:radial-gradient(120% 40% at 50% -6%,rgba(47,111,214,.45),transparent 70%),#070a12 fixed}' +
     'html.si-on body::before{content:"";position:fixed;inset:0;background:linear-gradient(180deg,rgba(8,12,24,.72),rgba(8,12,24,.9));backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);pointer-events:none}' +
     '.si{position:relative;min-height:100vh;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;padding:calc(24px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom));max-width:440px;margin:0 auto;color:#f2f4f8;font:400 16px/1.45 Inter,-apple-system,"Segoe UI",Roboto,sans-serif}' +
     '.si-card{background:rgba(16,22,36,.86);border:1px solid rgba(255,255,255,.1);border-radius:24px;padding:24px 20px 22px;box-shadow:0 18px 50px rgba(0,0,0,.45)}' +
@@ -309,7 +309,7 @@
     '@keyframes sisp{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.si-spin{animation-duration:2s}}' +
     'html.si-on #zbar,html.si-on .nav,html.si-on #pnav{display:none!important}' +
     /* the app's painted theme styles every input, button and h1: keep these screens clean */
-    'html.si-on body{background:#0b1220 url(../assets/img/park.jpg) center/cover fixed!important}' +
+    'html.si-on body{background:radial-gradient(120% 40% at 50% -6%,rgba(47,111,214,.45),transparent 70%),#070a12 fixed!important}' +   /* Dec 18: Basepaths blue, no park photo */
     'html.si-on .si h1{text-shadow:none!important;color:#fff!important}' +
     'html.si-on .si input{background:#0c1220!important;border:1.5px solid #34405a!important;color:#fff!important;border-radius:14px!important;box-shadow:none!important}' +
     'html.si-on .si input:focus{border-color:#3D8BFF!important;box-shadow:0 0 0 3px rgba(61,139,255,.3)!important}html.si-on .si input::placeholder{color:#6f7a8e!important}' +

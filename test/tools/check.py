@@ -178,6 +178,15 @@ with sync_playwright() as p:
     else: g.evaluate("rg=>{S.sched=schedList().filter(e=>e.rg!==rg)}",e['rg'])
     T('...All in the series deletes the rest',g.evaluate("schedList().length")==n0)
     b.close()
+    # ---- Dec 18 night: no park page on the way in; loading screen first ----
+    b,c=ctx(p); g=c.new_page(); nav=[]; g.on('framenavigated',lambda f:nav.append(f.url) if f==g.main_frame else None)
+    g.goto(B); W(g,2500); T('opening the site goes straight to the app, not the park','/app/' in g.url)
+    T('the app starts with a loading screen in the page itself',('id="zsplash"' in g.evaluate("fetch('index.html').then(r=>r.text())")) and g.locator('#zsplash').count()==0)
+    g.goto(B+'?park'); W(g,2000); T('even the park link goes to the app in the new design','/app/' in g.url)
+    b.close()
+    b,c=ctx(p); g=c.new_page(); g.add_init_script("try{localStorage.setItem('test:bp-real','1')}catch(e){}"); g.goto(B+'app/'); W(g,2500)
+    T('sign-in screen: no park photo behind it','park' not in g.evaluate("getComputedStyle(document.body).backgroundImage"))
+    b.close()
     # sizes
     b,c=ctx(p); g=c.new_page()
     for w,h in [(320,568),(375,667),(430,932)]:

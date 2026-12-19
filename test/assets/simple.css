@@ -132,3 +132,9 @@ html.simple .sm-stamped,html.simple main.sm-topstamp{position:relative;isolation
 html.simple .sm-stamped{overflow:hidden}
 html.simple .sm-stamp{display:block!important;position:absolute;right:-22px;top:-12px;width:132px;height:132px;object-fit:contain;opacity:.14;transform:rotate(-12deg);pointer-events:none;z-index:-1}
 html.simple .sm-stamp.sm-stamp-top{right:-18px;top:34px;width:150px;height:150px;opacity:.12}
+/* Dec 18 night: the new design never shows the park photo as a background, even before the team colors load */
+html.simple.paint:not(.ztc-team) body::before{background:#070a12!important;filter:none!important}
+/* sign-in: Basepaths blue all the way out, no wood and no team stripes */
+html.simple.si-on{background:#070a12!important}
+html.simple.si-on body::before{background:none!important}
+html.simple.si-on .si{background:transparent!important;box-shadow:none!important;border:0!important}
