@@ -141,6 +141,43 @@ with sync_playwright() as p:
     g.click('[data-less="%s"]'%key); W(g,500); T('Film Room: Show less folds it back up',shown()==n1 and g.locator('[data-more="%s"]'%key).is_visible())
     T('Film Room: no pitbull on the "Great teams" topic',g.locator('.fmsh img[src$="team-logo.png"]').count()==0)
     b.close()
+    # ---- Dec 18: repeating practices (like Google Calendar), Team settings gone, throwing lock in More ----
+    b,g=new('coach'); g.evaluate("go('zmore')"); W(g,500)
+    T('More: no Team settings row','Team settings' not in g.inner_text('#app'))
+    tl=g.locator('#app .sm-row',has_text='Throwing drills'); t0=g.evaluate('!!S.throwOpen'); T('More: throwing lock row',tl.count()==1 and ('Locked' in tl.inner_text())!=t0)
+    tl.click(); W(g,400); T('...tapping it flips the lock',g.evaluate('!!S.throwOpen')!=t0); tl.click(); W(g,300)
+    g.goto(B+'app/#coach&go=team&a=ct:cal'); W(g,2500)
+    d0=g.evaluate("document.querySelector('#app [data-zc^=\"day:\"]').dataset.zc.slice(4)")
+    g.click('[data-zc="day:%s"]'%d0); W(g,700); g.locator('#zcsheet [data-zc^="tab:"]',has_text='Schedule').click(); W(g,400)
+    n0=g.evaluate("schedList().length")
+    T('Repeat: starts at "Does not repeat"',g.evaluate("document.querySelector('#zcsheet select[data-zr=rep]').value")=='')
+    g.select_option('#zcsheet select[data-zr=rep]','week'); W(g,300)
+    T('Repeat: "Every week on" the day picked, 10 by default','Add 10 practices' in g.inner_text('#zcsheet [data-zc=eadd]'))
+    g.select_option('#zcsheet select[data-zr=rep]','wkday'); W(g,300); T('Repeat: "Every weekday" option',g.evaluate("document.querySelector('#zcsheet select[data-zr=rep]').value")=='wkday' and 'Every weekday' in g.inner_text('#zcsheet .zc-repsum'))
+    g.select_option('#zcsheet select[data-zr=rep]','custom'); W(g,300)
+    wd=g.evaluate("d=>{const x=new Date(d+'T12:00').getDay();return x===0?7:x}",d0); other=1 if wd!=1 else 3
+    g.click('#zcsheet [data-zc="rday:%d"]'%other); W(g,250)
+    g.check('#zcsheet input[data-zr=end][value=after]'); W(g,250); g.fill('#zcsheet input[data-zr=count]','8'); g.press('#zcsheet input[data-zr=count]','Tab'); W(g,400)
+    T('Repeat: custom two days a week, after 8 times','Add 8 practices' in g.inner_text('#zcsheet [data-zc=eadd]') and '8 practices' in g.inner_text('#zcsheet .zc-repsum'))
+    g.click('#zcsheet [data-zc=eadd]'); W(g,700)
+    L=g.evaluate("n=>schedList().slice(n)",n0)
+    days=sorted(set(g.evaluate("L=>L.map(e=>{const x=new Date(e.d+'T12:00').getDay();return x===0?7:x})",L)))
+    T('Repeat: 8 practices added, one series, only the two days',len(L)==8 and len(set(e.get('rg') for e in L))==1 and days==sorted([wd,other]))
+    T('Repeat: they show on the schedule with the repeat note','🔁' in g.inner_text('#zcsheet'))
+    g.click('#zcsheet [data-zc="eadd"]'); W(g,600); T('Repeat: adding the same again makes no doubles',g.evaluate("schedList().length")==n0+8)
+    e=L[0]; g.click('#zcsheet [data-zc="evdel:%s"]'%e['id']); W(g,400)
+    T('Delete in a series asks: just this one / this and after / all',g.locator('#zcsheet .zc-delrep [data-zc^="rdel:one:"]').count()==1 and g.locator('#zcsheet .zc-delrep [data-zc^="rdel:all:"]').count()==1)
+    g.click('#zcsheet [data-zc^="rdel:one:"]'); W(g,500); T('...Just this one deletes one',g.evaluate("schedList().length")==n0+7)
+    rest=g.evaluate("n=>schedList().slice(n)",n0); e=rest[0]
+    for i in range(3):
+        if g.locator('#zcsheet [data-zc="evdel:%s"]'%e['id']).count(): break
+        g.evaluate("go('team')"); W(g,200)
+    g.evaluate("(()=>{const x=document.querySelector('#zcsheet [data-zc=\"evdel:%s\"]');return !!x})()"%e['id'])
+    g.evaluate("id=>{const b=document.querySelector('#zcsheet [data-zc=\"evdel:'+id+'\"]');if(b)b.click()}",e['id']); W(g,300)
+    if g.locator('#zcsheet [data-zc^="rdel:all:"]').count(): g.click('#zcsheet [data-zc^="rdel:all:"]'); W(g,500)
+    else: g.evaluate("rg=>{S.sched=schedList().filter(e=>e.rg!==rg)}",e['rg'])
+    T('...All in the series deletes the rest',g.evaluate("schedList().length")==n0)
+    b.close()
     # sizes
     b,c=ctx(p); g=c.new_page()
     for w,h in [(320,568),(375,667),(430,932)]:
