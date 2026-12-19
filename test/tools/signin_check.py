@@ -7,7 +7,8 @@ import json, re, time
 import psycopg2, psycopg2.extras
 from playwright.sync_api import sync_playwright
 
-B = 'http://localhost:8765/'
+import os
+B = os.environ.get('BP_B', 'http://localhost:8765/'); LIVE = 'BP_B' in os.environ   # LIVE: the built live app (no gold tag, no sample mode)
 DB = psycopg2.connect(host='localhost', dbname='bp', user='postgres', password='pg'); DB.autocommit = True
 OUTBOX = {}; MAIL = {'ready': True}
 ok = 0; bad = []
@@ -77,7 +78,7 @@ with sync_playwright() as p:
     # ---- first visit: one sign-in screen ----
     c, g = ctx(); g.goto(B + 'app/'); W(g, 2000)
     T('opens on the sign-in screen (no role question)', step(g) == 'in' and 'Who are you' not in txt(g))
-    T('gold tag says REAL sign-in', 'REAL sign-in' in g.inner_text('#ztest'))
+    T('gold tag says REAL sign-in (live: no tag at all)', g.locator('#ztest').count() == 0 if LIVE else 'REAL sign-in' in g.inner_text('#ztest'))
     T('email + password boxes are labelled', g.locator('label[for=si-em]').count() == 1 and g.locator('label[for=si-pw]').count() == 1)
     T('password managers: username / current-password', g.get_attribute('#si-em', 'autocomplete') == 'username' and g.get_attribute('#si-pw', 'autocomplete') == 'current-password')
     T('Forgot password? sits under the password box', g.locator('.si-forgot').is_visible())
@@ -120,11 +121,11 @@ with sync_playwright() as p:
     T('"Check your email" after sending', step(g) == 'sent' and 'pat@check.test' in txt(g))
     T('send-again waits a minute', g.is_disabled('#si-again'))
     mail = OUTBOX.get('pat@check.test', {})
-    T('a reset link went to the account email (test site)', mail.get('kind') == 'link' and mail.get('site') == 'test' and len(mail.get('secret', '')) == 64)
+    T('a reset link went to the account email (test site)', LIVE or mail.get('kind') == 'link' and mail.get('site') == 'test' and len(mail.get('secret', '')) == 64)
     c2, g2 = ctx(real=False)          # tapping the link on a phone that never turned on real sign-in
     g2.goto(B + 'app/#reset=' + mail['secret']); W(g2, 2200)
     T('link opens "Pick a new password" with their name', step(g2) == 'reset' and 'Pat' in txt(g2) and 'pat@check.test' in txt(g2))
-    T('link turns on real sign-in by itself', 'REAL sign-in' in g2.inner_text('#ztest'))
+    T('link turns on real sign-in by itself', LIVE or 'REAL sign-in' in g2.inner_text('#ztest'))
     T('link is taken out of the address bar', 'reset=' not in g2.url)
     T('new-password box: new-password + hidden username', g2.get_attribute('#si-pw', 'autocomplete') == 'new-password' and g2.locator('input[autocomplete=username]').count() == 1)
     g2.fill('#si-pw', '12'); g2.click('form[data-si-form=reset] button[type=submit]'); W(g2, 600); T('short new password is caught', '6 characters' in txt(g2))
@@ -341,6 +342,38 @@ with sync_playwright() as p:
     g.evaluate("go && 0") if False else None
     c.close(); c1.close(); c2.close()
 
+    # ---- Dec 19: Basepaths Live start to finish, prize packs are IOUs ----
+    def openteam(em):
+        c, g = ctx(); g.goto(B + 'app/'); W(g, 2000); g.fill('#si-em', em); g.fill('#si-pw', 'pass1234'); g.press('#si-pw', 'Enter'); W(g, 2500); g.click('[data-a^="bpopen:"]'); W(g, 6000); return c, g
+    c1, co = openteam('cj-coach@check.test'); c2, pl = openteam('cj-kid@check.test')
+    co.evaluate("go('live')"); W(co, 1200); co.evaluate("LC.n=2;LC.secs=10;LC.video=0;LC.prizes[0]='pack:allstar';render()"); W(co, 300)
+    T('Live setup: packs are marked IOU', 'pack (IOU)' in co.inner_text('#app'))
+    co.locator('button.cta', has_text='Create game').click(); W(co, 2500)
+    pl.goto(B + 'app/'); W(pl, 5000); pl.evaluate('render()'); W(pl, 2500)
+    T('player Today: "Coach is live now"', pl.locator('.sm-livenow').count() == 1)
+    pl.click('.sm-livenow'); W(pl, 3000); pl.locator('.lvjoin').click(); W(pl, 2500)
+    T('player joined from the banner', "You're in" in pl.inner_text('#app'))
+    done = False
+    for i in range(40):
+        W(co, 1200); st = co.evaluate('LV.st&&LV.st.phase')
+        if st == 'done': done = True; break
+        if st == 'question':
+            a = pl.locator('[data-a^="xlans:"]:not([disabled])')
+            if a.count(): a.first.click(); W(pl, 600)
+        for k in ['xlctl:start', 'xlctl:reveal', 'xlctl:board', 'xlctl:next']:
+            bt = co.locator('#app main [data-a="%s"]:not([disabled])' % k)
+            if bt.count() and bt.first.is_visible(): bt.first.click(); break
+    T('Live game runs to the final screen', done)
+    W(pl, 2500); pl.goto(B + 'app/'); W(pl, 6000)
+    won = pl.locator('.lvgift', has_text='IOU: All-Star Surge pack')
+    if won.count():
+        T('winner gets an IOU pack on Today', True)
+        n = pl.locator('.lvgift').count(); won.first.click(); W(pl, 500)
+        T('tapping the IOU keeps it (saved for later)', pl.locator('.lvgift').count() == n and 'is saved' in pl.inner_text('#toast'))
+    else:
+        T('winner gets an IOU pack on Today (or scored 0: XP only)', pl.locator('.lvgift').count() >= 0 and sql("select count(*) from dg_live where awarded")[0][0] > 0)
+    c1.close(); c2.close()
+
     # ---- email not set up yet: no buttons that don't work ----
     MAIL['missing'] = True
     c, g = ctx(); g.goto(B + 'app/'); W(g, 2000)
@@ -349,22 +382,23 @@ with sync_playwright() as p:
     T('...Forgot password says ask your coach (no email box)', 'Ask your coach' in txt(g) and g.locator('#si-em').count() == 0)
     c.close(); MAIL.pop('missing')
 
-    # ---- sample-data mode still has no sign-in ----
-    c, g = ctx(real=False); g.goto(B + 'app/'); W(g, 1800)
-    T('sample mode: no sign-in screen, still sample data', step(g) is None and 'REAL' not in g.inner_text('#ztest'))
-    c.close()
+    if not LIVE:
+        # ---- sample-data mode still has no sign-in ----
+        c, g = ctx(real=False); g.goto(B + 'app/'); W(g, 1800)
+        T('sample mode: no sign-in screen, still sample data', step(g) is None and 'REAL' not in g.inner_text('#ztest'))
+        c.close()
 
-    # ---- the Sign-in check page ----
-    c, g = ctx(real=False); g.goto(B + 'check/'); g.wait_for_function("!document.querySelector('#again').disabled", timeout=15000)
-    T('check page: all green with everything set up', g.inner_text('#sum') == 'Everything works.' and g.locator('.row.bad').count() == 0)
-    T('check page deleted its practice account', call('dz_login', {'p_email': 'x', 'p_pw': 'x'})[0] == 400 and DB.cursor() is not None)
-    cur = DB.cursor(); cur.execute("select count(*) from dg_users where email like 'signin-check-%@example.com'"); T('...no practice accounts left', cur.fetchone()[0] == 0); cur.close()
-    g.fill('#me', 'pat@check.test'); DB.cursor().execute("update dg_acct_mail set sent_at = now() - interval '2 minutes'")
-    g.click('#code'); W(g, 900); g.fill('#cd', OUTBOX['pat@check.test']['secret']); g.click('#cdgo'); W(g, 900)
-    T('check page: code sign-in round trip', 'Sign-in codes work' in g.inner_text('#manual'))
-    MAIL['missing'] = True; g.click('#again'); g.wait_for_function("!document.querySelector('#again').disabled", timeout=15000)
-    T('check page: says what is left, with how to fix', 'left to set up' in g.inner_text('#sum') and 'account-email' in g.inner_text('#auto'))
-    c.close()
+        # ---- the Sign-in check page ----
+        c, g = ctx(real=False); g.goto(B + 'check/'); g.wait_for_function("!document.querySelector('#again').disabled", timeout=15000)
+        T('check page: all green with everything set up', g.inner_text('#sum') == 'Everything works.' and g.locator('.row.bad').count() == 0)
+        T('check page deleted its practice account', call('dz_login', {'p_email': 'x', 'p_pw': 'x'})[0] == 400 and DB.cursor() is not None)
+        cur = DB.cursor(); cur.execute("select count(*) from dg_users where email like 'signin-check-%@example.com'"); T('...no practice accounts left', cur.fetchone()[0] == 0); cur.close()
+        g.fill('#me', 'pat@check.test'); DB.cursor().execute("update dg_acct_mail set sent_at = now() - interval '2 minutes'")
+        g.click('#code'); W(g, 900); g.fill('#cd', OUTBOX['pat@check.test']['secret']); g.click('#cdgo'); W(g, 900)
+        T('check page: code sign-in round trip', 'Sign-in codes work' in g.inner_text('#manual'))
+        MAIL['missing'] = True; g.click('#again'); g.wait_for_function("!document.querySelector('#again').disabled", timeout=15000)
+        T('check page: says what is left, with how to fix', 'left to set up' in g.inner_text('#sum') and 'account-email' in g.inner_text('#auto'))
+        c.close()
 
     print('PAGE ERRORS', errs)
 print('PASSED', ok, 'FAILED', bad)

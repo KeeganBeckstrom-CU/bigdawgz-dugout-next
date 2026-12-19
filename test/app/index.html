@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html class="paint" lang="en"><head><script>window.ZHASH=location.hash</script><script src="../assets/test-mode.js"></script><meta name="robots" content="noindex"><meta name="bp-build" content="20261218230526"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<html class="paint" lang="en"><head><script>window.ZHASH=location.hash</script><script src="../assets/test-mode.js"></script><meta name="robots" content="noindex"><meta name="bp-build" content="20261218235806"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Basepaths</title><meta name="theme-color" content="#0C0F16">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,100,500..700;1,100..125,700..800&family=Inter:wght@400;500;600;700&family=Bungee&family=Press+Start+2P&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
@@ -5301,7 +5301,7 @@ const LVID=[
  ["IJ5gBcva-4c","Phillies vs Red Sox","Bases loaded. The batter swings and his bat hits the catcher's glove. What's the call?",["Catcher's interference: batter to first","Strike","Foul ball","Batter is out"],0,"Catcher's interference: the batter goes to first, and with the bases loaded the run scores. That's a walk-off. Catchers, give the hitter room."],
  ["09oNYkzuzfs","2015, Royals at Cubs","A hit rolls into the ivy on the outfield wall. The outfielder can't find it and puts both arms up. What's the call?",["Ground-rule double","Home run","Inside-the-park home run","Triple"],0,"When a ball gets stuck in the ivy, it's a ground-rule double. Arms up tells the umpire the ball is lost."]];
 const lvPack=k=>(PACKS.find(p=>p.k===k)||{n:k}).n;
-function lvPrizeTxt(z){if(!z)return"";if(z.k==="wheel")return"Prize wheel";if(z.k==="pack")return lvPack(z.pk)+" pack";return(+z.n||0).toLocaleString("en-US")+" XP"}
+function lvPrizeTxt(z){if(!z)return"";if(z.k==="wheel")return"Prize wheel";if(z.k==="pack")return lvPack(z.pk)+" pack IOU";return(+z.n||0).toLocaleString("en-US")+" XP"}
 function lcPrize(v){const[k,x]=String(v||"").split(":");return k==="wheel"?{k:"wheel"}:k==="pack"?{k:"pack",pk:x}:{k:"xp",n:+x||0}}
 function lcCats(){return lqCats().filter(c=>c!=="all")}
 function lcPool(){const B=lqBank(),cs=LC.cats.length?LC.cats:lcCats();return B.filter(x=>cs.includes(x.cat))}
@@ -5311,7 +5311,7 @@ const lvIco={wheel:`<svg viewBox="0 0 24 24" class="lvi"><circle cx="12" cy="12"
 
 /* --- setup screen (coach) --- */
 function lcStep(key,val,min,max,step,unit){return `<div class="lcstep"><button data-a="xlc:${key}:${-step}" ${val<=min?"disabled":""} aria-label="Less">−</button><b>${val}${unit||""}</b><button data-a="xlc:${key}:${step}" ${val>=max?"disabled":""} aria-label="More">+</button></div>`}
-function lcPrizeSel(i){const v=LC.prizes[i]||"xp:50";const o=(i===0?[["wheel","Prize wheel"]]:[]).concat(PACKS.map(p=>["pack:"+p.k,p.n+" pack"]),[25,50,75,100,150,200,300,500,1000].map(n=>["xp:"+n,n.toLocaleString("en-US")+" XP"]));
+function lcPrizeSel(i){const v=LC.prizes[i]||"xp:50";const o=(i===0?[["wheel","Prize wheel"]]:[]).concat(PACKS.map(p=>["pack:"+p.k,p.n+" pack (IOU)"]),[25,50,75,100,150,200,300,500,1000].map(n=>["xp:"+n,n.toLocaleString("en-US")+" XP"]));
   return `<select data-lc="prize:${i}">${o.map(x=>`<option value="${x[0]}" ${x[0]===v?"selected":""}>${x[1]}</option>`).join("")}</select>`}
 function lcHTML(){const pool=lcPool(),cats=lcCats(),B=lqBank(),sel=LQ.sel.map(id=>B.find(x=>x.id===id)).filter(Boolean),n=Math.min(LC.n,pool.length),pick=LC.src==="pick";
   const ok=pick?sel.length>0&&sel.length<=30:n>0;
@@ -5367,7 +5367,7 @@ function wheelHTML(S_){const sp=S_.spin,sl=(S_.cfg&&S_.cfg.wheel)||[];if(!sp||sp
   if(sp.at&&(!LV.spin||LV.spin.at!==sp.at))LV.spin={at:sp.at,t0:Date.now()};
   const run=LV.spin&&LV.spin.at===sp.at,el=run?Date.now()-LV.spin.t0:0,landed=run&&el>=5200;
   return `<section class="lvwhl ${landed?"landed":""}"><h3>${lvIco.wheel} Prize wheel for ${esc(sp.name)}</h3><div class="lwbox"><i class="lwptr"></i><div class="lwrot" id="lwrot" data-to="${target}" data-left="${run&&!landed?Math.max(300,5200-el):0}" style="transform:rotate(${landed?target:0}deg)">${wheelSVG(sl)}</div></div>
-   ${landed?`<p class="lwwin"><b>${esc(sp.name)} won ${esc(lvPrizeTxt(sp.prize))}!</b><small>It's already in ${esc(sp.name)}'s app.</small></p>`:S_.host&&!sp.at?`<button class="cta" data-a="xlspin">Spin the wheel</button>`:!sp.at?`<p class="pgs ctr">Waiting for Coach to spin…</p>`:`<p class="pgs ctr">Spinning…</p>`}</section>`}
+   ${landed?`<p class="lwwin"><b>${esc(sp.name)} won ${esc(lvPrizeTxt(sp.prize))}!</b><small>${sp.prize&&sp.prize.k==="pack"?"Saved in "+esc(sp.name)+"'s app. It opens when card packs arrive.":"It's already in "+esc(sp.name)+"'s app."}</small></p>`:S_.host&&!sp.at?`<button class="cta" data-a="xlspin">Spin the wheel</button>`:!sp.at?`<p class="pgs ctr">Waiting for Coach to spin…</p>`:`<p class="pgs ctr">Spinning…</p>`}</section>`}
 function wheelRun(){const r=$("#lwrot");if(!r)return;const left=+r.dataset.left;if(!left)return;r.style.transition="none";r.style.transform="rotate(0deg)";r.getBoundingClientRect();
   r.style.transition=`transform ${left}ms cubic-bezier(.15,.65,.12,1)`;r.style.transform=`rotate(${r.dataset.to}deg)`;clearTimeout(LV.wt);LV.wt=setTimeout(()=>{if(view==="live"){render();burst()}},left+120)}
 
@@ -5403,7 +5403,7 @@ function lvGame(){const S_=LV.st,host=!!S_.host,me=S_.me,watch=!host&&!me,q=S_.q
      ${won.length?`<div class="lvprz">${won.map(b=>`<div><i>${ORD[b.rank-1]}</i><b>${esc(b.name)}</b><span>${esc(prize(b))}</span></div>`).join("")}${cfg&&cfg.rest?`<div class="rest"><i></i><b>Everyone else</b><span>${cfg.rest} XP</span></div>`:""}</div>`:""}
      ${lvTeamResult(S_)}${lvBeltDone(S_)}${wheelHTML(S_)}
      ${B.length>3?`<details class="lvall"><summary>Full results</summary>${board()}</details>`:""}
-     ${host?`<button class="${S_.spin&&S_.spin.i!=null&&!S_.spin.at?"ghost":"cta"}" data-a="xlnew">New game</button>`:me?`<section class="lvres ok"><b>You finished ${ordinal(me.rank)}!</b><small>${me.score.toLocaleString("en-US")} points · prizes land in your app</small></section><button class="ghost" data-a="xlnew">Done</button>`:`<button class="ghost" data-a="xlnew">Done watching</button>`}`}
+     ${host?`<button class="${S_.spin&&S_.spin.i!=null&&!S_.spin.at?"ghost":"cta"}" data-a="xlnew">New game</button>`:me?`<section class="lvres ok"><b>You finished ${ordinal(me.rank)}!</b><small>${me.score.toLocaleString("en-US")} points · prizes land in your app. Packs are IOUs for now</small></section><button class="ghost" data-a="xlnew">Done</button>`:`<button class="ghost" data-a="xlnew">Done watching</button>`}`}
   return topbar("Basepaths Live")+`<main class="lvm">${top}${h}</main>`+(ph==="question"||ph==="reveal"?"":nav())}
 
 function lvTeamResult(S_){const T=S_.teams,cfg=S_.cfg;if(!T||T.length<2||!cfg||!cfg.tnames)return"";const a=T.find(t=>t.t===0),b=T.find(t=>t.t===1);if(!a||!b)return"";
@@ -5447,7 +5447,8 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!t
   if(k==="xlnew"){lvStop();LV.pin="";LV.st=null;LV.spin=null;render();return}
   if(k==="xlw"){const pin=(a[1]||(($("#lvpin")||{}).value||"")).replace(/\D/g,"");if(pin.length!==6){LV.err="The PIN is 6 numbers.";render();return}
     (async()=>{try{await rpc("dz_live_watch",{p_tok:TOK,p_pin:pin});LV.err="";lvGo(pin);render()}catch(err){LV.err=err.message==="no_game"?"No game with that PIN right now.":err.message==="no_fans"?"Coach turned off watching for this game.":/function|schema/i.test(err.message||"")?"Coach's app needs an update first.":nmsg(err);render()}})();return}
-  if(k==="xgift"){const p=cardOwner();if(!p)return;const i=(p.gifts||[]).findIndex(g=>g.id===a.slice(1).join(":"));if(i<0)return;const g=p.gifts.splice(i,1)[0],pk=PACKS.find(x=>x.k===g.pk)||PACKS[0];
+  if(k==="xgift"){const p=cardOwner();if(!p)return;const i=(p.gifts||[]).findIndex(g=>g.id===a.slice(1).join(":"));if(i<0)return;if(window.BP_IOU!==false){toast("Your "+lvPack(p.gifts[i].pk)+" pack is saved. You can open it when card packs arrive.");return}
+    const g=p.gifts.splice(i,1)[0],pk=PACKS.find(x=>x.k===g.pk)||PACKS[0];
     p.opened=(p.opened||0)+1;const cs=openPack(p,pk);(p.cards=p.cards||[]).push(...cs);save();pkStart(pk.n,pk,cs);return}},true);
 document.addEventListener("change",e=>{const el=e.target.closest("[data-lc]");if(!el)return;const[f,i]=el.dataset.lc.split(":");
   if(f==="prize")LC.prizes[+i]=el.value;else if(f==="rest")LC.rest=+el.value;else if(f==="teamxp")LC.teamxp=+el.value;else if(f==="video")LC.video=+el.value;
@@ -5461,8 +5462,8 @@ document.addEventListener("input",e=>{const el=e.target.closest("[data-lcin]");i
 {const _r=render;render=function(){_r();if(NET&&view==="live"&&isCoach()&&!LV.pin&&!LV.beltAt){LV.beltAt=1;rpc("dz_live_find",{p_tok:TOK}).then(r=>{LV.belt=r&&r.belt||null;if(view==="live"&&!LV.pin){const y=scrollY;render();scrollTo(0,y)}}).catch(()=>{})}}}
 /* --- prize packs reach the player through the inbox --- */
 {const _mi=mergeInbox;mergeInbox=function(p,items){let ch=false;(items||[]).forEach(it=>{if(!it||!it.aid||it.kind!=="pack"||(p.got&&p.got[it.aid]))return;
-  (p.gifts=p.gifts||[]).push({id:it.aid,pk:it.pk,t:it.t||"Prize pack"});(p.shouts=p.shouts||[]).push({t:"🎁 You won a "+lvPack(it.pk)+" pack! "+(it.t||""),at:it.at||today(),aid:it.aid+"-s"});ch=true});return _mi(p,items)||ch}}
-function giftHTML(p){const G=(p&&p.gifts)||[];if(!G.length||isCoach()||isParent())return"";return G.map(g=>`<button class="lvgift" data-a="xgift:${esc(g.id)}"><span>🎁</span><span class="dtx"><b>Open your ${esc(lvPack(g.pk))} pack</b><small>${esc(g.t)}</small></span><span class="arr">›</span></button>`).join("")}
+  (p.gifts=p.gifts||[]).push({id:it.aid,pk:it.pk,t:it.t||"Prize pack"});(p.shouts=p.shouts||[]).push({t:"🎁 You won an IOU for a "+lvPack(it.pk)+" pack! It is saved for you and opens when card packs arrive. "+String(it.t||"").replace(/^Dugout Live/,"Basepaths Live"),at:it.at||today(),aid:it.aid+"-s"});ch=true});return _mi(p,items)||ch}}
+function giftHTML(p){const G=(p&&p.gifts)||[];if(!G.length||isCoach()||isParent())return"";return G.map(g=>`<button class="lvgift" data-a="xgift:${esc(g.id)}"><span>🎁</span><span class="dtx"><b>IOU: ${esc(lvPack(g.pk))} pack</b><small>${esc(String(g.t||"").replace(/^Dugout Live/,"Basepaths Live"))} · Saved for you. Opens when card packs arrive.</small></span><span class="arr">›</span></button>`).join("")}
 {const _c=cardsHTML;cardsHTML=function(){const h=_c(),g=giftHTML(cardOwner());return g?h.replace("<main>","<main>"+g):h}}
 {const _r=render;render=function(){_r();if(view!=="home"||isCoach()||isParent())return;const p=me(),m=document.querySelector("#app main");if(!p||!m||m.querySelector(".lvgift"))return;const g=giftHTML(p);if(g){const hero=m.firstElementChild;(hero||m).insertAdjacentHTML(hero?"afterend":"afterbegin",g)}}}
 

@@ -54,8 +54,8 @@
   };
   var VTAB = {
     player: { home: 'today', sched: 'today', me: 'me', xp: 'me', cards: 'me', cguide: 'me', locker: 'me', trade: 'me', osp: 'me', acct: 'me', hsp: 'play', boards: 'play', duel: 'play', chal: 'play', live: 'play', game: 'play', reels: 'drills', path: 'drills' },
-    parent: { fam: 'today', sched: 'cal', money: 'pay' },
-    coach: { ztoday: 'today', assign: 'today', plans: 'cal' }
+    parent: { fam: 'today', sched: 'cal', money: 'pay', live: 'more' },
+    coach: { ztoday: 'today', assign: 'today', plans: 'cal', live: 'more' }
   };
   function ct() { return safe(function () { return window._ct || 'players'; }, 'players'); }
   function tabNow() {
@@ -283,6 +283,7 @@
       var rq = safe(reqCount, 0);
       return title('More') +
         sec('Team', [row({ ic: 'team', t: 'Team requests', s: 'People asking to join, parents and new players', go: 'zreq', tag: rq ? rq + ' waiting' : '' }), row({ ic: 'team', t: 'Invite families', s: 'A link and QR code to join your team', a: '" data-zx="invite' }), row({ img: 'cat/star', t: 'Team logo and colors', s: 'Logos, colors and team name', a: 'zlook' }), row({ img: 'coin', t: 'Team Venmo', s: 'Where parents send dues. Each team adds its own.', a: 'zlook:venmo' }), row({ img: 'coin', t: 'Team Finance', s: 'Dues, fundraising and sponsors', href: ROOT + 'finance/' }), row({ img: 'binder', t: 'Roster and logins', s: 'Players, parents and approvals', go: 'ct:master' }), row({ img: 'cat/iq', t: 'Parent meetings', s: 'Your private notes', go: 'ct:meet' })]) +   /* Dec 18: Team settings removed: everything in it lives somewhere else (the throwing lock moved to Drills and arms) */
+        sec('Team game night', [row({ img: 'scoreboard', t: 'Basepaths Live', s: 'Host live team trivia. Everyone plays on their own phone.', go: 'live' })]) +
         sec('Drills and arms', [row({ img: 'bats', t: 'Drill library', s: 'Every drill, with videos', href: ROOT + 'bullpen/' }), row({ img: 'cat/arm', t: 'Throwing drills for players', s: S.throwOpen ? 'Players can see them. Tap to hide them.' : 'Hidden from players (what you assign still shows). Tap to unlock.', a: 'tlock', tag: S.throwOpen ? '🔓 Unlocked' : '🔒 Locked' }), row({ img: 'cat/arm', t: 'Arm care', s: 'Pitch counts and who can pitch', go: 'arm' }), row({ img: 'cat/goal', t: 'Review videos', s: 'One at a time', go: 'vrev' }), row({ img: 'chest-open', t: 'Drill inbox', s: 'Clips you saved from social media', go: 'inbox' }), row({ img: 'cat/hit', t: 'Add a drill', s: 'Paste a video link', go: 'qdrill' }), row({ img: 'cat/film', t: 'Who watched what', s: 'Every video and its views', go: 'vdb' })]) +
         sec('What the kids use', [row({ img: 'glove', t: 'Arcade', href: ROOT + 'play/' }), row({ img: 'scoreboard', t: 'High scores', go: 'hstab' }), row({ img: 'cat/path', t: 'Film Room', href: ROOT + 'clubhouse/film.html' }), row({ img: 'museum-icon', t: 'Baseball history', href: ROOT + 'museum/' })]) +
         sec('See the app as someone else', [row({ ic: 'me', t: 'Player or parent view', s: 'Nothing you tap there is saved', a: 'pvopen' })]) +
@@ -291,7 +292,7 @@
     /* ---- parent: More ---- */
     function parentMore() {
       return title('More') +
-        sec('For your player', [row({ ic: 'drills', t: 'Drills', s: 'Every drill, with videos', href: ROOT + 'bullpen/' }), row({ ic: 'star', t: 'Leaderboards', s: 'Team top scores', go: 'boards' })]) +
+        sec('For your player', [row({ ic: 'drills', t: 'Drills', s: 'Every drill, with videos', href: ROOT + 'bullpen/' }), row({ ic: 'star', t: 'Leaderboards', s: 'Team top scores', go: 'boards' }), row({ img: 'scoreboard', t: 'Basepaths Live', s: 'Watch the team\u2019s live trivia game', a: 'xlive' })]) +
         sec('Help the team', [row({ ic: 'pay', t: 'Team Finance', s: 'Your dues, fundraising and sponsors', href: ROOT + 'finance/' })]) +
         sec('Help and account', [row({ ic: 'book', t: 'Parent guide', s: 'How the app works', go: 'pguide' }), row({ ic: 'gear', t: 'Account and players', s: 'Passwords, add a player, sign out', go: 'acct' })]);
     }
@@ -367,6 +368,7 @@
       H.classList.toggle('sm-coins', r === 'player' && /^(locker)$/.test(view));
       var m = $1('#app > main'); if (!m || m.dataset.smok) return; m.dataset.smok = 1;
       drop(m, '.tutc'); drop(m, '.tuttip');
+      if (view === 'live') liveAuto(r);
       if (r === 'player') { if (view === 'home') playerToday(m); else if (view === 'me') playerMe(m); else if (view === 'locker') m.classList.add('sm-lock'); }
       if (r === 'parent') { if (view === 'fam') parentHome(m); else if (view === 'money') parentPay(m); else if (view === 'acct') parentAcct(m); }
       if (r === 'coach') { if (view === 'team') coachTeam(m); else if (view === 'vrev') oneVideo(); }
@@ -383,13 +385,26 @@
     }
     new MutationObserver(function () { if (role()) safe(chromeFix); }).observe($1('#app'), { childList: true, subtree: true });
 
+    /* Dec 19: "Coach is live" on the player's Today, so nobody has to hunt for the game */
+    var LVF = { at: 0, pin: '' };
+    function liveNow(m) {
+      if (!safe(function () { return !!(NET && TOK) && !S.peek; }, false)) return;
+      if (LVF.pin) { var t = m.querySelector('.sm-teamtop'), b = el('<button class="sm-livenow" data-a="xlive"><i></i><span><b>Coach is live now</b><small>Basepaths Live \u00B7 Tap to join the game</small></span><em>Join</em></button>'); if (t) t.after(b); else m.prepend(b); }
+      if (Date.now() - LVF.at < 20000) return; LVF.at = Date.now();
+      safe(function () { rpc('dz_live_find', { p_tok: TOK }).then(function (r) { var pin = r && r.pin && r.phase !== 'done' ? String(r.pin) : ''; if (pin !== LVF.pin) { LVF.pin = pin; if (view === 'home') render(); } }).catch(function () {}); });
+    }
+    var LVA = 0;
+    function liveAuto(r) {            /* opened by a link: look for Coach's game right away (the old screen waited for a tap) */
+      if (r === 'coach' || Date.now() - LVA < 8000) return;
+      if (safe(function () { return !!(NET && TOK) && !LV.pin && !(LV.found && LV.found.pin); }, false)) { LVA = Date.now(); safe(function () { lvFind(); }); }
+    }
     function playerToday(m) {
       var hero = kid(m, '.zhero'), next = kid(m, '.nextev'), week = kid(m, '.wkc');
       var log = fold('log', 'Log other practice', [kid(m, '.xtc'), kid(m, '.qsport'), kid(m, '.osbtn')]);
       drop(m, '.zdd'); drop(m, 'h2.zh2'); drop(m, '.ztip'); drop(m, '.zsibinv'); drop(m, '[data-a="go:finder"]'); drop(m, '.reelc');
       var safeNote = kid(m, '.safe');
       /* Dec 18 design: the team's own header (logo, name, colors) in place of the ballpark painting */
-      m.prepend(el('<div class="sm-teamtop"><img src="' + E(safe(function () { return LOGO; }, IMG + 'team-logo.png')) + '" alt=""><span><b>' + E(safe(function () { return S.team; }, 'Your team')) + '</b></span></div>'));
+      m.prepend(el('<div class="sm-teamtop"><img src="' + E(safe(function () { return LOGO; }, IMG + 'team-logo.png')) + '" alt=""><span><b>' + E(safe(function () { return S.team; }, 'Your team')) + '</b></span></div>')); liveNow(m);
       var at = hero; [next, week, log, safeNote].forEach(function (x) { if (x && at) { at.after(x); at = x; } });
       var me0 = me(), none = me0 && !(me0.hw || []).some(function (h) { return !h.done; });
       if (none && hero) hero.after(el('<div class="sm-two" style="margin:12px 0"><a class="sm-big" href="' + ROOT + 'bullpen/"><img src="' + IMG + 'bats.png" alt="">Pick a drill</a><a class="sm-big alt" href="' + ROOT + 'play/"><img src="' + IMG + 'ball.png" alt="">Play a game</a></div>'));
@@ -541,8 +556,9 @@
       while (hub.firstChild) all.lastChild.appendChild(hub.firstChild);
       var feat = el('<div class="cards" style="margin-top:6px"></div>'); pick.forEach(function (a) { var c = a.cloneNode(true); c.classList.remove('big'); feat.append(c); });
       hub.append(feat, all);
+      if (r !== 'parent') hub.prepend(el('<a class="sm-livecard" href="' + A('live') + '"><img src="' + IMG + 'scoreboard.png" alt=""><span><b>Basepaths Live</b><small>' + (r === 'coach' ? 'Host live team trivia on everyone\u2019s phone' : 'Coach\u2019s live team trivia. Tap to join the game.') + '</small></span><i>\u203A</i></a>'));
       if (r !== 'parent') {
-        hub.append(el('<details class="sm-fold"><summary>Play a teammate</summary><div class="sm-list">' + row({ img: 'glove', t: 'Head-to-Head', s: 'Same game, same time', href: A('duel') }) + row({ img: 'bats', t: 'Challenges', s: 'Beat a teammate\u2019s score', href: A('chal') }) + row({ img: 'scoreboard', t: 'Team game night', s: 'Join with Coach\u2019s PIN', href: A('live') }) + '</div></details>'));
+        hub.append(el('<details class="sm-fold"><summary>Play a teammate</summary><div class="sm-list">' + row({ img: 'glove', t: 'Head-to-Head', s: 'Same game, same time', href: A('duel') }) + row({ img: 'bats', t: 'Challenges', s: 'Beat a teammate\u2019s score', href: A('chal') }) + row({ img: 'scoreboard', t: 'Basepaths Live', s: 'Join Coach\u2019s live game', href: A('live') }) + '</div></details>'));
         hub.append(el('<div class="sm-list">' + row({ img: 'trophy', t: 'Leaderboards', s: 'Team top scores', href: A('boards') }) + '</div>'));
       }
       $$('.hubtitle h1').forEach(function (h) { h.textContent = 'Play'; }); $$('.legend').forEach(function (x) { all.lastChild.prepend(x); });
