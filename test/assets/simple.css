@@ -138,3 +138,30 @@ html.simple.paint:not(.ztc-team) body::before{background:#070a12!important;filte
 html.simple.si-on{background:#070a12!important}
 html.simple.si-on body::before{background:none!important}
 html.simple.si-on .si{background:transparent!important;box-shadow:none!important;border:0!important}
+/* Dec 18 audit: easier to tap */
+html.simple .bplink{min-height:44px;display:inline-flex;align-items:center}
+html.simple .lk .sec .lnk{min-height:40px;padding:8px 6px}
+html.simple .annrow .lnk{min-height:40px;padding:8px 10px}
+html.simple .fmtabs button,html.simple .fmtab,html.simple .ftabs button{min-height:40px}
+/* Dec 18 design: player Today header in the team's colors */
+html.simple .sm-teamtop{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:14px 16px;border-radius:22px;background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--ta,#ffd35a) 34%,transparent),transparent 60%),linear-gradient(135deg,color-mix(in srgb,var(--tp,#2F6FD6) 78%,#0b0d14),color-mix(in srgb,var(--tp,#2F6FD6) 40%,#0b0d14));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ta,#ffd35a) 45%,transparent)}
+html.simple .sm-teamtop img{width:60px;height:60px;object-fit:contain;flex:none}
+html.simple .sm-teamtop small{display:block;font:700 12px Inter,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:color-mix(in srgb,var(--ta,#ffd35a) 70%,#fff)}
+html.simple .sm-teamtop b{display:block;font:800 24px/1.1 Inter,system-ui,sans-serif;color:#fff}
+/* first-day card */
+html.simple .sm-start{margin:0 0 16px;padding:14px;border-radius:20px;background:color-mix(in srgb,var(--tp,#2F6FD6) 30%,#0b0d14);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ta,#ffd35a) 45%,transparent)}
+html.simple .sm-start-h{display:flex;justify-content:space-between;align-items:baseline;color:#fff}.sm-start-h b{font:800 19px Inter,system-ui,sans-serif}.sm-start-h small{opacity:.75;font-weight:600}
+html.simple .sm-start-bar{height:8px;border-radius:99px;background:rgba(255,255,255,.14);margin:10px 0;overflow:hidden}.sm-start-bar i{display:block;height:100%;background:var(--ta,#ffd35a);border-radius:99px}
+html.simple .sm-start-r{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 6px;border:0;border-top:1px solid rgba(255,255,255,.1);background:none;color:#fff;text-align:left;cursor:pointer;font:inherit}
+html.simple .sm-start-r>i{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;background:rgba(255,255,255,.14)}
+html.simple .sm-start-r.ok>i{background:var(--ta,#ffd35a);color:#141414}.sm-start-r.ok b{opacity:.7}
+html.simple .sm-start-r span{flex:1}.sm-start-r b{display:block;font-weight:700}.sm-start-r small{display:block;opacity:.72;font-size:13px}.sm-start-r em{font-style:normal;opacity:.6;font-size:20px}
+html.simple .sm-start-x{display:block;margin:6px auto 0;min-height:40px;padding:6px 14px;border:0;background:none;color:#fff;opacity:.7;text-decoration:underline;cursor:pointer;font:600 13px Inter,system-ui,sans-serif}
+/* invite sheet */
+#sm-inv{position:fixed;inset:0;z-index:300;display:grid;place-items:end center;background:rgba(0,0,0,.6)}
+#sm-inv .sm-inv-c{position:relative;width:min(100%,460px);box-sizing:border-box;padding:22px 18px calc(18px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;background:color-mix(in srgb,var(--tp,#2F6FD6) 26%,#0b0d14);color:#fff;font:500 15px/1.45 Inter,system-ui,sans-serif;display:grid;gap:10px}
+#sm-inv h2{margin:0;font:800 22px Inter,system-ui,sans-serif}#sm-inv p{margin:0;opacity:.85}
+#sm-inv .sm-inv-x{position:absolute;right:10px;top:10px;width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:18px;cursor:pointer}
+#sm-inv .sm-inv-qr{justify-self:center;padding:10px;border-radius:14px;background:#fff;line-height:0}#sm-inv .sm-inv-qr svg{width:190px;height:190px;display:block}
+#sm-inv .sm-inv-u{font-size:12.5px;word-break:break-all;text-align:center;opacity:.7}
+html.simple .sm-joinme{outline:3px solid var(--ta,#ffd35a);outline-offset:3px;border-radius:16px}

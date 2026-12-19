@@ -13,7 +13,7 @@
   run();
   function run() {
   var T = js('dugout12u-v3') || {};
-  if (T.who === 'parent') return;
+  if (T.who === 'parent' && /\/app\//.test(location.pathname)) return;   /* Dec 18: parents keep their own look in the team app, but get team colors on Play, Film Room and the other pages */
   var q = new URLSearchParams(location.search);
   var last = js('bp-last') || {}, c = last.org ? js('bp-brand-' + last.org) : null, b = (c && c.b) || {};
   var name = q.get('tn') || T.team || '';

@@ -6,6 +6,7 @@
    Load last (just before auto-update.js). Styles: assets/simple.css. */
 (function () {
   try { if (localStorage.getItem('bp-simple') === '0') return; } catch (e) {}
+  try { var jh = /[#&]join=([0-9a-f-]{8,})(?:&t=([^&]*))?/i.exec((window.ZHASH || '') + location.hash); if (jh) { sessionStorage.setItem('bp-join', JSON.stringify({ id: jh[1], t: decodeURIComponent(jh[2] || '') })); history.replaceState(null, '', location.pathname + location.search); } } catch (e) {}
   var H = document.documentElement, ROOT = document.currentScript.src.replace(/assets\/simple\.js.*$/, ''), IMG = ROOT + 'assets/img/';
   var page = location.href.replace(ROOT, '').replace(/[?#].*$/, '').replace(/index\.html$/, '');
   var APP = page === 'app/' && typeof render === 'function' && typeof S !== 'undefined';
@@ -21,6 +22,7 @@
   /* Pages the bottom bar replaces: the park (signed in) and the Clubhouse room */
   if (role() && page === '') { location.replace(ROOT + 'app/#go=' + (role() === 'coach' ? 'ztoday' : role() === 'parent' ? 'fam' : 'home')); return; }
   if (page === 'clubhouse/') { location.replace(ROOT + 'play/'); return; }
+  if (!role() && page === 'more/') { location.replace(ROOT + 'app/'); return; }   /* Dec 18: nobody lands on the old More page */
   if (role() && page === 'more/') { location.replace(ROOT + 'app/#go=' + (role() === 'player' ? 'me' : 'zmore')); return; }   /* the old second More page */
   if (role() && /^(cards|packs)\//.test(page)) { location.replace(ROOT + 'app/#go=' + (role() === 'player' ? 'me' : role() === 'coach' ? 'ztoday' : 'fam')); return; }
   H.classList.add('simple');
@@ -149,7 +151,7 @@
       var act = PL.filter(function (p) { return p.last === t; }).length, dn = 0, op = 0, late = 0;
       PL.forEach(function (p) { dn += hwDone(p).length; op += hwOpen(p).length; if (hwOpen(p).some(function (h) { return h.due && h.due < t; })) late++; });
       var ann = (S.ann || []).slice(-1)[0];
-      return title('Today', '', nice(t) + ' · ' + E(S.team)) +
+      return title('Today', '', nice(t) + ' · ' + E(S.team)) + safe(startCard, '') +
         '<div class="sm-two"><button type="button" class="sm-big" data-zx="assign"><img src="' + IMG + 'chest-open.png" alt="">Assign homework</button>' +
         '<button type="button" class="sm-big alt" data-zx="ann" aria-expanded="' + !!OPEN.ann + '"><img src="' + IMG + 'cat/star.png" alt="">Post announcement</button></div>' +
         (OPEN.ann ? '<div class="sm-fold"><div style="padding-top:12px"><label for="annt">Everyone on the team sees this</label><textarea id="annt" maxlength="280" placeholder="No practice Saturday."></textarea><button class="cta" data-a="annadd">Post to everyone</button></div></div>' : '') +
@@ -160,6 +162,44 @@
         safe(nudgeHTML, '') +
         (ann ? '<h2 class="sm-sec">Last announcement</h2><div class="annrow form"><span class="dtx"><b>' + E(ann.t) + '</b><small>' + nice(ann.at) + '</small></span><button class="lnk" data-a="anndel:' + ann.id + '">Delete</button></div>' : '');
     }
+    /* ---- coach: "Get your team started" (Dec 18): shows on Today until the basics are done, or the coach hides it ---- */
+    function startSteps() {
+      var real = safe(function () { return !!(NET && TOK); }, false), b = safe(function () { return BP.brand || {}; }, {});
+      var hasLogo = !!(b.logo), hasPl = (S.players || []).some(function (p) { return !p.tmp; }), hasEv = safe(function () { return schedList().length > 0; }, false), hasAnn = (S.ann || []).length > 0;
+      return [
+        { ok: hasLogo, t: 'Add your logo and colors', s: 'Make the app look like your team', a: 'data-a="zlook"' },
+        { ok: hasPl, t: 'Add your players', s: 'Build the roster, then families can join', a: 'data-sm="ct:master"' },
+        { ok: hasEv, t: 'Put your first practice on the calendar', s: 'It can repeat every week', a: 'data-sm="ct:cal"' },
+        { ok: hasAnn || !!S.invited, t: 'Invite your families', s: 'Send them the link to join your team', a: 'data-zx="invite"' }
+      ];
+    }
+    function startCard() {
+      if (S.startHide || safe(function () { return BP.brand && BP.brand.preset === 'bigdawgz'; }, false)) return '';
+      var L = startSteps(), done = L.filter(function (x) { return x.ok; }).length; if (done === L.length) return '';
+      if (!safe(function () { return NET && TOK; }, false) && (S.players || []).length > 3) return '';   /* the sample team is already set up */
+      return '<section class="sm-start" aria-label="Get your team started"><div class="sm-start-h"><b>Get your team started</b><small>' + done + ' of ' + L.length + ' done</small></div>' +
+        '<div class="sm-start-bar"><i style="width:' + Math.round(done / L.length * 100) + '%"></i></div>' +
+        L.map(function (x, i) { return '<button type="button" class="sm-start-r' + (x.ok ? ' ok' : '') + '" ' + x.a + '><i aria-hidden="true">' + (x.ok ? '✓' : i + 1) + '</i><span><b>' + x.t + '</b><small>' + (x.ok ? 'Done' : x.s) + '</small></span><em aria-hidden="true">›</em></button>'; }).join('') +
+        '<button type="button" class="sm-start-x" data-zx="starthide">Hide this</button></section>';
+    }
+    window.zInviteText = function () { var nm = safe(function () { return S.team; }, 'our team'), u = safe(function () { return inviteUrl(); }, location.origin + location.pathname); return { title: 'Join ' + nm + ' on Basepaths', text: 'Join ' + nm + ' on Basepaths. Tap the link, make your account, and ask to join the team.', url: u }; };
+    function inviteUrl() { var o = safe(function () { return BP.org; }, null), base = location.href.replace(/[?#].*$/, ''); return o && o.id ? base + '#join=' + o.id + '&t=' + encodeURIComponent(o.name || '') : base; }
+    /* ---- invite families (Dec 18): a link and a QR code that open the app on this team's join screen ---- */
+    function inviteOpen() {
+      var iv = zInviteText(), old = document.getElementById('sm-inv'); if (old) old.remove();
+      var real = safe(function () { return !!(NET && TOK && BP.org && BP.org.id); }, false);
+      var d = document.createElement('div'); d.id = 'sm-inv'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Invite your families');
+      d.innerHTML = '<div class="sm-inv-c"><button type="button" class="sm-inv-x" data-zx="invclose" aria-label="Close">✕</button><h2>Invite your families</h2>' +
+        '<p>Parents and players open this link, make an account and ask to join. You approve them in <b>Team requests</b>.</p>' +
+        (real ? '<div class="sm-inv-qr" id="sm-inv-qr" aria-label="QR code for the invite link"></div><p class="sm-inv-u">' + E(iv.url) + '</p>' : '<p class="sm-inv-u">The invite link and QR code work with real sign-in. This is the sample team.</p>') +
+        '<button type="button" class="cta" data-zx="invshare">Send the invite</button><button type="button" class="ghost" data-zx="invcopy">Copy the message</button></div>';
+      document.body.appendChild(d);
+      if (real) {
+        var put = function () { var q = window.zQR && zQR(iv.url), box = document.getElementById('sm-inv-qr'); if (q && box) box.innerHTML = q; else if (box) box.remove(); };
+        if (window.zQR) put(); else { var sc = document.createElement('script'); sc.src = ROOT + 'assets/qr-lib.js'; sc.onload = put; sc.onerror = put; document.head.appendChild(sc); }
+      }
+    }
+    window.zInviteOpen = inviteOpen;
     /* ---- coach: More ---- */
     /* ---- coach: Team requests (Dec 17): everyone waiting on the coach, in one place, with Refresh ---- */
     function reqs() {
@@ -179,6 +219,16 @@
     var _rt = render;
     render = function () {
       _rt.apply(this, arguments);
+      /* Dec 18: an invite link (#join=<team id>&t=<name>) lands on Find your team with that team found */
+      try {
+        var jn = JSON.parse(sessionStorage.getItem('bp-join') || 'null');
+        if (jn && safe(function () { return NET && TOK && view === 'bphome' && BP.home && BP.home.user; }, false)) {
+          sessionStorage.removeItem('bp-join');
+          if ((BP.home.orgs || []).some(function (o) { return o.id === jn.id; })) toast('You\u2019re already on ' + (jn.t || 'that team') + '.');
+          else { BP.q = jn.t || ''; BP.joinId = jn.id; view = 'bpfind'; _rt.apply(this, arguments); var qi = document.getElementById('bpq'); if (qi) { qi.value = jn.t || ''; safe(function () { bpSearch(); }); } }
+        }
+        if (view === 'bpfind' && BP.joinId) { var jc = document.querySelector('[data-a="bpjoin:' + BP.joinId + '"]'); if (jc) { var card = jc.closest('.bpo,.bpr,.form,div'); if (card && !card.classList.contains('sm-joinme')) { card.classList.add('sm-joinme'); card.scrollIntoView({ block: 'center' }); } } }
+      } catch (e) {}
       /* Dec 18: the team's other logo as a faint stamp in the corner of the Today card */
       try {
         var l3 = safe(function () { return LOGO3; }, '');
@@ -228,7 +278,7 @@
       var bookish = typeof famOn === 'function' && safe(famOn, false);
       var rq = safe(reqCount, 0);
       return title('More') +
-        sec('Team', [row({ ic: 'team', t: 'Team requests', s: 'People asking to join, parents and new players', go: 'zreq', tag: rq ? rq + ' waiting' : '' }), row({ img: 'cat/star', t: 'Team logo and colors', s: 'Logos, colors and team name', a: 'zlook' }), row({ img: 'coin', t: 'Team Venmo', s: 'Where parents send dues. Each team adds its own.', a: 'zlook:venmo' }), row({ img: 'coin', t: 'Money', s: 'Dues, payments and fundraising', go: 'ct:money' }), row({ img: 'binder', t: 'Roster and logins', s: 'Players, parents and approvals', go: 'ct:master' }), row({ img: 'trophy', t: 'Sponsors', s: 'Levels and who is asking', go: 'ct:spon' }), row({ img: 'cat/iq', t: 'Parent meetings', s: 'Your private notes', go: 'ct:meet' })]) +   /* Dec 18: Team settings removed: everything in it lives somewhere else (the throwing lock moved to Drills and arms) */
+        sec('Team', [row({ ic: 'team', t: 'Team requests', s: 'People asking to join, parents and new players', go: 'zreq', tag: rq ? rq + ' waiting' : '' }), row({ ic: 'team', t: 'Invite families', s: 'A link and QR code to join your team', a: '" data-zx="invite' }), row({ img: 'cat/star', t: 'Team logo and colors', s: 'Logos, colors and team name', a: 'zlook' }), row({ img: 'coin', t: 'Team Venmo', s: 'Where parents send dues. Each team adds its own.', a: 'zlook:venmo' }), row({ img: 'coin', t: 'Money', s: 'Dues, payments and fundraising', go: 'ct:money' }), row({ img: 'binder', t: 'Roster and logins', s: 'Players, parents and approvals', go: 'ct:master' }), row({ img: 'trophy', t: 'Sponsors', s: 'Levels and who is asking', go: 'ct:spon' }), row({ img: 'cat/iq', t: 'Parent meetings', s: 'Your private notes', go: 'ct:meet' })]) +   /* Dec 18: Team settings removed: everything in it lives somewhere else (the throwing lock moved to Drills and arms) */
         sec('Drills and arms', [row({ img: 'bats', t: 'Drill library', s: 'Every drill, with videos', href: ROOT + 'bullpen/' }), row({ img: 'cat/arm', t: 'Throwing drills for players', s: S.throwOpen ? 'Players can see them. Tap to hide them.' : 'Hidden from players (what you assign still shows). Tap to unlock.', a: 'tlock', tag: S.throwOpen ? '🔓 Unlocked' : '🔒 Locked' }), row({ img: 'cat/arm', t: 'Arm care', s: 'Pitch counts and who can pitch', go: 'arm' }), row({ img: 'cat/goal', t: 'Review videos', s: 'One at a time', go: 'vrev' }), row({ img: 'chest-open', t: 'Drill inbox', s: 'Clips you saved from social media', go: 'inbox' }), row({ img: 'cat/hit', t: 'Add a drill', s: 'Paste a video link', go: 'qdrill' }), row({ img: 'cat/film', t: 'Who watched what', s: 'Every video and its views', go: 'vdb' })]) +
         sec('What the kids use', [row({ img: 'glove', t: 'Arcade', href: ROOT + 'play/' }), row({ img: 'scoreboard', t: 'High scores', go: 'hstab' }), row({ img: 'cat/path', t: 'Film Room', href: ROOT + 'clubhouse/film.html' }), row({ img: 'museum-icon', t: 'Baseball history', href: ROOT + 'museum/' })]) +
         sec('See the app as someone else', [row({ ic: 'me', t: 'Player or parent view', s: 'Nothing you tap there is saved', a: 'pvopen' })]) +
@@ -294,6 +344,11 @@
       var k = b.dataset.zx;
       if (k === 'assign') { if (window.zCalAssign) zCalAssign([]); else go('assign'); }
       if (k === 'ann') { OPEN.ann = !OPEN.ann; render(); var t = $1('#annt'); if (t) t.focus(); }
+      if (k === 'starthide') { S.startHide = 1; safe(function () { save(); }); render(); }
+      if (k === 'invite') { safe(inviteOpen); }
+      if (k === 'invcopy') { var iv = zInviteText(); try { navigator.clipboard.writeText(iv.text + ' ' + iv.url); toast('Copied. Paste it in a text or email.'); } catch (x) { toast('Press and hold the link to copy it.'); } S.invited = 1; safe(function () { save(); }); }
+      if (k === 'invshare') { var iv2 = zInviteText(); if (navigator.share) navigator.share(iv2).catch(function () {}); else { try { navigator.clipboard.writeText(iv2.text + ' ' + iv2.url); toast('Copied. Paste it in a text or email.'); } catch (x) {} } S.invited = 1; safe(function () { save(); }); }
+      if (k === 'invclose') { var ivb = document.getElementById('sm-inv'); if (ivb) ivb.remove(); render(); }
       if (k === 'vn' || k === 'vp') { VR += k === 'vn' ? 1 : -1; oneVideo(); scrollTo(0, 0); }
     }, true);
     document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-a="annadd"]')) { var t = $1('#annt'); if (!t || t.value.trim()) OPEN.ann = false; } }, true);
@@ -329,7 +384,8 @@
       var log = fold('log', 'Log other practice', [kid(m, '.xtc'), kid(m, '.qsport'), kid(m, '.osbtn')]);
       drop(m, '.zdd'); drop(m, 'h2.zh2'); drop(m, '.ztip'); drop(m, '.zsibinv'); drop(m, '[data-a="go:finder"]'); drop(m, '.reelc');
       var safeNote = kid(m, '.safe');
-      m.prepend(el('<div class="sm-park" aria-hidden="true"></div>'));
+      /* Dec 18 design: the team's own header (logo, name, colors) in place of the ballpark painting */
+      m.prepend(el('<div class="sm-teamtop"><img src="' + E(safe(function () { return LOGO; }, IMG + 'team-logo.png')) + '" alt=""><span><b>' + E(safe(function () { return S.team; }, 'Your team')) + '</b></span></div>'));
       var at = hero; [next, week, log, safeNote].forEach(function (x) { if (x && at) { at.after(x); at = x; } });
       var me0 = me(), none = me0 && !(me0.hw || []).some(function (h) { return !h.done; });
       if (none && hero) hero.after(el('<div class="sm-two" style="margin:12px 0"><a class="sm-big" href="' + ROOT + 'bullpen/"><img src="' + IMG + 'bats.png" alt="">Pick a drill</a><a class="sm-big alt" href="' + ROOT + 'play/"><img src="' + IMG + 'ball.png" alt="">Play a game</a></div>'));

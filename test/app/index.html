@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html class="paint" lang="en"><head><script>window.ZHASH=location.hash</script><script src="../assets/test-mode.js"></script><meta name="robots" content="noindex"><meta name="bp-build" content="20261218212731"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<html class="paint" lang="en"><head><script>window.ZHASH=location.hash</script><script src="../assets/test-mode.js"></script><meta name="robots" content="noindex"><meta name="bp-build" content="20261218222014"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Basepaths</title><meta name="theme-color" content="#0C0F16">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,100,500..700;1,100..125,700..800&family=Inter:wght@400;500;600;700&family=Bungee&family=Press+Start+2P&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
@@ -1871,7 +1871,7 @@ function famHTML(){const K=kidsOf(),cur=K.find(p=>p.id===window._kid)||K[0];
     <label>Something hurt? (optional note)<input id="pnote" maxlength="120" placeholder="Inside of elbow after Tuesday"></label><button class="ghost warn" data-a="pain:${p.id}">🚩 My player's arm hurts</button></div>
    <h3 class="sec">🎉 Cheer them on</h3><div class="shq">${CHEERS.map((c,i)=>`<button data-a="cheer:${p.id}:${i}">${esc(c)}</button>`).join("")}</div>
    <p class="safe">Sore is okay. Pain is not. If ${esc(p.n)}'s arm hurts, no throwing until it's checked.</p></main>`+nav()}
-const CHEERS=["Proud of you! 💜","Way to put in the work!","Keep it up, Dawg! 🐾","That's how you get better!","Love watching you grow!"];
+const CHEERS=["Proud of you!","Way to put in the work!","Keep it up! 🐾","That's how you get better!","Love watching you grow!"];
 async function parentRpc(act,kid,val){if(!NET){return}try{await rpc("dz_parent",{p_tok:TOK,p_action:act,p_kid:kid,p_val:val});await netPull(false);render();return true}catch(e){toast(nmsg(e));return false}}
 async function parentPush(kid,item){if(S.peek){toast("Parent view is a preview. Nothing is sent.");return false}item.aid=nid();if(NET){const ok=await parentRpc("push",kid,[item]);return ok}const p=P(kid);mergeInbox(p,[Object.assign({from:"Parent"},item)]);save();render();return true}
 async function parentLog(kid){const n=+($("#pln").value||0),d=$("#pld").value||today(),w=$("#plw").value;if(!n||n<1||n>150){toast("Type how many pitches");return}if(await parentPush(kid,{kind:"plog",d,n,what:w}))toast("Logged. Coach can see it.")}
@@ -4095,7 +4095,7 @@ const reelsOn=()=>!!S.reelsOn;
 {const _n=nav;nav=function(){const h=_n();return reelsOn()?h:h.replace(/<button class="[^"]*" data-a="go:reels">[\s\S]*?<\/button>/,"")}}
 {const _r=render;render=function(){if(view==="reels"&&!reelsOn()){view=isCoach()?"team":isParent()?"fam":"home"}_r();if(!reelsOn())document.querySelectorAll("#app .reelc,#app [data-a='go:reels']").forEach(e=>{if(!e.closest(".nav")&&!e.closest(".acfeat"))e.remove()})}}
 {const _sx=srIndex;srIndex=function(){const L=_sx();return reelsOn()?L:L.filter(x=>x.act!=="go:reels")}}
-{const _ac=acctHTML;acctHTML=function(){const h=_ac();if(!isCoach())return h;return h.replace("</div></main>",`</div><div class="form acfeat"><b class="pgn">App features</b><div class="acrow"><span><b>🎬 Drill Reels</b><small>Swipe-up feed of every drill video. ${reelsOn()?"Players can see it.":"Hidden from everyone."}</small></span><button class="tgl ${reelsOn()?"on":""}" data-a="xreels" aria-pressed="${reelsOn()}"><i></i></button></div></div></main>`)}}
+{const _ac=acctHTML;acctHTML=function(){const h=_ac();if(!isCoach())return h;return h.replace("</div></main>",`</div><div class="form acfeat"><b class="pgn">App features</b><div class="acrow"><span><b>🎬 Drill Reels</b><small>Swipe-up feed of every drill video. ${reelsOn()?"Players can see it.":"Hidden from everyone."}</small></span><button class="tgl ${reelsOn()?"on":""}" data-a="xreels" aria-label="Drill Reels" aria-pressed="${reelsOn()}"><i></i></button></div></div></main>`)}}
 document.addEventListener("click",e=>{const t=e.target.closest('[data-a="xreels"]');if(!t||!isCoach())return;S.reelsOn=!S.reelsOn;save();toast(S.reelsOn?"🎬 Drill Reels are on for the team":"Drill Reels are hidden");render()});
 {const _t=topbar;topbar=function(title,sub){const h=_t(title,sub);return isCoach()?h.replace('<div class="tbr">','<div class="tbr"><button class="tbi" data-a="go:acct" aria-label="My settings">⚙️</button>'):h}}
 {const st=document.createElement("style");st.textContent=`.acrow{display:flex;align-items:center;justify-content:space-between;gap:12px}.acrow b{display:block;font-size:15px}.acrow small{display:block;color:var(--mute);font-size:12.5px;font-weight:700}
