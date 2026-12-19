@@ -49,7 +49,7 @@
   var A = function (v) { return ROOT + 'app/#go=' + v; };
   var TABS = {
     player: [['today', 'Today', A('home'), 'home'], ['drills', 'Drills', ROOT + 'bullpen/'], ['play', 'Play', ROOT + 'play/'], ['me', 'Me', A('me'), 'me']],
-    parent: [['today', 'Home', A('fam'), 'fam'], ['cal', 'Schedule', A('sched'), 'sched'], ['pay', 'Payments', A('money'), 'money'], ['chat', 'Chat', ROOT + 'parents-chat/'], ['more', 'More', A('zmore'), 'zmore']],
+    parent: [['today', 'Home', A('fam'), 'fam'], ['cal', 'Schedule', A('sched'), 'sched'], ['pay', 'Payments', ROOT + 'finance/'], ['chat', 'Chat', ROOT + 'parents-chat/'], ['more', 'More', A('zmore'), 'zmore']],
     coach: [['today', 'Today', A('ztoday'), 'ztoday'], ['cal', 'Calendar', A('team&a=ct:cal'), 'ct:cal'], ['team', 'Players', A('team&a=ct:players'), 'ct:players'], ['chat', 'Chat', ROOT + 'parents-chat/'], ['more', 'More', A('zmore'), 'zmore']]
   };
   var VTAB = {
@@ -61,6 +61,7 @@
   function tabNow() {
     var r = role();
     if (!APP) {
+      if (/^finance\//.test(page)) return r === 'parent' ? 'pay' : 'more';
       if (/^play\/|^clubhouse\/(leaders|soon)/.test(page)) return r === 'player' ? 'play' : 'more';
       if (/^(bullpen|museum)\/|^clubhouse\/film/.test(page)) return r === 'player' ? 'drills' : 'more';
       if (/^parents-chat/.test(page)) return 'chat';
@@ -76,6 +77,7 @@
     return view === 'ztoday' || view === 'zmore' || (view === 'team' && /^(players|hw|act|watch|cal)$/.test(ct()));
   }
   function goTo(v) {
+    if (v === 'ct:money' || v === 'ct:spon') { location.href = ROOT + 'finance/'; return; }   /* Dec 18: Team Finance replaced the old Money and Sponsors screens */
     if (/^ct:/.test(v)) { window._ct = v.slice(3); v = 'team'; }
     if (v === 'fam') window._ptab = window._ptab && window._ptab !== 'today' ? 'today' : window._ptab;
     go(v);
@@ -219,6 +221,8 @@
     var _rt = render;
     render = function () {
       _rt.apply(this, arguments);
+      /* Dec 18: the old Payments, Money and Sponsors screens are gone: Team Finance does all of it */
+      try { if (role() && (view === 'money' || (view === 'team' && (window._ct === 'money' || window._ct === 'spon')))) { location.replace(ROOT + 'finance/'); return; } } catch (e) {}
       /* Dec 18: an invite link (#join=<team id>&t=<name>) lands on Find your team with that team found */
       try {
         var jn = JSON.parse(sessionStorage.getItem('bp-join') || 'null');
@@ -278,7 +282,7 @@
       var bookish = typeof famOn === 'function' && safe(famOn, false);
       var rq = safe(reqCount, 0);
       return title('More') +
-        sec('Team', [row({ ic: 'team', t: 'Team requests', s: 'People asking to join, parents and new players', go: 'zreq', tag: rq ? rq + ' waiting' : '' }), row({ ic: 'team', t: 'Invite families', s: 'A link and QR code to join your team', a: '" data-zx="invite' }), row({ img: 'cat/star', t: 'Team logo and colors', s: 'Logos, colors and team name', a: 'zlook' }), row({ img: 'coin', t: 'Team Venmo', s: 'Where parents send dues. Each team adds its own.', a: 'zlook:venmo' }), row({ img: 'coin', t: 'Money', s: 'Dues, payments and fundraising', go: 'ct:money' }), row({ img: 'binder', t: 'Roster and logins', s: 'Players, parents and approvals', go: 'ct:master' }), row({ img: 'trophy', t: 'Sponsors', s: 'Levels and who is asking', go: 'ct:spon' }), row({ img: 'cat/iq', t: 'Parent meetings', s: 'Your private notes', go: 'ct:meet' })]) +   /* Dec 18: Team settings removed: everything in it lives somewhere else (the throwing lock moved to Drills and arms) */
+        sec('Team', [row({ ic: 'team', t: 'Team requests', s: 'People asking to join, parents and new players', go: 'zreq', tag: rq ? rq + ' waiting' : '' }), row({ ic: 'team', t: 'Invite families', s: 'A link and QR code to join your team', a: '" data-zx="invite' }), row({ img: 'cat/star', t: 'Team logo and colors', s: 'Logos, colors and team name', a: 'zlook' }), row({ img: 'coin', t: 'Team Venmo', s: 'Where parents send dues. Each team adds its own.', a: 'zlook:venmo' }), row({ img: 'coin', t: 'Team Finance', s: 'Dues, fundraising and sponsors', href: ROOT + 'finance/' }), row({ img: 'binder', t: 'Roster and logins', s: 'Players, parents and approvals', go: 'ct:master' }), row({ img: 'cat/iq', t: 'Parent meetings', s: 'Your private notes', go: 'ct:meet' })]) +   /* Dec 18: Team settings removed: everything in it lives somewhere else (the throwing lock moved to Drills and arms) */
         sec('Drills and arms', [row({ img: 'bats', t: 'Drill library', s: 'Every drill, with videos', href: ROOT + 'bullpen/' }), row({ img: 'cat/arm', t: 'Throwing drills for players', s: S.throwOpen ? 'Players can see them. Tap to hide them.' : 'Hidden from players (what you assign still shows). Tap to unlock.', a: 'tlock', tag: S.throwOpen ? '🔓 Unlocked' : '🔒 Locked' }), row({ img: 'cat/arm', t: 'Arm care', s: 'Pitch counts and who can pitch', go: 'arm' }), row({ img: 'cat/goal', t: 'Review videos', s: 'One at a time', go: 'vrev' }), row({ img: 'chest-open', t: 'Drill inbox', s: 'Clips you saved from social media', go: 'inbox' }), row({ img: 'cat/hit', t: 'Add a drill', s: 'Paste a video link', go: 'qdrill' }), row({ img: 'cat/film', t: 'Who watched what', s: 'Every video and its views', go: 'vdb' })]) +
         sec('What the kids use', [row({ img: 'glove', t: 'Arcade', href: ROOT + 'play/' }), row({ img: 'scoreboard', t: 'High scores', go: 'hstab' }), row({ img: 'cat/path', t: 'Film Room', href: ROOT + 'clubhouse/film.html' }), row({ img: 'museum-icon', t: 'Baseball history', href: ROOT + 'museum/' })]) +
         sec('See the app as someone else', [row({ ic: 'me', t: 'Player or parent view', s: 'Nothing you tap there is saved', a: 'pvopen' })]) +
@@ -288,7 +292,7 @@
     function parentMore() {
       return title('More') +
         sec('For your player', [row({ ic: 'drills', t: 'Drills', s: 'Every drill, with videos', href: ROOT + 'bullpen/' }), row({ ic: 'star', t: 'Leaderboards', s: 'Team top scores', go: 'boards' })]) +
-        sec('Help the team', [row({ ic: 'team', t: 'Sponsor the team', s: 'Levels to share with a business', href: ROOT + 'sponsor/' }), row({ ic: 'pay', t: 'Sponsor tracker', s: 'Who to ask and who said yes', href: ROOT + 'sponsor/ask/' })]) +
+        sec('Help the team', [row({ ic: 'pay', t: 'Team Finance', s: 'Your dues, fundraising and sponsors', href: ROOT + 'finance/' })]) +
         sec('Help and account', [row({ ic: 'book', t: 'Parent guide', s: 'How the app works', go: 'pguide' }), row({ ic: 'gear', t: 'Account and players', s: 'Passwords, add a player, sign out', go: 'acct' })]);
     }
     /* Players don't pick their name from the roster (Dec 17). They wait; the coach matches them in Roster and logins. */
@@ -412,7 +416,7 @@
       if (!isToday) return;                                  /* Week, Arm care and Screen time keep their own layout */
       var next = kid(m, '.nextev'), todo = kid(m, '.todo-box'), pid = safe(function () { return (kidsOf().filter(function (p) { return p.id === window._kid; })[0] || kidsOf()[0]).id; }, '');
       var nd = safe(function () { return planOf(pid) && planOf(pid).freq !== 'none' ? nextDue(pid) : null; }, null), pay = null;
-      if (nd && nd.amt) pay = el(row({ ic: 'pay', t: fmt(nd.amt) + (nd.days < 0 ? ' was due ' : nd.days === 0 ? ' due today' : ' due ') + (nd.days === 0 ? '' : nice(nd.d || nd.date)), s: nd.days < 0 ? 'Past due. Tap to pay.' : 'Tap to pay with Venmo', go: 'money' }));
+      pay = el(row({ ic: 'pay', t: 'Dues and fundraising', s: 'What you owe, what you\u2019ve raised, and sponsors', href: ROOT + 'finance/' }));   /* Dec 18: Team Finance */
       var cheerH = $$(':scope > h3.sec', m).filter(function (h) { return /Cheer/i.test(h.textContent); })[0], cheer = fold('cheer', 'Cheer them on', [kid(m, '.shq')]);
       if (cheerH) cheerH.remove();
       var log = fold('plog', 'Log other practice', [kid(m, '.xtc'), kid(m, '.qsport'), kid(m, '[data-a^="zopar"]')]);
@@ -579,6 +583,6 @@
       cut(); new MutationObserver(function () { if (!b3) { N = Math.max(10, N); cut(); } }).observe(list, { childList: true });
       $$('#tabs,#cats,#sorts').forEach(function (x) { x.addEventListener('click', function () { N = 10; }, true); });
     }
-    if (/^sponsor\//.test(page)) $$('a.back').forEach(function (a) { a.href = r === 'coach' ? A('team&a=ct:spon') : A('zmore'); });
+    
   });
 })();
