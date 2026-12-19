@@ -45,10 +45,16 @@
 
   /* ---- entering a team: remember it for this session; land on the park when the launch screen asked ---- */
   var be = bpEnter; bpEnter = async function (id) {
-    window._zOrg = id;
-    var r = await be.apply(this, arguments);
+    window._zOrg = id; window.zOpening = !booting;   /* keeps "Opening your team" up until we know if the app reloads */
+    var r; try { r = await be.apply(this, arguments); } finally { window.zOpening = false; }
     /* Dec 18: the new design draws its own screens, so take the "Opening your team" screen down here too */
-    try { var tl0 = document.getElementById('zteamload'); if (tl0 && !BP.busy && !window.zLeaving) tl0.remove(); } catch (e) {}
+    /* Dec 18 night: when the app is about to reload into the team, keep "Opening your team" up the whole way (no flash of a half-drawn screen) */
+    var reloadSoon = !booting && safe(function () { return !BP.out && !!ME; }, false) && !safe(function () { return isParent() && (ssGet('bp-want') || {}).park; }, false);
+    try {
+      var tl0 = document.getElementById('zteamload');
+      if (reloadSoon) { if (!tl0) { tl0 = document.createElement('div'); tl0.id = 'zteamload'; tl0.innerHTML = teamLoadHTML((BP.org && BP.org.id) || id); document.body.appendChild(tl0); } }
+      else if (tl0 && !BP.busy && !window.zLeaving) tl0.remove();
+    } catch (e) {}
     try {
       if (!BP.out && ME) {
         window._zOrg = (BP.org && BP.org.id) || id;
@@ -56,6 +62,8 @@
         lsSet('bp-last', { uid: ME.id, org: window._zOrg });
         var w = ssGet('bp-want');
         if (w && w.park && safe(function () { return isParent(); }, false)) ssSet('bp-want', null);
+        /* Dec 18 night: the new design never stops at the park page on the way in. It stays in the app (loading screen, then the team). */
+        else if (w && w.park && document.documentElement.classList.contains('simple')) { ssSet('bp-want', null); if (!booting) { window.zLeaving = true; try { if (window.zTeamSync && zTeamSync.mirror) zTeamSync.mirror(); } catch (e) {} setTimeout(function () { location.replace(location.pathname); }, 150); } }
         else if (w && w.park) { ssSet('bp-want', null); window.zLeaving = true; try { if (window.zTeamSync && zTeamSync.mirror) zTeamSync.mirror(); } catch (e) {} setTimeout(function () { location.href = '../'; }, 150); }
         /* Dec 18: opened (or switched) from My teams after the app was already running: reload so every page picks up
            this team's colors, logo and background from the start (the boot reopens this team by itself) */
@@ -179,6 +187,17 @@
   }
 
   var booting = true;
+  /* the first-moment loading screen (#zsplash in app/index.html) comes down once a real screen is drawn */
+  (function () {
+    var t = setInterval(function () {
+      try {
+        var sp = document.getElementById('zsplash'); if (!sp) { clearInterval(t); return; }
+        var a = document.getElementById('app'), drawn = a && a.firstElementChild;
+        var wait = window.zLeaving || window.zOpening || (net() && ((booting && safe(function () { return view === 'auth'; }, false)) || safe(function () { return !!BP.busy; }, false)));
+        if (drawn && !wait) { sp.remove(); clearInterval(t); }
+      } catch (e) {}
+    }, 80);
+  })();
   var ahb = authHTML;
   authHTML = function () {
     if (booting && net()) return loadHTML();
@@ -425,7 +444,7 @@
       var tl = document.getElementById('zteamload');
       if (net() && BP.busy && BP.out) {
         if (!tl || tl.dataset.id !== BP.busy) { if (tl) tl.remove(); tl = document.createElement('div'); tl.id = 'zteamload'; tl.dataset.id = BP.busy; tl.innerHTML = teamLoadHTML(BP.busy); document.body.appendChild(tl); }
-      } else if (tl && !window.zLeaving) tl.remove();
+      } else if (tl && !window.zLeaving && !window.zOpening) tl.remove();
       /* team colors only inside a team: Who's here, loading, sign-in and My teams stay Basepaths */
       if (window.ZTC) {
         var inTeam = !net() || (ME && !BP.out && view !== 'auth' && view !== 'zlaunch' && !booting);
