@@ -65,15 +65,15 @@ with sync_playwright() as p:
     # time counting
     b,g=new('p3'); g.goto(B+'play/'); W(g,31500); T('time in Play is counted',g.evaluate("(()=>{const p=JSON.parse(localStorage.getItem('dugout12u-v3')).players.find(x=>x.id=='p3');return Object.values(p.scrf||{})[0]||0})()")>=30); b.close()
     # parent
-    b,g=new('parent'); T('parent opens on Home',g.evaluate('view')=='fam' and g.inner_text('#zbar .on')=='Home'); tx=g.inner_text('#app main'); T('next practice and payment first',tx.find('Next:')<tx.find("day") and '$375' in tx[:260])
-    for i,v in [(2,'sched'),(3,'money'),(5,'zmore'),(1,'fam')]: g.click('#zbar a:nth-child(%d)'%i); W(g,400); T('parent tab '+v,g.evaluate('view')==v and g.evaluate(navs)==1)
+    b,g=new('parent'); T('parent opens on Home',g.evaluate('view')=='fam' and g.inner_text('#zbar .on')=='Home'); tx=g.inner_text('#app main'); T('next practice first, then Dues and fundraising',tx.find('Next:')<tx.find("day") and 'Dues and fundraising' in tx[:260])
+    for i,v in [(2,'sched'),(5,'zmore'),(1,'fam')]: g.click('#zbar a:nth-child(%d)'%i); W(g,400); T('parent tab '+v,g.evaluate('view')==v and g.evaluate(navs)==1)
     for tab in ['week','arm','screen']: g.evaluate("t=>{const b=[...document.querySelectorAll('.tiles.four button,.ptabs button')].find(x=>new RegExp(t,'i').test(x.dataset.a||''));b&&b.click()}",tab); W(g,400); T('parent '+tab,len(g.inner_text('#app main'))>100)
     g.click('#zbar a:nth-child(1)'); W(g); T('Home returns to the day',"day" in g.inner_text('#app main')); g.get_by_text('Cheer them on').click(); W(g,300); g.get_by_text('Proud of you!').first.click(); W(g); 
     g.evaluate("window._kid='p7';render()"); W(g); T('switch child','Player 7' in g.inner_text('#app main'))
     g.click('#zbar a:nth-child(5)'); W(g); n=g.locator('.sm-row').count()
     for i in range(n):
         g.goto(B+'app/#go=zmore'); W(g,900); t=g.locator('.sm-row').nth(i).inner_text().split('\n')[0]; g.locator('.sm-row').nth(i).click(); W(g,900); T('parent More > '+t,len(g.inner_text('body'))>80 and g.evaluate(navs)==1)
-    g.goto(B+'sponsor/ask/'); W(g); vis="[...document.querySelectorAll('#list>*:not(.sm-more)')].filter(x=>x.offsetHeight).length"; T('tracker shows 10',g.evaluate(vis)==10); g.click('.sm-more'); W(g,300); T('then 20',g.evaluate(vis)==20); b.close()
+    b.close()   # (the old sponsor tracker's 10-then-20 list check is gone: Team Finance replaced that page)
     # coach
     b,g=new('coach'); T('coach opens on Today',g.evaluate('view')=='ztoday'); g.click('[data-zx=ann]'); g.fill('#annt','Test note'); g.click('[data-a=annadd]'); W(g); T('announcement posts',g.evaluate("S.ann.slice(-1)[0].t")=='Test note' and 'Test note' in g.inner_text('#app main') and g.locator('#annt').count()==0)
     h0=g.evaluate("S.players.reduce((a,p)=>a+p.hw.length,0)"); g.click('[data-zx=assign]'); W(g); g.locator('#zcsheet select').first.select_option(index=3); W(g,500); g.locator('[data-zc^=hsend]').click(); W(g); T('assign reaches all 12',g.evaluate("S.players.reduce((a,p)=>a+p.hw.length,0)")==h0+12)
@@ -186,6 +186,22 @@ with sync_playwright() as p:
     b.close()
     b,c=ctx(p); g=c.new_page(); g.add_init_script("try{localStorage.setItem('test:bp-real','1')}catch(e){}"); g.goto(B+'app/'); W(g,2500)
     T('sign-in screen: no park photo behind it','park' not in g.evaluate("getComputedStyle(document.body).backgroundImage"))
+    b.close()
+    # ---- Dec 18: Team Finance replaces Money, Payments and Sponsors ----
+    b,g=new('coach'); g.evaluate("go('zmore')"); W(g,500); mt=g.inner_text('#app')
+    T('More: Team Finance in, Money and Sponsors rows out','Team Finance' in mt and 'Dues, payments and fundraising' not in mt and 'Levels and who is asking' not in mt)
+    g.locator('#app .sm-row',has_text='Team Finance').click(); W(g,2500); ft=g.inner_text('#app')
+    T('Team Finance: coach tabs','/finance/' in g.url and all(x in ft for x in ['Fundraising','Dues','Campaigns','Families','Sponsors']))
+    T('Team Finance: no prototype bar, no private data in the page','Prototype' not in ft and 'Reset' not in ft and not any(x in g.evaluate("fetch('../assets/finance.js').then(r=>r.text())") for x in ['Timlin','Stanbury','Cooperstown','Keeganbeckstrom']))
+    T('Team Finance: the app bar shows, page fits the phone',g.locator('#zbar').is_visible() and g.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+    for t in ['dues','camps','fams','spons']:
+        g.click('[data-a="tab:%s"]'%t); W(g,400); T('Team Finance tab '+t,len(g.inner_text('#app'))>40 and g.locator('.tf-nav button.on').count()==1)
+    g.goto(B+'app/#coach&go=team&a=ct:money'); W(g,2500); T('old Money link forwards to Team Finance','/finance/' in g.url)
+    g.goto(B+'sponsor/ask/'); W(g,2000); T('old sponsor tracker link forwards to Team Finance','/finance/' in g.url)
+    b.close()
+    b,g=new('parent'); g.locator('#zbar a',has_text='Payments').click(); W(g,2500); T('parent: Payments opens Team Finance','/finance/' in g.url and 'My family' in g.inner_text('#app'))
+    b.close()
+    b,g=new('p3'); g.goto(B+'finance/'); W(g,2000); T('players can\'t open Team Finance','/app/' in g.url)
     b.close()
     # sizes
     b,c=ctx(p); g=c.new_page()

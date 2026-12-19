@@ -299,6 +299,48 @@ with sync_playwright() as p:
     T('tapping More while the team syncs stays on More', g.evaluate('view') == 'zmore')
     c.close()
 
+    # ---- Dec 18: Team Finance (dues, fundraising, sponsors) with real sign-in ----
+    sql("delete from dg_users where email like 'fin-%%@check.test'"); sql("delete from dg_orgs where name='Fin Foxes'")
+    for em, nm, rl in [('fin-coach@check.test', 'Finn Coach', 'coach'), ('fin-par@check.test', 'Pat Fox', 'parent'), ('fin-par2@check.test', 'Robin Stone', 'parent')]:
+        call('dz_signup', {'p_email': em, 'p_pw': 'pass1234', 'p_name': nm, 'p_role': rl})
+    sql("insert into dg_orgs(name, age) values ('Fin Foxes', '11U')"); fox = str(sql("select id from dg_orgs where name='Fin Foxes'")[0][0])
+    for em, rl, hd in [('fin-coach@check.test', 'coach', True), ('fin-par@check.test', 'parent', False), ('fin-par2@check.test', 'parent', False)]:
+        sql("insert into dg_members(org_id, account_id, role, status, head) select %s, u.id, %s, 'active', %s from dg_users u where u.email=%s", (fox, rl, hd, em))
+    for nm in ['Sam Fox', 'Riley Stone']: sql("insert into dg_players_all(name, num, pos, doc, org_id) values (%s, 7, '', '{}', %s)", (nm, fox))
+    for em, kid in [('fin-par@check.test', 'Sam Fox'), ('fin-par2@check.test', 'Riley Stone')]:
+        sql("insert into dg_links_all(parent_id, player_id, status, org_id) select u.id, p.id, 'active', %s from dg_users u, dg_players_all p where u.email=%s and p.name=%s and p.org_id=%s", (fox, em, kid, fox))
+    def inn(em):
+        c, g = ctx(); g.goto(B + 'app/'); W(g, 2000); g.fill('#si-em', em); g.fill('#si-pw', 'pass1234'); g.press('#si-pw', 'Enter'); W(g, 2500); g.click('[data-a="bpopen:%s"]' % fox); W(g, 6500); return c, g
+    c, g = inn('fin-coach@check.test'); g.evaluate("go('zmore')"); W(g, 500)
+    mt = g.inner_text('#app'); T('More: Team Finance row, old Money and Sponsors rows gone', 'Team Finance' in mt and 'Dues, payments and fundraising' not in mt and 'Levels and who is asking' not in mt)
+    g.locator('#app .sm-row', has_text='Team Finance').click(); W(g, 3500)
+    ft = g.inner_text('#app'); T('Team Finance opens for the coach, named for the team', '/finance/' in g.url and 'Team Finance' in ft and 'Fin Foxes 11U' in ft)
+    T('new team starts blank: no dues, no BigDawgz, no prototype label', '$0' in ft and 'BigDawgz' not in g.content() and 'Prototype' not in ft and 'Cooperstown' not in g.content())
+    T('the app\'s bottom bar is on the page', g.locator('#zbar').is_visible())
+    g.click('[data-a="tab:fams"]'); W(g, 500); T('Families: add players from the roster', 'Add 2 players from your roster' in g.inner_text('#app'))
+    g.click('[data-a="tfroster"]'); W(g, 2500)
+    T('families saved to the team (not this phone)', sql("select jsonb_array_length(doc->'players') from dg_fin where org_id=%s", (fox,))[0][0] == 2 and g.inner_text('#tfst') == 'Saved')
+    T('each family gets its own view, keyed by roster player', sql("select count(*) from dg_fin f, jsonb_object_keys(f.views) k where f.org_id=%s", (fox,))[0][0] == 2)
+    g.click('[data-a="goal"]'); W(g, 500); g.fill('#sheet [data-f="fee"]', '500'); g.fill('#sheet [data-f="due"]', '2027-04-01'); g.click('#sheet [data-a="savegoal"]'); W(g, 2500)
+    T('dues per player saved', sql("select doc->'trip'->>'fee' from dg_fin where org_id=%s", (fox,))[0][0] == '500')
+    c1, p1 = inn('fin-par@check.test'); p1.locator('#zbar a', has_text='Payments').click(); W(p1, 3500)
+    pt = p1.inner_text('#app'); T('parent: Payments opens Team Finance with their own family', '/finance/' in p1.url and 'SAM’S DUES' in pt.upper() and '$500' in pt)
+    T('parent: no other family on their phone', 'Riley Stone' not in p1.content())
+    p1.click('[data-a="reportdues"]'); W(p1, 600); p1.fill('#sheet [data-f="amt"]', '150'); p1.click('#sheet [data-a="save"]'); W(p1, 2000)
+    T('parent: "I paid dues" goes to the coach as a request', sql("select count(*) from dg_fin_req where org_id=%s and body->>'op'='pend'", (fox,))[0][0] == 1)
+    p1.goto(B + 'finance/'); W(p1, 3000); T('parent: still shows as waiting after reopening', 'Waiting for the coach' in p1.inner_text('#app'))
+    p1.click('[data-a="tab:dues"]'); W(p1, 500); p1.click('[data-a="pick"]'); W(p1, 600); p1.click('#sheet [data-a="psave"]'); W(p1, 2000)
+    g.goto(B + 'finance/'); W(g, 4500)
+    T('coach: family updates come in once and are cleared', sql("select count(*) from dg_fin_req where org_id=%s", (fox,))[0][0] == 0 and sql("select jsonb_array_length(doc->'pending'), (select count(*) from jsonb_array_elements(doc->'players') x where x->'sched'->>'type'='monthly') from dg_fin where org_id=%s", (fox,))[0] == (1, 1))
+    g.goto(B + 'finance/'); W(g, 3500); T('coach: reopening doesn\'t double them', sql("select jsonb_array_length(doc->'pending') from dg_fin where org_id=%s", (fox,))[0][0] == 1)
+    g.click('[data-a="tab:dues"]'); W(g, 500); T('coach: sees it under To confirm', 'To confirm' in g.inner_text('#app') and 'says $150' in g.inner_text('#app'))
+    c2, p2 = inn('fin-par2@check.test'); tok2 = p2.evaluate("localStorage.getItem('dz-token')"); st, r2 = call('dz_fin_get', {'p_tok': tok2}); b2 = json.dumps(r2)
+    T('server gives another parent only their own family', [[x['kids'] for x in v['players']] for v in r2['views']] == [[['Riley Stone']]] and '150' not in b2 and 'Sam Fox' not in b2)
+    T('server: a parent can\'t change the books', call('dz_fin_save', {'p_tok': tok2, 'p_doc': {}, 'p_views': {}, 'p_page': {}, 'p_v': 0})[0] == 400)
+    p2.goto(B + 'sponsor/?t=' + fox); W(p2, 3000); T('public sponsor page loads by team link, in that team\'s name', 'Sponsor our team' in p2.inner_text('#app') and 'Home Run' in p2.inner_text('#app') and 'BigDawgz' not in p2.content())
+    g.evaluate("go && 0") if False else None
+    c.close(); c1.close(); c2.close()
+
     # ---- email not set up yet: no buttons that don't work ----
     MAIL['missing'] = True
     c, g = ctx(); g.goto(B + 'app/'); W(g, 2000)
