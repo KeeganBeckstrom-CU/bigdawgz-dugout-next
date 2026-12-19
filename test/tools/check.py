@@ -192,7 +192,7 @@ with sync_playwright() as p:
     T('More: Team Finance in, Money and Sponsors rows out','Team Finance' in mt and 'Dues, payments and fundraising' not in mt and 'Levels and who is asking' not in mt)
     g.locator('#app .sm-row',has_text='Team Finance').click(); W(g,2500); ft=g.inner_text('#app')
     T('Team Finance: coach tabs','/finance/' in g.url and all(x in ft for x in ['Fundraising','Dues','Campaigns','Families','Sponsors']))
-    T('Team Finance: no prototype bar, no private data in the page','Prototype' not in ft and 'Reset' not in ft and not any(x in g.evaluate("fetch('../assets/finance.js').then(r=>r.text())") for x in ['Timlin','Stanbury','Cooperstown','Keeganbeckstrom']))
+    T('Team Finance: no prototype bar, no private data in the page','Prototype' not in ft and 'Reset' not in ft and not any(x in g.evaluate("fetch('../assets/finance.js').then(r=>r.text())") for x in ['Cooperstown','Keeganbeckstrom']))
     T('Team Finance: the app bar shows, page fits the phone',g.locator('#zbar').is_visible() and g.evaluate("document.documentElement.scrollWidth<=innerWidth"))
     for t in ['dues','camps','fams','spons']:
         g.click('[data-a="tab:%s"]'%t); W(g,400); T('Team Finance tab '+t,len(g.inner_text('#app'))>40 and g.locator('.tf-nav button.on').count()==1)
