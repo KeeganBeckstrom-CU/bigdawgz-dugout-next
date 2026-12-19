@@ -127,3 +127,8 @@ html.simple .sm-teams i{font-style:normal;opacity:.75}
 html.simple .sm-teams:active{transform:translateY(1px)}
 html.simple .sm-teams:focus-visible{outline:3px solid var(--ta,#ffd35a);outline-offset:2px}
 body:has(#ztest) .sm-teams{margin-top:26px!important}   /* test copy only: room for the gold tag */
+/* Dec 18: the team's other logo, faint, in the corner of the Today card (or behind the Today title) */
+html.simple .sm-stamped,html.simple main.sm-topstamp{position:relative;isolation:isolate;overflow-x:clip}
+html.simple .sm-stamped{overflow:hidden}
+html.simple .sm-stamp{display:block!important;position:absolute;right:-22px;top:-12px;width:132px;height:132px;object-fit:contain;opacity:.14;transform:rotate(-12deg);pointer-events:none;z-index:-1}
+html.simple .sm-stamp.sm-stamp-top{right:-18px;top:34px;width:150px;height:150px;opacity:.12}

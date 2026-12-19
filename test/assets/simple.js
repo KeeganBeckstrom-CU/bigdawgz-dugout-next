@@ -179,10 +179,17 @@
     var _rt = render;
     render = function () {
       _rt.apply(this, arguments);
+      /* Dec 18: the team's other logo as a faint stamp in the corner of the Today card */
+      try {
+        var l3 = safe(function () { return LOGO3; }, '');
+        if (l3 && ['home', 'ztoday', 'fam'].indexOf(view) >= 0) { var mm = $1('#app main'), hero = $1('#app main .zhero'); if (mm && !$1('.sm-stamp', mm)) {
+          if (hero) { hero.classList.add('sm-stamped'); hero.insertAdjacentHTML('afterbegin', '<img class="sm-stamp" src="' + E(l3) + '" alt="" aria-hidden="true">'); }
+          else { mm.classList.add('sm-topstamp'); mm.insertAdjacentHTML('afterbegin', '<img class="sm-stamp sm-stamp-top" src="' + E(l3) + '" alt="" aria-hidden="true">'); } } }
+      } catch (e) {}
       try {
         var m = $1('#app main'); if (!m || !rootView() || !role() || $1('.sm-teams', m)) return;
         if (safe(function () { return S.peek || (NET && (!ME || BP.out || BP.legacy)); }, false)) return;   /* not while previewing as a player or parent */
-        var lg = safe(function () { return LOGO; }, IMG + 'team-logo.png');
+        var lg = safe(function () { return LOGO2 || LOGO; }, IMG + 'team-logo.png');   /* the second logo when the team has one */
         m.insertAdjacentHTML('afterbegin', '<button type="button" class="sm-teams" data-smteams="1" aria-label="My teams: switch team"><img src="' + E(lg) + '" alt=""><span>My teams</span><i aria-hidden="true">⇄</i></button>');
       } catch (e) {}
     };
@@ -221,7 +228,7 @@
       var bookish = typeof famOn === 'function' && safe(famOn, false);
       var rq = safe(reqCount, 0);
       return title('More') +
-        sec('Team', [row({ ic: 'team', t: 'Team requests', s: 'People asking to join, parents and new players', go: 'zreq', tag: rq ? rq + ' waiting' : '' }), row({ img: 'cat/star', t: 'Team logo and colors', s: 'Logo, pictures, colors and team name', a: 'zlook' }), row({ img: 'coin', t: 'Team Venmo', s: 'Where parents send dues. Each team adds its own.', a: 'zlook:venmo' }), row({ img: 'coin', t: 'Money', s: 'Dues, payments and fundraising', go: 'ct:money' }), row({ img: 'binder', t: 'Roster and logins', s: 'Players, parents and approvals', go: 'ct:master' }), row({ img: 'trophy', t: 'Sponsors', s: 'Levels and who is asking', go: 'ct:spon' }), row({ img: 'cat/iq', t: 'Parent meetings', s: 'Your private notes', go: 'ct:meet' }), row({ img: 'cat/star', t: 'Team settings', s: 'Name, announcements, throwing lock', go: 'ct:settings' })]) +
+        sec('Team', [row({ ic: 'team', t: 'Team requests', s: 'People asking to join, parents and new players', go: 'zreq', tag: rq ? rq + ' waiting' : '' }), row({ img: 'cat/star', t: 'Team logo and colors', s: 'Logos, colors and team name', a: 'zlook' }), row({ img: 'coin', t: 'Team Venmo', s: 'Where parents send dues. Each team adds its own.', a: 'zlook:venmo' }), row({ img: 'coin', t: 'Money', s: 'Dues, payments and fundraising', go: 'ct:money' }), row({ img: 'binder', t: 'Roster and logins', s: 'Players, parents and approvals', go: 'ct:master' }), row({ img: 'trophy', t: 'Sponsors', s: 'Levels and who is asking', go: 'ct:spon' }), row({ img: 'cat/iq', t: 'Parent meetings', s: 'Your private notes', go: 'ct:meet' }), row({ img: 'cat/star', t: 'Team settings', s: 'Name, announcements, throwing lock', go: 'ct:settings' })]) +
         sec('Drills and arms', [row({ img: 'bats', t: 'Drill library', s: 'Every drill, with videos', href: ROOT + 'bullpen/' }), row({ img: 'cat/arm', t: 'Arm care', s: 'Pitch counts and who can pitch', go: 'arm' }), row({ img: 'cat/goal', t: 'Review videos', s: 'One at a time', go: 'vrev' }), row({ img: 'chest-open', t: 'Drill inbox', s: 'Clips you saved from social media', go: 'inbox' }), row({ img: 'cat/hit', t: 'Add a drill', s: 'Paste a video link', go: 'qdrill' }), row({ img: 'cat/film', t: 'Who watched what', s: 'Every video and its views', go: 'vdb' })]) +
         sec('What the kids use', [row({ img: 'glove', t: 'Arcade', href: ROOT + 'play/' }), row({ img: 'scoreboard', t: 'High scores', go: 'hstab' }), row({ img: 'cat/path', t: 'Film Room', href: ROOT + 'clubhouse/film.html' }), row({ img: 'museum-icon', t: 'Baseball history', href: ROOT + 'museum/' })]) +
         sec('See the app as someone else', [row({ ic: 'me', t: 'Player or parent view', s: 'Nothing you tap there is saved', a: 'pvopen' })]) +
