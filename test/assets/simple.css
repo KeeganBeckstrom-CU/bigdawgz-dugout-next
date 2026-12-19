@@ -165,3 +165,15 @@ html.simple .sm-start-x{display:block;margin:6px auto 0;min-height:40px;padding:
 #sm-inv .sm-inv-qr{justify-self:center;padding:10px;border-radius:14px;background:#fff;line-height:0}#sm-inv .sm-inv-qr svg{width:190px;height:190px;display:block}
 #sm-inv .sm-inv-u{font-size:12.5px;word-break:break-all;text-align:center;opacity:.7}
 html.simple .sm-joinme{outline:3px solid var(--ta,#ffd35a);outline-offset:3px;border-radius:16px}
+
+/* Dec 19: Basepaths Live entry points */
+.sm-livecard{display:flex;align-items:center;gap:14px;margin:4px 0 14px;padding:14px 16px;border-radius:20px;text-decoration:none;color:#fff;background:linear-gradient(135deg,#E5484D,#B4232A);border:2px solid rgba(255,255,255,.28);box-shadow:0 8px 22px rgba(0,0,0,.28)}
+.sm-livecard img{width:54px;height:54px;object-fit:contain;flex:none}
+.sm-livecard span{display:grid;gap:2px;flex:1;min-width:0}.sm-livecard b{font-size:21px;font-weight:900;line-height:1.1}.sm-livecard small{font-size:14px;font-weight:700;opacity:.92}
+.sm-livecard i{font-style:normal;font-size:30px;font-weight:900;opacity:.9}
+.sm-livenow{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:13px 16px;border-radius:18px;text-align:left;color:#fff;background:linear-gradient(135deg,#E5484D,#B4232A);border:2px solid rgba(255,255,255,.3);font:inherit;min-height:60px}
+.sm-livenow i{width:12px;height:12px;border-radius:50%;background:#fff;flex:none;animation:smlive 1.2s ease-in-out infinite}
+.sm-livenow span{display:grid;gap:1px;flex:1}.sm-livenow b{font-size:18px;font-weight:900}.sm-livenow small{font-size:13px;font-weight:700;opacity:.92}
+.sm-livenow em{font-style:normal;font-weight:900;background:#fff;color:#B4232A;border-radius:999px;padding:7px 14px;font-size:14px}
+@keyframes smlive{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.sm-livenow i{animation:none}}

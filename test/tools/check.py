@@ -203,6 +203,14 @@ with sync_playwright() as p:
     b.close()
     b,g=new('p3'); g.goto(B+'finance/'); W(g,2000); T('players can\'t open Team Finance','/app/' in g.url)
     b.close()
+    # Dec 19: Basepaths Live is easy to find, the guide matches the new app
+    b,g=new('coach'); g.locator('#zbar a',has_text='More').click(); W(g,1200); T('coach More: Basepaths Live row','Basepaths Live' in g.inner_text('#app') and 'Team game night' in g.inner_text('#app'))
+    g.evaluate("go('pguide')"); W(g,1000); t=g.inner_text('#app'); T('Parent Guide: new how-to, no PINs or cards','Home, Schedule, Payments, Chat and More' in t and 'PIN' not in t and 'The science behind it' not in t)
+    b.close()
+    b,g=new('p3'); g.goto(B+'play/'); W(g,2500); T('player Play: Basepaths Live card on top',g.locator('.sm-livecard').count()==1 and g.evaluate("document.querySelector('.sm-livecard').getBoundingClientRect().top<400"))
+    b.close()
+    b,g=new('parent'); g.locator('#zbar a',has_text='More').click(); W(g,1200); T('parent More: Basepaths Live (watch)','Basepaths Live' in g.inner_text('#app'))
+    b.close()
     # sizes
     b,c=ctx(p); g=c.new_page()
     for w,h in [(320,568),(375,667),(430,932)]:
