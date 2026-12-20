@@ -133,7 +133,11 @@ with sync_playwright() as p:
         b.close()
     b,g=new('coach'); g.evaluate("go('zmore')"); W(g,400); T('My teams button on More',g.locator('#app .sm-teams').count()==1)
     g.evaluate("go('bplook')") if False else None
-    g.evaluate("go('zteam')"); W(g,400); g.locator('#app :is(.sm-row,.sm-tile)',has_text='Roster and logins').click(); W(g,800); T('no My teams button on deeper pages',g.locator('#app .sm-teams').count()==0)
+    g.evaluate("go('zteam')"); W(g,400); g.locator('#app :is(.sm-row,.sm-tile)',has_text='Roster and logins').click(); W(g,800)
+    T('Roster and logins: Mark as a sibling on each player',g.locator('[data-zs^="open:"]').count()>=1); pid=g.locator('[data-zs^="open:"]').first.get_attribute('data-zs')[5:]
+    g.locator('[data-zs^="open:"]').first.click(); W(g,400); g.locator('[data-zs="yes:%s"]'%pid).click(); W(g,700); T('...it moves them to Siblings',g.locator('.sm-sibrow').count()==1 and g.evaluate("!!(S.sibs||{})['%s']"%pid))
+    g.locator('[data-zs="back:%s"]'%pid).click(); W(g,700); T('...and Put back on roster undoes it',g.locator('.sm-sibrow').count()==0)
+    W(g,800); T('no My teams button on deeper pages',g.locator('#app .sm-teams').count()==0)
     T('sample team still shows the BigDawgz logo (its own)',g.evaluate("LOGO.slice(0,15)")=='data:image/webp')
     b.close()
     b,g=new('p3'); g.goto(B+'bullpen/'); W(g,1500)
