@@ -215,3 +215,26 @@ html.simple .sm-bell:focus-visible{outline:3px solid var(--ta,#ffd35a);outline-o
 /* Dec 19: reason box under Can't make it; bug link at the bottom of every page */
 .sm-rsvp-why{display:flex;gap:8px;flex:1 1 100%;align-items:center}.sm-rsvp-why input{flex:1;min-width:0;min-height:40px;padding:8px 12px;border-radius:12px;border:1.5px solid rgba(255,255,255,.28);background:rgba(0,0,0,.25);color:inherit;font:inherit;font-size:16px}.sm-rsvp-why input::placeholder{color:inherit;opacity:.5}
 .sm-bug{display:block;width:max-content;max-width:100%;margin:28px auto 10px;padding:10px 14px;font-size:13px;line-height:1.2;color:inherit;opacity:.6;text-decoration:underline;text-underline-offset:3px}
+/* ===== Dec 20: management pages ===== */
+.sm-mcards{display:grid;gap:10px;margin:0 0 8px}
+.sm-mcard{display:flex;align-items:center;gap:14px;min-height:78px;padding:14px 16px;border-radius:20px;border:1.5px solid var(--ta,#FFC93D);background:color-mix(in srgb,var(--tp,#24406E) 62%,#120c20);color:#fff;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.sm-mcard img{flex:none;width:46px;height:46px;object-fit:contain}
+.sm-mcard span{min-width:0}.sm-mcard b{display:block;font:700 18px/1.2 Fredoka,system-ui,sans-serif}.sm-mcard small{display:block;margin-top:3px;font-size:13.5px;line-height:1.35;color:rgba(255,255,255,.75)}
+body.pv .sm-mcard{background:var(--pvs,#171522);font-family:Inter,system-ui,sans-serif}
+/* long tab names in the bottom bar wrap to two short lines */
+#zbar a b{text-align:center}
+#zbar.parent a[data-sm="zpm"] b,#zbar.coach a[data-sm="zteam"] b{font-size:10.5px;line-height:1.1;letter-spacing:-.2px;white-space:normal;max-width:100%;padding:0 2px}
+/* ===== Dec 20: no round pill buttons. A choice set is one connected bar (segmented); long single picks are a dropdown ===== */
+.sm-chips{gap:3px;padding:3px;border-radius:14px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.12)}
+.sm-chips button,.sm-chips a{border:0!important;border-radius:11px;background:transparent;min-height:40px}
+.sm-chips .on{background:var(--ta,#FFC93D)}
+body.pv .sm-chips{background:var(--pvs,#171522)}body.pv .sm-chips :is(button,a){background:transparent}body.pv .sm-chips .on{background:var(--ta,#FFC93D)}
+:is(.fr,.who2,.bdchips,.lqc,.chg,.lkf,.zc-chips:not(.sm)):has(> :is(.fchip,button)){gap:3px;padding:3px;border-radius:12px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.12)}
+html .fchip{border-radius:9px;border-color:transparent;background:transparent;min-height:36px}
+html .fchip.on{border-color:var(--c)}
+html .zc-chips:not(.sm) button{border-radius:9px;border-color:transparent;background:transparent;box-shadow:none}
+html .zc-chips:not(.sm) button.on{background:var(--c);border-color:var(--c)}
+.sm-dd{position:relative;margin:6px 0 10px}
+.sm-dd select{-webkit-appearance:none;appearance:none;width:100%;min-height:46px;padding:0 42px 0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.3);color:#fff;font:600 16px/1 inherit;font-family:inherit}
+.sm-dd select option{background:#171522;color:#fff}
+.sm-dd::after{content:"";position:absolute;right:16px;top:50%;width:8px;height:8px;border:solid var(--ta,#FFC93D);border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none}
