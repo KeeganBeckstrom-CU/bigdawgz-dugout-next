@@ -340,30 +340,40 @@
       try { if (typeof netPull === 'function' && NET) await netPull(false); } catch (x) {}
       REQ.busy = false; REQ.t = Date.now(); render(); toast('Up to date');
     }, true);
-    /* ---- Dec 20: the money cards both management pages share. Sponsors is its own card. ---- */
+    /* ---- Dec 20 evening: the management pages are big tiles, not stacked lines ----
+       tile(o): o.img or o.ic, t, s (short), go | a | href, tag (a badge), wide (full width), big (feature tile) */
+    function tile(o) {
+      var icon = o.img ? '<img src="' + IMG + o.img + '.png" alt="">' : svg(o.ic);
+      var txt = '<b>' + o.t + '</b>' + (o.s ? '<small>' + o.s + '</small>' : '');
+      var body = '<span class="sm-ti">' + icon + '</span>' + (o.wide ? '<span class="sm-tx">' + txt + '</span>' : txt) + (o.tag ? '<em>' + o.tag + '</em>' : '') + (o.big ? '<i class="sm-tgo" aria-hidden="true">›</i>' : '');
+      var cls = 'sm-tile' + (o.wide ? ' wide' : '') + (o.big ? ' big' : '') + (o.hot ? ' hot' : '');
+      return o.href ? '<a class="' + cls + '" href="' + o.href + '">' + body + '</a>' : '<button type="button" class="' + cls + '" ' + (o.go ? 'data-sm="' + o.go + '"' : 'data-a="' + o.a + '"') + '>' + body + '</button>';
+    }
+    function tiles(t, list) { return (t ? '<h2 class="sm-sec">' + t + '</h2>' : '') + '<div class="sm-tgrid">' + list.join('') + '</div>'; }
+    /* the money tiles both pages share. Sponsors is its own tile. */
     function moneyCards(coach) {
-      var c = function (h, img, t, s) { return '<a class="sm-mcard" href="' + ROOT + 'finance/#' + h + '"><img src="' + IMG + img + '.png" alt=""><span><b>' + t + '</b><small>' + s + '</small></span></a>'; };
-      return '<div class="sm-mcards">' + (coach
-        ? c('home', 'coin', 'Team Finance', 'Dues, fundraising, campaigns and families') + c('spons', 'cat/star', 'Sponsors', 'Find local sponsors, track who\u2019s asking and who paid')
-        : c('dues', 'coin', 'Dues and payment plan', 'What you owe and when') + c('home', 'chest-open', 'Fundraising', 'What your family raised and the team goal') + c('spons', 'cat/star', 'Sponsors', 'Pick a business to ask and share the sponsor page')) + '</div>';
+      var f = function (h) { return ROOT + 'finance/#' + h; };
+      return coach
+        ? tiles('', [tile({ big: true, img: 'coin', t: 'Team Finance', s: 'Dues, fundraising, campaigns and families', href: f('home') }), tile({ big: true, img: 'cat/star', t: 'Sponsors', s: 'Find local sponsors and track who paid', href: f('spons') })])
+        : tiles('', [tile({ big: true, img: 'coin', t: 'Dues', s: 'What you owe and your plan', href: f('dues') }), tile({ big: true, img: 'chest-open', t: 'Fundraising', s: 'Your family and the team goal', href: f('home') }), tile({ big: true, wide: true, img: 'cat/star', t: 'Sponsors', s: 'Pick a business to ask and share the sponsor page', href: f('spons') })]);
     }
     /* ---- coach: Team management (Dec 20; was the Players tab) ---- */
     function teamMgmt() {
-      var rq = safe(reqCount, 0), PL = (S.players || []).filter(function (p) { return !p.tmp; }); X.staff = null;
+      var rq = safe(reqCount, 0), PL = (S.players || []).filter(function (p) { return !p.tmp; }), nf = (S.forms || []).length; X.staff = null;
+      var sd = S.scrDef && (S.scrDef.lim || S.scrDef.bed) ? (S.scrDef.lim ? S.scrDef.lim + ' min a day' : 'Bedtime set') : 'Set a starting limit';
       return title('Team management', '', E(S.team) + ' · ' + PL.length + ' player' + (PL.length === 1 ? '' : 's')) + moneyCards(true) +
-        sec('Players', [row({ ic: 'team', t: 'Players and homework', s: 'Progress, homework and who\u2019s active', go: 'ct:players' }), row({ ic: 'team', t: 'Team requests', s: 'People asking to join, parents and new players', go: 'zreq', tag: rq ? rq + ' waiting' : '' }), row({ img: 'binder', t: 'Roster and logins', s: 'Players, parents and approvals', go: 'ct:master' }), row({ ic: 'team', t: 'Invite families', s: 'A link and QR code to join your team', a: '" data-zx="invite' })]) +
-        sec('Schedule and families', [row({ ic: 'cal', t: 'Attendance', s: 'Who can\u2019t make it, for each practice and game', go: 'zatt' }), row({ ic: 'book', t: 'Forms and permission', s: 'What families need to sign, and who has', go: 'zforms', tag: (S.forms || []).length ? (S.forms || []).length + ' form' + ((S.forms || []).length === 1 ? '' : 's') : '' })]) +
-        sec('Team setup', [row({ img: 'cat/star', t: 'Team logo and colors', s: 'Logos, colors and team name', a: 'zlook' }), row({ img: 'coin', t: 'Team Venmo', s: 'Where parents send dues. Each team adds its own.', a: 'zlook:venmo' }), row({ img: 'cat/arm', t: 'Throwing drills for players', s: S.throwOpen ? 'Players can see them. Tap to hide them.' : 'Hidden from players (what you assign still shows). Tap to unlock.', a: 'tlock', tag: S.throwOpen ? '🔓 Unlocked' : '🔒 Locked' }), row({ img: 'cat/iq', t: 'Parent meetings', s: 'Your private notes', go: 'ct:meet' })]) +
-        sec('Coaches and rules', [row({ ic: 'team', t: 'Coaches and roles', s: 'Titles, who can open Team Finance, head coach', go: 'zstaff' }), row({ ic: 'gear', t: 'Screen time for the team', s: S.scrDef && (S.scrDef.lim || S.scrDef.bed) ? (S.scrDef.lim ? S.scrDef.lim + ' min a day' : 'No daily limit') + (S.scrDef.bed ? ' · bedtime set' : '') : 'A starting limit for players whose parents haven\u2019t set one', go: 'zscrt' })]);
+        tiles('Players', [tile({ ic: 'team', t: 'Players and homework', s: 'Progress and who\u2019s active', go: 'ct:players' }), tile({ ic: 'team', t: 'Team requests', s: rq ? 'Waiting on you' : 'All caught up', go: 'zreq', tag: rq ? String(rq) : '', hot: !!rq }), tile({ img: 'binder', t: 'Roster and logins', s: 'Players and parents', go: 'ct:master' }), tile({ ic: 'team', t: 'Invite families', s: 'Link and QR code', a: '" data-zx="invite' })]) +
+        tiles('Schedule and families', [tile({ ic: 'cal', t: 'Attendance', s: 'Who can\u2019t make it', go: 'zatt' }), tile({ ic: 'book', t: 'Forms', s: nf ? nf + ' form' + (nf === 1 ? '' : 's') + ' sent' : 'Permission and more', go: 'zforms' })]) +
+        tiles('Team setup', [tile({ img: 'cat/star', t: 'Logo and colors', s: 'Your team\u2019s look', a: 'zlook' }), tile({ img: 'coin', t: 'Team Venmo', s: 'Where dues go', a: 'zlook:venmo' }), tile({ img: 'cat/arm', t: 'Throwing drills', s: S.throwOpen ? '\uD83D\uDD13 Players can see them' : '\uD83D\uDD12 Locked for players', a: 'tlock' }), tile({ img: 'cat/iq', t: 'Parent meetings', s: 'Private notes', go: 'ct:meet' })]) +
+        tiles('Coaches and rules', [tile({ ic: 'team', t: 'Coaches and roles', s: 'Titles and access', go: 'zstaff' }), tile({ ic: 'gear', t: 'Team screen time', s: sd, go: 'zscrt' })]);
     }
     /* ---- parent: Player management (Dec 20; was Payments, which opened Team Finance) ---- */
     function playerMgmt() {
-      var K = safe(kidsOf, []) || [], nm = K.map(function (p) { return String(p.n || '').split(' ')[0]; }).filter(Boolean).join(' & ');
-      return title('Player management', '', (nm ? E(nm) + ' · ' : '') + E(S.team)) + moneyCards(false) +
-        sec('Your player', [row({ ic: 'cal', t: 'This week', s: 'Homework, practice and what\u2019s due', a: '" data-zx="ptab:week' }), row({ ic: 'cal', t: 'Schedule and \u201cCan\u2019t make it\u201d', s: 'Practices and games, and tell the coach if you\u2019ll miss one', go: 'sched' })]) +
-        (function () { var n = formsDue().length; return n ? sec('Needs you', [row({ ic: 'book', t: 'Forms to sign', s: 'From your coach', go: 'zpforms', tag: n + ' to sign' })]) : ''; })() +
-        sec('Screen time and sign-in', [row({ ic: 'star', t: 'Usage this week', s: 'App time, games vs. drills, homework and practice', go: 'zuse' }), row({ ic: 'gear', t: 'Screen time limits', s: 'Daily limit and app bedtime', a: '" data-zx="ptab:screen' }), row({ ic: 'me', t: 'Your player\u2019s sign-in', s: 'Make their username, change their password', go: 'acct' })]) +
-        sec('Help', [row({ ic: 'book', t: 'Forms', s: (S.forms || []).length ? 'Everything your coach sent to sign' : 'Nothing to sign right now', go: 'zpforms' }), row({ ic: 'book', t: 'Parent guide', s: 'How the app works', go: 'pguide' })]);
+      var K = safe(kidsOf, []) || [], nm = K.map(function (p) { return String(p.n || '').split(' ')[0]; }).filter(Boolean).join(' & '), n = formsDue().length;
+      return title('Player management', '', (nm ? E(nm) + ' · ' : '') + E(S.team)) +
+        (n ? tiles('', [tile({ wide: true, hot: true, ic: 'book', t: 'Forms to sign', s: 'Your coach needs your signature', go: 'zpforms', tag: String(n) })]) : '') + moneyCards(false) +
+        tiles('Your player', [tile({ ic: 'cal', t: 'This week', s: 'Homework and practice', a: '" data-zx="ptab:week' }), tile({ ic: 'cal', t: 'Schedule', s: 'Games, practices, \u201cCan\u2019t make it\u201d', go: 'sched' }), tile({ ic: 'star', t: 'Usage', s: 'App time this week', go: 'zuse' }), tile({ ic: 'gear', t: 'Screen time', s: 'Limits and bedtime', a: '" data-zx="ptab:screen' })]) +
+        tiles('Account and help', [tile({ ic: 'me', t: 'Player sign-in', s: 'Username and password', go: 'acct' }), tile({ ic: 'book', t: 'Forms', s: (S.forms || []).length ? 'What you\u2019ve signed' : 'Nothing to sign', go: 'zpforms' }), tile({ ic: 'book', t: 'Parent guide', s: 'How the app works', go: 'pguide', wide: true })]);
     }
     /* =====================================================================
        Dec 20 (test site): Coaches and roles, Attendance, Forms, Screen time for the team, Usage this week
