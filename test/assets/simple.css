@@ -238,3 +238,26 @@ html .zc-chips:not(.sm) button.on{background:var(--c);border-color:var(--c)}
 .sm-dd select{-webkit-appearance:none;appearance:none;width:100%;min-height:46px;padding:0 42px 0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.3);color:#fff;font:600 16px/1 inherit;font-family:inherit}
 .sm-dd select option{background:#171522;color:#fff}
 .sm-dd::after{content:"";position:absolute;right:16px;top:50%;width:8px;height:8px;border:solid var(--ta,#FFC93D);border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none}
+/* ===== Dec 20 (test site): coaches and roles, attendance, forms, team screen time, usage ===== */
+.sm-card{padding:14px 16px;border-radius:18px;border:1.5px solid color-mix(in srgb,var(--ta,#FFC93D) 28%,transparent);background:color-mix(in srgb,var(--tp,#24406E) 58%,#120c20);color:#fff}
+.sm-card-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.sm-card-h b{font-size:17px;min-width:0}.sm-card-h em{flex:none;font-style:normal;font-size:13px;font-weight:700;color:var(--ta,#FFC93D)}
+.sm-card small{display:block;color:rgba(255,255,255,.7);font-size:13px;margin-top:2px}
+.sm-note{padding:12px 14px;border-radius:14px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.85);font-size:14px;line-height:1.45;margin:0 0 12px}
+.sm-lbl{display:block;margin:12px 0 6px;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:rgba(255,255,255,.65)}
+.sm-fine{margin:8px 0 0;font-size:13px;line-height:1.45;color:rgba(255,255,255,.72)}
+.sm-card :is(input:not([type=checkbox]),textarea),.sm-inrow input{width:100%;min-height:44px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(0,0,0,.3);color:#fff;font:inherit;font-size:16px}
+.sm-inrow{display:flex;gap:8px}.sm-inrow input{flex:1}.sm-inrow button{flex:none}
+.sm-seg{display:flex;gap:3px;padding:3px;border-radius:12px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.12)}
+.sm-seg button{flex:1;min-height:40px;border:0;border-radius:9px;background:transparent;color:rgba(255,255,255,.8);font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+.sm-seg button.on{background:var(--ta,#FFC93D);color:#22143f}
+.sm-out{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}.sm-out li{padding:8px 10px;border-radius:10px;background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.3);font-size:14px}.sm-out span{color:rgba(255,255,255,.75)}
+.sm-kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid rgba(255,255,255,.08);font-size:14px}.sm-kv:first-of-type{border-top:0}.sm-kv small{color:rgba(255,255,255,.7)}
+.sm-bar{height:8px;border-radius:99px;background:rgba(255,255,255,.12);margin:10px 0 4px;overflow:hidden}.sm-bar i{display:block;height:100%;background:var(--ta,#FFC93D);border-radius:99px}
+.sm-det{margin-top:8px}.sm-det summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--ta,#FFC93D);min-height:32px;display:flex;align-items:center}
+.sm-ftext{margin:8px 0 0;font-size:14px;line-height:1.55;color:rgba(255,255,255,.88);max-height:320px;overflow:auto}
+.sm-chk{display:flex;align-items:center;gap:10px;margin:12px 0;font-size:14px}.sm-chk input{width:22px;height:22px;accent-color:var(--ta,#FFC93D)}
+.sm-week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;height:120px;margin:14px 0 4px;align-items:end}
+.sm-week div{display:grid;grid-template-rows:1fr auto;height:100%;gap:4px;text-align:center}.sm-week span{font-size:11.5px;color:rgba(255,255,255,.7)}
+.sm-week i{align-self:end;display:flex;flex-direction:column;justify-content:flex-end;min-height:3px;border-radius:6px 6px 3px 3px;background:rgba(255,255,255,.28);overflow:hidden}.sm-week u{display:block;background:var(--ta,#FFC93D)}
+.sm-key{display:inline-block;width:10px;height:10px;border-radius:3px;background:rgba(255,255,255,.28);margin:0 4px 0 8px;vertical-align:-1px}.sm-key.g{background:var(--ta,#FFC93D);margin-left:0}
+body.pv .sm-card{background:var(--pvs,#171522);font-family:Inter,system-ui,sans-serif}
