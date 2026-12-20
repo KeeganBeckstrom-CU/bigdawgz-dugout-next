@@ -414,18 +414,15 @@
     function attPage() {
       var t = today(), from = addDays(t, -14), to = addDays(t, 28), PL = realPlayers();
       var EV = (safe(schedList, []) || []).filter(function (e) { return e && e.d >= from && e.d <= to; }).sort(function (a, b) { return (a.d + (a.time || '')).localeCompare(b.d + (b.time || '')); });
-      var out = safe(function () { return RS.ok ? RS.out : null; }, null), miss = {};
-      if (out) out.forEach(function (x) { if (x.e && EV.some(function (e) { return String(e.id) === x.e && e.d < t; })) miss[x.p] = (miss[x.p] || 0) + 1; });
+      var out = safe(function () { return RS.ok ? RS.out : null; }, null);
       var who = function (e) { return out ? out.filter(function (x) { return x.e === String(e.id); }) : []; };
       var nm = function (pid) { var p = PL.filter(function (q) { return String(q.id) === String(pid); })[0]; return p ? String(p.n) : 'A player'; };
       var card = function (e) { var o = who(e); return '<div class="sm-card"><div class="sm-card-h"><b>' + E(e.t || 'Event') + '</b><em>' + (out ? (PL.length - o.length) + ' of ' + PL.length + ' coming' : '') + '</em></div><small>' + (e.d === t ? 'Today' : nice(e.d)) + (e.time ? ' · ' + E(e.time) : '') + (e.at ? ' · ' + E(e.at) : '') + '</small>' +
         (o.length ? '<ul class="sm-out">' + o.map(function (x) { return '<li><b>' + E(nm(x.p)) + '</b>' + (x.note ? ' <span>' + E(x.note) + '</span>' : '') + '</li>'; }).join('') + '</ul>' : out ? '<p class="sm-fine">Nobody said they can\u2019t make it.</p>' : '') + '</div>'; };
       var up = EV.filter(function (e) { return e.d >= t; }), past = EV.filter(function (e) { return e.d < t; }).reverse();
-      var top = Object.keys(miss).sort(function (a, b) { return miss[b] - miss[a]; }).slice(0, 5);
       return title('Attendance', 'zteam', 'Who can\u2019t make it, from the families\u2019 \u201cCan\u2019t make it\u201d taps') +
         (out ? '' : '<div class="sm-note">' + (realNet() ? 'Loading who\u2019s out\u2026' : 'Real sign-in shows who can\u2019t make it. With sample data you see the events only.') + '</div>') +
         '<h2 class="sm-sec">Coming up</h2>' + (up.length ? '<div class="sm-list">' + up.map(card).join('') + '</div>' : '<div class="sm-note">Nothing on the calendar in the next 4 weeks.</div>') +
-        (top.length ? '<h2 class="sm-sec">Missed the most (last 2 weeks)</h2><div class="sm-card">' + top.map(function (pid) { return '<div class="sm-kv"><span>' + E(nm(pid)) + '</span><b>' + miss[pid] + '</b></div>'; }).join('') + '</div>' : '') +
         (past.length ? '<h2 class="sm-sec">Last 2 weeks</h2><div class="sm-list">' + past.map(card).join('') + '</div>' : '');
     }
 
