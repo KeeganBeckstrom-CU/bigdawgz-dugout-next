@@ -250,7 +250,7 @@ async function tfBoot(){
     }
   } catch (e) {
     const off = /dz_fin_get|schema cache|PGRST202|does not exist/i.test(e.message);
-    TFX.wait = (off ? 'Team Finance isn’t turned on for this team yet. Your coach needs to finish one setup step.' : /signed_out|no_team|not_on_team/.test(e.message) ? 'Sign in to Basepaths and open your team, then come back.' : 'Couldn’t load the books. Check your connection.')
+    TFX.wait = (/no_money/.test(e.message) ? 'Your head coach hasn’t given you access to Team Finance. They can turn it on in Team management → Coaches and roles.' : off ? 'Team Finance isn’t turned on for this team yet. Your coach needs to finish one setup step.' : /signed_out|no_team|not_on_team/.test(e.message) ? 'Sign in to Basepaths and open your team, then come back.' : 'Couldn’t load the books. Check your connection.')
       + ` <button class="tf-cta sm alt" data-a="tfretry" style="margin-top:12px">Try again</button>`;
     render();
   }
