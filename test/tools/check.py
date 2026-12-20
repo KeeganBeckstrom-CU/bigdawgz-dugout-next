@@ -212,6 +212,11 @@ with sync_playwright() as p:
     T('Team Finance: the app bar shows, page fits the phone',g.locator('#zbar').is_visible() and g.evaluate("document.documentElement.scrollWidth<=innerWidth"))
     for t in ['dues','camps','fams','spons']:
         g.click('[data-a="tab:%s"]'%t); W(g,400); T('Team Finance tab '+t,len(g.inner_text('#app'))>40 and g.locator('.tf-nav button.on').count()==1)
+    # Dec 20: Find businesses near you (coach, Sponsors -> Businesses); sample data has no database, so it says it needs a real sign-in
+    g.click('[data-a="tab:spons"]'); W(g,300); g.click('[data-a="stab:biz"]'); W(g,300)
+    T('Businesses: Find businesses button for the coach',g.locator('[data-a="find"]').count()>=1)
+    g.locator('[data-a="find"]').first.click(); W(g,400); T('Find businesses opens and asks for a real sign-in with sample data','needs a real sign-in' in g.inner_text('.tf-sheet'))
+    g.click('.tf-x'); W(g,300)
     g.goto(B+'app/#coach&go=team&a=ct:money'); W(g,2500); T('old Money link forwards to Team Finance','/finance/' in g.url)
     g.goto(B+'sponsor/ask/'); W(g,2000); T('old sponsor tracker link forwards to Team Finance','/finance/' in g.url)
     b.close()
