@@ -54,8 +54,8 @@
   };
   var VTAB = {
     player: { home: 'today', sched: 'today', me: 'me', xp: 'me', cards: 'me', cguide: 'me', locker: 'me', trade: 'me', osp: 'me', acct: 'me', hsp: 'play', boards: 'play', duel: 'play', chal: 'play', live: 'play', game: 'play', reels: 'drills', path: 'drills' },
-    parent: { fam: 'today', sched: 'cal', money: 'pay', zpm: 'pay', acct: 'more', live: 'more' },
-    coach: { ztoday: 'today', assign: 'today', plans: 'cal', zteam: 'team', zreq: 'team', live: 'more' }
+    parent: { fam: 'today', sched: 'cal', money: 'pay', zpm: 'pay', zpforms: 'pay', zuse: 'pay', acct: 'more', live: 'more' },
+    coach: { ztoday: 'today', assign: 'today', plans: 'cal', zteam: 'team', zreq: 'team', zstaff: 'team', zatt: 'team', zforms: 'team', zscrt: 'team', live: 'more' }
   };
   function ct() { return safe(function () { return window._ct || 'players'; }, 'players'); }
   function tabNow() {
@@ -129,7 +129,7 @@
   if (APP) {
     var _home = homeView; homeView = function () { return isCoach() ? 'ztoday' : _home(); };
     tutMark = function () {};                                /* no step-by-step checklist, so no pop-ups about it */
-    var MINE = { ztoday: 'coach', zmore: 'coach parent', zreq: 'coach', zteam: 'coach', zpm: 'parent' };
+    var MINE = { ztoday: 'coach', zmore: 'coach parent', zreq: 'coach', zteam: 'coach', zpm: 'parent', zstaff: 'coach', zatt: 'coach', zforms: 'coach', zscrt: 'coach', zpforms: 'parent', zuse: 'parent' };
     var NOCARDS = /^(cards|trade|cguide|prog)$/;   /* + the old throwing program screen (removed Dec 17) */                 /* cards are left out for now; everyone's saved cards stay as they are */
     var _r = render;
     render = function () {
@@ -137,7 +137,7 @@
       if (MINE[view] && MINE[view].indexOf(r || '-') < 0) view = r ? homeView() : view;
       var ready = safe(function () { return S.who && !(NET && (!ME || BP.out)); }, false);
       if (MINE[view] && r && ready) {
-        $1('#app').innerHTML = topbar() + '<main class="zmain">' + (view === 'ztoday' ? coachToday() : view === 'zreq' ? reqPage() : view === 'zteam' ? teamMgmt() : view === 'zpm' ? playerMgmt() : r === 'coach' ? coachMore() : parentMore()) + '</main>';
+        $1('#app').innerHTML = topbar() + '<main class="zmain">' + (view === 'ztoday' ? coachToday() : view === 'zreq' ? reqPage() : view === 'zteam' ? teamMgmt() : view === 'zpm' ? playerMgmt() : view === 'zstaff' ? staffPage() : view === 'zatt' ? attPage() : view === 'zforms' ? formsPage() : view === 'zscrt' ? scrTeamPage() : view === 'zpforms' ? pFormsPage() : view === 'zuse' ? usePage() : r === 'coach' ? coachMore() : parentMore()) + '</main>';
         /* a drill, player or video sheet opened from here is drawn by the app's own code */
         if (typeof sheet !== 'undefined' && sheet) {
           var keep = $1('#app').innerHTML, v0 = view; view = 'team'; _r(); view = v0; $1('#app').innerHTML = keep;
@@ -349,20 +349,178 @@
     }
     /* ---- coach: Team management (Dec 20; was the Players tab) ---- */
     function teamMgmt() {
-      var rq = safe(reqCount, 0), PL = (S.players || []).filter(function (p) { return !p.tmp; });
+      var rq = safe(reqCount, 0), PL = (S.players || []).filter(function (p) { return !p.tmp; }); X.staff = null;
       return title('Team management', '', E(S.team) + ' · ' + PL.length + ' player' + (PL.length === 1 ? '' : 's')) + moneyCards(true) +
         sec('Players', [row({ ic: 'team', t: 'Players and homework', s: 'Progress, homework and who\u2019s active', go: 'ct:players' }), row({ ic: 'team', t: 'Team requests', s: 'People asking to join, parents and new players', go: 'zreq', tag: rq ? rq + ' waiting' : '' }), row({ img: 'binder', t: 'Roster and logins', s: 'Players, parents and approvals', go: 'ct:master' }), row({ ic: 'team', t: 'Invite families', s: 'A link and QR code to join your team', a: '" data-zx="invite' })]) +
-        sec('Schedule', [row({ ic: 'cal', t: 'Who can\u2019t make it', s: 'Open a day on the calendar to see who\u2019s out and why', go: 'ct:cal' })]) +
-        sec('Team setup', [row({ img: 'cat/star', t: 'Team logo and colors', s: 'Logos, colors and team name', a: 'zlook' }), row({ img: 'coin', t: 'Team Venmo', s: 'Where parents send dues. Each team adds its own.', a: 'zlook:venmo' }), row({ img: 'cat/arm', t: 'Throwing drills for players', s: S.throwOpen ? 'Players can see them. Tap to hide them.' : 'Hidden from players (what you assign still shows). Tap to unlock.', a: 'tlock', tag: S.throwOpen ? '🔓 Unlocked' : '🔒 Locked' }), row({ img: 'cat/iq', t: 'Parent meetings', s: 'Your private notes', go: 'ct:meet' })]);
+        sec('Schedule and families', [row({ ic: 'cal', t: 'Attendance', s: 'Who can\u2019t make it, for each practice and game', go: 'zatt' }), row({ ic: 'book', t: 'Forms and permission', s: 'What families need to sign, and who has', go: 'zforms', tag: (S.forms || []).length ? (S.forms || []).length + ' form' + ((S.forms || []).length === 1 ? '' : 's') : '' })]) +
+        sec('Team setup', [row({ img: 'cat/star', t: 'Team logo and colors', s: 'Logos, colors and team name', a: 'zlook' }), row({ img: 'coin', t: 'Team Venmo', s: 'Where parents send dues. Each team adds its own.', a: 'zlook:venmo' }), row({ img: 'cat/arm', t: 'Throwing drills for players', s: S.throwOpen ? 'Players can see them. Tap to hide them.' : 'Hidden from players (what you assign still shows). Tap to unlock.', a: 'tlock', tag: S.throwOpen ? '🔓 Unlocked' : '🔒 Locked' }), row({ img: 'cat/iq', t: 'Parent meetings', s: 'Your private notes', go: 'ct:meet' })]) +
+        sec('Coaches and rules', [row({ ic: 'team', t: 'Coaches and roles', s: 'Titles, who can open Team Finance, head coach', go: 'zstaff' }), row({ ic: 'gear', t: 'Screen time for the team', s: S.scrDef && (S.scrDef.lim || S.scrDef.bed) ? (S.scrDef.lim ? S.scrDef.lim + ' min a day' : 'No daily limit') + (S.scrDef.bed ? ' · bedtime set' : '') : 'A starting limit for players whose parents haven\u2019t set one', go: 'zscrt' })]);
     }
     /* ---- parent: Player management (Dec 20; was Payments, which opened Team Finance) ---- */
     function playerMgmt() {
       var K = safe(kidsOf, []) || [], nm = K.map(function (p) { return String(p.n || '').split(' ')[0]; }).filter(Boolean).join(' & ');
       return title('Player management', '', (nm ? E(nm) + ' · ' : '') + E(S.team)) + moneyCards(false) +
         sec('Your player', [row({ ic: 'cal', t: 'This week', s: 'Homework, practice and what\u2019s due', a: '" data-zx="ptab:week' }), row({ ic: 'cal', t: 'Schedule and \u201cCan\u2019t make it\u201d', s: 'Practices and games, and tell the coach if you\u2019ll miss one', go: 'sched' })]) +
-        sec('Screen time and sign-in', [row({ ic: 'gear', t: 'Screen time and usage', s: 'Daily limits and how long they\u2019ve been on', a: '" data-zx="ptab:screen' }), row({ ic: 'me', t: 'Your player\u2019s sign-in', s: 'Make their username, change their password', go: 'acct' })]) +
-        sec('Help', [row({ ic: 'book', t: 'Parent guide', s: 'How the app works', go: 'pguide' })]);
+        (function () { var n = formsDue().length; return n ? sec('Needs you', [row({ ic: 'book', t: 'Forms to sign', s: 'From your coach', go: 'zpforms', tag: n + ' to sign' })]) : ''; })() +
+        sec('Screen time and sign-in', [row({ ic: 'star', t: 'Usage this week', s: 'App time, games vs. drills, homework and practice', go: 'zuse' }), row({ ic: 'gear', t: 'Screen time limits', s: 'Daily limit and app bedtime', a: '" data-zx="ptab:screen' }), row({ ic: 'me', t: 'Your player\u2019s sign-in', s: 'Make their username, change their password', go: 'acct' })]) +
+        sec('Help', [row({ ic: 'book', t: 'Forms', s: (S.forms || []).length ? 'Everything your coach sent to sign' : 'Nothing to sign right now', go: 'zpforms' }), row({ ic: 'book', t: 'Parent guide', s: 'How the app works', go: 'pguide' })]);
     }
+    /* =====================================================================
+       Dec 20 (test site): Coaches and roles, Attendance, Forms, Screen time for the team, Usage this week
+       ===================================================================== */
+    var X = { staff: null, sbusy: false, serr: '', rm: '', fnew: false };
+    function realNet() { return safe(function () { return !!(NET && TOK) && !S.peek; }, false); }
+    /* the team's settings that ride along with the rest of the team (the coach saves them; every phone reads them) */
+    var XKEYS = ['forms', 'scrDef'];
+    if (typeof teamDoc === 'function') { var _td = teamDoc; teamDoc = function () { var d = _td.apply(this, arguments); XKEYS.forEach(function (k) { d[k] = S[k] || null; }); return d; }; }
+    if (typeof teamDocOf === 'function') { var _tdo = teamDocOf; teamDocOf = function (b) { var d = _tdo.apply(this, arguments); XKEYS.forEach(function (k) { d[k] = (b && b[k]) || null; }); return d; }; }
+    if (typeof applyServer === 'function') { var _as = applyServer; applyServer = function (r) { var x = _as.apply(this, arguments); try { var T = (r && r.team) || {}; XKEYS.forEach(function (k) { S[k] = T[k] || null; }); } catch (e) {} return x; }; }
+    /* team screen-time default: used for a player whose parent hasn't set their own */
+    if (typeof scrSet === 'function') { scrSet = function (p) { return Object.assign({ lim: 0, mode: 'fun', bed: '' }, p.scrl ? {} : (S.scrDef || {}), p.scrl || {}); }; }
+    /* a parent's signature rides to the player's record the same way screen-time limits do */
+    if (typeof mergeInbox === 'function') { var _mi = mergeInbox; mergeInbox = function (p, items) { var ch = false; (items || []).forEach(function (it) { if (!it || !it.aid || (p.got && p.got[it.aid])) return; if (it.kind === 'form' && it.fid) { p.forms = p.forms || {}; p.forms[it.fid] = { by: String(it.by || '').slice(0, 60), at: it.at || today() }; ch = true; } }); return _mi(p, items) || ch; }; }
+    function seg(key, opts, cur) { return '<div class="sm-seg" role="group">' + opts.map(function (o) { return '<button type="button" data-zx="' + key + ':' + o[0] + '" class="' + (String(o[0]) === String(cur) ? 'on' : '') + '" aria-pressed="' + (String(o[0]) === String(cur)) + '">' + o[1] + '</button>'; }).join('') + '</div>'; }
+    function dd(id, opts, cur, label) { return '<div class="sm-dd"><select id="' + id + '" aria-label="' + label + '">' + opts.map(function (o) { return '<option value="' + E(String(o[0])) + '"' + (String(o[0]) === String(cur) ? ' selected' : '') + '>' + E(o[1]) + '</option>'; }).join('') + '</select></div>'; }
+    function realPlayers() { return (S.players || []).filter(function (p) { return !p.tmp; }); }
+
+    /* ---- Coaches and roles ---- */
+    function staffLoad() {
+      if (!realNet() || X.sbusy) return; X.sbusy = true;
+      rpc('dz_staff', { p_tok: TOK, p_action: 'list' }).then(function (r) { X.sbusy = false; X.staff = r; X.serr = ''; if (view === 'zstaff') render(); })
+        .catch(function (e) { X.sbusy = false; X.serr = /dz_staff|PGRST202|schema cache/i.test(String(e && e.message)) ? 'Coaches and roles isn\u2019t switched on for this team yet.' : 'Couldn\u2019t load your coaches. Check your connection.'; if (view === 'zstaff') render(); });
+    }
+    function staffPage() {
+      var h = title('Coaches and roles', 'zteam', 'Who coaches this team and what they can do');
+      if (!realNet()) return h + '<div class="sm-note">Coaches and roles works with real sign-in. On a real team you\u2019ll see every coach here, give each a title (like Pitching coach), choose who can open Team Finance, hand off head coach, and remove a coach.</div>';
+      if (X.serr) return h + '<div class="sm-note">' + E(X.serr) + '</div>';
+      if (!X.staff) { staffLoad(); return h + '<div class="sm-note">Loading your coaches\u2026</div>'; }
+      var st = X.staff, head = st.head;
+      return h + (head ? '' : '<div class="sm-note">Only the head coach can change titles and access.</div>') + '<div class="sm-list">' + (st.coaches || []).map(function (c) {
+        var me = c.id === st.me, pend = c.status !== 'active';
+        return '<div class="sm-card"><div class="sm-card-h"><b>' + E(c.name) + (me ? ' (you)' : '') + '</b><em>' + (c.head ? 'Head coach' : pend ? 'Waiting for approval' : E(c.title || 'Coach')) + '</em></div><small>' + E(c.email || '') + '</small>' +
+          (head && !pend ? '<label class="sm-lbl" for="ttl_' + c.id + '">Title</label><div class="sm-inrow"><input id="ttl_' + c.id + '" maxlength="30" placeholder="Assistant coach, Pitching coach\u2026" value="' + E(c.title || '') + '"><button type="button" class="ghost sm" data-zx="sttl:' + c.id + '">Save</button></div>' : '') +
+          (head && !c.head && !pend ? '<label class="sm-lbl">Team Finance (dues, fundraising, sponsors)</label>' + seg('smon:' + c.id, [['1', 'Can open'], ['0', 'No access']], c.money ? '1' : '0') : !c.head ? '<p class="sm-fine">Team Finance: ' + (c.money ? 'can open' : 'no access') + '</p>' : '') +
+          (head && !c.head && !pend ? '<div class="sm-two" style="margin-top:10px"><button type="button" class="ghost sm" data-zx="shead:' + c.id + '">Make head coach</button><button type="button" class="ghost sm warn" data-zx="srm:' + c.id + '">' + (X.rm === c.id ? 'Tap again to remove' : 'Remove from team') + '</button></div>' : '') +
+          (pend ? '<button type="button" class="ghost sm" data-sm="zreq" style="margin-top:8px">Approve in Team requests</button>' : '') + '</div>';
+      }).join('') + '</div><p class="sm-fine">Coaches join with the team link and pick Coach. You approve them in Team requests.</p>';
+    }
+    function staffDo(action, id, val) {
+      var v = Object.assign({ account: id }, val || {});
+      rpc('dz_staff', { p_tok: TOK, p_action: action, p_val: v }).then(function () { toast(action === 'title' ? 'Title saved' : action === 'money' ? (v.on ? 'They can open Team Finance' : 'Team Finance is off for them') : action === 'head' ? 'Head coach handed off' : 'Removed from the team'); X.staff = null; X.rm = ''; staffLoad(); })
+        .catch(function (e) { toast(/head_only/.test(String(e && e.message)) ? 'Only the head coach can do that' : 'Didn\u2019t save. Try again.'); });
+    }
+
+    /* ---- Attendance: who can't make it, by event ---- */
+    function attPage() {
+      var t = today(), from = addDays(t, -14), to = addDays(t, 28), PL = realPlayers();
+      var EV = (safe(schedList, []) || []).filter(function (e) { return e && e.d >= from && e.d <= to; }).sort(function (a, b) { return (a.d + (a.time || '')).localeCompare(b.d + (b.time || '')); });
+      var out = safe(function () { return RS.ok ? RS.out : null; }, null), miss = {};
+      if (out) out.forEach(function (x) { if (x.e && EV.some(function (e) { return String(e.id) === x.e && e.d < t; })) miss[x.p] = (miss[x.p] || 0) + 1; });
+      var who = function (e) { return out ? out.filter(function (x) { return x.e === String(e.id); }) : []; };
+      var nm = function (pid) { var p = PL.filter(function (q) { return String(q.id) === String(pid); })[0]; return p ? String(p.n) : 'A player'; };
+      var card = function (e) { var o = who(e); return '<div class="sm-card"><div class="sm-card-h"><b>' + E(e.t || 'Event') + '</b><em>' + (out ? (PL.length - o.length) + ' of ' + PL.length + ' coming' : '') + '</em></div><small>' + (e.d === t ? 'Today' : nice(e.d)) + (e.time ? ' · ' + E(e.time) : '') + (e.at ? ' · ' + E(e.at) : '') + '</small>' +
+        (o.length ? '<ul class="sm-out">' + o.map(function (x) { return '<li><b>' + E(nm(x.p)) + '</b>' + (x.note ? ' <span>' + E(x.note) + '</span>' : '') + '</li>'; }).join('') + '</ul>' : out ? '<p class="sm-fine">Nobody said they can\u2019t make it.</p>' : '') + '</div>'; };
+      var up = EV.filter(function (e) { return e.d >= t; }), past = EV.filter(function (e) { return e.d < t; }).reverse();
+      var top = Object.keys(miss).sort(function (a, b) { return miss[b] - miss[a]; }).slice(0, 5);
+      return title('Attendance', 'zteam', 'Who can\u2019t make it, from the families\u2019 \u201cCan\u2019t make it\u201d taps') +
+        (out ? '' : '<div class="sm-note">' + (realNet() ? 'Loading who\u2019s out\u2026' : 'Real sign-in shows who can\u2019t make it. With sample data you see the events only.') + '</div>') +
+        '<h2 class="sm-sec">Coming up</h2>' + (up.length ? '<div class="sm-list">' + up.map(card).join('') + '</div>' : '<div class="sm-note">Nothing on the calendar in the next 4 weeks.</div>') +
+        (top.length ? '<h2 class="sm-sec">Missed the most (last 2 weeks)</h2><div class="sm-card">' + top.map(function (pid) { return '<div class="sm-kv"><span>' + E(nm(pid)) + '</span><b>' + miss[pid] + '</b></div>'; }).join('') + '</div>' : '') +
+        (past.length ? '<h2 class="sm-sec">Last 2 weeks</h2><div class="sm-list">' + past.map(card).join('') + '</div>' : '');
+    }
+
+    /* ---- Forms and permission: the coach writes a form; each family signs it for their player ---- */
+    function signedBy(p, f) { return p && p.forms && p.forms[f.id]; }
+    function formsPage() {
+      var F = S.forms || [], PL = realPlayers();
+      var h = title('Forms and permission', 'zteam', 'What families need to sign, and who has');
+      h += X.fnew ? '<div class="sm-card"><label class="sm-lbl" for="fm_t">Form name</label><input id="fm_t" maxlength="60" placeholder="Parent permission, Medical release\u2026"><label class="sm-lbl" for="fm_b">What they\u2019re agreeing to</label><textarea id="fm_b" rows="7" maxlength="4000" placeholder="Paste or type the form here."></textarea><div class="sm-two" style="margin-top:10px"><button type="button" class="cta" data-zx="fmsave">Send to families</button><button type="button" class="ghost" data-zx="fmcancel">Cancel</button></div></div>'
+        : '<button type="button" class="cta" data-zx="fmnew">New form</button>';
+      if (!F.length && !X.fnew) h += '<div class="sm-note">No forms yet. Make one (a permission form, a medical release, a code of conduct) and every parent sees it on Player management to sign.</div>';
+      return h + F.map(function (f) {
+        var yes = PL.filter(function (p) { return signedBy(p, f); }), no = PL.filter(function (p) { return !signedBy(p, f); });
+        return '<div class="sm-card" style="margin-top:12px"><div class="sm-card-h"><b>' + E(f.t) + '</b><em>' + yes.length + ' of ' + PL.length + ' signed</em></div><div class="sm-bar"><i style="width:' + (PL.length ? Math.round(yes.length / PL.length * 100) : 0) + '%"></i></div>' +
+          (no.length ? '<p class="sm-lbl">Not signed yet</p><p class="sm-fine">' + no.map(function (p) { return E(p.n); }).join(', ') + '</p>' : '<p class="sm-fine">Everyone has signed.</p>') +
+          (yes.length ? '<details class="sm-det"><summary>Who signed</summary>' + yes.map(function (p) { var s = signedBy(p, f); return '<div class="sm-kv"><span>' + E(p.n) + '</span><small>' + E(s.by) + ' · ' + nice(s.at) + '</small></div>'; }).join('') + '</details>' : '') +
+          '<details class="sm-det"><summary>Read the form</summary><p class="sm-ftext">' + E(f.b).replace(/\n/g, '<br>') + '</p></details>' +
+          '<button type="button" class="ghost sm warn" style="margin-top:8px" data-zx="fmdel:' + f.id + '">' + (X.rm === f.id ? 'Tap again to delete this form' : 'Delete form') + '</button></div>';
+      }).join('');
+    }
+    function formsDue() { var K = safe(kidsOf, []) || []; return (S.forms || []).filter(function (f) { return K.some(function (p) { return !signedBy(p, f); }); }); }
+    function pFormsPage() {
+      var K = safe(kidsOf, []) || [], F = S.forms || [];
+      var h = title('Forms to sign', 'zpm', 'From your coach');
+      if (!F.length) return h + '<div class="sm-note">Nothing to sign right now.</div>';
+      return h + F.map(function (f) {
+        var left = K.filter(function (p) { return !signedBy(p, f); });
+        return '<div class="sm-card" style="margin-bottom:12px"><div class="sm-card-h"><b>' + E(f.t) + '</b><em>' + (left.length ? 'Needs your signature' : 'Signed') + '</em></div><p class="sm-ftext">' + E(f.b).replace(/\n/g, '<br>') + '</p>' +
+          (left.length ? '<label class="sm-lbl" for="fs_' + f.id + '">Type your full name to sign for ' + E(left.map(function (p) { return String(p.n).split(' ')[0]; }).join(' and ')) + '</label><input id="fs_' + f.id + '" maxlength="60" autocomplete="name"><label class="sm-chk"><input type="checkbox" id="fc_' + f.id + '"> I\u2019m their parent or guardian and I agree</label><button type="button" class="cta" data-zx="fmsign:' + f.id + '">Sign</button>'
+            : K.map(function (p) { var s = signedBy(p, f); return '<p class="sm-fine">\u2713 ' + E(String(p.n).split(' ')[0]) + ': signed by ' + E(s.by) + ', ' + nice(s.at) + '</p>'; }).join('')) + '</div>';
+      }).join('');
+    }
+
+    /* ---- Screen time for the team (coach) ---- */
+    function scrTeamPage() {
+      var d = Object.assign({ lim: 0, mode: 'fun', bed: '' }, S.scrDef || {}), lims = [[0, 'No limit'], [30, '30 minutes'], [45, '45 minutes'], [60, '1 hour'], [90, '1 hour 30 minutes'], [120, '2 hours']];
+      var beds = (typeof SCR_BED !== 'undefined' ? SCR_BED : [['', 'Off']]).map(function (b) { return [b[0], b[0] ? b[1] : 'Off']; });
+      return title('Screen time for the team', 'zteam', 'A starting point for every player') +
+        '<div class="sm-note">This applies to players whose parent hasn\u2019t set their own. A parent\u2019s own setting always wins.</div>' +
+        '<div class="sm-card"><label class="sm-lbl" for="sd_lim">Daily limit</label>' + dd('sd_lim', lims, d.lim, 'Daily limit') +
+        '<label class="sm-lbl">The limit counts</label>' + seg('sdmode', [['fun', 'Games only'], ['all', 'The whole app']], d.mode) +
+        '<label class="sm-lbl" for="sd_bed">App bedtime</label>' + dd('sd_bed', beds, d.bed, 'App bedtime') +
+        '<button type="button" class="cta" style="margin-top:14px" data-zx="sdsave">Save for the team</button></div>' +
+        '<p class="sm-fine">Drills and homework stay open when \u201cGames only\u201d is picked.</p>';
+    }
+
+    /* ---- Usage this week (parent) ---- */
+    function usePage() {
+      var K = safe(kidsOf, []) || [], t = today(), days = []; for (var i = 6; i >= 0; i--) days.push(addDays(t, -i));
+      var h = title('Usage this week', 'zpm', 'Time in the app and practice, last 7 days');
+      if (!K.length) return h + '<div class="sm-note">Once your player is linked, their week shows here.</div>';
+      return h + K.map(function (p) {
+        var mins = days.map(function (d) { return Math.round(((p.scr || {})[d] || 0) / 60); }), fun = days.map(function (d) { return Math.round(((p.scrf || {})[d] || 0) / 60); });
+        var tot = mins.reduce(function (a, b) { return a + b; }, 0), ftot = fun.reduce(function (a, b) { return a + b; }, 0), mx = Math.max.apply(null, mins.concat([30]));
+        var hw = (p.hw || []).filter(function (x) { return x.done && x.done >= days[0]; }).length, xt = (p.xtra || []).filter(function (x) { return x.d >= days[0]; }), xm = xt.reduce(function (a, x) { return a + (+x.min || 0); }, 0);
+        var act = days.filter(function (d) { return (p.act || {})[d] || ((p.scr || {})[d] || 0) > 60; }).length, s = safe(function () { return scrSet(p); }, { lim: 0 });
+        return '<div class="sm-card" style="margin-bottom:12px"><div class="sm-card-h"><b>' + E(p.n) + '</b><em>' + tot + ' min this week</em></div>' +
+          '<div class="sm-week" role="img" aria-label="Minutes in the app each day: ' + mins.join(', ') + '">' + days.map(function (d, j) { return '<div><i style="height:' + Math.round(mins[j] / mx * 100) + '%"><u style="height:' + (mins[j] ? Math.round(fun[j] / mins[j] * 100) : 0) + '%"></u></i><span>' + ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'][new Date(d + 'T12:00').getDay()] + '</span></div>'; }).join('') + '</div>' +
+          '<p class="sm-fine"><i class="sm-key g"></i> Games <i class="sm-key"></i> Drills and everything else</p>' +
+          '<div class="sm-kv"><span>Games</span><b>' + ftot + ' min</b></div><div class="sm-kv"><span>Drills, videos and the rest</span><b>' + (tot - ftot) + ' min</b></div>' +
+          '<div class="sm-kv"><span>Homework done</span><b>' + hw + '</b></div><div class="sm-kv"><span>Extra practice logged</span><b>' + (xm ? xm + ' min' : 'None') + '</b></div><div class="sm-kv"><span>Active days</span><b>' + act + ' of 7</b></div>' +
+          '<div class="sm-kv"><span>Daily limit</span><b>' + (s.lim ? s.lim + ' min' + (s.mode === 'all' ? ' (whole app)' : ' (games)') : 'None') + (p.scrl ? '' : S.scrDef && S.scrDef.lim ? ' · team default' : '') + '</b></div></div>';
+      }).join('') + '<button type="button" class="ghost" data-zx="ptab:screen">Change screen time limits</button><p class="sm-fine">App time is counted on your player\u2019s phone while Basepaths is open.</p>';
+    }
+
+    /* ---- actions ---- */
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-zx]'); if (!b) return;
+      var k = b.dataset.zx, a = k.split(':'), c = a[0], v = a.slice(1).join(':');
+      if (!/^(sttl|smon|shead|srm|fmnew|fmcancel|fmsave|fmdel|fmsign|sdmode|sdsave)$/.test(c)) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (S.peek) { toast('This is a preview. Nothing is saved.'); return; }
+      if (c === 'sttl') { var ti = document.getElementById('ttl_' + v); staffDo('title', v, { title: ti ? ti.value : '' }); }
+      if (c === 'smon') { var id = v.split(':')[0], on = v.split(':')[1] === '1'; staffDo('money', id, { on: on }); }
+      if (c === 'shead') { if (X.rm !== 'h' + v) { X.rm = 'h' + v; toast('Tap Make head coach again to hand it off. You become an assistant.'); return; } staffDo('head', v); }
+      if (c === 'srm') { if (X.rm !== v) { X.rm = v; render(); return; } staffDo('remove', v); }
+      if (c === 'fmnew') { X.fnew = true; render(); var ft = document.getElementById('fm_t'); if (ft) ft.focus(); }
+      if (c === 'fmcancel') { X.fnew = false; render(); }
+      if (c === 'fmsave') { var tt = (document.getElementById('fm_t') || {}).value || '', bb = (document.getElementById('fm_b') || {}).value || ''; if (!tt.trim() || !bb.trim()) { toast('Give the form a name and its text'); return; }
+        S.forms = (S.forms || []).concat([{ id: 'f' + Date.now().toString(36), t: tt.trim().slice(0, 60), b: bb.trim().slice(0, 4000), at: today() }]); X.fnew = false; save(); toast('Sent. Parents see it on Player management.'); render(); }
+      if (c === 'fmdel') { if (X.rm !== v) { X.rm = v; render(); return; } S.forms = (S.forms || []).filter(function (f) { return f.id !== v; }); X.rm = ''; save(); toast('Form deleted'); render(); }
+      if (c === 'fmsign') {
+        var nmI = document.getElementById('fs_' + v), ck = document.getElementById('fc_' + v), by = nmI ? nmI.value.trim() : '';
+        if (by.split(/\s+/).length < 2) { toast('Type your first and last name'); if (nmI) nmI.focus(); return; }
+        if (!ck || !ck.checked) { toast('Check the box to agree'); return; }
+        var K2 = (safe(kidsOf, []) || []).filter(function (p) { return !signedBy(p, { id: v }); }), at = today();
+        Promise.all(K2.map(function (p) { return parentPush(p.id, { kind: 'form', fid: v, by: by, at: at }).then(function (ok) { if (ok && NET) { p.forms = p.forms || {}; p.forms[v] = { by: by, at: at }; } return ok; }); }))
+          .then(function (r) { if (r.every(Boolean)) { toast('Signed. Your coach sees it.'); render(); } });
+      }
+      if (c === 'sdmode') { X.sdmode = v; $$('[data-zx^="sdmode:"]').forEach(function (x) { x.classList.toggle('on', x.dataset.zx === k); x.setAttribute('aria-pressed', x.dataset.zx === k); }); }
+      if (c === 'sdsave') {
+        var L = +((document.getElementById('sd_lim') || {}).value || 0), B2 = (document.getElementById('sd_bed') || {}).value || '', M = X.sdmode || (S.scrDef && S.scrDef.mode) || 'fun';
+        S.scrDef = L || B2 ? { lim: L, mode: M, bed: B2 } : null; save(); toast(S.scrDef ? 'Saved. Players\u2019 apps pick it up on the next sync.' : 'Team screen time is off'); render();
+      }
+    }, true);
     /* ---- coach: More (Dec 20: team rows moved to Team management) ---- */
     function coachMore() {
       return title('More') +
