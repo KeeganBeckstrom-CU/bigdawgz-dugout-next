@@ -295,4 +295,16 @@ with sync_playwright() as p:
         for r in ['p3','parent','coach']:
             g.set_viewport_size({'width':w,'height':h}); g.goto(B+'app/?w%d#%s'%(w,r)); W(g,1500); T(f'{w}px {r} no sideways scroll',g.evaluate("document.documentElement.scrollWidth<=innerWidth+1")); T(f'{w}px {r} tabs fit',g.evaluate("[...document.querySelectorAll('#zbar b')].every(b=>b.scrollWidth<=b.parentNode.clientWidth)"))
     b.close()
+    # Dec 20: notifications
+    for who,home,kinds in [('coach','zmore','Coach alerts,Team chat'),('parent','zmore','Announcements and team chat,Forms to sign,Schedule changes'),('p3','me','Announcements and team chat,New homework,Schedule changes')]:
+        b,g=new(who); g.evaluate("v=>go(v)",home); W(g,600); g.locator('[data-sm="znotif"]').first.click(); W(g,900)
+        T(who+': Notifications page with the right switches',g.evaluate('view')=='znotif' and g.evaluate("[...document.querySelectorAll('.sm-nk b')].map(e=>e.innerText).join(',')")==kinds)
+        g.locator('.sm-title button').click(); W(g,500); T(who+': Notifications back goes to '+home,g.evaluate('view')==home); b.close()
+    b,g=new('coach'); g.evaluate("go('ztoday')"); W(g,500); g.locator('[data-zx="ann"]').first.click(); W(g,300); g.fill('#annt','No practice Saturday'); g.locator('[data-a="annadd"]').first.click(); W(g,500)
+    T('announcement asks to notify the team',g.evaluate("zPush.log.some(x=>x.kind=='ann'&&x.data.text=='No practice Saturday')"))
+    g.evaluate("window._ct='cal';go('team')"); W(g,900); g.evaluate("zCalOffer('New: Practice')"); W(g,300)
+    T('schedule change offers Let families know',g.locator('#zc-notify').count()==1)
+    g.locator('#zc-notify [data-zn2="no"]').click(); W(g,300); T('...No thanks sends nothing',g.locator('#zc-notify').count()==0 and not g.evaluate("zPush.log.some(x=>x.kind=='sched')"))
+    g.evaluate("zCalOffer('New: Practice')"); W(g,300); g.locator('#zc-notify [data-zn2="send"]').click(); W(g,300); T('...Send sends it',g.evaluate("zPush.log.some(x=>x.kind=='sched'&&x.data.text=='New: Practice')"))
+    b.close()
     print('\nPASSED',ok,'FAILED',bad); print('PAGE ERRORS',sorted(set(errs))); print('DATABASE CALLS',len(db))
