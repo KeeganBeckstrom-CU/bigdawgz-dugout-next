@@ -56,8 +56,8 @@
     ['Payments', 'Season fee and Venmo', 'coin', A('parent&go=money'), 'pay venmo fee dues owed', 'f'],
     ['Account', 'Your settings', 'cat/star', A('go=acct'), 'account settings', 'cf']
   ];
-  var GAMES = [['derby', 'Home Run Derby'], ['bases', 'Run the Bases'], ['glove', 'Gold Glove'], ['ace', 'Ace'], ['corn', 'Can of Corn'], ['trivia', 'Trivia Blitz'], ['swing', 'Barrel Up'], ['play', "Where's the Play?"], ['pos', 'Position Numbers'], ['signs', 'Signs'], ['steal', 'Steal or Stay'], ['cut', 'Cutoff Captain'], ['score', 'Scorebook Scramble'], ['word', 'Six Swings'], ['four', 'Four Bagger'], ['call', 'Make the Call'], ['count', 'Count It'], ['send', 'Send or Hold'], ['backup', 'Back It Up'], ['rbook', 'Rule Book'], ['rules', 'Rules'], ['stat', 'Stat Attack'], ['who', 'Who Am I?']];
-  var FX = { derby: 1, bases: 1, glove: 1, ace: 1, corn: 1 };
+  var GAMES = [['pickle', 'Pickle!'], ['derby', 'Home Run Derby'], ['bases', 'Run the Bases'], ['glove', 'Gold Glove'], ['ace', 'Ace'], ['corn', 'Can of Corn'], ['trivia', 'Trivia Blitz'], ['swing', 'Barrel Up'], ['play', "Where's the Play?"], ['pos', 'Position Numbers'], ['signs', 'Signs'], ['steal', 'Steal or Stay'], ['cut', 'Cutoff Captain'], ['score', 'Scorebook Scramble'], ['word', 'Six Swings'], ['four', 'Four Bagger'], ['call', 'Make the Call'], ['count', 'Count It'], ['send', 'Send or Hold'], ['backup', 'Back It Up'], ['rbook', 'Rule Book'], ['rules', 'Rules'], ['stat', 'Stat Attack'], ['who', 'Who Am I?']];
+  var FX = { pickle: 1, derby: 1, bases: 1, glove: 1, ace: 1, corn: 1 };
   function ok(r) { return r === 'a' || !who || (player && r.indexOf('p') >= 0) || (coach && r.indexOf('c') >= 0) || (parent && r.indexOf('f') >= 0); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
