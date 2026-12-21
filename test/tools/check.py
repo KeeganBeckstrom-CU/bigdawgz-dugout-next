@@ -259,6 +259,13 @@ with sync_playwright() as p:
     b.close()
     b,g=new('p3'); g.goto(B+'play/'); W(g,2500); T('player Play: Basepaths Live card on top',g.locator('.sm-livecard').count()==1 and g.evaluate("document.querySelector('.sm-livecard').getBoundingClientRect().top<400"))
     b.close()
+    b,g=new('parent')
+    for t in ['acct','pguide','sched']:
+        g.evaluate("go('zpm')"); W(g,500); g.locator('.sm-tile[data-sm="%s"]'%t).click(); W(g,900)
+        T('Player management > '+t+': back goes to Player management',g.locator('.sm-mgb[data-sm="zpm"]').count()==1 and g.inner_text('#zbar .on').replace('\n',' ')=='Player management')
+        g.locator('.sm-mgb').click(); W(g,600); T('...and it works',g.evaluate('view')=='zpm')
+    g.locator('#zbar a',has_text='More').click(); W(g,600); g.evaluate("go('acct')"); W(g,600); T('sign-in page from More has no management back',g.locator('.sm-mgb').count()==0)
+    b.close()
     b,g=new('parent'); g.locator('#zbar a',has_text='More').click(); W(g,1200); T('parent More: Basepaths Live (watch)','Basepaths Live' in g.inner_text('#app'))
     b.close()
     # Dec 19: the bell (what's new), chat safety in the practice chat
