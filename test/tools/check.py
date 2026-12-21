@@ -147,6 +147,7 @@ with sync_playwright() as p:
     n0=g.evaluate("S.players.length"); g.select_option('select.mfrole[data-uid="%s"]'%fm,'sib'); W(g,1400)
     T('...Sibling makes them a player with a spot and asks whose sibling',g.evaluate("accts().find(a=>a.id=='%s').role"%fm)=='player' and g.evaluate("S.players.length")==n0+1 and g.locator('#sm-sibof').count()==1)
     g.locator('[data-zs^="yes:"]').click(); W(g,800); T('...and marks them a sibling',g.evaluate("!!S.players.find(p=>p.claimed=='%s'&&p.sib)"%fm) and g.evaluate("document.querySelector('select.mfrole[data-uid=\"%s\"]').value"%fm)=='sib')
+    T('...and they are not listed as asking to join',g.evaluate("(()=>{const h=[...document.querySelectorAll('h3.sec')].find(h=>/asking to join/i.test(h.innerText));if(!h)return true;let e=h.nextElementSibling,t='';while(e&&e.tagName!=='H3'){t+=e.innerText;e=e.nextElementSibling}return !t.includes(accts().find(a=>a.id=='%s').name)})()"%fm))
     g.evaluate("go('zreq')"); W(g,400); T('Team requests back goes to Team management',g.locator('.sm-title button').get_attribute('data-sm')=='zteam')
     g.evaluate("window._ct='cal';go('team')"); W(g,900); T('calendar: Tournaments shows In progress until one is added',g.locator('.sm-tourn .sm-tempty').count()==1 and 'In progress' in g.inner_text('.sm-tourn'))
     g.click('[data-ztn="open:"]'); W(g,300); g.fill('#tn_n','Summer Slam'); g.click('[data-ztn="save:"]'); W(g,600); T('...adding one shows it',g.locator('.sm-tcard',has_text='Summer Slam').count()==1 and g.locator('.sm-tempty').count()==0)
