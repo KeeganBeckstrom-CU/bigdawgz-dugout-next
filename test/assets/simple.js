@@ -1150,11 +1150,13 @@
     if (page === 'play/') {
       var hub = $1('#hub'), cards = $$('.gcard', hub), key = function (a) { return (a.getAttribute('href').match(/g=(\w+)/) || [])[1]; };
       cards.forEach(function (a) { a.href = a.getAttribute('href') + '&quick=1'; });
-      var pick = ['derby', 'play', 'trivia', 'glove', 'signs', 'bases'].map(function (k) { return cards.filter(function (a) { return key(a) === k; })[0]; }).filter(Boolean);
+      var gold = $1('.goldcard', hub), goldn = $1('.goldnext', hub);   /* Dec 20: Golden Game of the Day stays on top, and Pickle! leads the picks */
+      var pick = ['pickle', 'derby', 'play', 'trivia', 'glove', 'bases'].map(function (k) { return cards.filter(function (a) { return key(a) === k; })[0]; }).filter(Boolean);
       var all = el('<details class="sm-fold"><summary>All ' + cards.length + ' games</summary><div></div></details>');
       while (hub.firstChild) all.lastChild.appendChild(hub.firstChild);
       var feat = el('<div class="cards" style="margin-top:6px"></div>'); pick.forEach(function (a) { var c = a.cloneNode(true); c.classList.remove('big'); feat.append(c); });
       hub.append(feat, all);
+      if (gold) { if (goldn) hub.prepend(goldn); hub.prepend(gold); }
       if (r !== 'parent') hub.prepend(el('<a class="sm-livecard" href="' + A('live') + '"><img src="' + IMG + 'scoreboard.png" alt=""><span><b>Basepaths Live</b><small>' + (r === 'coach' ? 'Host live team trivia on everyone\u2019s phone' : 'Coach\u2019s live team trivia. Tap to join the game.') + '</small></span><i>\u203A</i></a>'));
       if (r !== 'parent') {
         hub.append(el('<details class="sm-fold"><summary>Play a teammate</summary><div class="sm-list">' + row({ img: 'glove', t: 'Head-to-Head', s: 'Same game, same time', href: A('duel') }) + row({ img: 'bats', t: 'Challenges', s: 'Beat a teammate\u2019s score', href: A('chal') }) + row({ img: 'scoreboard', t: 'Basepaths Live', s: 'Join Coach\u2019s live game', href: A('live') }) + '</div></details>'));

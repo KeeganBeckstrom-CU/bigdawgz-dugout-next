@@ -12,6 +12,17 @@
 - Audit: https://claude.ai/artifact/JnGdKjPTwPzufWjKXH3LGo
 - Parent permission form (draft): https://claude.ai/artifact/FUXokFH4v7eugvocGrdyDE
 
+## Pickle! and the Golden Game of the Day (Dec 20, test site only)
+- **Pickle!** is a new field game: `play/fx.html?g=pickle`. Code in `assets/arcade/pickle.js` (loaded before `fx.js`), styles at the end of `assets/arcade/fx.css`. It plugs into `fx.js` through `window.FX_EXTRA` (a small hook added to `fx.js`: extra games register a name, level text, a `run`, and optional `top`/`tap`).
+  - Runner side (`pickle`): caught between second and third. Hold a side to run, turn when they throw, DIVE under a tag. Power-ups: sunflower seeds (speed), banana peel, ghost mode, brain freeze. Every throw and every new pickle turns up the "heat" (`heat()`): quicker release, harder throws, faster fielders. Wild throws and bobbles are how you get safe.
+  - Fielder side (`rundown`, picked on the level screen): hold RUN AT HIM, press THROW. One throw is the goal. Late throws and long rundowns get dropped.
+  - One canvas, drawn every frame. Art: the existing runner and fielder paintings, plus other-team copies `assets/img/fx/opp-*.png` (made by shifting the purple to red). Icon `assets/img/games/pickle.png` is hand-drawn SVG, not painted; swap it if a painted one gets made.
+  - Tuning numbers are the `LV` (runner side) and `FLV` (fielder side) tables at the top of `pickle.js`. They were set by running robot players through full games, not by hand play. Keegan should play it and say what feels off.
+  - `window.__pk` exposes the running game for `tools/check.py`.
+- **Golden Game of the Day:** `assets/arcade/golden.js` picks one game from the date (same on every phone, every game gets a turn before a repeat). It pays double XP in `fx.js` and `engine.js`, shows a gold card on top of the Play page (kept on top in the simpler design by `simple.js`), a gold tag on that game's level screen, and "Golden Game 2x" on the end screen.
+- Pickle! is also in `search.js`, `activity.js`, `clubhouse/leaders.html`, and leads the six picks on the Play page.
+- Not copied to the live app yet. When it goes live, copy: `assets/arcade/pickle.js`, `golden.js`, the `fx.js`/`engine.js`/`fx.css`/`arcade.css` changes, the three `play/*.html` script tags, `assets/img/fx/opp-*.png`, `assets/img/games/pickle.png` and `rundown.png`, and the `simple.js`, `search.js`, `activity.js`, `leaders.html` lines.
+
 ## Waiting on Keegan
 1. Put the five accidental removals back on the test site? Offered, not answered: card trades, game mute button, coach's cards screen, Families tab (live team only), a button for Drill Reels when it's turned on.
 2. Put the three bug fixes into the live app now, ahead of the new design? Offered, not answered.

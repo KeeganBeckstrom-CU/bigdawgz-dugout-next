@@ -5,7 +5,7 @@
    keeps (finished homework, drill log), so days before the log started still show something. */
 (function () {
   if (typeof teamHTML !== 'function') return;
-  var I = '../assets/img/', FX = { derby: 'Home Run Derby', bases: 'Run the Bases', glove: 'Gold Glove', ace: 'Ace', corn: 'Can of Corn' };
+  var I = '../assets/img/', FX = { pickle: 'Pickle!', rundown: 'Pickle! (fielders)', derby: 'Home Run Derby', bases: 'Run the Bases', glove: 'Gold Glove', ace: 'Ace', corn: 'Can of Corn' };
   var EMO = { hw: '✅', drill: '⚾', game: '🎮', film: '🎬', lesson: '🏛️', quiz: '📝', xtra: '💪', xp: '⭐' };
   function E(s) { try { return esc(String(s == null ? '' : s)); } catch (e) { return ''; } }
   function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
