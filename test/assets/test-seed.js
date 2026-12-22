@@ -12,3 +12,15 @@
     S.zSeedHw = 1; save(); if (S.who) location.reload(); else render();   /* reload once so the team colors load */
   } catch (e) {}
 })();
+
+/* Dec 22: three sample cards' worth of photos (made-up sample kids, not real players) and some XP, so packs, the binder,
+   the market and trades can be tried without uploading anything. "Start over with fresh sample data" brings them back.
+   localStorage bp-nocards = 1 keeps it empty (tools/check.py uses that). */
+setTimeout(async function () {
+  try {
+    if (typeof S === 'undefined' || NET || !S.players || S.zSeedCards || !window.zTeamCards || localStorage.getItem('bp-nocards')) return;
+    var L = [['p3', 1], ['p5', 2], ['p7', 3]]; S.zSeedCards = 1; S.tc = S.tc || {}; S.tc.pub = true;
+    for (var i = 0; i < L.length; i++) { var bl = await (await fetch('../assets/img/sample/card-cut-' + L[i][1] + '.webp')).blob(), d = await new Promise(function (r) { var f = new FileReader(); f.onload = function () { r(f.result); }; f.readAsDataURL(bl); }); await zTeamCards.addCut('p:' + L[i][0], d); }
+    S.players.forEach(function (p) { econ(p); if (!p.tmp) p.bank = Math.max(p.bank || 0, 3000); }); save(); if (view === 'zcards' || view === 'me') render();
+  } catch (e) {}
+}, 900);

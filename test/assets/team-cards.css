@@ -1,49 +1,28 @@
-/* Team cards (Dec 20, 2026). A person cut out of their own photo, placed on six card designs. The backgrounds
-   (assets/img/cards) were made in Google Flow in neutral tones; .t-tint colors them with the team's colors.
-   Layout follows Keegan's Cleary card set: foil frame, year tag, position badge, outlined number, name plate.
-   Sizes are in cqw so one card works at any width. */
-.tcd{position:relative;width:100%;container-type:inline-size;user-select:none;-webkit-user-select:none;border-radius:14px;
-  --frame:linear-gradient(145deg,#f3f5fa,#8a96ad 22%,#e6ebf5 38%,var(--ta,#ffd35a) 39.5%,#dfe5f0 41%,#7d8aa3 70%,#f1f4fb);--acc:var(--ta,#ffd35a);--accInk:#14100a;--tintc:var(--tp,#24406e);--tinto:.62;--cut:rgba(0,0,0,.55)}
-.tcd .t-cf{position:relative;width:100%;aspect-ratio:5/7;border-radius:5cqw;padding:3.2cqw;background:var(--frame);box-shadow:0 10px 22px rgba(0,0,0,.5);isolation:isolate;overflow:hidden}
-.tcd .t-cv{position:relative;width:100%;height:100%;border-radius:3cqw;overflow:hidden;background:#0a0d14 center/cover no-repeat;isolation:isolate}
-.tcd .t-tint{position:absolute;inset:0;background:var(--tintc);mix-blend-mode:color;opacity:var(--tinto);pointer-events:none}
-.tcd img.t-ph{position:absolute;left:4%;right:4%;bottom:15%;width:92%;height:80%;object-fit:contain;object-position:50% 100%;transform-origin:50% 100%;display:block;pointer-events:none;background:transparent;
-  filter:drop-shadow(0 0 .6cqw var(--cut)) drop-shadow(0 2cqw 4cqw rgba(0,0,0,.6))}
-.tcd img.t-ph:not([src]){visibility:hidden}
-.tcd .t-sh{position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,8,22,.6) 0%,transparent 17%,transparent 58%,rgba(3,8,22,.95) 86%);pointer-events:none}
-.tcd .t-top{position:absolute;left:5cqw;right:5cqw;top:4cqw;display:flex;align-items:center;gap:2.5cqw;font:800 4.3cqw/1 Impact,'Arial Narrow',Inter,sans-serif;letter-spacing:.5cqw;color:#fff;text-shadow:0 .4cqw 1.6cqw rgba(0,0,0,.8);white-space:nowrap;overflow:hidden}
-.tcd .t-top .t-yr{flex:none;background:var(--acc);color:var(--accInk);padding:1cqw 2cqw .8cqw;border-radius:1.4cqw;text-shadow:none}
-.tcd .t-top .t-br{overflow:hidden;text-overflow:ellipsis}
-.tcd .t-pos{position:absolute;right:5cqw;top:13cqw;min-width:14cqw;text-align:center;padding:1.4cqw 2cqw 1.1cqw;border-radius:2cqw;background:rgba(6,16,42,.8);border:.5cqw solid var(--acc);font:800 4.8cqw/1 Impact,'Arial Narrow',Inter,sans-serif;letter-spacing:.3cqw;color:#fff}
-.tcd .t-num{position:absolute;right:5cqw;top:24cqw;font:800 12cqw/1 Impact,'Arial Narrow',Inter,sans-serif;color:transparent;-webkit-text-stroke:.5cqw var(--acc);opacity:.95}
-.tcd .t-pl{position:absolute;left:0;right:0;bottom:0;padding:0 5cqw 4.4cqw}
-.tcd .t-st{height:1.1cqw;background:linear-gradient(90deg,var(--acc),transparent);margin-bottom:2cqw;width:60%}
-.tcd .t-nm{font:800 9.4cqw/.98 Impact,'Arial Narrow',Inter,sans-serif;letter-spacing:.2cqw;text-transform:uppercase;color:#fff;text-shadow:0 .6cqw 2cqw rgba(0,0,0,.8);overflow-wrap:anywhere}
-.tcd .t-nm small{display:block;font:700 3.8cqw/1.2 Inter,system-ui,sans-serif;letter-spacing:.7cqw;color:var(--acc);margin-bottom:1cqw;text-transform:uppercase}
-.tcd .t-ln{font:600 3.5cqw/1.25 Inter,system-ui,sans-serif;color:rgba(255,255,255,.82);margin-top:1.3cqw}
-.tcd .t-foil{position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.16) 45%,rgba(140,200,255,.1) 50%,transparent 62%);mix-blend-mode:screen}
-/* the six designs */
-.tcd.d-stadium{--tinto:.5}
-.tcd.d-pop{--frame:linear-gradient(145deg,var(--ta,#ffd35a),#14100a 18%,var(--ta,#ffd35a) 36%,#14100a 40%,var(--tp,#24406e) 70%,var(--ta,#ffd35a));--tinto:.75;--cut:var(--ta,#ffd35a)}
-.tcd.d-pop img.t-ph{filter:drop-shadow(.7cqw 0 0 var(--cut)) drop-shadow(-.7cqw 0 0 var(--cut)) drop-shadow(0 .7cqw 0 var(--cut)) drop-shadow(0 -.7cqw 0 var(--cut)) drop-shadow(1.6cqw 1.6cqw 0 rgba(0,0,0,.75)) contrast(1.08) saturate(1.15)}
-.tcd.d-pop .t-nm{transform:skewX(-6deg);transform-origin:0 100%}
-.tcd.d-storm{--frame:linear-gradient(145deg,#0b0f1a,#3d4a66 24%,var(--ta,#ffd35a) 40%,#1a2233 44%,#07090f 72%,#52607d);--tintc:var(--ta,#ffd35a);--tinto:.55;--cut:var(--ta,#ffd35a)}
-.tcd.d-storm img.t-ph{filter:drop-shadow(0 0 1.2cqw var(--cut)) drop-shadow(0 0 4cqw var(--cut)) contrast(1.06)}
-.tcd.d-deco{--frame:linear-gradient(145deg,#f7e2a6,#a07a2c 25%,#f3d98c 45%,#8a6420 70%,#f7e2a6);--acc:#e8c26a;--accInk:#1a1408;--tinto:.3;--cut:rgba(232,194,106,.9)}
-.tcd.d-deco img.t-ph{filter:drop-shadow(0 0 .5cqw var(--cut)) drop-shadow(0 2cqw 4cqw rgba(0,0,0,.7)) sepia(.12)}
-.tcd.d-chrome{--frame:conic-gradient(from 210deg,#f4f7fb,#7f8da6,#dfe6f2,#9fd0ff,#f6e3ff,#8a96ad,#f4f7fb);--tinto:.22;--cut:rgba(220,235,255,.9)}
-.tcd.d-chrome img.t-ph{filter:drop-shadow(0 0 .6cqw var(--cut)) drop-shadow(0 0 3cqw rgba(160,210,255,.55)) contrast(1.08)}
-.tcd.d-chrome .t-foil{background:linear-gradient(115deg,transparent 12%,rgba(255,120,200,.16) 30%,rgba(120,220,255,.22) 44%,rgba(255,255,255,.3) 50%,rgba(170,255,190,.16) 58%,transparent 84%)}
-.tcd.d-dark{--frame:linear-gradient(145deg,#0a0a0f,#2b2140 24%,var(--ta,#ffd35a) 39%,#17121f 42%,#050508 70%,#3a2c57);--tintc:#7a3cff;--tinto:.28;--cut:var(--ta,#ffd35a)}
-.tcd.d-dark img.t-ph{filter:drop-shadow(0 0 .5cqw var(--cut)) drop-shadow(0 0 5cqw rgba(140,80,255,.8)) contrast(1.1)}
-.tcd.d-dark .t-cf{box-shadow:0 0 5cqw rgba(140,80,255,.45),0 10px 22px rgba(0,0,0,.6)}
-.tcd.par .t-cf{box-shadow:0 0 0 .9cqw var(--pc),0 0 6cqw var(--pc),0 10px 22px rgba(0,0,0,.5)}
-.tcd.par .t-foil{background:linear-gradient(115deg,transparent 18%,color-mix(in srgb,var(--pc) 55%,transparent) 42%,rgba(255,255,255,.3) 50%,color-mix(in srgb,var(--pc) 45%,transparent) 58%,transparent 80%)}
-.tcd.lock .t-cf{filter:grayscale(1) brightness(.5)}
-.tcd.lock .t-q{position:absolute;inset:0;display:grid;place-items:center;font:800 34cqw/1 Impact,sans-serif;color:rgba(255,255,255,.3)}
+/* Team cards. The card itself is one picture drawn by assets/card-art.js; this is the frame around it, the locked
+   card, the tap-to-see-big view and the page. Sizes on a card are in cqw so it works at any width. */
+.tcd{position:relative;width:100%;container-type:inline-size;user-select:none;-webkit-user-select:none}
+.tcd .t-cf{position:relative;width:100%;aspect-ratio:5/7}
+.tcd .t-art,.tcd canvas{display:block;width:100%;height:100%;object-fit:contain;border-radius:4cqw;filter:drop-shadow(0 2cqw 3cqw rgba(0,0,0,.5));-webkit-touch-callout:none}
+.tcd.die .t-art{border-radius:0}
+.tcd .t-art:not([src]){visibility:hidden}
+.tcd .t-cf:has(.t-art:not([src])){border-radius:4cqw;background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.04))}
+.tcd .t-foil{position:absolute;inset:0;border-radius:4cqw;pointer-events:none;mix-blend-mode:screen;background:linear-gradient(115deg,transparent 34%,rgba(255,255,255,.1) 47%,transparent 58%)}
+.tcd.k-S .t-foil{background:linear-gradient(115deg,transparent 22%,rgba(255,120,200,.12) 36%,rgba(120,220,255,.16) 46%,rgba(255,255,255,.18) 51%,rgba(170,255,190,.1) 58%,transparent 78%)}
+.tcd.k-L .t-foil{background:linear-gradient(115deg,transparent 10%,rgba(255,210,90,.16) 32%,rgba(255,255,255,.24) 48%,rgba(255,150,220,.16) 60%,transparent 86%)}
+/* parallels: the color glows around whatever shape the card is */
+.tcd.par .t-art{filter:drop-shadow(0 0 1cqw var(--pc)) drop-shadow(0 0 3cqw var(--pc))}
+.tcd.par .t-foil{background:linear-gradient(115deg,transparent 18%,color-mix(in srgb,var(--pc) 24%,transparent) 40%,rgba(255,255,255,.2) 50%,color-mix(in srgb,var(--pc) 18%,transparent) 60%,transparent 80%)}
+.tcd .t-chip{position:absolute;left:50%;bottom:0;transform:translate(-50%,45%);white-space:nowrap;background:#0d0b14;color:#fff;border:1.5px solid var(--pc);border-radius:6px;padding:3px 8px;font:700 max(11px,4.4cqw)/1.2 Inter,system-ui,sans-serif}
+.tcd.lock .t-cf{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2cqw;border-radius:4cqw;border:1.5px dashed rgba(255,255,255,.28);background:rgba(0,0,0,.28);color:#fff;text-align:center;padding:4cqw;box-sizing:border-box}
+.tcd.lock b{font:800 30cqw/1 Impact,'Arial Narrow',sans-serif;opacity:.35}.tcd.lock span{font-weight:700;font-size:max(12px,9cqw);line-height:1.15}.tcd.lock small{font-size:max(11px,7cqw);opacity:.8}
 .tcd.drag{cursor:grab;touch-action:none}
+.tc-tap{display:block;width:100%;padding:0;margin:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;border-radius:12px}
+.tc-tap:focus-visible{outline:3px solid var(--ta,#ffd35a);outline-offset:3px}
+.tc-kn{text-align:center;font-weight:600;opacity:.8}
+#tc-view{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;background:rgba(8,5,16,.92);color:#fff}
+#tc-view .tc-vw{width:min(88vw,calc((100dvh - 170px)*5/7),460px)}#tc-view p{margin:6px 0 0}#tc-view .cta{min-width:180px}
 .tc.tcx{padding:0!important;background:none!important;box-shadow:none!important;border-radius:0}
-.tc.tcx .tcd,.tc.tcx .tcd .t-cf{height:100%}
+.tc.tcx .tcd,.tc.tcx .tcd .t-cf{height:100%;aspect-ratio:auto}
 /* the pages */
 .tc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:8px 0 16px}
 .tc-grid.three{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
