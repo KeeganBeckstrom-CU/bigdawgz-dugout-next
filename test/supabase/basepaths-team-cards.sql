@@ -138,6 +138,15 @@ alter table dg_tc_offer enable row level security;
 alter table dg_tc_log enable row level security;
 revoke all on dg_tc_own, dg_tc_mkt, dg_tc_offer, dg_tc_log from public, anon, authenticated;
 
+-- deleting an account or taking a player off the roster deletes their photos, and every card made from them
+create or replace function dg_tcard_person_gone() returns trigger language plpgsql security definer set search_path = public as $$
+begin delete from dg_tcard where who = (case when tg_table_name = 'dg_users' then 'u:' else 'p:' end) || old.id::text; return old; end $$;
+drop trigger if exists dg_tcard_user_gone on dg_users;
+create trigger dg_tcard_user_gone after delete on dg_users for each row execute function dg_tcard_person_gone();
+drop trigger if exists dg_tcard_player_gone on dg_players_all;
+create trigger dg_tcard_player_gone after delete on dg_players_all for each row execute function dg_tcard_person_gone();
+revoke execute on function dg_tcard_person_gone() from public, anon, authenticated;
+
 -- the designs and how rare each one is (same list as assets/card-art.js)
 create or replace function dg_tc_kind(p_d text) returns text language sql immutable as $$
   select case p_d when 'flagship' then 'base'
