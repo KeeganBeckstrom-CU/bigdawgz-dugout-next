@@ -106,6 +106,7 @@ T('a teammate cannot remove my photo', 'not_yours' in call('dz_tcard_del', p_tok
 T('removing a photo retires its cards and pays the holders', call('dz_tcard_del', p_tok=a, p_id='photoalex1') == {'ok': True} and len(S(b)['own']) == keep and S(b)['bank'] == hb['bank'] + pay and not [x for x in S(a)['own'] if x['id'].endswith('photoalex1')])
 T('family members get no card game', 'not_active' in str(S(fan))); T('parents can look, not play', S(pa)['me'] is None and 'own' not in S(pa))
 T('phones cannot read the tables or the inner functions', 'ERR' in str(call('dg_tc_pay', p_player=P['alex'], p_n=5, p_t='x')) and all(not sql("select has_table_privilege('anon',%s,'select')", (t,))[0][0] for t in ('dg_tcard', 'dg_tc_own', 'dg_tc_mkt', 'dg_tc_offer', 'dg_tc_log')))
+put(b, 'photoben01', 'p:' + P['ben']); put(co, 'photocoach', 'u:' + uid('coach')); sql('delete from dg_players_all where id=%s', (P['ben'],)); sql('delete from dg_users where id=%s', (uid('coach'),)); T('a deleted player or account takes its photos along', sql("select count(*) from dg_tcard where id in ('photoben01','photocoach')")[0][0] == 0)
 sql("delete from dg_orgs where name like 'Card Check%'"); T('deleting a team cleans everything up', sql('select count(*) from dg_tc_own')[0][0] == 0)
 sql("delete from dg_users where email like '%@cards.test'")
 print('\nPASSED', ok, 'FAILED', bad); sys.exit(1 if bad else 0)
