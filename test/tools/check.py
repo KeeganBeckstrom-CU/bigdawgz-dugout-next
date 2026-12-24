@@ -5,7 +5,7 @@ import re
 from playwright.sync_api import sync_playwright
 B='http://localhost:8765/'
 def ctx(p):
-    b=p.chromium.launch(); c=b.new_context(**{k:v for k,v in p.devices['iPhone 13'].items() if k!='default_browser_type'})
+    b=p.chromium.launch(**({'executable_path':'/usr/bin/google-chrome','args':['--no-sandbox']} if os.path.exists('/usr/bin/google-chrome') else {})); c=b.new_context(**{k:v for k,v in p.devices['iPhone 13'].items() if k!='default_browser_type'})
     c.route(re.compile(r'https?://(?!localhost)'),lambda r:r.abort()); return b,c
 ok=0;bad=[]
 def T(n,c):
@@ -343,13 +343,13 @@ with sync_playwright() as p:
     T('...a photo with nobody in it is turned down in plain words',g.locator('.tc-warn',has_text='find a person').count()==1 and g.evaluate("zTeamCards.photos().length")==1)
     g.locator('[data-tc^="edit:"]').click(); W(g,400); g.locator('#tc-n').fill('Slugger'); g.locator('#tc-u').fill('7'); g.locator('[data-tc="ok"]').click(); W(g,400)
     T('...Adjust changes the name and number on every card',g.locator('.tc-set .t-art[alt*="Slugger #7"]').count()==N)
-    g.locator('[data-tc="tab:packs"]').click(); W(g,400); T('...no packs until the coach turns them on',g.locator('[data-ts="open"]').count()==0 and 'turns them on' in g.inner_text('#app main'))
+    T('...no packs or tabs until the coach turns something on',g.locator('[data-ts="open"]').count()==0 and g.locator('.tc-tabs').count()==0)
     g.goto(B+'app/#parent'); W(g,1500); g.evaluate("go('zpm')"); W(g,500); g.locator('.sm-tile[data-sm="zcards"]').click(); W(g,600)
     T('parent: can make cards for their player or themselves',g.locator('#tc-who option').count()>=2 and g.locator('#tc-who option',has_text='Me (').count()==1)
     g.locator('#tc-who').select_option(index=g.locator('#tc-who option').count()-1); g.evaluate(ADD,photo(1)); W(g,1200)
     T('...a parent card set of their own',g.evaluate("zTeamCards.photos().some(p=>/^u:/.test(p.who)&&p.k=='parent')") and g.locator('.tc-set .t-art[alt*=", FAN,"]').count()==N)
     g.goto(B+'app/#coach'); W(g,1500); g.evaluate("go('zteam')"); W(g,500); g.locator('.sm-tile',has_text='Team cards').click(); W(g,600)
-    g.locator('[data-tc="tab:make"]').click(); W(g,400)
+    g.evaluate("zTeamCards.V.tab='make';render()"); W(g,400)
     T('coach: sees everyone\'s cards and can pick anyone on the roster',g.locator('.tc-set').count()==2 and g.locator('#tc-who option').count()==g.evaluate("S.players.filter(p=>!p.tmp).length")+1)
     g.evaluate(ADD,photo(3)); W(g,1200); T('...a coach card set',g.locator('.tc-set .t-art[alt*=", COACH,"]').count()==N and g.evaluate("zTeamCards.cards().length")==3*N)
     g.locator('[data-tc="tab:packs"]').click(); W(g,500); g.locator('[data-ts="pub:1"]').click(); W(g,500); g.locator('[data-ts="try"]').last.click(); W(g,1500)
@@ -375,6 +375,29 @@ with sync_playwright() as p:
     g.locator('.ts-team button:not([disabled])').first.click(); W(g,500); g.locator('[data-ts="send"]').click(force=True); W(g,200); T('...an offer needs a card on each side',g.locator('[data-ts="send"]').count()==1); g.locator('[data-ts^="want:"]').first.click(); g.locator('[data-ts^="give:"]').first.click(); g.locator('[data-ts="send"]').click(); W(g,500); T('...and then it goes out',g.evaluate(ST+".offers.filter(o=>o.from==me().id&&o.status=='open').length")==1)
     g.locator('[data-tc="tab:make"]').click(); W(g,300); mine_=g.evaluate(ST+'.own.length'); g.locator('[data-tc^="rm:"]').click(); W(g,300); g.locator('[data-tc^="rm:"]').click(); W(g,400); T('...Remove takes two taps and removes the whole set',g.evaluate("zTeamCards.cards().length")==2*N)
     g.goto(B+'app/#coach'); W(g,1500); g.evaluate("go('zcards')"); W(g,300); g.locator('[data-tc="tab:market"]').click(); W(g,500); n=g.locator('[data-ts^="down:"]').count(); g.locator('[data-ts^="down:"]').first.click(); W(g,200); g.locator('[data-ts^="down:"]').first.click(); W(g,400); T('coach: Take down (two taps) removes a listing',n>1 and g.locator('[data-ts^="down:"]').count()==n-1)
-    g.locator('[data-ts="mkt:0"]').click(); W(g,300); g.goto(B+'app/#p3'); W(g,1500); g.evaluate("go('zcards')"); W(g,300); g.locator('[data-tc="tab:market"]').click(); W(g,400); T('...and can close the market',"The market is closed" in g.inner_text('#app main'))
+    g.locator('[data-ts="mkt:0"]').click(); W(g,300); g.goto(B+'app/#p3'); W(g,1500); g.evaluate("go('zcards')"); W(g,300); T('...and can close the market',g.locator('[data-tc="tab:market"]').count()==0 and g.locator('[data-tc="tab:trades"]').count()==0 and g.locator('[data-tc="tab:packs"]').count()==1)
+    # Dec 24: the season pass
+    g.goto(B+'app/#coach'); W(g,1500); g.evaluate("S.tc.pub=false;S.tcs=null;S.players.forEach(p=>{delete p.sp;p.hw=[];p.log=[];p.xtra=[]});save();go('zcards')"); W(g,300); g.locator('[data-tc="tab:pass"]').click(); W(g,400); g.locator('[data-sp="on:1"]').click(); W(g,500)
+    T('coach: turns the season pass on; buying packs and the market stay off',g.evaluate("S.tc.sp.on&&!S.tc.pub&&S.tc.mkt===false&&/^\\d{4}/.test(S.tc.sp.start)") and g.locator('#sp-goal').count()==1)
+    g.locator('#sp-who').select_option('p3'); g.locator('#sp-why').select_option('Never quit'); g.locator('[data-sp="give"]').click(); W(g,200); g.locator('[data-sp="give"]').click(); W(g,400); T('...an award takes two taps and lands on the player',g.evaluate("S.players.find(p=>p.id=='p3').sp.aw.map(a=>a.w).join()")=='Never quit')
+    g.goto(B+'app/#p3'); W(g,1500); T('player: the pass is on Today',g.locator('.sp-row').count()==1); g.evaluate("zTeamCards.V.tab='';go('zcards')"); W(g,500); T('...opens on the pass, 18 stops to first, no packs for sale',g.locator('.sp-path li').count()==18 and g.locator('.tc-tabs button').all_inner_texts()==['Season pass','My cards','Binder'])
+    DO="([id,hw])=>{const p=me();if(hw!=null)doDrill(p,p.hw[hw].id,hw);else doDrill(p,id)}"; n_="zPass.st(me()).n"
+    g.evaluate("for(let i=0;i<6;i++)award(me(),40,'Game over!')"); T('...arcade games never move it',g.evaluate(n_)==0)
+    g.evaluate("me().hw=[{id:'h1',aid:'zz1',on:today(),due:today()},{id:'f1',aid:'zz2',on:today(),due:today()},{id:'x10',aid:'zz3',on:addDays(today(),-9),due:addDays(today(),-7)}];save()")
+    g.evaluate(DO,['',0]); T('...homework due today has to be finished',g.evaluate(n_)==0); g.evaluate(DO,['',1]); T('...then it moves up one, and old homework does not block it',g.evaluate(n_)==1); g.evaluate(DO,['',2]); g.evaluate(DO,['h2',None]); T('...one stop a day',g.evaluate(n_)==1)
+    g.evaluate("render()"); W(g,300); g.locator('.sp-hero [data-sp="stop:1"]').click(); W(g,300); g.locator('[data-sp="pack:s1"]').click(); W(g,1300); g.locator('.cp-skip').click(); W(g,400); T('...stop 1 opens a pack of 4',g.evaluate("S.tcs.own.p3.length")==4 and g.evaluate("me().sp.o[1]")==1); g.locator('.cp-done').click(); W(g,400)
+    g.evaluate("zTeamCards.V.tab='pass';render()"); W(g,300); g.locator('[data-sp="pick:arm"]').click(); W(g,300); g.evaluate("(()=>{const a=Object.values(DR).filter(d=>d.c==='arm').slice(0,3);a.forEach(d=>doDrill(me(),d.id))})()"); T('...the mission is a bonus stop, once',g.evaluate(n_)==2 and g.locator('[data-sp^="pick:"]').count()==0)
+    g.evaluate("(()=>{const x=me().sp;const L=[];for(let i=1;L.length<20;i++)L.push(addDays(today(),-i));x.d=x.d.concat(L);S.tc.sp.start=addDays(today(),-60);x.y=S.tc.sp.start;save();render()})()"); W(g,400); T('...five a week at most, then it says rest',g.evaluate("(()=>{const p=me(),x=zPass.st(p),k=x.d.indexOf(today());x.d.splice(k,1);const w=x.n;x.d=x.d.filter(d=>d<addDays(today(),-((new Date().getDay()+6)%7)));for(let i=0;i<5;i++)x.d.push(addDays(today(),i+30));const b=zPass.st(p).n;zPass.check(p,true);const ok=zPass.st(p).n===b;x.d=x.d.slice(0,-5);return ok})()"))
+    g.evaluate("(()=>{const x=me().sp;while(x.d.length<22)x.d.push(addDays(today(),-80-x.d.length));save();zPass.V.leg=0;render()})()"); W(g,300); g.locator('.sp-path [data-sp="stop:3"]').click(); W(g,400); T('...an upgrade waits until he has a photo','will wait for you' in g.inner_text('#sp-sheet') and not g.evaluate("me().sp.o[3]")); g.locator('.ts-close').click(); g.evaluate(ADD,photo(1)); W(g,1200); g.locator('.sp-path [data-sp="stop:3"]').click(); W(g,500); g.locator('[data-sp^="up:3:"]').first.click(); W(g,500); T('...an upgrade goes on his own card',g.evaluate("Object.values(me().sp.up).join()")=='1' and g.locator('#sp-sheet .tcd.up1').count()==1); g.locator('.ts-close').click(); W(g,300)
+    g.locator('.sp-path [data-sp="stop:5"]').click(); W(g,300); g.evaluate("0"); q=g.evaluate("zPass.pool().length"); bad_=0
+    for i in range(3):
+        W(g,150); t=g.inner_text('.sp-q'); a=g.evaluate("t=>{const q=zPass.pool().find(q=>t.startsWith(q.q.trim()));return q?q.a:-1}",t); g.locator('[data-sp^="ans:"]:not([data-sp="ans:%d"])'%a).first.click() if i==0 else g.locator('[data-sp="ans:%d"]'%a).click(); W(g,150); g.locator('[data-sp="next"]').click()
+    W(g,300); T('...a checkpoint asks 3, and only the missed one is kept to come back',q>80 and g.evaluate("me().sp.q.length")==1 and g.evaluate("me().sp.o[5]")==1); g.locator('.ts-close').click(); W(g,300)
+    g.evaluate("me().sp.q[0].d=addDays(today(),-2);save()"); g.locator('.sp-path [data-sp="stop:13"]').click(); W(g,300); T('...at the next checkpoint it comes back first','seen this one before' in g.inner_text('.sp-qn')); g.locator('.ts-close').click(); W(g,300)
+    g.locator('.sp-path [data-sp="stop:18"]').click(); W(g,300); T('...first base: a patch and a pack','Safe at 1st base' in g.inner_text('#sp-sheet')); g.locator('.ts-close').click()
+    g.evaluate("zTeamCards.V.tab='make';render()"); W(g,900); g.locator('[data-tc^="big:"]').first.click(); W(g,300); g.locator('.tc-flip').click(); W(g,200); T('...the back of his card has his real numbers','Drills this month' in g.inner_text('.sp-back') and g.locator('.tc-fl.on').count()==1); g.locator('#tc-view .cta').click()
+    g.locator('[data-tc^="edit:"]').click(); W(g,400); g.locator('#tc-q').select_option('One more rep'); W(g,300); T('...Cover Star line is picked from a list',g.evaluate("zTeamCards.photos().find(p=>p.who=='p:p3').q")=='One more rep'); g.locator('[data-tc="ok"]').click()
+    g.goto(B+'app/#parent'); W(g,1500); g.evaluate("go('zcards')"); W(g,300); g.locator('[data-tc="tab:pass"]').click(); W(g,400); T('parent: sees the pass but can\'t open stops',g.locator('.sp-hero').count()==1 and g.locator('.sp-hero .cta').count()==0 and g.locator('[data-sp^="pick:"]').count()==0)
+    g.evaluate("document.documentElement.scrollWidth<=innerWidth") or bad.append('pass page scrolls sideways')
     g.evaluate("S.tc=null;S.tcs=null;save()"); b.close()
     print('\nPASSED',ok,'FAILED',bad); print('PAGE ERRORS',sorted(set(errs))); print('DATABASE CALLS',len(db))
