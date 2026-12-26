@@ -1223,3 +1223,5 @@
   }
   setInterval(bugLink, 1200); setTimeout(bugLink, 400);
 })();
+/* Escape closes an open pop-up the same way its own X does (keyboard users). */
+document.addEventListener('keydown',function(e){if(e.key!=='Escape'||e.defaultPrevented)return;var x=document.querySelector('.sheet>.x[data-a="close"]');if(x&&x.offsetParent!==null){e.preventDefault();x.click()}});
