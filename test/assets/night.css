@@ -174,3 +174,7 @@ html.simple:not(#_) .zpl .zbar{background:rgba(255,255,255,.14)!important;box-sh
 html.simple:not(#_) .zpl .zwk7 i:not(.on){background:rgba(255,255,255,.2)!important}
 html.simple:not(#_) .zc-nav{display:grid!important;place-items:center!important;padding:0!important}
 html.simple:not(#_) .zpl .zbar.hw{height:8px!important;min-height:0!important;padding:0!important}
+/* the tournament form's date boxes: an empty one was picking up the big "nothing here" box style and pushed the page wider than a phone */
+html.simple:not(#_) div:has(>.zdp-f){min-width:0!important}
+html.simple:not(#_) .zdp-f{min-width:0!important}
+html.simple:not(#_) .zdp-f.empty{padding:10px 12px!important;border-style:solid!important;text-align:left!important;min-height:0!important}

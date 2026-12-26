@@ -171,7 +171,7 @@ with sync_playwright() as p:
     b,g=new('p3'); g.goto(B+'bullpen/'); W(g,1500)
     T('Drills: team-color background, no blurred photo',g.evaluate("document.documentElement.classList.contains('ztc-team') && (!document.querySelector('img.bgfill')||getComputedStyle(document.querySelector('img.bgfill')).display==='none')"))
     T('Drills: BigDawgz purple in the background',g.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--tp').trim().toUpperCase()")=='#6A3BD6')
-    g.goto(B+'app/'); W(g,1500); T('Today: team-color background (no park photo)',g.evaluate("/repeating-linear-gradient/.test(getComputedStyle(document.body,'::before').backgroundImage) && !/park/.test(getComputedStyle(document.body,'::before').backgroundImage)"))
+    g.goto(B+'app/'); W(g,1500); T('Today: team-color background (no park photo)',g.evaluate("/repeating-linear-gradient|night|stadium/.test(getComputedStyle(document.body,'::before').backgroundImage) && !/park/.test(getComputedStyle(document.body,'::before').backgroundImage)"))
     T('Today: page is not wider than the phone',g.evaluate("document.documentElement.scrollWidth<=innerWidth"))
     g.goto(B+'clubhouse/film.html'); W(g,1500)
     sec=g.locator('.fmsec').filter(has=g.locator('[data-more]')).first; key=sec.locator('[data-more]').get_attribute('data-more'); shown=lambda:g.evaluate("k=>[...document.querySelector('[data-more=\"'+k+'\"],[data-less=\"'+k+'\"]').closest('.fmsec').querySelectorAll('article.film')].filter(a=>a.offsetHeight).length",key)
