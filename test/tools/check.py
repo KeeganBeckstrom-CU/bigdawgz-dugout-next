@@ -23,6 +23,10 @@ with sync_playwright() as p:
         return b,g
     W=lambda g,t=700:g.wait_for_timeout(t)
     navs="[...document.querySelectorAll('nav,#pnav,.znav')].filter(n=>{const r=n.getBoundingClientRect(),c=getComputedStyle(n);return r.height>30&&r.bottom>innerHeight-40&&c.display!='none'&&(c.position=='fixed'||n.className=='znav')}).length"
+    # history: nothing locked, for everyone, with no dates set (Dec 26)
+    for who in ['p3','coach','parent']:
+        b,g=new(who); g.goto(B+'museum/#lessons'); W(g,1500); T(who+': every history lesson is open',g.locator('#s-les .zfree').count()==100 and g.locator('#s-les [aria-disabled]').count()==0 and not g.locator('#capChip').is_visible())
+        g.locator('#s-les .zera').nth(8).locator('summary').click(); g.locator('#s-les .zera').nth(8).locator('.zfree').first.click(); W(g,900); T(who+': ...a late one opens right away',g.locator('.story').count()==1); b.close()
     # player
     b,g=new('p3'); T('player opens on Today',g.evaluate('view')=='home' and g.inner_text('#zbar .on')=='Today')
     d0=g.evaluate("S.players.find(x=>x.id=='p3').hw.filter(h=>h.done).length"); g.locator('[data-a^="drill:"]').first.click(); W(g); T('bar hides behind a drill',not g.locator('#zbar').is_visible())
