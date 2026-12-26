@@ -24,11 +24,17 @@
     if (H0.list.length && H0.can && !b) { b = D.createElement('button'); b.type = 'button'; b.className = 'mh-e'; b.setAttribute('aria-label', 'Change picture'); b.title = 'Change picture'; b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.6-3.6a2 2 0 0 0-2.8 0L6 20"/></svg>'; h.appendChild(b); }
     if (b) { b.hidden = !(H0.list.length && H0.can); b.onclick = function () { pick(id); }; }
     if (im.dataset.f === want) return;
-    function logo() { im.classList.add('lg'); im.src = g(function () { return LOGO; }, '') || ''; }
+    function logo() { im.classList.add('lg'); im.classList.remove('cr'); im.src = g(function () { return LOGO; }, '') || ''; }
     if (!H0.id) { im.dataset.f = want; logo(); return; }
     var u = g(function () { return zTeamCards.mem[H0.id]; }, '');
-    if (u) { im.dataset.f = want; im.src = u; im.classList.remove('lg'); return; }
+    if (u) { im.dataset.f = want; im.src = u; im.classList.remove('lg'); crop(im); return; }
     if (im.dataset.w !== want) { im.dataset.w = want; logo(); g(function () { zTeamCards.person(H0.id).then(function (x) { if (x) dress(); }); }); }
+  }
+  /* a photo cut off at the waist or legs fades out at the bottom instead of ending in a hard line */
+  function crop(im) {
+    im.classList.remove('cr'); var u = im.src, t = new Image();
+    t.onload = function () { g(function () { var c = D.createElement('canvas'), w = c.width = 60, h = c.height = Math.max(20, Math.round(60 * t.naturalHeight / t.naturalWidth)), x = c.getContext('2d'), d, n = 0, i; x.drawImage(t, 0, 0, w, h); d = x.getImageData(0, h - 2, w, 1).data; for (i = 3; i < d.length; i += 4) if (d[i] > 120) n++; if (im.src === u) im.classList.toggle('cr', n > w * .22); }); };
+    t.src = u;
   }
   function pick(id) {
     var H0 = zTeamCards.hero(id), d = D.createElement('dialog'); d.className = 'mh-d'; d.setAttribute('aria-label', 'Change picture');
