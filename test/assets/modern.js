@@ -17,11 +17,27 @@
     im.style.content = 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 44 44" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + IC[k] + '</svg>') + '")'; im.classList.add('mi');
   }
   var PICS = '.sm-row>img,.sm-big>img,.sm-ti img,.sm-tile img,.rowb>img,.rowb .pi,.hw img,.ph>img,.phi,.hubtitle img,.fhero img,.dic img,.zth img,.zsk img,.pcard>img';
-  function photo(id) { return g(function () { var a = zTeamCards.photos().filter(function (p) { return p.p === 'p:' + id || p.k === 'p:' + id || String(p.who || p.o || p.key || '').indexOf(id) >= 0; }); a = a[a.length - 1]; return a && zTeamCards.mem[a.id]; }, '') || ''; }
+  /* the picture in the opening: the player's photo, or the team logo when there is none or they chose the logo */
   function fill(h, id) {
-    var im = h.querySelector('.mh-p'); if (!im || im.dataset.f === id) return; var u = photo(id);
-    if (!u) { if (!im._t) { im._t = 1; g(function () { var a = zTeamCards.photos().filter(function (p) { return JSON.stringify(p).indexOf('"p:' + id + '"') >= 0; }).pop(); if (a) zTeamCards.person(a.id).then(function () { fill(h, id); }); }); } return; }
-    im.dataset.f = id; im.src = u; im.classList.remove('lg');
+    var im = h.querySelector('.mh-p'); if (!im || !id) return;
+    var H0 = g(function () { return zTeamCards.hero(id); }, null) || { list: [], id: '' }, want = id + ':' + (H0.id || 'logo'), b = h.querySelector('.mh-e');
+    if (H0.list.length && H0.can && !b) { b = D.createElement('button'); b.type = 'button'; b.className = 'mh-e'; b.setAttribute('aria-label', 'Change picture'); b.title = 'Change picture'; b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.6-3.6a2 2 0 0 0-2.8 0L6 20"/></svg>'; h.appendChild(b); }
+    if (b) { b.hidden = !(H0.list.length && H0.can); b.onclick = function () { pick(id); }; }
+    if (im.dataset.f === want) return;
+    function logo() { im.classList.add('lg'); im.src = g(function () { return LOGO; }, '') || ''; }
+    if (!H0.id) { im.dataset.f = want; logo(); return; }
+    var u = g(function () { return zTeamCards.mem[H0.id]; }, '');
+    if (u) { im.dataset.f = want; im.src = u; im.classList.remove('lg'); return; }
+    if (im.dataset.w !== want) { im.dataset.w = want; logo(); g(function () { zTeamCards.person(H0.id).then(function (x) { if (x) dress(); }); }); }
+  }
+  function pick(id) {
+    var H0 = zTeamCards.hero(id), d = D.createElement('dialog'); d.className = 'mh-d'; d.setAttribute('aria-label', 'Change picture');
+    d.innerHTML = '<h2>Change picture</h2><p>This is the big picture at the top. Your cards stay the same.</p><div class="mh-o">' + H0.list.slice().reverse().map(function (p, i, a) { return '<button type="button" data-v="' + esc(p.id) + '" aria-pressed="' + (H0.id === p.id) + '"><img alt="" src="' + esc(zTeamCards.mem[p.id] || '') + '"><b>' + (a.length > 1 ? 'Photo ' + (a.length - i) : 'Photo') + '</b></button>'; }).join('') +
+      '<button type="button" data-v="logo" aria-pressed="' + !H0.id + '"><img alt="" src="' + esc(g(function () { return LOGO; }, '')) + '"><b>Team logo</b></button></div><button type="button" class="mh-x">Close</button>';
+    D.body.appendChild(d); d.addEventListener('close', function () { d.remove(); });
+    H0.list.forEach(function (p) { if (!zTeamCards.mem[p.id]) zTeamCards.person(p.id).then(function () { var m = d.querySelector('[data-v="' + p.id + '"] img'); if (m && zTeamCards.mem[p.id]) m.src = zTeamCards.mem[p.id]; }); });
+    d.addEventListener('click', function (e) { var b = e.target.closest('button'); if (e.target === d || (b && b.className === 'mh-x')) return d.close(); if (!b) return; zTeamCards.heroSet(id, b.dataset.v).then(dress); d.close(); dress(); });
+    d.showModal();
   }
   function hero(role) {
     var m = D.querySelector('#app>main'); if (!m) return; var h = m.querySelector('.mh'), vw = g(function () { return view; }, '');
@@ -43,12 +59,19 @@
       var ti = m.querySelector('.sm-title'), tw = m.querySelector('.sm-two'), tl = m.querySelector('.sm-tiles'); if (!ti || !tw || h) return;
       h = D.createElement('section'); h.className = 'mh mh-c'; h.innerHTML = '<img class="mh-p lg" alt="" src="' + esc(logo) + '">'; m.insertBefore(h, ti); h.append(ti, tw); if (tl) h.append(tl);
     } else if (role === 'parent' && vw === 'fam') {
-      var ph = D.querySelector('#app>.ph.tband'); if (!ph) return; var on = g(function () { return D.querySelector('.seg.kids .on').dataset.a.split(':')[1]; }, '') || g(function () { return S.kid; }, '') || '';
+      var ph = D.querySelector('#app>.ph.tband'); if (!ph) return; var on = g(function () { return D.querySelector('.seg.kids .on').dataset.a.split(':')[1]; }, '') || g(function () { return S.kid || (S.kids || [])[0]; }, '') || '';
       ph.classList.add('mh', 'mh-f'); if (!ph.querySelector('.mh-p')) ph.insertAdjacentHTML('beforeend', '<img class="mh-p lg" alt="" src="' + esc(logo) + '">'); if (on) fill(ph, on);
     }
   }
+  /* the older look leaves a parent's app without the team's colors, and a switch from parent to player too: same rule as team-colors.js */
+  function colors() {
+    if (H.style.getPropertyValue('--tp')) return;
+    var j = function (k) { return g(function () { return JSON.parse(ls.getItem(k) || 'null'); }, null); }, x = function (v) { return /^#[0-9a-f]{6}$/i.test(v || '') ? v : ''; };
+    var l = j('bp-last') || {}, c = l.org ? j('bp-brand-' + l.org) : null, b = (c && c.b) || {}, bd = b.preset === 'bigdawgz' || (!c && /big\s*dawgz/i.test((j('dugout12u-v3') || {}).team || ''));
+    H.style.setProperty('--tp', bd ? '#6A3BD6' : x(b.primary) || '#2F6FD6'); H.style.setProperty('--ta', bd ? '#FFC93D' : x(b.accent) || '#FF8A3D');
+  }
   function dress() {
-    if (!on) return; D.querySelectorAll(PICS).forEach(icon);
+    if (!on) return; colors(); D.querySelectorAll(PICS).forEach(icon);
     var z = D.getElementById('zbar'); if (z && D.getElementById('app')) g(function () { hero(z.classList.contains('coach') ? 'coach' : z.classList.contains('parent') ? 'parent' : 'player'); });
   }
   function bar() {
@@ -59,5 +82,6 @@
     D.body.insertBefore(n, D.body.firstChild);
   }
   var tick = 0;
+  D.addEventListener('bp-photos', dress);
   D.addEventListener('DOMContentLoaded', function () { bar(); dress(); new MutationObserver(function () { if (tick) return; tick = 1; requestAnimationFrame(function () { tick = 0; bar(); dress(); }); }).observe(D.body, { childList: true, subtree: true }); });
 })();

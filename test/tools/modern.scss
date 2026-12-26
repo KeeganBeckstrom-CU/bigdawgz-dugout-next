@@ -65,6 +65,13 @@ html.mod:not(#_):not(#_){
  .ph.tband.mh-f{min-height:330px;margin:0 16px 14px!important;padding:14px 0 26px!important;background:none!important;border-radius:0!important;overflow:visible!important;display:flex!important;flex-direction:column;align-items:flex-start;justify-content:flex-end;&::before,&::after{display:none!important}.tbtx{position:relative;z-index:2}h1{font-size:64px!important;letter-spacing:-.05em!important;max-width:5ch;text-shadow:0 2px 18px rgba(8,4,18,.7)!important}.tbteam{font-size:15px!important;color:#fff!important}.mh-p{bottom:0;height:320px;right:-12px}.mh-p.lg{height:190px;bottom:60px}}
  .ph.tband:not(.mh-f){background:none!important;&::before,&::after{display:none!important}}
 
+ /* change picture: the player's photo or the team logo */
+ .mh-e{position:absolute;z-index:4;right:0;bottom:98px;display:grid;place-items:center;width:46px;height:46px;padding:0;border-radius:99px;border:1px solid rgba(255,255,255,.3);background:rgba(16,10,28,.62);color:#fff;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:transform 150ms var(--eo);svg{width:21px;height:21px}&:active{transform:scale(.96)}&[hidden]{display:none}}
+ .mh-f .mh-e{bottom:6px}
+ .mh-d{box-sizing:border-box;width:min(440px,calc(100vw - 28px));margin:auto;padding:22px;border-radius:30px;border:1px solid var(--ln);background:color-mix(in srgb,var(--tp,#24406E) 26%,#120d1e);color:#fff;h2{margin:0;font:850 26px/1.05 $d;letter-spacing:-.03em}p{margin:8px 0 16px;font:450 15.5px/1.4 $t;color:rgba(255,255,255,.8)}&::backdrop{background:rgba(6,3,12,.72)}}
+ .mh-o{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;button{display:grid;justify-items:center;gap:8px;padding:12px 8px;border-radius:20px;border:2px solid var(--ln);background:rgba(8,5,16,.42);color:#fff;font:700 15.5px/1.1 $d}img{height:120px;max-width:100%;object-fit:contain}button[aria-pressed=true]{border-color:var(--ta,#FFC93D)}}
+ .mh-x{display:block;text-align:center;width:100%;min-height:50px;margin-top:14px;border-radius:99px;border:1px solid rgba(255,255,255,.32);background:transparent;color:#fff;font:700 16px/1 $d}
+
  /* panels */
  :is(.zboard,.todo-box,.form,.zc-week,.phero,.sm-att,.acbox,.finder,.xphero,.tip,.gcard,.sm-card,.xpw,.pstep,.note2,.tf-card,.pgcard,.acc,.xtc,.fmap,.film,.pcard,.sm-req,.dd){@include glass(26px)}
  :is(.sm-row,main>.rowb,.sm-fold,.nud,.ann,.annrow,.ev,.fhero,.tf-row,.tf-lead,.qsport){@include glass(22px)}
@@ -131,5 +138,5 @@ html.mod:not(#_):not(#_){
  .mh-c{min-height:560px;.sm-title{margin-top:34px!important;h1{font-size:190px!important}}.mh-p.lg{height:380px;bottom:110px;right:6%}}
  .ph.tband.mh-f{min-height:480px;h1{font-size:140px!important}.mh-p{height:470px;right:14%}.mh-p.lg{height:320px}}
  .zhlist{display:grid!important;grid-template-columns:repeat(3,1fr)!important}
- .mh-s{max-width:640px}
+ .mh-s{max-width:640px}.mh-e{right:12%;bottom:30px}.mh-f .mh-e{right:12%}
  }}
