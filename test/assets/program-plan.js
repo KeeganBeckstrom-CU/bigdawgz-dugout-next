@@ -4,8 +4,10 @@
      PGM.toCalendar(plan)        -> S.cal.days in the shape assets/coach-cal.js already uses
      PGM.toHomework(plan, i, p)  -> rows in the shape p.hw already uses
    cfg  { age: 10|12, start, first (or ''), days: [{ d: 0-6 (Sun = 0), min, time, place }], places: [{ id, n, k, cages, mound }], focus, gear: { id: count }, home: [ids],
-          coaches, players: [{ id, n, hoops }], skip: [iso] }
-   over { dateISO: { place, min, coaches, out: [playerId], swap: { oldDrill: newDrill }, rate: { skill: 1 | -1 } } }
+          coaches, players: [{ id, n, hoops }], skip: [iso],
+          extra: [{ id, kind, n, d: 0-6, min, time, thr }] }   other things the team does every week, like speed and agility. thr: 1 = kids throw hard there
+   over { dateISO: { place, min, coaches, out: [playerId], swap: { oldDrill: newDrill },
+                       marks: { team: { drill: 1 got it | -1 needs more | 0 didn't do it }, kid: { playerId: { drill: 1 | -1 | 0 } } } } }
    lib  the app's drill library (window.DRL.D), for names, steps and videos */
 (function (root) {
   'use strict';
@@ -24,7 +26,7 @@
   var ARM = { 10: { pens: [15, 20, 25], day: 75, ramp: 4 }, 12: { pens: [15, 20, 25, 30, 35], day: 85, ramp: 4 } };
 
   /* what each place is good for (0 to 1), in CK order. Cage day is for hitting; a field day is for the plays you can't do anywhere else */
-  var GOOD = { O: [.6, 1, .8, 1, 1, .8], H: [.6, 1, .8, 1, 1, .8], L: [.7, .9, .9, .6, .6, .9], G: [.5, .9, .5, .8, .7, .9], S: [.25, 1, .5, .6, .5, 1], C: [1, .16, .9, .22, .03, .8], R: [.1, .6, .5, .5, .5, 1], V: [.2, .6, .5, .5, .4, 1] };
+  var GOOD = { O: [.6, 1, .8, 1, 1, .8], H: [.6, 1, .8, 1, 1, .8], L: [.7, .9, .9, .6, .6, .9], G: [.5, .9, .5, .8, .7, .9], S: [.25, 1, .5, .6, .5, 1], C: [1, .12, .7, 0, 0, .5], 1: [1, .03, .12, 0, 0, .5], R: [.1, .6, .5, .5, .5, 1], V: [.2, .6, .5, .5, .4, 1] };
   /* split every practice between the skills so each day does what its place does best, and the whole plan still lands on the focus */
   function spread(rows, share) {
     var t = rows.map(function (x) { return CK.map(function (c, i) { return share[c] * GOOD[x.k][i] * GOOD[x.k][i] * x.B; }); }), all = rows.reduce(function (a, x) { return a + x.B; }, 0);
@@ -34,6 +36,9 @@
     }
     return t;
   }
+
+  /* a single cage is its own kind of place: one thing at a time */
+  function kd(p) { return p.k === 'C' && (+p.cages || 1) < 2 ? 1 : p.k; }
 
   function dt(s) { return new Date(s + 'T12:00:00Z'); }
   function iso(d) { return d.toISOString().slice(0, 10); }
@@ -91,13 +96,15 @@
     var quiet = W >= 5 ? 2 : W >= 3 ? 1 : 0;      /* weeks of playing catch only before anyone throws hard */
     var penFrom = open ? 999 : W - arm.pens.length;   /* the mound comes in at the end, one session a week */
     var place = {}; (cfg.places || []).forEach(function (p) { place[p.id] = p; });
-    function plOf(id) { var k = /^kind:(\w)$/.exec(id || ''), q; if (!k) return place[id]; q = G.PLACES.filter(function (x) { return x.k === k[1]; })[0]; return q && { id: id, n: q.n, k: q.k, cages: q.k === 'C' ? 2 : 0, mound: q.mound }; }
+    function plOf(id) { var k = /^kind:(\w)$/.exec(id || ''), q; if (!k) return place[id]; q = G.PLACES.filter(function (x) { return x.k === k[1]; })[0]; return q && { id: id, n: q.n, k: q.k, cages: q.k === 'C' ? 1 : 0, mound: q.mound }; }
     var pr = [], dates = [];
     for (var w = 0; w < W; w++) days.forEach(function (x) {
       var d = add(m0, w * 7 + (x.d + 6) % 7);
       if (d < cfg.start || d >= end || (cfg.skip || []).indexOf(d) >= 0) return;
       dates.push({ d: d, w: w, x: x });
     });
+    /* the other things on the calendar */
+    var EX = [], exThrow = {}, exLegs = {}; for (var w9 = 0; w9 < W; w9++) (cfg.extra || []).forEach(function (x) { var d = add(m0, w9 * 7 + (x.d + 6) % 7); if (d < cfg.start || d >= end || (cfg.skip || []).indexOf(d) >= 0) return; EX.push({ d: d, w: w9, x: x }); if (x.thr) exThrow[d] = 1; if (x.kind === 'speed') exLegs[w9] = 1; });
     var total = dates.length;
     /* how deep to go: must always; should when there's room; bonus only in long programs */
     var tier = total >= 26 ? 3 : total >= 9 ? 2 : 1;
@@ -106,23 +113,23 @@
     if (!open && W >= arm.ramp && W < arm.pens.length + 2) arm = { pens: arm.pens.slice(0, Math.max(1, W - quiet)), day: arm.day, ramp: arm.ramp };
     if (!open) penFrom = W - arm.pens.length;
 
-    var st = { t: {}, lv: {}, last: {}, seen: {}, owed: {}, carry: {}, idx: 0, pen: 0, penWk: -1 };
+    var st = { cat: {}, t: {}, lv: {}, last: {}, seen: {}, owed: {}, carry: {}, idx: 0, pen: 0, penWk: -1 };
     Object.keys(G.SK).forEach(function (k) { st.t[k] = 0; st.lv[k] = 0; st.last[k] = -9; }); CK.forEach(function (c) { st.owed[c] = 0; });
     var share = {}; CK.forEach(function (c, i) { share[c] = focus.w[i] / 100; });
     var tot = { hit: 0, field: 0, pitch: 0, run: 0, team: 0, iq: 0 }, lastThrow = '', thisWeekThrows = 0, wkNow = -1;
 
-    var goal = spread(dates.map(function (q) { return { k: (place[q.x.place] || cfg.places[0]).k, B: q.x.min }; }), share);
+    var goal = spread(dates.map(function (q) { return { k: kd(place[q.x.place] || cfg.places[0]), B: q.x.min }; }), share);
     dates.forEach(function (q, i) {
       var o = over[q.d] || {}, base = place[q.x.place] || cfg.places[0];
-      if (q.w !== wkNow) { wkNow = q.w; thisWeekThrows = 0; }
-      var easyArm = (lastThrow && diff(lastThrow, q.d) < 2) || thisWeekThrows >= 3;
+      if (q.w !== wkNow) { wkNow = q.w; thisWeekThrows = EX.filter(function (e) { return e.w === q.w && e.x.thr; }).length; }
+      var easyArm = (lastThrow && diff(lastThrow, q.d) < 2) || thisWeekThrows >= 3 || exThrow[q.d] || exThrow[add(q.d, -1)] || exThrow[add(q.d, 1)];
       var ctx = { i: i, d: q.d, w: q.w, ph: ph[q.w], easy: W >= 16 && q.w % 4 === 3 && ph[q.w] !== 'ready', easyArm: easyArm, base: base, min0: q.x.min, time: q.x.time || '', out: o.out || [], coaches: o.coaches || cfg.coaches || 2, swap: o.swap || {} };
       ctx.kids = Math.max(1, NP - ctx.out.length);
       var moved = (o.place && o.place !== base.id) || (o.min && o.min !== q.x.min), goals = null, p;
       if (moved) { goals = one(copy(st), Object.assign({}, ctx, { place: base, min: q.x.min, coaches: cfg.coaches || 2, kids: NP, swap: {}, goal: goal[i] })).skills; }
-      var here = plOf(o.place) || base, mine = here.k === base.k ? goal[i] : spread([{ k: here.k, B: q.x.min }], CK.reduce(function (a, c, j) { a[c] = (goal[i][j] + .5) * GOOD[here.k][j]; return a; }, {}))[0];
+      var here = plOf(o.place) || base, mine = kd(here) === kd(base) ? goal[i] : spread([{ k: kd(here), B: q.x.min }], CK.reduce(function (a, c, j) { a[c] = (goal[i][j] + .5) * GOOD[kd(here)][j]; return a; }, {}))[0];
       p = one(st, Object.assign({}, ctx, { place: here, min: o.min || q.x.min, want: goals, goal: mine }));
-      p.moved = !!moved; p.time = q.x.time || ''; p.rate = o.rate || {};
+      p.moved = !!moved; p.time = q.x.time || ''; mark(st, p, o.marks || {}, i);
       if (moved) { p.missed = goals.filter(function (s) { return p.skills.indexOf(s) < 0; }); p.missed.forEach(function (s) { st.carry[s] = 5; }); }
       Object.keys(p.rate).forEach(function (s) { if (p.rate[s] < 0) { st.carry[s] = 7; st.lv[s] = Math.max(0, st.lv[s] - 1); } else { st.lv[s] += 1; st.last[s] = i + 1; } });
       CK.forEach(function (c) { tot[c] += p.min4[c]; });
@@ -132,22 +139,42 @@
 
     /* where did the missed or shaky things go? */
     pr.forEach(function (p, i) {
-      var L2 = (p.missed || []).concat(Object.keys(p.rate).filter(function (s) { return p.rate[s] < 0; })), later = {};
+      var L2 = (p.missed || []).concat(p.skipped,Object.keys(p.rate).filter(function (s) { return p.rate[s] < 0; })), later = {};
       L2.forEach(function (s) { for (var j = i + 1; j < pr.length; j++) if (pr[j].skills.indexOf(s) >= 0) { later[s] = pr[j].d; return; } later[s] = ''; });
       p.later = later;
     });
+
+    /* what the coach said afterward. Drills are marked for the team or for one kid; a drill nobody did gives its skill back to the plan */
+    function mark(S, p, m, i) {
+      var T = m.team || {}, K = m.kid || {}, there = (cfg.players || []).filter(function (k) { return p.out.indexOf(k.id) < 0; }), did = {}, all = {}, votes = {};
+      p.rate = {}; p.skipped = []; p.goals = p.skills.slice();
+      p.blocks.forEach(function (b) { (b.dr || []).forEach(function (d) {
+        all[d.sk] = 1;
+        if (T[d.id] === 0) { d.skip = 1; S.owed[d.c] = clamp(S.owed[d.c] + d.min, -22, 22); p.min4[d.c] -= d.min; if (d.pen) { S.pen--; S.penWk = -1; } return; }
+        did[d.sk] = 1;
+        var low = there.filter(function (k) { return (K[k.id] || {})[d.id] === -1; }).length;
+        if (T[d.id] === -1 || (T[d.id] !== 1 && there.length > 1 && low * 2 >= there.length)) p.rate[d.sk] = -1;
+        else if (T[d.id] === 1 && p.rate[d.sk] !== -1) p.rate[d.sk] = 1;
+      }); });
+      Object.keys(all).forEach(function (s) { if (did[s] || s === 'play') return; p.skipped.push(s); S.t[s]--; S.lv[s] = Math.max(0, S.lv[s] - 1); S.last[s] = -9; S.carry[s] = 5; });
+      p.skills = p.skills.filter(function (s) { return p.skipped.indexOf(s) < 0; });
+      p.low = {}; there.forEach(function (k) { var a = K[k.id] || {}, L2 = []; p.blocks.forEach(function (b) { (b.dr || []).forEach(function (d) { if (!d.skip && a[d.id] === -1 && L2.indexOf(d.sk) < 0) L2.push(d.sk); }); }); if (L2.length) p.low[k.id] = L2; });
+    }
 
     function copy(s) { return JSON.parse(JSON.stringify(s)); }
 
     /* one practice */
     function one(S, x) {
       var T = x.min, pl = x.place, P = pl.k, n = x.kids, C = x.coaches, used = [], blocks = [], min4 = { hit: 0, field: 0, pitch: 0, run: 0, team: 0, iq: 0 }, maxArm = 0, skills = [];
-      var small = P === 'R' || P === 'V', cap = PH[x.ph][2], early = x.w < quiet, armOK = x.easyArm || early ? 1 : 2, rowGear;
-      var warm = T >= 120 ? 12 : T >= 75 ? 10 : T >= 45 ? 7 : 5, iq = small ? 8 : T >= 90 ? 5 : 3, wrap = T >= 60 ? 2 : 1, wat = T >= 90 && !small ? 3 : 0, thr = small || P === 'S' ? 0 : x.easyArm ? 0 : T >= 120 ? 12 : T >= 75 ? 9 : T >= 45 ? 6 : 0;
-      var B = T - warm - wrap - wat, want = {}, tgt = {}, gsum = x.goal.reduce(function (a, b) { return a + b; }, 0) || 1; CK.forEach(function (c) { tgt[c] = x.goal[CK.indexOf(c)] / gsum * B; want[c] = tgt[c] + S.owed[c] * (.3 + .7 * GOOD[P][CK.indexOf(c)]); });
+      var small = P === 'R' || P === 'V', cg = P === 'C' ? Math.max(1, +pl.cages || 1) : 0, cap = PH[x.ph][2], early = x.w < quiet, armOK = x.easyArm || early ? 1 : 2, rowGear;
+      var warm = T >= 120 ? 12 : T >= 75 ? 10 : T >= 45 ? 7 : 5, iq = small ? 8 : T >= 90 ? 5 : 3, wrap = T >= 60 ? 2 : 1, wat = T >= 90 && !small ? 3 : 0, thr = small || P === 'S' || (cg && cg * 4 < n) ? 0 : x.easyArm ? 0 : T >= 120 ? 12 : T >= 75 ? 9 : T >= 45 ? 6 : 0;
+      var B = T - warm - wrap - wat, want = {}, tgt = {}, gsum = x.goal.reduce(function (a, b) { return a + b; }, 0) || 1; CK.forEach(function (c) { tgt[c] = x.goal[CK.indexOf(c)] / gsum * B; want[c] = tgt[c] + S.owed[c] * (.3 + .7 * GOOD[kd(pl)][CK.indexOf(c)]); });
+      /* nothing gets skipped two good days in a row, whatever the focus */
+      ['field', 'pitch', 'run', 'team'].forEach(function (c) { if (GOOD[kd(pl)][CK.indexOf(c)] >= .5 && x.i > 1 && x.i - (S.cat[c] == null ? -9 : S.cat[c]) >= 3) want[c] = Math.max(want[c], 24); });
       function lvl(sk) { return Math.min(cap, 1 + Math.floor((S.lv[sk] || 0) / (total < 14 || G.SK[sk][2] === 1 ? 1.4 : 2))); }
       function fits(d, use, grp) {
         if (d.m.indexOf(use) < 0 || d.pl.indexOf(P) < 0 || d.k[0] > grp || used.indexOf(d.id) >= 0) return false;
+        if (cg && G.ONE.indexOf(d.id) < 0 && (cg < 2 || G.MANY.indexOf(d.id) < 0)) return false;
         if (d.arm > armOK || G.SK[d.sk][2] > tier) return false;
         if (d.id === 'tp38' || d.id === 'tp16') return false;                       /* bullpens are placed by the calendar below, never picked */
         if (d.st > Math.max(lvl(d.sk) + 1, L.low[d.sk]) || d.st > cap + 1) return false;
@@ -174,7 +201,7 @@
         var alt = x.swap[d.id] && L.map[x.swap[d.id]], was = d.id; if (alt && alt.pl.indexOf(P) >= 0 && alt.arm <= armOK && used.indexOf(alt.id) < 0) d = alt;
         used.push(d.id); if (skills.indexOf(d.sk) < 0) skills.push(d.sk);
         if (d.arm > maxArm) maxArm = d.arm;
-        min4[d.c] += m; S.seen[d.id] = x.i;
+        min4[d.c] += m; S.seen[d.id] = x.i; S.cat[d.c] = x.i;
         var alts = L.all.filter(function (e) { return e.c === d.c && e.id !== d.id && (coachLeft == null || e.co <= coachLeft) && fits(e, use, grp); }).sort(function (a, b) { return (b.sk === d.sk) - (a.sk === d.sk) || score(b) - score(a); }).slice(0, 6).map(function (e) { return e.id; });
         return { id: d.id, was: was, n: d.n, sk: d.sk, c: d.c, min: m, coach: d.co, self: d.co === 0, sub: gearFor(d, cfg.gear || {}, pl) || [], alts: alts };
       }
@@ -204,23 +231,22 @@
         if (gm && !gd && x.ph !== 'build' && 'OH'.indexOf(P) >= 0 && x.i % 2 === 0) gd = best('g', ['team'], n, C);
         for (var a = 0; a < cats.length && gm && !gd; a++) if (want[cats[a]] > 4) gd = best('g', [cats[a]], n, C);
         var saved = null; if (gd) { g = gm; saved = take(gd, g, n, 'g', C); want[gd.c] -= g; left -= g; }
-        ['team', 'run'].forEach(function (c) {
-          var any = best('t', c === 'team' && want.iq > 5 ? ['team', 'iq'] : [c], n, C); if (!any) return;
-          var m = clamp(Math.round(want[c]), 0, Math.min(c === 'team' ? 26 : 20, Math.floor(left * .42))); if (m < 5) return;
-          if (c === 'run') run = m; else team = m; left -= m;
-        });
+        var tr = {}, room = Math.max(0, Math.min(Math.floor(left * .46), T >= 75 ? left - 24 : left - 12)), sum2 = 0;
+        ['team', 'run'].forEach(function (c) { tr[c] = best('t', c === 'team' && want.iq > 5 ? ['team', 'iq'] : [c], n, C) ? Math.max(0, want[c]) : 0; sum2 += tr[c]; });
+        if (sum2 > 0) { room = Math.min(room, Math.round(sum2)); run = clamp(Math.round(room * tr.run / sum2), 0, 20); team = Math.min(26, room - run); if (run < 5 && tr.run > 2 && room >= 12) { run = 6; team = Math.min(team, room - 6); } if (run < 5) run = 0; if (team < 5) team = 0; left -= run + team; }
         /* now and then the whole team fields together */
         var fc = want.pitch > want.field ? 'pitch' : 'field', fw0 = left >= 36 && want[fc] > 12 && n >= 6 && best('t', [fc], n, C), fld = 0; if (fw0) { fld = 10; left -= 10; want[fc] -= 10; }
         /* stations: as many as the coaches and kids allow. One extra can run itself */
         var slots = Math.max(1, Math.min(4, C + (C > 1 || n >= 6 ? 1 : 0), Math.floor(n / (n >= 9 ? 3 : 2)) || 1)); if (n < 5) slots = Math.min(slots, 2); if (left < 21) slots = Math.min(slots, 3); slots = Math.max(1, Math.min(slots, Math.floor(left / (T >= 75 ? 7.5 : 6))));
-        var rounds = Math.max(1, Math.round(left / slots / 10)); if (left / slots / rounds < 6) rounds = Math.max(1, rounds - 1);
+        if (cg) slots = Math.min(slots, cg);
+        var rounds = Math.max(1, Math.round(left / slots / (cg === 1 ? clamp(n * 1.5, 10, 18) : 10))); if (left / slots / rounds < 6) rounds = Math.max(1, rounds - 1);
         var penNow = !early && !x.easyArm && x.w >= penFrom && S.penWk !== x.w && S.pen < arm.pens.length && diff(x.d, end) > 3 && !x.easy && n >= 4 && L.map.tp38.pl.indexOf(P) >= 0 && gearFor(L.map.tp38, cfg.gear || {}, pl);
         for (var r = 0; r < rounds && left > 0; r++) {
           var part = r === rounds - 1 ? left : Math.round(left / (rounds - r)), rot = Math.floor(part / slots), row = [], cl = C, grp = Math.max(1, Math.floor(n / slots)); rowGear = {};
           for (var s = 0; s < slots; s++) {
             var dd = null, sub = null;
             if (s === 0 && r === 0 && penNow) { var pd = S.pen >= 3 && grp >= 3 && L.map.tp16.pl.indexOf(P) >= 0 ? L.map.tp16 : L.map.tp38; sub = take(pd, rot, grp, 's', cl); sub.pen = arm.pens[S.pen]; S.pen++; S.penWk = x.w; maxArm = 3; want.pitch -= rot; useGear(L.map.tp38, rowGear); cl -= 1; row.push(sub); continue; }
-            var cc = ['hit', 'field', 'pitch', 'run', 'team'].sort(function (e, f) { return want[f] - want[e]; });
+            var cc = ['hit', 'field', 'pitch', 'run', 'team'].sort(function (e, f) { function v9(c) { return want[c] * (c === 'run' || c === 'team' ? .4 : 1) + (c === 'pitch' && x.i - (S.cat.pitch == null ? -9 : S.cat.pitch) >= 3 ? 40 : 0); } return v9(f) - v9(e); });
             if (early && min4.pitch > 0) cc = cc.filter(function (e) { return e !== 'pitch' || want.pitch > 0; });
             for (var b2 = 0; b2 < cc.length && !dd; b2++) dd = best('s', [cc[b2]], grp, cl);
             if (!dd) break;
@@ -230,7 +256,8 @@
           if (!row.length) break;
           /* couldn't fill every station? Longer turns for the ones that run */
           if (row.length < slots) { var nr = Math.min(15, Math.floor(part / row.length)); row.forEach(function (e) { min4[e.c] += nr - e.min; e.min = nr; }); rot = nr; }
-          push('st', rounds > 1 ? 'Stations, round ' + (r + 1) : 'Stations', rot * row.length, { rot: rot, dr: row }); left -= rot * row.length;
+          if (cg === 1) push('cage', row[0].pen ? 'Pitchers in the cage' : 'Hitting, round ' + (blocks.filter(function (b) { return b.k === 'cage' && !b.dr[0].pen; }).length + 1), rot, { rot: rot, dr: row });
+          else push('st', rounds > 1 ? 'Stations, round ' + (r + 1) : 'Stations', rot * row.length, { rot: rot, dr: row }); left -= rot * row.length;
           if (r === 0 && wat) push('water', 'Water break', wat, {});
         }
         if (wat && !blocks.some(function (b) { return b.k === 'water'; })) push('water', 'Water break', wat, {});
@@ -249,12 +276,12 @@
     }
 
     /* weeks and homework */
-    var weeks = ph.map(function (k, w2) { return { w: w2, from: add(m0, w2 * 7), ph: k, easy: W >= 16 && w2 % 4 === 3 && k !== 'ready', ps: pr.filter(function (p) { return p.w === w2; }), hw: [], off: '' }; });
+    var weeks = ph.map(function (k, w2) { return { w: w2, from: add(m0, w2 * 7), ph: k, easy: W >= 16 && w2 % 4 === 3 && k !== 'ready', ps: pr.filter(function (p) { return p.w === w2; }), ex: EX.filter(function (e) { return e.w === w2; }), hw: [], off: '' }; });
     weeks.forEach(function (k) {
-      var busy = k.ps.map(function (p) { return p.d; }), free = []; for (var i2 = 0; i2 < 7; i2++) { var d = add(k.from, i2); if (busy.indexOf(d) < 0 && d > pr[0].d && d < end) free.push(d); }
+      var busy = k.ps.map(function (p) { return p.d; }).concat(k.ex.map(function (e) { return e.d; })), free = []; for (var i2 = 0; i2 < 7; i2++) { var d = add(k.from, i2); if (busy.indexOf(d) < 0 && d >= cfg.start && d < end) free.push(d); }
       k.off = free.length ? (free.filter(function (d) { return dow(d) === 0; })[0] || free[free.length - 1]) : '';
-      var use = free.filter(function (d) { return d !== k.off; }), had = [], nH = Math.min(k.easy ? 1 : 3, use.length), stp = use.length / (nH || 1);
-      for (var h = 0; h < nH; h++) { var day = use[Math.floor(h * stp + stp / 2)], from = k.ps.filter(function (p) { return p.d < day; }).pop() || k.ps[0]; if (from) { k.hw.push(hwDay(day, from.skills, k.w * 3 + h, false, had)); had = had.concat(k.hw[k.hw.length - 1].ids); } }
+      var use = free.filter(function (d) { return d !== k.off && d > pr[0].d; }), had = [], nH = Math.min(k.easy ? 1 : 3, use.length), stp = use.length / (nH || 1);
+      for (var h = 0; h < nH; h++) { var day = use[Math.floor(h * stp + stp / 2)], from = k.ps.filter(function (p) { return p.d < day; }).pop() || k.ps[0]; if (from) { k.hw.push(hwDay(day, from.skills, k.w * 3 + h, false, had, exLegs[k.w])); had = had.concat(k.hw[k.hw.length - 1].ids); } }
       k.hoops = k.hw.length ? hwDay(k.hw[0].d, (k.ps[0] || pr[0]).skills, k.w * 3, true) : null;
     });
     function canHome(id) { var r = G.HOME[id]; return r && r[0].split(' ').filter(Boolean).every(function (g2) { return (cfg.home || []).indexOf(g2) >= 0; }); }
@@ -268,7 +295,7 @@
       return out;
     }
     function mins(ids) { return ids.reduce(function (a, id) { return a + Math.min(6, (L.app[id] || {}).t || 4); }, 0); }
-    function hwDay(d, sks, seed, light, not) { var ids = hwPick(sks, light ? 1 : 2, seed, light, not); ids.push(G.IQHW.filter(canHome)[seed % G.IQHW.filter(canHome).length]); return { d: d, ids: ids, min: mins(ids) }; }
+    function hwDay(d, sks, seed, light, not, noLegs) { var ids = hwPick(sks, light ? 1 : 2, seed, light || noLegs, not); ids.push(G.IQHW.filter(canHome)[seed % G.IQHW.filter(canHome).length]); return { d: d, ids: ids, min: mins(ids) }; }
     /* 10 minutes for a kid who missed: the same skills, done alone, plus the day's question */
     pr.forEach(function (p) { p.catchUp = p.out.length ? (function () { var ids = hwPick(p.skills, 2, p.i, false); return { ids: ids, min: mins(ids) + 2, ask: p.ask }; })() : null; });
 
@@ -278,8 +305,25 @@
     var gaps = Object.keys(G.SK).filter(function (s) { return G.SK[s][2] === 1 && !st.t[s]; });
     if (gaps.length) notes.push('Not covered yet with these places and equipment: ' + gaps.map(function (s) { return G.SK[s][1].toLowerCase(); }).join(', ') + '.');
     if (!open && W >= arm.ramp && !st.pen) notes.push('No bullpens fit. You need a mound (or a portable one) and catcher\u2019s gear at one practice a week near the end.');
-    if (days.length >= 4) notes.push('Four or more practices is a lot at this age. Two or three a week is the usual advice.');
-    return { W: W, open: open, start: cfg.start, end: end, total: total, hours: Math.round(pr.reduce(function (a, p) { return a + p.min; }, 0) / 6) / 10, tier: tier, focus: cfg.focus, weeks: weeks, practices: pr, got: got, want: CK.reduce(function (o3, c, i3) { o3[c] = focus.w[i3]; return o3; }, {}), notes: notes, touches: st.t, pens: st.pen, lib: L.map, app: L.app, arm: arm, gaps: gaps };
+    if (days.length + (cfg.extra || []).length >= 6) notes.push('That\u2019s ' + (days.length + (cfg.extra || []).length) + ' things a week. Kids need at least one full day off, and two is better.');
+    else if (days.length >= 4) notes.push('Four or more practices is a lot at this age. Two or three a week is the usual advice.');
+    return { W: W, open: open, start: cfg.start, end: end, total: total, hours: Math.round(pr.reduce(function (a, p) { return a + p.min; }, 0) / 6) / 10, tier: tier, focus: cfg.focus, weeks: weeks, practices: pr, extra: EX, got: got, want: CK.reduce(function (o3, c, i3) { o3[c] = focus.w[i3]; return o3; }, {}), notes: notes, touches: st.t, pens: st.pen, lib: L.map, app: L.app, home: cfg.home || [], arm: arm, gaps: gaps };
+  }
+
+  /* one kid's homework: the team's (or the lighter plan), with a drill for anything he needed more of in the last two weeks */
+  function homeworkFor(plan, w, kid) {
+    var k = plan.weeks[w], L = kid && kid.hoops ? (k.hoops ? [k.hoops] : []) : k.hw; if (!kid) return L;
+    var home = plan.home || [], used = {};
+    return L.map(function (h, n) {
+      var need = []; plan.practices.forEach(function (p) { if (p.d < h.d && diff(p.d, h.d) <= 14) (p.low[kid.id] || []).forEach(function (s) { if (need.indexOf(s) < 0) need.push(s); }); });
+      if (!need.length) return h;
+      var ids = h.ids.slice(), why = {};
+      need.slice().reverse().slice(n % need.length).concat(need).some(function (s) {
+        var id = G.HW[s].filter(function (x) { var r = G.HOME[x]; return !used[x] && ids.indexOf(x) < 0 && (!kid.hoops || !r[1]) && r[0].split(' ').filter(Boolean).every(function (g) { return home.indexOf(g) >= 0; }); })[0] || (ids.indexOf(G.HW[s][0]) >= 0 ? G.HW[s][0] : '');
+        if (!id) return false; used[id] = 1; if (ids.indexOf(id) < 0) ids[0] = id; why[id] = s; return true;
+      });
+      return { d: h.d, ids: ids, why: why, min: ids.reduce(function (a, id) { return a + Math.min(6, (plan.app[id] || {}).t || 4); }, 0) };
+    });
   }
 
   /* ---- hand-off to the app ---- */
@@ -296,9 +340,11 @@
     });
     return out;
   }
+  /* the other weekly things, for the team schedule (S.sched kinds: speed, pitch, bp, class, other) */
+  function toEvents(plan) { return plan.extra.map(function (e) { return { d: e.d, kind: e.x.kind, t: e.x.n, time: e.x.time || '', min: e.x.min }; }); }
   /* rows for p.hw: { id, reps, note, due, on, at, done, mode } */
-  function toHomework(plan, w, hoops, at) {
-    var k = plan.weeks[w], L = hoops ? (k.hoops ? [k.hoops] : []) : k.hw, out = [];
+  function toHomework(plan, w, kid, at) {
+    var L = homeworkFor(plan, w, kid), out = [];
     L.forEach(function (h) { h.ids.forEach(function (id) { out.push({ id: id, reps: '', note: '', due: add(h.d, 2), on: h.d, at: at || h.d, done: '', mode: 'do' }); }); });
     return out;
   }
@@ -307,6 +353,6 @@
     var CM = { hit: 'hit', field: 'field', pitch: 'pitch', run: 'run', team: 'field', iq: 'iq' };
     return G.D.map(function (d) { return { id: d.id, c: d.sk === 'fly' || d.sk === 'ofthrow' ? 'of' : d.sk === 'block' ? 'catch' : CM[d.c], n: d.n, t: 10, lv: Math.min(3, d.st), who: d.k[0] >= 4 ? 'team' : d.k[0] === 3 ? 'p3' : d.k[0] === 2 ? 'partner' : 'solo', where: /[RSG]/.test(d.pl) ? 'inside' : 'field', eq: d.need.join(', ') || 'Ball, glove', why: d.set, steps: d.steps, cues: d.cues, game: d.game, tags: { sk: d.sk, st: d.st, m: d.m, k: d.k, co: d.co, pl: d.pl, arm: d.arm, need: d.need } }; });
   }
-  var API = { build: build, toCalendar: toCalendar, toHomework: toHomework, toDrills: toDrills, FOCUS: FOCUS, PH: PH, ARM: ARM, CK: CK, util: { add: add, diff: diff, dow: dow, monday: monday } };
+  var API = { build: build, toCalendar: toCalendar, toEvents: toEvents, toHomework: toHomework, homeworkFor: homeworkFor, toDrills: toDrills, FOCUS: FOCUS, PH: PH, ARM: ARM, CK: CK, util: { add: add, diff: diff, dow: dow, monday: monday } };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.PGM = API;
 })(typeof window !== 'undefined' ? window : this);
