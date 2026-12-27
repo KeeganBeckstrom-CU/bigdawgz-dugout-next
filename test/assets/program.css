@@ -106,3 +106,7 @@
 .pg-toast.on{opacity:1;transform:none}
 @media (min-width:700px){.pg-pl{grid-template-columns:repeat(2,1fr)}.pg-scrim{align-items:center}.pg-sheet{border-radius:20px;border-bottom:1px solid var(--l)}}
 @media (prefers-reduced-motion:reduce){.pg *,.pg-toast{transition-duration:1ms!important}}
+/* the app's bottom bar is showing: keep our button and messages above it */
+body:has(#zbar) .pg-stick{bottom:calc(env(safe-area-inset-bottom,0px) + 90px)}
+body:has(#zbar) .pg-toast{bottom:calc(env(safe-area-inset-bottom,0px) + 92px)}
+body:has(#zbar) .tf-wrap.pg{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 110px)}
