@@ -11,7 +11,7 @@
     { k: 'L', w: 'the turf', n: 'Turf, low ceiling', s: 'Grounders, no fly balls', soft: 0, mound: 0 },
     { k: 'G', w: 'the gym', n: 'Gym, high ceiling', s: 'Soft balls only', soft: 1, mound: 0 },
     { k: 'S', w: 'the gym', n: 'Gym, low ceiling', s: 'Soft balls, no swings at a ball', soft: 1, mound: 0 },
-    { k: 'C', w: 'the batting cages', n: 'Batting cages', s: 'Hitting and pitching', soft: 0, mound: 1 },
+    { k: 'C', w: 'the batting cage', n: 'Batting cage', s: 'One hitter at a time', soft: 0, mound: 0 },
     { k: 'R', w: 'a small room', n: 'Small room', s: 'Footwork, signs and talks', soft: 1, mound: 0 },
     { k: 'V', w: 'a video call', n: 'Video call', s: 'When nobody can get there', soft: 1, mound: 0 }
   ];
@@ -134,7 +134,7 @@
     ['tp66', 'down', 3, 'Rundown From a Real Play', 't', [6, 14], 1, 'OH', 2, ['bases|cones'], 'Runner at first or second. Coach starts a play that gets him stuck.', ['Grounder to first: touch the bag, throw to second.', 'Runner stops. Now it\u2019s a rundown.', 'Run him hard back where he came from.', 'One throw, one tag.'], ['Ball up where he can see it', 'After you throw, get out of the lane'], 'Two throws or fewer wins it for the defense.', 'c2c'],
     ['tp67', 'sbd', 2, 'Throw Down and Cover', 'st', [5, 14], 1, 'OHLG', 2, ['cgear', 'bases|cones'], 'Pitcher, catcher in gear, a middle infielder at second and a runner at first.', ['Pitcher tosses home easy.', 'Runner goes. Catcher makes a quick throw.', 'Shortstop straddles the bag and tags down.', 'Second baseman backs him up. Rotate.'], ['Quick feet, not a hard throw', 'Glove down, let him slide into it'], 'Six throws a catcher, then rest his arm.', 'clif'],
     ['tp68', 'back', 2, 'Passed Ball: Cover Home', 'st', [4, 14], 1, 'OHLG', 1, [], 'Pitcher, catcher and a runner at third. Coach rolls one past the catcher.', ['Pitcher sprints home, pointing at the ball and yelling where it is.', 'Catcher slides to the ball and flips it.', 'Pitcher stays up the line and tags.', 'Rotate three jobs.'], ['Pitcher moves on the miss', 'Leave the runner a lane'], 'Beat the runner three times.', 'pos'],
-    ['tp69', 'play', 3, 'Situation Cards', 't', [8, 14], 1, 'OHLG', 2, ['bases|cones'], 'Full defense, or half size inside. Coach calls the inning, the score, outs and runners.', ['Everyone says his job out loud before the ball is hit.', 'Coach hits or rolls it.', 'Play it out, then freeze.', 'Ask one kid why. Then a new card.'], ['Outs, runners, ball, throw'], 'Two points if nobody has to be told where to go.', 'clif'],
+    ['tp69', 'back', 3, 'Situation Cards', 't', [8, 14], 1, 'OHLG', 2, ['bases|cones'], 'Full defense, or half size inside. Coach calls the inning, the score, outs and runners.', ['Everyone says his job out loud before the ball is hit.', 'Coach hits or rolls it.', 'Play it out, then freeze.', 'Ask one kid why. Then a new card.'], ['Outs, runners, ball, throw'], 'Two points if nobody has to be told where to go.', 'clif'],
     ['tp70', 'back', 1, 'Tiny Diamond Walk-Through', 't', [3, 14], 1, 'OHLGSCRV', 0, [], 'Put down four things for bases, 10 feet apart. No bats and no throwing.', ['Coach says a hit: "single to left, runner on first".', 'Everybody walks to his spot.', 'Point to the ball, then to who you\u2019re backing up.', 'Change positions every three hits.'], ['Everybody has a job on every ball'], 'Coach tries to find someone with no job.', 'pos'],
     ['tp71', 'scrim', 4, '21 Outs', 'g', [8, 14], 1, 'OH', 2, ['bases|cones'], 'Full defense, coach hits. Kids who aren\u2019t fielding run the bases.', ['Get 21 outs, any way you can.', 'An error takes three outs away, not all of them.', 'Runners go at game speed.', 'Rotate a new group in at 7 and 14.'], ['One out at a time', 'Pick each other up'], 'Beat your time from last time.', 'c2c'],
     ['tp72', 'scrim', 3, 'Three-Team Scrimmage', 'g', [9, 14], 1, 'OH', 2, ['lscreen', 'bases|cones'], 'Three small teams. One hits, two play defense together. Coach pitches from behind the screen.', ['Start every hitter with a runner on first.', 'Three outs or four runs, then rotate.', 'Coach throws strikes. Two swings and you\u2019re out.', 'Stop once an inning to ask "where was the play?"'], ['Quick changes', 'Everyone talks'], 'Most runs after two times through.', 'clif'],
@@ -169,6 +169,8 @@
     strikes: ['p10', 'v27', 'v20', 'v26'], deliv: ['p1', 'p10', 'v26', 'v27'], change: ['p11'], pfp: ['v43', 'f15'], hold: ['p1', 'v26'], pick: ['x10', 'p1'],
     turns: ['x2', 'x10'], leads: ['x3', 'x2', 'x10'], tag: ['x2', 'q1'], dirt: ['x11', 'x2'], first3: ['x2', 'q1'], steal: ['x2', 'x6', 'x4'], slide: ['r7'], trick: ['q1'],
     popup: ['o6', 'v71'], cut: ['f16', 'q1'], back: ['q1'], scrim: ['q7', 'q1'], relay: ['f16', 'v50'], down: ['f16', 'x2'], buntd: ['h12', 'q1'], one3: ['q1', 'f16'], sbd: ['c6', 'q1'], play: ['q1', 'q8'], signs: ['q6'] };
+  /* what works inside a cage. ONE: a single cage, one hitter (or one pitcher) at a time. MANY: also fine when a group has a cage to itself */
+  var ONE = ['tp1', 'tp3', 'tp4', 'tp5', 'tp7', 'tp8', 'tp9', 'tp10', 'tp11', 'tp12', 'tp13', 'tp14', 'tp16', 'tp33', 'tp38', 'tp76', 'h2', 'h3', 'h4', 'h6', 'h7', 'h9', 'h10', 'v31', 'q6'], MANY = ['tp35', 'tp36', 'tp37', 'tp39', 'tp42', 'p7', 'c1', 'c2', 'v20', 'v30'];
   var IQHW = ['q1', 'q8', 'q2', 'q7', 'v75', 'q6', 'v76'];
   var HOMEGEAR = [['tee', 'Batting tee'], ['net', 'Hitting net'], ['wall', 'A wall to bounce a ball off'], ['rope', 'Jump rope'], ['helper', 'Someone to help']];
   /* one a practice: [theme, question, answer] */
@@ -198,6 +200,6 @@
     ['Let it drop', 'Tie game, last inning, runner on third, one out. Long foul ball down the line. Catch it?', 'Let it drop if it\u2019s deep. If you catch it, he can tag up and win the game.'],
     ['Read it yourself', 'You\u2019re on first and the ball is hit to left field, in front of you. Who decides if you go to third?', 'You do. You can see it. If it\u2019s hit behind you, look for the third-base coach.']
   ];
-  var API = { PLACES: PLACES, GEAR: GEAR, PRESETS: PRESETS, CATS: CATS, SK: SK, SRC: SRC, D: D, TAG: TAG, HOME: HOME, HW: HW, IQHW: IQHW, HOMEGEAR: HOMEGEAR, IQ: IQ };
+  var API = { PLACES: PLACES, GEAR: GEAR, PRESETS: PRESETS, CATS: CATS, SK: SK, SRC: SRC, D: D, TAG: TAG, HOME: HOME, HW: HW, IQHW: IQHW, HOMEGEAR: HOMEGEAR, ONE: ONE, MANY: MANY, IQ: IQ };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.PGD = API;
 })(typeof window !== 'undefined' ? window : this);
