@@ -73,8 +73,8 @@ def make(id,name,men,shots,things=(),set='field',floor=None,dirt=(),chalk=(),lin
             if D>lim>.8:fov=np.degrees(2*np.arctan(np.tan(np.radians(fov)/2)*D/lim));D=lim
         go_=None
         if s.follow is not None:   # the camera travels with him
-            fo=s.follow if isinstance(s.follow,tuple) else (0,0,0);m=men[(s.who or [0])[0]];from_=m['a'].root*([-1,1,1] if m.get('flip') else [1,1,1]);from scipy.ndimage import gaussian_filter1d as g1;c=g1(from_,22,axis=0,mode='nearest')*[1,0,1];c=sample(c,np.clip(x*FPS,0,n-1));h=1.62;D=s.dist or h/2/tn*1.12*s.room;go_=c+np.array([fo[0],.74+fo[1],fo[2]])
-        for i in range(k):a=az+np.radians(s.drift)*(i/max(k-1,1)-.5);dd=np.array([np.sin(a)*np.cos(el),np.sin(el),np.cos(a)*np.cos(el)]);mid=mid if go_ is None else go_[i];e=mid+dd*D;e[1]=max(e[1],.18);cam.append([*(e*1000),*(mid*1000),np.radians(fov)*10000])
+            fo=s.follow if isinstance(s.follow,tuple) else (0,0,0);m=men[(s.who or [0])[0]];from_=m['a'].root*([-1,1,1] if m.get('flip') else [1,1,1]);from scipy.ndimage import gaussian_filter1d as g1;c=g1(from_,22,axis=0,mode='nearest')*[1,0,1];c=sample(c,np.clip(x*FPS,0,n-1));fov=s.fov;h=1.62;D=s.dist or h/2/tn*1.12*s.room;go_=c+np.array([fo[0],.74+fo[1],fo[2]])
+        for i in range(k):a=az+np.radians(s.drift)*(i/max(k-1,1)-.5);dd=np.array([np.sin(a)*np.cos(el),np.sin(el),np.cos(a)*np.cos(el)]);mid=mid if go_ is None else go_[i];e=mid+dd*D;e[1]=max(e[1],.18);e=e if not box or go_ is None else np.array([np.clip(e[0],box[0]+.1,box[1]-.1),e[1],np.clip(e[2],box[2]+.1,box[3]-.1)]);cam.append([*(e*1000),*(mid*1000),np.radians(fov)*10000])
         a,b=f0/fps,len(ts)/fps
         if s.say or s.tag:
             if steps and s.say==steps[-1][2] and s.tag==steps[-1][3] :steps[-1][1]=b
