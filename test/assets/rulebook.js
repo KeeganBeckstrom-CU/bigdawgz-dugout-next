@@ -110,7 +110,7 @@
     var v = view(), b = '', back = '<button type="button" class="rb-back" data-rb="home">\u2039 All rules</button>';
     if (v.k === 'home') return '<h2 class="rb-h">Asked a lot</h2>' + qs(TOP.map(byId).filter(Boolean)) + '<h2 class="rb-h">Look by topic</h2><div class="rb-t">' + topics().map(function (t) { return '<button type="button" data-rb="t:' + E(t) + '">' + E(t) + '<small>' + D.a.filter(function (e) { return e.t === t; }).length + ' answers</small></button>'; }).join('') + '</div>' + foot();
     if (v.k === 't') return back + '<h2 class="rb-h">' + E(v.v) + '</h2>' + qs(D.a.filter(function (e) { return e.t === v.v; }));
-    if (v.k === 'a') { var e = byId(v.v); return back + answer(e) + '<h2 class="rb-h">More on this</h2>' + qs(ask(e.q).filter(function (r) { return r.e !== e; }).slice(0, 4).map(function (r) { return r.e; })); }
+    if (v.k === 'a') { var e = byId(v.v); return back + answer(e) + '<h2 class="rb-h">More on this</h2>' + qs(ask(e.q).filter(function (r) { return r.e !== e && r.e.t === e.t; }).slice(0, 4).map(function (r) { return r.e; })); }
     var R = ask(v.v), top = R[0], rest = R.filter(function (r) { return r.s > .3; });
     if (sure(R)) return back + answer(top.e) + (rest.length > 1 ? '<h2 class="rb-h">Not what you asked? Try these</h2>' + qs(rest.slice(1, 5).map(function (r) { return r.e; })) : '') + pgs(v.v, 3);
     if (top && top.s >= MAYBE) return back + '<div class="rb-a" id="rba" tabindex="-1"><h2>Which one do you mean?</h2>' + qs(rest.slice(0, 5).map(function (r) { return r.e; })) + '</div>' + pgs(v.v, 4);
