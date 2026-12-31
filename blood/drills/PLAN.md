@@ -27,6 +27,12 @@ Building
 - `pad` under 1 brings the camera closer. Low or lying bodies are framed by the real top of the head and the fingertips.
 - `legdown` in `lib.py` reshapes the recorded pitcher's leg lift, which kicks out straight, so the foot hangs under the knee.
 
+- `touch.py` reshapes the cap bill on the original body file. Never run it on its own output.
+- Motion check (`tools/motion/`, copy to /tmp and run there): `fk.py` works out every clip's motion, `met.py` lists flips, jerks and slides,
+  `spread.py` finds splits, `stick.py out.png id:from:to:frames` draws stick figures.
+- `keys` puts shuffle steps in when a move is longer than a step (`shuffle`), and `depop` shares out a jump that lasts one frame.
+  A kneeling player's yaw must be set on the pose (`{**P(..),'yaw':y}`), or his knees swing round.
+
 Clips
 - 179 clips for drills that had a video: every `d_*.py` except the four below.
 - Drills that never had a video: `d_new.py` (running), `d_warm.py` (warm-ups, strength, p10), `d_solo.py`, `d_games.py`.
