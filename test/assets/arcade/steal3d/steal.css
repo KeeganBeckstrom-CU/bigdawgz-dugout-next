@@ -1,3 +1,4 @@
+@font-face{font-family:Archivo;src:url(../../fonts/ui/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
 /* Steal or Stay 3D: what's different from the derby's screens (derby3d/derby.css). */
 .s3 .d3c{cursor:default}
 .s3 .d3hr small{font-size:17px}.s3 .d3who b{font-size:19px}.s3 .d3who small{font-size:16px}
@@ -59,3 +60,53 @@
 }
 @media (max-width:360px){.s3rv .rvf.rvf.rvf{width:96px;height:96px}}
 @media (prefers-reduced-motion:reduce){.s3 .d3call.sm.on{animation:none}}
+
+/* ---------- one typeface (the app's own), one left edge, square-shouldered like a scoreboard ---------- */
+.s3{--ink:#121017;--line:rgba(255,255,255,.13);--dim:#b9b4c4;font-family:Archivo,"Helvetica Neue",Arial,sans-serif;font-stretch:88%;font-weight:600;letter-spacing:0}
+.s3 h1,.s3 h2,.s3 .d3go,.s3 .d3b2,.s3 .s3b,.s3 .s3touch,.s3 .d3call b{font-style:normal!important;letter-spacing:-.01em}
+.s3 .d3m.start{padding:0;background:linear-gradient(180deg,rgba(18,16,23,.25),transparent 22%)}
+.s3 .d3m.low{padding-left:0;padding-right:0;padding-bottom:0;background:none}
+.s3 .d3box{max-width:480px;margin:auto auto 0;padding:22px 20px calc(env(safe-area-inset-bottom) + 20px);border-radius:0;background:var(--ink);border-top:4px solid var(--ac)}
+.s3 .d3box h2{font-size:30px;line-height:1.08;font-weight:750;margin:0 0 14px}.s3 .d3box p{font-size:16px;line-height:1.4;font-weight:500;color:var(--dim)}.s3 .d3k{font-size:15px!important;font-weight:600!important;margin-bottom:4px!important}
+.s3 .d3m .d3home h1{margin:0 0 20px;padding:0;max-width:none;text-align:left;font-size:36px;line-height:1;font-weight:780;font-stretch:96%;text-shadow:none}
+.s3set{display:grid;grid-template-columns:64px 1fr;align-items:center;gap:10px 12px;margin-bottom:20px}.s3 .s3set .s3q{margin:0;font-size:16px;font-weight:550}
+.s3 .s3seg{display:flex;gap:0;margin:0;border-radius:6px;background:rgba(255,255,255,.09);overflow:hidden}
+.s3 .s3seg.s3seg button{flex:1 1 0;min-width:0;height:46px;padding:0 2px;border-radius:0;background:none;font-size:16px;font-weight:600;color:#dedae6}.s3 .s3seg button+button{box-shadow:-1px 0 var(--line)}
+.s3 .s3seg.s3seg button[aria-pressed=true]{background:#f3f0ea;color:var(--ink);box-shadow:none}.s3 .s3seg button[aria-pressed=true]+button{box-shadow:none}
+.s3 .d3go{height:56px;margin:14px 0 0;border-radius:6px;color:var(--on)!important;font-size:19px!important;font-weight:720!important}
+.s3 .d3home .d3go{display:flex;align-items:center;justify-content:space-between;height:60px;margin:0;padding:0 16px;font-size:20px!important}.s3 .d3home .d3go small{display:block;margin:0;font-size:15px;font-weight:550;color:inherit;opacity:.82}
+.s3 .s3two .d3go{margin:0}.s3 .s3two{align-items:stretch}
+.s3 .lbh{align-items:flex-start;margin-bottom:18px}.s3 .lbh h2{font-size:26px;line-height:44px;margin:0}.s3 .lbh p{margin:0}.s3 .lbx{border-radius:6px}
+.s3 .lbc,.s3 .lbr,.s3 .rvg button,.s3 .lbn{border-radius:6px}.s3 .lbc{background:var(--tm);color:var(--ot)}.s3 .lbc h3,.s3 .lbs{font-size:21px;font-weight:700}.s3 .lbt li{font-size:17px;border-radius:4px}.s3 .lbt b{font-size:21px;font-weight:700}
+.s3 .lbg,.s3 .lbb{border-radius:6px;font-size:18px;font-weight:680;min-height:52px}.s3 .lbg:not(:disabled){color:var(--on)}.s3 .lbr b,.s3 .rvg b{font-size:17px;font-weight:650}.s3 .lbr small,.s3 .rvg small,.s3 .lbt small,.s3 .rvb div{font-size:15px;font-weight:500}.s3 .rvt{font-style:normal;font-size:19px;font-weight:700}
+.s3 .d3foe{border-radius:6px;background:rgba(18,16,23,.9);font-size:15.5px}.s3 .d3foe strong{font-size:19px;font-weight:750}.s3 .d3foe small{font-size:14px;font-weight:500}.s3 .rvf.rvf.rvf{border-radius:6px}
+.s3 .d3vs span{display:flex;flex-direction:column;justify-content:flex-end}.s3 .d3vs .rvf.rvf.rvf{margin:0 0 6px}
+.s3ways{display:block;margin-top:6px}.s3ways button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:0 16px;border:0;border-bottom:1px solid var(--line);background:none;cursor:pointer;text-align:left}
+.s3ways button:last-child{border-bottom:0}.s3ways button:active{background:rgba(255,255,255,.07)}.s3ways b{font-size:18px;font-weight:650}.s3ways small{font-size:15px;font-weight:500;color:var(--dim)}
+.s3 .d3box .s3life{margin:10px 16px 0;text-align:left;font-size:15px}
+.s3 .d3two{gap:8px;margin-top:8px}.s3 .d3two button{min-height:50px;border-radius:6px;font-size:16px;font-weight:620;background:rgba(255,255,255,.09)}
+.s3 .d3vs{gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:14px;text-align:left}.s3 .d3vs span,.s3 .d3vs span.w{border-radius:0;background:none;padding:14px 0}.s3 .d3vs span+span,.s3 .d3vs span+span.w{padding-left:16px;border-left:1px solid var(--line)}
+.s3 .d3vs small{font-size:15px;font-weight:500;color:var(--dim)}.s3 .d3vs b{font-size:46px;font-weight:750;line-height:1.1;font-stretch:80%}
+.s3 .s3pick p b{font-size:17px}.s3 .s3pick button{border-radius:6px;font-size:16px;font-weight:600}.s3 .s3pick button[aria-pressed=true]{background:#f3f0ea;color:var(--ink)}
+.s3 blockquote{font-style:normal!important;font-weight:550;font-size:19px;line-height:1.3}
+/* the score bar, the coach's words and the thumbs */
+.s3 .d3x{border-radius:6px;background:rgba(18,16,23,.82)}.s3 .d3bug{height:46px;border-radius:6px;background:rgba(18,16,23,.9)}
+.s3 .d3hr{color:var(--ot);align-items:center;gap:6px;padding:0 12px}.s3 .d3hr b{font-size:26px;line-height:46px;font-weight:750}.s3 .d3hr small{font-size:14px;font-weight:600;color:inherit}
+.s3 .d3who{padding:6px 12px 0}.s3 .d3who b{font-size:15.5px;font-weight:680;line-height:1.15}.s3 .d3who small{font-size:13.5px;font-weight:500;line-height:1.25;color:var(--dim)}
+.s3 .s3book{border-radius:6px;background:rgba(18,16,23,.86);font-size:16px;padding:9px 14px}.s3 .s3touch{font-size:clamp(30px,9vw,44px);font-weight:780}
+.s3 .s3tip{font-size:18px;line-height:1.3;font-weight:620;text-wrap:balance}
+.s3 .s3b{font-weight:720!important}.s3 .s3b.back,.s3 .s3b.go,.s3 .s3b.slide{font-size:25px!important}.s3 .s3b.go,.s3 .s3b.slide{color:var(--on)!important}
+.s3 .s3mid .s3b{border-radius:8px;font-size:17px!important;background:rgba(18,16,23,.86)}.s3 .s3mid .out,.s3 .s3mid .shuf{background:var(--tm);color:var(--ot)}.s3 .s3mid .shuf{font-size:21px!important}
+.s3 .s3pad.quick .back,.s3 .s3pad.quick .go{border-radius:10px;font-size:32px!important;height:116px}
+.s3 .d3b2{border-radius:6px;font-size:17px;background:rgba(18,16,23,.88)}.s3 .s3two .d3go{font-size:19px!important;height:56px}
+.s3 .s3lead p{font-size:16px}.s3 .s3lead p b{font-size:25px;font-weight:750}
+.s3 .d3call b{font-weight:820;font-stretch:84%}
+.s3 .s3card{left:0;right:0;bottom:0;max-width:480px;padding:18px 20px calc(env(safe-area-inset-bottom) + 18px);border-radius:0;background:var(--ink);border-top:4px solid var(--ac)}
+.s3 .s3card dl{gap:10px 22px}.s3 .s3card dt{font-size:14.5px;font-weight:500;color:var(--dim)}.s3 .s3card dd{font-size:21px;font-weight:700;line-height:1.2}.s3 .s3card p{margin-top:14px;font-size:17.5px;line-height:1.38;font-weight:550}.s3 .s3card .s3seq{font-size:16px}
+@media (orientation:landscape) and (max-height:560px){
+  .s3 .d3m.start,.s3 .d3m.low{display:block;padding:0}.s3 .d3m.start .d3box,.s3 .d3m.low .d3box{max-width:430px;margin:0 0 0 auto;min-height:100%;padding:calc(var(--dn,0px) + 14px) 18px 14px;border-top:0;border-left:4px solid var(--ac)}
+  .s3 .d3m .d3home h1{font-size:24px;margin-bottom:10px}.s3set{margin-bottom:10px;gap:6px 12px}.s3 .s3set .s3q{display:block}.s3 .s3seg.s3seg button{height:44px}.s3 .d3home .d3go{height:48px}.s3ways button{min-height:44px}
+  .s3 .s3card{left:auto;right:0;width:390px;border-top:0;border-left:4px solid var(--ac)}
+}
+@media (max-height:600px) and (orientation:portrait){.s3 .d3box{padding-top:16px}.s3 .d3m .d3home h1{font-size:30px;margin-bottom:14px}.s3set{margin-bottom:14px}.s3ways button{min-height:48px}}
+@media (max-width:360px){.s3set{grid-template-columns:54px 1fr;gap:8px 8px}.s3 .s3set .s3q,.s3 .s3seg.s3seg button{font-size:15px;font-stretch:80%}.s3 .d3hr{padding:0 9px}.s3 .d3who{padding:6px 8px 0}.s3 .d3who b{font-size:14.5px}.s3 .d3who small{font-size:13px;font-stretch:80%}}
