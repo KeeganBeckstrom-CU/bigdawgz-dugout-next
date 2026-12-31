@@ -21,3 +21,12 @@ Credits:
 
 The team card shown on the walk to the plate is drawn on the phone from a photo the app already saved there.
 Nothing is fetched from the team database or sent anywhere.
+
+## Ways to play
+- **Quick match** (`d_plain(1)`, `d_duel`): five swings each against one rival. Their power and contact ratings set how often and how far they homer. Ties go to the longest homer.
+- **Team Lobby**: `test/assets/arcade/lobby.js`, shared by any arcade game. Rooms for right now (2 to 12 teammates) and a week-long Team Cup. Everyone gets the same seed, so the same pitches.
+  It needs `test/supabase/basepaths-game-rooms.sql` in the team database. Until that has been run it says the lobby isn't open yet. With sample data the teammates are made up.
+- **Full derby**: three rounds against seven rivals.
+
+## The rivals
+`test/assets/arcade/roster.js`: two clubs, 18 made-up players, five ratings each. Use the same file in every new game, and never change an `id`, because wins and losses are saved under it.

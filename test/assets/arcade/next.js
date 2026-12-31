@@ -403,7 +403,7 @@
     glove2: { old: 'glove', run: glove, name: 'Gold Glove', icon: 'glove', blurb: 'Bad hops, diving stops and double plays.', unit: 'outs made',
       lv: ['10 grounders. Big glove, mostly true hops.', '10 grounders. Faster, with some bad hops.', '12 grounders. Lots of bad hops. 3 errors and you’re done.', 'Keep going until your first error.'] }
   };
-  window.NEXT_GAMES = [{ key: 'derby3', name: 'Home Run Derby', icon: 'derby', blurb: 'All new in 3D. A real ballpark at night, 8 sluggers, 1 champion.' }].concat(Object.keys(DEF).map(function (k) { return { key: k, name: DEF[k].name, icon: DEF[k].icon, blurb: DEF[k].blurb }; }));
+  window.NEXT_GAMES = [{ key: 'derby3', name: 'Home Run Derby', icon: 'derby', blurb: 'All new in 3D. Quick one-minute matches, 18 rivals, and a lobby to play your teammates.' }].concat(Object.keys(DEF).map(function (k) { return { key: k, name: DEF[k].name, icon: DEF[k].icon, blurb: DEF[k].blurb }; }));
   window.FX_EXTRA = window.FX_EXTRA || {};
   Object.keys(DEF).forEach(function (k) {
     var d = DEF[k], old = (d.oldPage || 'fx') + '.html?g=' + d.old;

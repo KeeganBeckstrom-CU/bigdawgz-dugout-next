@@ -74,7 +74,13 @@ with sync_playwright() as p:
     if g.evaluate('!!window.__d3'):
         g.evaluate("__d3.hold();__d3.draw.frame=()=>{};__d3.start(0);__d3.advance(.1)"); T('3D derby walks the hitter up',g.evaluate('__d3.H[0]')==7 and g.locator('.d3card').count()==1)
         g.evaluate("__d3.auto(1);(()=>{for(let i=0;i<40000&&__d3.H[0]!=6;i++)__d3.advance(1/60)})()"); T('3D derby plays a round',g.evaluate('__d3.H[0]')==6 and g.evaluate('__d3.H[2]')>0)
-        W(g,1300); T('3D derby shows the standings',g.locator('.d3tab li').count()==8); g.locator('.d3 [data-d=quit]').count()
+        W(g,1300); T('3D derby shows the standings',g.locator('.d3tab li').count()==8)
+        T('two clubs, 18 rivals',g.evaluate('ROSTER.players.length==18&&ROSTER.teams.every(t=>ROSTER.players.filter(p=>p.team==t.id).length==9)&&new Set(ROSTER.players.map(p=>p.id)).size==18'))
+        g.evaluate("__d3.meet('moose')"); T('a rival shows five ratings',g.locator('.rvb div').count()==5); g.locator('[data-d=match]').click()
+        g.evaluate("__d3.auto(1);__d3.advance(1/60);(()=>{for(let i=0;i<30000&&__d3.H[0]!=6;i++)__d3.advance(1/60)})();0"); T('a quick match is five swings with no gold ball',g.evaluate('__d3.H[2]')<=5); W(g,1700)
+        T('quick match has a result and is saved',g.locator('.d3vs').count()==1 and g.evaluate("(r=>r.w+r.l)(ROSTER.rec('derby3','moose'))")==1)
+        g.locator('[data-d=home]').click(); g.locator('[data-d=lobby]').click(); W(g,900); T('the team lobby opens',g.locator('.lbc').count()==1 and g.locator('[data-l^="join:"]').count()>=1)
+        g.locator('[data-l="new:now"]').click(); g.locator('[data-l=make]').click(); W(g,400); T('a player can open a room',g.locator('[data-l=start]').count()==1); g.locator('[data-l=leave]').click(); W(g,300); g.locator('.d3 [data-d=quit]').count()
     for nk in ['steal2','ace2','glove2']:
         g.goto(B+'play/fx.html?g='+nk); W(g,500); g.locator('[data-a="lv:0"]').click(); W(g,900); T('new '+nk+' starts',g.evaluate('!!window.__nx') and g.locator('.stage .ctrl button').count()>0)
     g.goto(B+'bullpen/'); W(g,900); T('throwing hidden',g.evaluate("DRL.D.filter(d=>d.c=='throw').length")==0); g.goto(B+'bullpen/?1#program'); W(g,900); T('program link blocked',g.evaluate("location.hash")!='#program')

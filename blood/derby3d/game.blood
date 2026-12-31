@@ -61,6 +61,8 @@ pub struct Game {
     pub held: u32,
     /// Feet over the top of the wall when it left the park.
     pub clear: f32,
+    /// A short match: the last ball is just a ball, no gold one.
+    pub plain: u32,
     /// Gold balls already hit out this round.
     pub golds: u32,
     pub t: f32,
@@ -152,7 +154,7 @@ fn ready(mut g: Game) {
     g.clear = 0.0
     g.trail_n = 0
     g.slow = 0.0
-    g.gold = if g.swings == 1 { 1 } else { 0 }
+    g.gold = if g.swings == 1 && g.plain == 0 { 1 } else { 0 }
     if g.bat_f > 100.0 {
         g.old_f = g.bat_f
         g.fade = 0.0
@@ -455,6 +457,24 @@ fn leave_trail(mut g: Game) {
     for i in 0..last { g.trail[last - i] = g.trail[last - i - 1] }
     g.trail[0] = g.ball
     if g.trail_n < TRAIL.to_u32() { g.trail_n += 1 }
+}
+
+/// One swing by a rival in a short match. `power` and `contact` are their ratings, 0 to 100.
+/// Feet, with a minus sign when it stayed in the park; 0 is a swing and a miss.
+pub fn duel_swing(level: u32, power: f32, contact: f32, seed: u32) -> f32 {
+    let low: [f32; 4] = [0.34, 0.22, 0.16, 0.26]
+    let high: [f32; 4] = [0.66, 0.52, 0.46, 0.62]
+    let l = (level % 4).to_u64()
+    let good = clamp(((power * 0.6 + contact * 0.4) / 100.0 - 0.45) / 0.42, 0.0, 1.0)
+    let p = low[l] + (high[l] - low[l]) * good
+    let s = (seed % 60_000 * 31_013 + 7_919) % 65_521
+    let a = s.to_f32() / 65_521.0
+    s = (s % 60_000 * 31_013 + 7_919) % 65_521
+    let b = s.to_f32() / 65_521.0
+    if a < p { return 372.0 + b * b * (34.0 + power * 0.78) }
+    // the better the contact, the fewer whiffs
+    if a > 1.0 - (1.0 - p) * (0.5 - contact * 0.004) { return 0.0 }
+    0.0 - (120.0 + b * 225.0)
 }
 
 /// How many home runs a computer slugger hits in a round of `swings`.
