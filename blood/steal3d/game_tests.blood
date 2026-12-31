@@ -353,7 +353,7 @@ fn versus(base: u32, lefty: u32, plan: u32, style: u32, on: u32, lead_ft: f32) -
 }
 
 test "an ordinary dive beats every pickoff from the lead the game calls safe" {
-    let all: [(u32, u32, u32); 9] = [(1, 1, GOOD_MOVE), (1, 0, JUMP_TURN), (1, 0, STEP_BACK), (1, 1, LEG_LIFT), (1, 1, SNAP), (2, 0, SPIN), (2, 1, INSIDE), (3, 0, SNAP), (3, 1, JUMP_TURN)]
+    let all: [(u32, u32, u32); 10] = [(1, 1, GOOD_MOVE), (1, 0, JUMP_TURN), (1, 0, STEP_BACK), (1, 1, LEG_LIFT), (1, 1, SNAP), (2, 0, SPIN), (2, 1, INSIDE), (2, 0, LATE_TURN), (3, 0, SNAP), (3, 1, JUMP_TURN)]
     for i in 0..9 {
         let (base, lefty, style) = all[i]
         let g = versus(base, lefty, P_PICK, style, 0, 8.0)
@@ -414,7 +414,7 @@ test "every move only shows up where a pitcher could use it" {
         start(mut g, (i % 4).to_u32(), 0, 5, 0, (i * 17).to_u32())
         for k in 0..3 {
             let s = g.styles[k]
-            let right = if g.base == 2 { s == SPIN || s == INSIDE } else if faces_him(g) { s == (if g.slick != 0 { GOOD_MOVE } else { LEG_LIFT }) || s == SNAP } else { s == JUMP_TURN || s == STEP_BACK }
+            let right = if g.base == 2 { s == SPIN || s == INSIDE || s == LATE_TURN } else if faces_him(g) { s == (if g.slick != 0 { GOOD_MOVE } else { LEG_LIFT }) || s == SNAP } else { s == JUMP_TURN || s == STEP_BACK }
             assert right
         }
     }
@@ -441,4 +441,14 @@ test "some left-handers have a good move, only at first, and it hides longer tha
     press_after(mut home, 0.05, true)
     assert over.tell_after > usual.tell_after + 0.1
     assert over.tell_after == home.tell_after && over.guess == 1 && home.guess == 1
+}
+
+test "at second his best pickoff and his pitch look the same just as long" {
+    let home = one(2, P_KICK, 1, 0, 0.0, 14.0)
+    let late = versus(2, 0, P_PICK, LATE_TURN, 1, 14.0)
+    for _i in 0..900 { if home.moved_at < 0.0 { step(mut home, 1.0 / 60.0) } }
+    for _i in 0..900 { if late.moved_at < 0.0 { step(mut late, 1.0 / 60.0) } }
+    assert home.arm == A_HOME && late.arm == A_PICK
+    assert home.tell_after > 0.4
+    assert home.tell_after == late.tell_after
 }
