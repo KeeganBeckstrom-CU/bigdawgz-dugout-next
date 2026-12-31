@@ -143,7 +143,7 @@
     function arr(T, at) { return new T(kit.e.memory.buffer, at[0], at[1]); }
     function tick(now) {
       if (gone) return; if (!api.alive(tok)) return leave(); raf = requestAnimationFrame(tick);
-      var dt = Math.max(0, Math.min((now - prev) / 1000 || .016, .05)); // the first frame's time can be a hair before prev
+      var dt = Math.max(0, Math.min((now - prev) / 1000 || .016, .1)); // the first frame's time can be a hair before prev
       prev = now; advance(dt);
       if (document.visibilityState === 'visible' && !el.dataset.fixed) { frames++; if (dt > .026) slowFrames++; if (frames > 70) { if (slowFrames > 42 && scale > .5) { scale = Math.max(.5, scale * .8); state.lean = 1; state.crowd = Math.max(.5, state.crowd - .15); size(); } frames = slowFrames = 0; } }
     }
@@ -160,7 +160,7 @@
       hud.innerHTML = '<div class="d3top"><button class="d3x" data-d="quit" aria-label="Leave the derby"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="d3bug"><span class="d3hr"><b>0</b><small>HR</small></span><span class="d3who"><b>' + esc(last) + '</b><small>' + round + '</small></span><span class="d3pips" role="img"></span></div><button class="d3x" data-d="mute" aria-label="Sound"></button></div>' +
         '<svg class="d3aim" viewBox="-60 -60 120 120" aria-hidden="true"><circle class="ring" r="50"/></svg><i class="d3zone"></i><i class="d3spot"></i>' +
         '<div class="d3foe" aria-live="polite"></div><div class="d3live"><b></b><small>feet</small></div><button class="d3ff" data-d="ff" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5l9 7-9 7zM12 5l9 7-9 7z"/></svg><span>Speed up</span></button><button class="d3sw" type="button">Swing</button><div class="d3call" role="status" aria-live="polite"></div><div class="d3tell"></div><div class="d3hint"></div>';
-      ['hr b', 'pips', 'aim', 'zone', 'spot', 'live', 'call', 'tell', 'hint', 'ff', 'sw', 'foe'].forEach(function (k) { ui[k.split(' ')[0]] = hud.querySelector('.d3' + k); }); ui.ring = hud.querySelector('.ring'); mute(); ui.sw.addEventListener('pointerdown', function (ev) { ev.preventDefault(); swing(ev); });
+      ['hr b', 'pips', 'aim', 'zone', 'spot', 'live', 'call', 'tell', 'hint', 'ff', 'sw', 'foe'].forEach(function (k) { ui[k.split(' ')[0]] = hud.querySelector('.d3' + k); }); ui.ring = hud.querySelector('.ring'); mute(); ui.ff.addEventListener('pointerdown', function (ev) { ev.preventDefault(); hurry(); }); ui.sw.addEventListener('pointerdown', function (ev) { ev.preventDefault(); swing(ev); });
     }
     function mute() { var b = hud.querySelector('[data-d=mute]'); if (b) b.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>' + (api.S.muted ? '<path d="M17 9l5 6M22 9l-5 6"/>' : '<path d="M17 8.5a5 5 0 0 1 0 7M19.6 6a8.5 8.5 0 0 1 0 12"/>') + '</svg>'; }
     var total = 0, need = '';
@@ -192,7 +192,7 @@
     }
     function words() {
       var n = H[29]; if (n - seen > 8) seen = n - 8; if (playing) { for (; seen < n; seen++) event(H[30 + seen % 8]); } else seen = n;
-      if (!playing) return; if (duel) duel.watch(); if (cardUp && H[0] !== 7) dropCard(); var ph = H[0], w = cv.clientWidth, h = cv.clientHeight, aim = ph >= 1 && ph <= 3 && !H[43]; pips(); hud.classList.toggle('walk', ph === 7); ui.ff.classList.toggle('on', ph === 4 && H[39] > .25 || ph === 5 && H[25] && H[3] > 0); ui.ff.classList.toggle('go', !!H[42]); ui.sw.classList.toggle('on', aim);
+      if (!playing) return; if (duel) duel.watch(); if (cardUp && H[0] !== 7) dropCard(); var ph = H[0], w = cv.clientWidth, h = cv.clientHeight, aim = ph >= 1 && ph <= 3 && !H[43]; pips(); hud.classList.toggle('walk', ph === 7); ui.ff.classList.toggle('on', ph === 4 || ph === 5 && H[3] > 0 && H[43]); ui.ff.classList.toggle('go', !!H[42]); ui.sw.classList.toggle('on', aim);
       ui.aim.style.opacity = ui.zone.style.opacity = aim ? 1 : 0; var R = H[12] * h; ui.aim.style.transform = 'translate(' + (H[13] * w) + 'px,' + (H[14] * h) + 'px) scale(' + R / 50 + ')';
       // green once the barrel is on the ball
       var ox = (H[13] - H[10]) * w / (R * 1.35), oy = (H[14] - H[11]) * h / R, on = ph === 3 && ox * ox + oy * oy < .3; hud.classList.toggle('lined', on);
@@ -207,6 +207,8 @@
     /* ---------- hands ---------- */
     var finger = null, fx = 0, fy = 0;
     function E() { return kit && kit.e; }
+    // from the first touch, and tapping again never slows it back down
+    function hurry() { if (H && (H[0] === 4 || H[0] === 5)) E().d_fast(kit.game, 1); }
     var moved = 0, downAt = 0;
     /* A touch is judged by when the finger landed, and by the picture it was answering: phones show each frame a little late. */
     var LAG = .035;
@@ -223,7 +225,7 @@
     });
     // a quick tap swings; lifting a thumb that was moving the bat never does
     ['pointerup', 'pointercancel'].forEach(function (k) { cv.addEventListener(k, function (ev) { if (ev.pointerId !== finger) return; finger = null; if (!playing) return; E().d_hold(kit.game, 0); if (k === 'pointerup' && moved < 12 && ev.timeStamp - downAt < 260) swing(ev, downAt); }); });
-    function keys(ev) { if (!playing) return; var m = { ArrowLeft: [-.02, 0], ArrowRight: [.02, 0], ArrowUp: [0, -.02], ArrowDown: [0, .02] }[ev.key]; if (m) { E().d_hold(kit.game, 1); E().d_slide(kit.game, m[0], m[1]); ev.preventDefault(); } if (ev.target.closest && ev.target.closest('button')) return; if (ev.key === 'f' || ev.key === 'F') E().d_fast(kit.game, 1); if (ev.key === ' ' || ev.key === 'Enter') { if (H && H[0] === 7) E().d_skip(kit.game); else swing(); ev.preventDefault(); } }
+    function keys(ev) { if (!playing) return; var m = { ArrowLeft: [-.02, 0], ArrowRight: [.02, 0], ArrowUp: [0, -.02], ArrowDown: [0, .02] }[ev.key]; if (m) { E().d_hold(kit.game, 1); E().d_slide(kit.game, m[0], m[1]); ev.preventDefault(); } if (ev.target.closest && ev.target.closest('button')) return; if (ev.key === 'f' || ev.key === 'F') hurry(); if (ev.key === ' ' || ev.key === 'Enter') { if (H && H[0] === 7) E().d_skip(kit.game); else swing(); ev.preventDefault(); } }
     window.addEventListener('keydown', keys); window.addEventListener('resize', size);
 
     /* ---------- walking up: the team card, or one made from the 3D hitter ---------- */
@@ -331,7 +333,7 @@
     el.addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-d]'); if (!b || !draw && b.dataset.d !== 'quit' && b.dataset.d !== 'retry') return; var d = b.dataset.d.split(':'), v = +d[1]; api.S.ctx();
       if (d[0] === 'quit') return quit(); if (d[0] === 'retry') { menu.innerHTML = '<div class="d3load"><b>Turning on the lights</b><i></i></div>'; return go(); }
-      if (d[0] === 'mute') { api.S.setMuted(!api.S.muted); return mute(); } if (d[0] === 'ff') { kit.e.d_fast(kit.game, H[42] ? 0 : 1); return; } if (d[0] === 'play') { newDerby(); window.__d3 && (window.__d3.R = R); return playRound(0); } if (d[0] === 'quick') return meet(RO.random({ not: foe && foe.id, by: 'pow' })); if (d[0] === 'face') return meet(RO.get(d[1])); if (d[0] === 'match' || d[0] === 'again') return playMatch(); if (d[0] === 'league') return league(); if (d[0] === 'lobby') return lobby(); if (d[0] === 'home') return setup(); if (d[0] === 'look') return dressing(); if (d[0] === 'next') return playRound(R.n + 1); if (d[0] === 'done') return done();
+      if (d[0] === 'mute') { api.S.setMuted(!api.S.muted); return mute(); } if (d[0] === 'ff') return hurry(); if (d[0] === 'play') { newDerby(); window.__d3 && (window.__d3.R = R); return playRound(0); } if (d[0] === 'quick') return meet(RO.random({ not: foe && foe.id, by: 'pow' })); if (d[0] === 'face') return meet(RO.get(d[1])); if (d[0] === 'match' || d[0] === 'again') return playMatch(); if (d[0] === 'league') return league(); if (d[0] === 'lobby') return lobby(); if (d[0] === 'home') return setup(); if (d[0] === 'look') return dressing(); if (d[0] === 'next') return playRound(R.n + 1); if (d[0] === 'done') return done();
       if (d[0] === 'bat') me.lefty = v; if (d[0] === 'skin') me.skin = v; if (d[0] === 'no') me.no = (me.no + v + 100) % 100; dress(); dressing();
     });
     cv.addEventListener('webglcontextlost', function (ev) { ev.preventDefault(); if (gone) return; cancelAnimationFrame(raf); playing = false; draw = null; sorry('lost'); });

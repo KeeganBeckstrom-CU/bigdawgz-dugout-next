@@ -28,6 +28,8 @@ Nothing is fetched from the team database or sent anywhere.
   It needs `test/supabase/basepaths-game-rooms.sql` in the team database. Until that has been run it says the lobby isn't open yet. With sample data the teammates are made up.
 - **Full derby**: three rounds against seven rivals.
 
+The camera stands still from the first look at the pitcher until the ball is hit (`plate_view`); a test holds it to that. Speed up (`d_fast`) lasts for one ball: the flight runs 14 times as fast, and the result still stays up long enough to read.
+
 ## The rivals
 `test/assets/arcade/roster.js`: two clubs, 18 made-up players, five ratings each. Use the same file in every new game, and never change an `id`, because wins and losses are saved under it.
 Their pictures are in `test/assets/arcade/rivals/`, made from MakeHuman people (CC0) and photographed in this game. To change one, edit its line in
