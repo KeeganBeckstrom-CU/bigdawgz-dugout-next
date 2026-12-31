@@ -916,6 +916,16 @@ fn hurried(g: Game) -> bool { g.arm == A_PICK || (g.rel_at > 0.0 && g.rel_from =
 
 fn touched(mut g: Game) {
     if g.touch_at > 0.0 { return }
+    if g.act == R_BACK && g.phase == SET && g.moved_at < 0.0 && g.arm != A_OFF {
+        // back on the bag with nothing going on: he can take his lead again
+        g.act = R_LEAD
+        g.x = 0.0
+        g.x_to = 0.0
+        g.v = 0.0
+        g.lead = 0.0
+        g.jump = 0.0
+        return
+    }
     g.touch_at = g.t
     if g.act != R_SLIDING { g.v = 0.0 }
     if g.act == R_RUN { g.act = R_ON }
