@@ -8,7 +8,9 @@ Glove Baseball, Dustin Pease on left-handed moves, MLB umpire manual on stepping
 - A pitcher with his back to the runner has to move his BACK foot first: a jump turn, or a slower step back off the rubber.
 - A pitcher facing the runner lifts the same leg either way. If the foot swings back past the rubber he must go home; if it stays
   in front, it can still step at the runner. He can also snap it: back foot off the rubber, quick sidearm flip.
-- At second: a spin off the back foot toward his glove side, or the inside move, a full leg lift that keeps turning."""
+- At second: a spin off the back foot toward his glove side, or the inside move, a full leg lift that keeps turning. The free foot may
+  swing past the back of the rubber and he can still throw there (MLB rule 6.02(a)(1) comment: home, "except to throw to second base
+  on a pick-off play"), so a good one is the same picture as his pitch until the knee either drives home or keeps coming around."""
 from poses import *
 FR=np.arange(92,280,2)
 _ft=np.mean([fk(R.from_quat(PQ[f]).as_matrix(),PP[f])[BI('footR')] for f in range(92,140)],0)
@@ -124,28 +126,40 @@ _f=clip(_h+[key(1.1,yaw=-102,hip=(-.05,.92,-.05),fL=(-.35,.65,-.15),tL=-95,pL=12
 M['m_hung']=home(_f,24,(54-24)/.54,54,.54,(HUNG,.82),
  [(0,(.03,.076,.36,-70,0)),(.08,(.02,.12,.35,-70,30)),(.22,(-.22,.42,.08,-82,22)),(.38,(-.34,.64,-.13,-94,14)),(HUNG,(-.35,.65,-.15,-95,12)),(.62,(-.38,.60,-.36,-96,12)),(.70,(-.41,.53,-.20,-90,9)),(.80,(-.46,.34,.36,-60,4)),(.92,(-.46,.16,.84,-30,-4)),(1.02,(-.42,.09,1.04,-14,0))]);REL['m_hung']=1.08
 M['m_hung']=[(slerp(np.asarray(_f[min(j,len(_f)-1)][0]),q,w),np.asarray(_f[min(j,len(_f)-1)][1])*(1-w)+np.asarray(r)*w) for j,(q,r) in enumerate(M['m_hung']) for w in [smooth(HUNG-.02,HUNG+.15,j/30)]]
+# the good inside move: his own pitch, eyes on the catcher, foot back past the rubber, and only then around to second
+LATE=.46
+_g=clip([key(0),key(.38,yaw=-98,hip=(-.05,.91,-.05),fL=(-.36,.62,-.34),tL=-96,pL=14,knL=-90),
+ key(.60,yaw=-124,hip=(-.05,.91,-.08),fL=(-.42,.56,-.36),tL=-126,pL=6,tR=-106,knL=-134,look=(-.6,-.02,.6),hL=(.08,1.2,.25),hR=(-.08,1.21,.22)),
+ key(.76,yaw=-190,hip=(-.03,.89,-.13),fL=(-.34,.40,-.52),tL=-170,tR=-150,pR=8,knL=-190,look=(-1,0,-.5),hL=(.14,1.2,.28),hR=(-.20,1.20,.16)),
+ key(.91,yaw=-236,hip=(-.02,.86,-.20),fL=(-.12,.18,-.66),tL=-186,tR=-220,pR=4,knL=-220,look=F2,**UP),
+ key(1.0,yaw=-250,hip=(-.01,.83,-.28),fL=(.0,.076,-.72),tL=-194,tR=-250,pR=12,knL=-215,look=F2,**EAR),
+ key(1.1,yaw=-202,hip=(.0,.83,-.38),fL=(.0,.076,-.72),tL=-192,tR=-232,pR=34,fR=(0,.12,-.11),knL=-195,bend=10,look=F2,**LET),
+ key(1.34,yaw=-176,hip=(.0,.84,-.48),fL=(.0,.076,-.72),tL=-190,tR=-200,pR=45,fR=(0,.14,-.18),knL=-190,bend=24,look=F2,**END),
+ key(1.73,yaw=-178,hip=(.0,.90,-.62),fL=(.08,.076,-.74),tL=-184,tR=-186,fR=(-.20,.076,-.58),bend=8,look=F2,hR=(-.20,1.0,.24),hL=(.20,1.05,.26))])
+M['m_late']=[(slerp(np.asarray(M['m_home'][min(j,47)][0]),np.asarray(q),w),np.asarray(M['m_home'][min(j,47)][1])*(1-w)+np.asarray(r)*w) for j,(q,r) in enumerate(_g) for w in [smooth(LATE-.06,LATE+.14,j/30)]];REL['m_late']=1.10
 def check():
     """The two feet tell the truth: which one leaves the ground first, and which side of the rubber the front one ends up on."""
     for n,c in M.items():
         P=[fk(R.from_quat(q).as_matrix(),r) for q,r in c];L=np.array([p[BI('footL')] for p in P]);B=np.array([p[BI('footR')] for p in P])
         up=lambda F:next((i for i in range(len(F)) if np.linalg.norm(F[i]-F[0])>.035),99);back_first=n in('m_jump','m_step','m_spin','m_snap','m_off')
         assert (up(B)<up(L))==back_first,(n,up(B),up(L))
-        if n in('m_home','m_slide','m_lift','m_inside','m_hang','m_hung'):assert np.abs(B[:int((.2 if n=='m_slide' else .45)*30)]-B[0]).max()<.05,(n,'the back foot slid')
-        if n in('m_home','m_hung'):assert L[:22,2].min()<-.27,(n,L[:22,2].min())
+        if n in('m_home','m_slide','m_lift','m_inside','m_late','m_hang','m_hung'):assert np.abs(B[:int((.2 if n=='m_slide' else .45)*30)]-B[0]).max()<.05,(n,'the back foot slid')
+        if n in('m_home','m_hung','m_late'):assert L[:22,2].min()<-.27,(n,L[:22,2].min())
         if n=='m_lift':assert L[:,2].min()>-.15
         if n=='m_hang':   # the balk rule: no part of the foot past the back edge, and a step nearer first than home
             T=np.array([p[BI('toeL')] for p in P]);assert min(L[:,2].min(),T[:,2].min())-.05>-.30,(n,L[:,2].min(),T[:,2].min())
             s=L[int(REL[n]*30)]-B[0];assert -s[0]>abs(s[2]),(n,'more than 45 degrees',s)
         if n in REL and n not in('m_home','m_slide','m_hung'):   # a step has to gain ground toward the base he throws to
-            to=np.array({'m_jump':(1,0,0),'m_step':(1,0,0),'m_spin':(0,0,-1),'m_inside':(0,0,-1)}.get(n,(-1,0,0)));k=int(REL[n]*30);assert (L[k]-L[0])@to>.28,(n,L[k]-L[0])
+            to=np.array({'m_jump':(1,0,0),'m_step':(1,0,0),'m_spin':(0,0,-1),'m_inside':(0,0,-1),'m_late':(0,0,-1)}.get(n,(-1,0,0)));k=int(REL[n]*30);assert (L[k]-L[0])@to>.28,(n,L[k]-L[0])
 # until he commits, nobody could tell the good move from the pitch
 _a,_b=[np.array([fk(R.from_quat(q).as_matrix(),r) for q,r in M[n][:int(HUNG*30)]]) for n in('m_hang','m_hung')];print('good move, biggest difference before he commits: %.3f m'%np.abs(_a-_b).max());assert np.abs(_a-_b).max()<.02
+_a,_b=[np.array([fk(R.from_quat(q).as_matrix(),r) for q,r in M[n][:int(LATE*30)]]) for n in('m_late','m_home')];print('good inside move, biggest difference before he commits: %.3f m'%np.abs(_a-_b).max());assert np.abs(_a-_b).max()<.03
 check()
 if __name__=='__main__':
     from PIL import Image,ImageDraw
-    I=[];names=sys.argv[2:] or list(M);N=9
+    I=[];names=sys.argv[2:] or list(M);N=int(os.environ.get("N",9))
     for n in names:
-        c=M[n];eye=(4,1.5,.05) if n in('m_jump','m_step','m_off') else (-4,1.5,.05) if n in('m_lift','m_snap','m_hang','m_hung') else (.3,1.5,-4) if n in('m_spin','m_inside') else (-4,1.5,.05)
+        c=M[n];eye=(4,1.5,.05) if n in('m_jump','m_step','m_off') else (-4,1.5,.05) if n in('m_lift','m_snap','m_hang','m_hung') else (.3,1.5,-4) if n in('m_spin','m_inside','m_late') else (-4,1.5,.05)
         for i in np.linspace(0,min(len(c)-1,int(REL.get(n,.55)*30+7)),N).astype(int):
             im=Image.fromarray(shot(*c[i],'pitcher',eye=eye,at=(0,.85,.1),w=190,h=250,tall=2.2));ImageDraw.Draw(im).text((4,4),f'{n} {i/30:.2f}',fill=(255,255,255));I.append(np.array(im))
     sheet(I,N,sys.argv[1])

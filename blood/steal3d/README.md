@@ -40,3 +40,12 @@ on a phone that can't keep up, that blur switches off. Type is Archivo, the app'
 
 Credits: people from MakeHuman (CC0). Running and pitching from the Carnegie Mellon Graphics Lab Motion Capture Database,
 subjects 9 and 124, free to use. The data was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+
+## Round of Dec 31: menu, uniforms, second base
+
+- **Leg lift pick to second** (`LATE_TURN`, `m_late` in `art/moves.py`): identical to his pitch until `LATE` = 0.46 s, then the knee keeps turning. Legal even with the free foot past the back edge of the rubber: OBR 6.02(a)(1) comment makes the throw to second the exception.
+- A throw to third carries 0.12 s extra (`around`), because a runner at second has to wait on the knee and the catcher throws around the batter.
+- **Reps** are picked on the menu (5 to 50). A rival race is 3, 5 or 10 each. Scores are kept out of 10 so XP stays fair at any length.
+- **Feedback** is a verdict, what the pitcher showed, and one fix (`verdict()` in `steal.js`). `cost()` picks the fix that would have saved the most time.
+- **Uniforms** are painted by `jersey()` in `derby.js` and the player shader in `draw.js`, so the derby wears them too. The visiting club wears gray pants (`away`).
+- The rival's score sits in the score bar during a rep, so nothing covers the lead view.
