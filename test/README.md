@@ -13,3 +13,10 @@ A safe place to try the simplified design. Copied from the live app on Dec 17, 2
 - `app/index.html`: parents see homework by its due date, not the day it was sent (`hwStat`, `hwRow` text), and `window.ZHASH`.
 - Test only, never copy to live: `assets/test-mode.js`, `assets/test-seed.js`, `DZ_NET=null`, the blanked database address.
 - Not tried yet: real sign-in, team chat and live team data.
+
+## New chat, notifications and joining (Dec 31, 2026)
+
+- `parents-chat/` (`chat.js`, `chat.css`): a Messages list, then one chat. Replies, reactions, polls, photos, "Seen by".
+- `assets/bell.js`, `assets/bell.css`: "Needs you" first, clear one or all, quiet hours for chat.
+- `assets/join.js`: families type their player's name when they ask to join; one Approve lets them in and connects them. Load it before `push.js`.
+- Database: run `supabase/basepaths-chat-joining.sql` after `basepaths-announcements.sql`. Until then the app falls back to the older chat calls, and clearing works on one phone only.
