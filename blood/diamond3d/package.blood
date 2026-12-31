@@ -1,0 +1,8 @@
+/// Gold Glove and Run the Bases: the ball, nine fielders, the runners and every decision, built to WebAssembly.
+/// The web page only draws what this hands it.
+Package {
+    name: "diamond3d"
+    entry: "diamond3d.root"
+    caps: []
+    ffi: Ffi { symbols: ["d_*"] }
+}

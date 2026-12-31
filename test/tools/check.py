@@ -66,7 +66,7 @@ with sync_playwright() as p:
     T('golden game pays double',g.locator('.endp .xpwon.gold em').count()==1 and g.evaluate("Profile.data.xp")-x0==20)
     g.locator('[data-a="levels"]').click(); W(g,400); g.locator('[data-a="mode:rundown"]').click(); W(g,400); g.locator('[data-a="lv:0"]').click(); W(g,600); g.locator('#nx').click(); W(g,1500); T('fielder side runs',g.evaluate("__pk.mode")=='field' and g.locator('#pkt').is_visible())
     # throwing lock
-    g.goto(B+'play/'); W(g,700); T('the two 3D games are first in the Arcade, the other new versions keep their strip',g.locator('.top3d .t3d').count()==2 and g.locator('.nxcard').count()==2 and g.evaluate("document.querySelector('.top3d').compareDocumentPosition(document.querySelector('.goldcard'))==4"))
+    g.goto(B+'play/'); W(g,700); T('the four 3D games are first in the Arcade, the other new versions keep their strip',g.locator('.top3d .t3d').count()==4 and g.locator('.nxcard').count()==2 and g.evaluate("document.querySelector('.top3d').compareDocumentPosition(document.querySelector('.goldcard'))==4"))
     g.route('**/version.json*',lambda r:r.fulfill(body='{"build":"20991231000000"}'))
     g.goto(B+'play/fx.html?g=derby3&tn=BigDawgz'); g.locator('[data-a="lv:0"]').click(); W(g,4500); T('an update never throws you out of a game',g.locator('.d3').count()==1 and 'g=derby3' in g.url)
     g.evaluate("sessionStorage.clear()"); g.goto(B+'play/fx.html?g=derby3&tn=BigDawgz'); W(g,6000); T('after an update the same game is still open',g.locator('[data-a="lv:0"]').count()==1 and 'g=derby3' in g.url and 'tn=BigDawgz' in g.url)
@@ -97,6 +97,18 @@ with sync_playwright() as p:
         g.locator('[data-d="base:0"]').click(); g.locator('[data-d=reps]').click(); g.evaluate("__s3.auto(400);s3run()"); W(g,900); T('Steal or Stay plays ten full reps',g.evaluate('__s3.H[__s3.K.phase]')==6 and 'of 10' in g.inner_text('.d3')); g.locator('[data-d=home]').click()
         g.locator('[data-d=quick]').click(); W(g,300); g.locator('[data-d=match]').click(); g.evaluate("__s3.auto(400);s3run()"); W(g,900); T('Steal or Stay races a rival and saves it',g.evaluate("Object.values(ROSTER.players.map(p=>ROSTER.rec('steal3',p.id))).reduce((a,r)=>a+(r?r.w+r.l:0),0)")==1); g.locator('[data-d=home]').click()
         g.locator('[data-d=lobby]').click(); W(g,900); T('Steal or Stay has a team lobby',g.locator('.lbc').count()==1)
+    for k3,name,picks in [('glove3','Gold Glove',[5,4,3,2]),('bases3','Run the Bases',[0,1,2,3])]:
+        g.goto(B+'play/fx.html?g='+k3); W(g,500); g.locator('[data-a="lv:1"]').click()
+        try: g.wait_for_function('!!window.__dm||!!document.querySelector(".d3 [data-d=retry]")',timeout=40000)
+        except Exception: pass
+        T('3D '+name+' loads',g.evaluate('!!window.__dm'))
+        if not g.evaluate('!!window.__dm'): continue
+        g.evaluate("__dm.hold();__dm.draw.play=()=>{};window.dmrun=()=>{__dm.auto(120);__dm.advance(1/60);for(let i=0;i<60000&&__dm.H[__dm.K.phase]!=5;i++)__dm.advance(1/60)};0")
+        for n in picks:
+            g.locator('[data-d="pick:%d"]'%n).click(); g.locator('[data-d=reads]').click(); g.evaluate("dmrun()"); W(g,900); T(name+' quick reads, spot %d'%n,'of 10' in g.inner_text('.d3')); g.locator('[data-d=home]').click()
+        g.locator('[data-d="pick:9"]').click(); g.locator('[data-d=reps]').click(); g.evaluate('__dm.advance(1/60)'); T(name+' shows the situation before the pitch',g.locator('.g3scene.on h3').count()==1); g.evaluate("dmrun()"); W(g,900); T(name+' plays ten full plays and a good player does well',g.evaluate('__dm.H[__dm.K.good]')>=8 and 'of 10' in g.inner_text('.d3')); g.locator('[data-d=home]').click()
+        g.locator('[data-d=quick]').click(); W(g,300); g.locator('[data-d=match]').click(); g.evaluate("dmrun()"); W(g,900); T(name+' plays a rival and saves it',g.evaluate("ROSTER.players.map(p=>ROSTER.rec('%s',p.id)).reduce((a,r)=>a+(r?r.w+r.l:0),0)"%k3)==1); g.locator('[data-d=home]').click()
+        g.locator('[data-d=lobby]').click(); W(g,900); T(name+' has a team lobby',g.locator('.lbc').count()==1)
     for nk in ['ace2','glove2']:
         g.goto(B+'play/fx.html?g='+nk); W(g,500); g.locator('[data-a="lv:0"]').click(); W(g,900); T('new '+nk+' starts',g.evaluate('!!window.__nx') and g.locator('.stage .ctrl button').count()>0)
     g.goto(B+'bullpen/'); W(g,900); T('throwing hidden',g.evaluate("DRL.D.filter(d=>d.c=='throw').length")==0); g.goto(B+'bullpen/?1#program'); W(g,900); T('program link blocked',g.evaluate("location.hash")!='#program')

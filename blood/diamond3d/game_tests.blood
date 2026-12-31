@@ -1,0 +1,159 @@
+/// Plays thousands of balls with everybody doing his job, and checks the baseball.
+namespace diamond3d
+
+fn blank() -> Game {
+    Game { phase: 0, mode: 0, level: 0, quick: 0, pick: 0, spot: 0, reps: 0, rep: 0, good: 0, seed: 0, lesson: 0, mask: 0, par_made: 0, par_runs: 0, par_base: 0, 
+        par_caught: 0, par_go: 0, par_throw: 0, par_t: 0.0, t: 0.0, clock: 0.0, stick_x: 0.0, stick_z: 0.0, vx: 0.0, vz: 0.0, dive_t: 0.0, dive_side: 0.0, reach_t: 0.0, 
+        reach_n: 0.0, want: 0, threw: 0, threw_t: 0.0, best: 0, worths: [0.0; 5], spare: [0.0; 5], threw2: 0, best2: 0, hop: 0, how: 0, off: 0.0, had: 0, bobbled: 0, 
+        missed: 0, my_job: 0, there_t: 0.0, moved_t: 0.0, spot_x: 0.0, spot_z: 0.0, spot_on: 0, go_t: 0.0, first_act: 0, early: 0, slid_from: 0.0, coach: 0, sign_t: 0.0, 
+        why: 0, ok: 0, answer: 0, called_t: 0.0, auto: 0, streak: 0, best_streak: 0, sum_t: 0.0, sum_n: 0, their_spd: 0.0, their_arm: 0.0, eye: V3 { x: 0.0, y: 0.0, 
+        z: 0.0 }, look: V3 { x: 0.0, y: 0.0, z: 0.0 }, fov: 0.0, cut: 0, hand_x: 0.0, h: Hit { first: 0.0, stop: 0.0, speed: 0.0, up: 0.0, az: 0.0, bad_at: 0.0, 
+        path: [V3 { x: 0.0, y: 0.0, z: 0.0 }; 600] }, p: Play { t: 0.0, outs: 0, made: 0, runs: 0, third: 0, infield_in: 0, run: [Runner { on: 0, start: 0, base: 0, 
+        goal: 0, act: 0, slid: 0, must_tag: 0, how: 0, s: 0.0, v: 0.0, lead: 0.0, act_t: 0.0, touch: 0.0, over: 0.0, top: 0.0, react: 0.0, out_t: 0.0, slide_from: 0.0, 
+        slide_v: 0.0, margin: 0.0 }; 4], job: [0; 9], me_man: 0, mind: 0, me_run: 0, state: 0, ball: V3 { x: 0.0, y: 0.0, z: 0.0 }, holder: 0, held_t: 0.0, chaser: 0, 
+        chase_t: 0.0, chase_p: V3 { x: 0.0, y: 0.0, z: 0.0 }, chase_air: 0, caught: 0, posed: 0, rel_t: 0.0, rel_base: 0, rel_to: 0, rel_v: 0.0, ta: V3 { x: 0.0, 
+        y: 0.0, z: 0.0 }, tb: V3 { x: 0.0, y: 0.0, z: 0.0 }, t0: 0.0, t1: 0.0, to_base: 0, boot: 0, arm: 0.0, think: 0.0, transfer: 0.0, over: 0, over_t: 0.0, thrown: [0; 4], 
+        throws: 0, events: 0, log: [0; 8], quiet: 0, men: [Man { on: 0, lefty: 0, at: V3 { x: 0.0, y: 0.0, z: 0.0 }, yaw: 0.0, yaw_to: 0.0, spin: 0.0, big: 0.0, 
+        now: 0.0, was: 0.0, fade: 0.0, fade_time: 0.0, rate: 0.0, stop: 0.0, to: V3 { x: 0.0, y: 0.0, z: 0.0 }, pace: 0.0, wait: 0.0, then: 0.0, then_yaw: 0.0, 
+        head: 0.0, head_to: 0.0, hand: V3 { x: 0.0, y: 0.0, z: 0.0 }, glove: V3 { x: 0.0, y: 0.0, z: 0.0 }, eyes: V3 { x: 0.0, y: 0.0, z: 0.0 } }; 15] } }
+}
+
+/// A session of `reps` with the built-in player `slow` thousandths behind a perfect one. Returns how many he got right.
+fn session(mode: u32, level: u32, pick: u32, quick: u32, slow: u32, seed: u32) -> (u32, u32) {
+    let g = blank()
+    g.their_spd = 70.0
+    g.their_arm = 70.0
+    g.auto = slow
+    start(mut g, mode, level, pick, 20, quick, seed)
+    for _i in 0..60_000 {
+        step(mut g, 1.0 / 60.0)
+        if g.phase == OVER { break }
+    }
+    (g.good, if g.phase == OVER { 20 } else { g.rep })
+}
+
+/// One situation, with this ball put in play and everybody playing it out.
+fn one(mode: u32, spot: u32, mask: u32, outs: u32, close: bool, speed: f32, az: f32, up: f32) -> Game {
+    let g = blank()
+    g.their_spd = 70.0
+    g.their_arm = 70.0
+    g.mode = mode
+    g.level = 1
+    g.spot = spot
+    g.mask = mask
+    set_field(mut g, outs, close)
+    hit_it(mut g.h, speed, az, up, 0, 0.5)
+    let _mine = foresee(mut g, if mode == BASES { spot } else { NOBODY })
+    g
+}
+
+test "every position finishes and a good glove makes the plays" {
+    for p in 2..6 {
+        let (good, done) = session(GLOVE, 1, p.to_u32(), 0, 100, 77)
+        assert(done == 20)
+        assert(good >= 18)
+    }
+}
+
+test "every base finishes and a good runner reads them" {
+    for b in 0..4 {
+        let (good, done) = session(BASES, 1, b.to_u32(), 0, 100, 91)
+        assert(done == 20)
+        assert(good >= 18)
+    }
+}
+
+test "quick modes finish" {
+    for m in 1..3 {
+        let (good, done) = session(m.to_u32(), 2, 9, 1, 200, 500)
+        assert(done == 20)
+        assert(good >= 18)
+    }
+}
+
+test "a slow player does worse" {
+    let (quick_, _a) = session(GLOVE, 3, 9, 0, 80, 1234)
+    let (slow_, _b) = session(GLOVE, 3, 9, 0, 900, 1234)
+    assert(slow_ < quick_)
+}
+
+test "the same seed is the same play" {
+    let a = blank()
+    let b = blank()
+    a.their_spd = 70.0
+    b.their_spd = 70.0
+    start(mut a, GLOVE, 2, 9, 10, 0, 321)
+    start(mut b, GLOVE, 2, 9, 10, 0, 321)
+    assert(a.h.az == b.h.az)
+    assert(a.h.speed == b.h.speed)
+    assert(a.lesson == b.lesson)
+    assert(a.mask == b.mask)
+}
+
+test "a grounder to short with a man on first is two" {
+    let g = one(GLOVE, 4, 1, 0, false, 26.0, -0.29, -0.06)
+    assert(g.par_made == 2)
+    assert(g.par_throw == 2)
+}
+
+test "with nobody on it goes to first" {
+    let g = one(GLOVE, 4, 0, 0, false, 26.0, -0.29, -0.06)
+    assert(g.par_made == 1)
+    assert(g.par_throw == 1)
+}
+
+test "bases loaded and one out goes home" {
+    let g = one(GLOVE, 4, 7, 1, true, 24.0, -0.24, -0.06)
+    assert(g.par_throw == 4)
+    assert(g.par_runs == 0)
+}
+
+test "a man on second holds on a ball to short" {
+    let g = one(BASES, 2, 2, 0, false, 26.0, -0.29, -0.06)
+    assert(g.par_base == 2 || g.par_t > 1.5)
+}
+
+test "a man on second goes on a ball to second" {
+    let g = one(BASES, 2, 2, 0, false, 24.0, 0.33, -0.06)
+    assert(g.par_base == 3)
+    assert(g.par_t < 1.5)
+}
+
+test "a man on first is forced on the ground" {
+    let g = one(BASES, 1, 1, 0, false, 26.0, -0.29, -0.06)
+    assert(g.par_go == 1)
+    assert(g.par_t < 1.2)
+}
+
+test "a man on third tags on a deep fly and scores" {
+    let g = one(BASES, 3, 4, 1, false, 32.5, 0.02, 0.72)
+    assert(g.par_caught == 1)
+    assert(g.par_base == 4)
+}
+
+test "nobody tags with two outs" {
+    let g = one(BASES, 3, 4, 2, false, 32.5, 0.02, 0.72)
+    assert(g.par_caught == 1)
+    assert(g.par_runs == 0)
+}
+
+test "a man on third stays with the infield in" {
+    let g = one(BASES, 3, 4, 0, true, 26.0, -0.25, -0.06)
+    assert(g.par_base == 3 || g.par_t > 1.6)
+}
+
+test "a hop is easy low or falling and hard in between" {
+    assert(hop_cost(HOP_BETWEEN) > hop_cost(HOP_SHORT))
+    assert(hop_cost(HOP_SHORT) > hop_cost(HOP_LONG))
+}
+
+test "better rivals make more plays" {
+    let good: u32 = 0
+    let bad: u32 = 0
+    for s in 1..400 {
+        if rival_rep(s.to_u32() * 37, 1, 95.0) { good += 1 }
+        if rival_rep(s.to_u32() * 37, 1, 45.0) { bad += 1 }
+    }
+    assert(good > bad + 60)
+    assert(bad > 100)
+}
