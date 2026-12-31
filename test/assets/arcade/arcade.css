@@ -286,7 +286,9 @@ h1{margin:0 0 4px;font-weight:700;font-size:28px;line-height:1.05;text-shadow:0 
 .t3d b{display:block;font-weight:800;font-size:20px;line-height:1.05}
 .t3d small{display:block;margin-top:4px;font-weight:500;font-size:14px;line-height:1.25;color:#e9e5f2}
 .t3d em{position:absolute;z-index:1;top:10px;left:10px;padding:3px 9px;border-radius:6px;font-style:normal;font-weight:750;font-size:14px;color:#15121c;background:#fff}
+.t3d.dn em{color:#fff;background:#1f7a4d}
+.tday{grid-column:1/-1;margin:0;font-size:16px;line-height:1.25}
 .t3d:active{transform:scale(.98)}.t3d:focus-visible{outline:3px solid #fff;outline-offset:2px}
-@media (max-width:699px){.t3d span{left:10px;right:8px;bottom:9px}.t3d b{font-size:17px}.t3d small{margin-top:2px}.t3d em{top:8px;left:auto;right:8px;padding:2px 7px}}
+@media (max-width:699px){.top3d{margin:8px 0 10px}.t3d{aspect-ratio:15/8}.t3d span{left:10px;right:8px;bottom:9px}.t3d b{font-size:17px}.t3d small{margin-top:2px}.t3d em{top:8px;left:auto;right:8px;padding:2px 7px}}
 @media (min-width:700px){.t3d{aspect-ratio:4/3}.t3d img{object-position:50% 25%}}
 @media (prefers-reduced-motion:reduce){.t3d{transition:none}}

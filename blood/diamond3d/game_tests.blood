@@ -257,3 +257,34 @@ test "with someone behind him on every base, a grounder means go" {
         assert(g.par_t < 0.9)
     }
 }
+
+/// Presses anything at any time. Returns how many reps ended.
+fn mashed(mode: u32, level: u32, quick: u32, seed: u32) -> u32 {
+    let g = blank()
+    g.their_spd = 70.0
+    g.their_arm = 70.0
+    start(mut g, mode, level, 9, 12, quick, seed)
+    let r = seed * 31 + 7
+    for i in 0..60000 {
+        step(mut g, 1.0 / 60.0)
+        if g.phase == OVER { return 12 }
+        if i % 7 != 0 { continue }
+        let k = roll(mut r)
+        if g.phase == SCENE { ready(mut g) }
+        if g.phase == CALL { if k < 0.25 { again(mut g, 1) } else if k < 0.4 { again(mut g, 2) } else if k < 0.7 { next(mut g) }; continue }
+        if k < 0.10 { go(mut g, 0.0) } else if k < 0.17 { back(mut g, 0.0) } else if k < 0.24 { halfway(mut g) } else if k < 0.29 { slide(mut g) } else if k < 0.32 { dive(mut g, 0.0) }
+        else if k < 0.42 { throw_it(mut g, 1 + (k * 1000.0).to_u32() % 4) } else if k < 0.5 { g.stick_x = roll(mut r) * 2.0 - 1.0; g.stick_z = roll(mut r) * 2.0 - 1.0 } else if k < 0.505 { shown(mut g) }
+    }
+    g.rep
+}
+
+test "pressing anything at any time still ends every play" {
+    for level in 0..4 {
+        for k in 0..6 {
+            assert(mashed(GLOVE, level.to_u32(), 0, (k * 173 + 9).to_u32()) == 12)
+            assert(mashed(BASES, level.to_u32(), 0, (k * 173 + 9).to_u32()) == 12)
+        }
+        assert(mashed(GLOVE, level.to_u32(), 1, 77) == 12)
+        assert(mashed(BASES, level.to_u32(), 1, 77) == 12)
+    }
+}

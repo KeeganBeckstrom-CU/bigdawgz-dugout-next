@@ -67,6 +67,7 @@ with sync_playwright() as p:
     g.locator('[data-a="levels"]').click(); W(g,400); g.locator('[data-a="mode:rundown"]').click(); W(g,400); g.locator('[data-a="lv:0"]').click(); W(g,600); g.locator('#nx').click(); W(g,1500); T('fielder side runs',g.evaluate("__pk.mode")=='field' and g.locator('#pkt').is_visible())
     # throwing lock
     g.goto(B+'play/'); W(g,700); T('the four 3D games are first in the Arcade, the other new versions keep their strip',g.locator('.top3d .t3d').count()==4 and g.locator('.nxcard').count()==2 and g.evaluate("document.querySelector('.top3d').compareDocumentPosition(document.querySelector('.goldcard'))==4"))
+    n0=g.evaluate("(()=>{const s=BPToday.state();for(let i=(s.n.steal3||0);i<10;i++)BPToday.add('steal3');return Profile.data.xp})()"); g.goto(B+'play/'); W(g,700); T('ten reps in a 3D game marks its card done and the day at 1 of 4',g.locator('.t3d.dn').count()==1 and g.locator('.t3d em').first.inner_text()=='Done' and '1 of 4' in g.inner_text('.tday'))
     g.route('**/version.json*',lambda r:r.fulfill(body='{"build":"20991231000000"}'))
     g.goto(B+'play/fx.html?g=derby3&tn=BigDawgz'); g.locator('[data-a="lv:0"]').click(); W(g,4500); T('an update never throws you out of a game',g.locator('.d3').count()==1 and 'g=derby3' in g.url)
     g.evaluate("sessionStorage.clear()"); g.goto(B+'play/fx.html?g=derby3&tn=BigDawgz'); W(g,6000); T('after an update the same game is still open',g.locator('[data-a="lv:0"]').count()==1 and 'g=derby3' in g.url and 'tn=BigDawgz' in g.url)
