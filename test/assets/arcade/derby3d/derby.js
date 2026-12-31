@@ -77,17 +77,23 @@
   }
   var artP = null;
   function cardArt() { return window.CardArt ? Promise.resolve(window.CardArt) : artP || (artP = new Promise(function (ok, no) { var t = document.createElement('script'), m = document.querySelector('meta[name="bp-build"]'); t.src = HERE.replace(/arcade\/derby3d\/$/, '') + 'card-art.js?b=' + (m ? m.content : ''); t.onload = function () { ok(window.CardArt); }; t.onerror = function () { artP = null; no(new Error('cards')); }; document.head.appendChild(t); })); }
-  function wall(look, logo, words) { words = words || ['HIT IT HERE', 'GO DEEP'];
+  /* has this team put its own logo in the app? Then the park wears it instead of the Basepaths name */
+  function own(Z) { return !!Z && (!!Z.bd || /^data:image\//.test(Z.logo || '')); }
+  function wall(look, logo, words) { words = words || ['HIT IT HERE', 'GO DEEP']; var ours = look.own && logo;
     var c = canvas(2048, 205), g = c.getContext('2d'); g.fillStyle = shade(look.tp, .55); g.fillRect(0, 0, 2048, 205); g.fillStyle = look.ta; g.fillRect(0, 0, 2048, 15); g.textAlign = 'center'; g.textBaseline = 'middle';
-    [[256, look.name.toUpperCase(), '#fff'], [768, words[0], look.ta], [1280, 'BASEPATHS', '#fff'], [1792, words[1], look.ta]].forEach(function (t) { g.fillStyle = t[2]; fit(g, t[1], 'italic 800 $px ' + FACE, 120, 390); g.fillText(t[1], t[0], 114); });
-    if (logo) [512, 1536].forEach(function (x) { var h = 150, w = h * logo.width / logo.height; g.drawImage(logo, x - w / 2, 34, w, h); });
+    [[256, look.name.toUpperCase(), '#fff'], [768, words[0], look.ta], [1280, ours ? look.name.toUpperCase() : 'BASEPATHS', '#fff'], [1792, words[1], look.ta]].forEach(function (t) { g.fillStyle = t[2]; fit(g, t[1], 'italic 800 $px ' + FACE, 120, ours ? 330 : 390); g.fillText(t[1], t[0], 114); });
+    if (logo) (ours ? [0, 512, 1024, 1536, 2048] : [512, 1536]).forEach(function (x) { var h = Math.min(150, 116 * logo.height / logo.width * (ours ? 1.3 : 9)), w = h * logo.width / logo.height; g.drawImage(logo, x - w / 2, 109 - h / 2, w, h); });
     return c;
   }
   function ribbon(look, words) {
     var c = canvas(2048, 76), g = c.getContext('2d'); g.fillStyle = shade(look.tp, .5); g.fillRect(0, 0, 2048, 76); g.textBaseline = 'middle'; g.font = 'italic 800 58px ' + FACE; var x = 20, t = words || ['HOME RUN DERBY', look.name.toUpperCase(), 'GOING, GOING, GONE', 'MAKE SOME NOISE'];
     for (var i = 0; x < 2000; i++) { var s = t[i % 4], w = g.measureText(s).width; if (x + w > 2030) break; g.fillStyle = i % 2 ? '#fff' : look.ta; g.fillText(s, x, 41); x += w + 40; g.fillStyle = look.ta; g.fillRect(x, 32, 14, 14); x += 54; } return c;
   }
-  function sign() { var c = canvas(1024, 180), g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#ffb545'; g.shadowBlur = 22; g.fillStyle = '#ffd98a'; fit(g, 'BASEPATHS PARK', 'italic 800 $px ' + FACE, 160, 940); g.fillText('BASEPATHS PARK', 512, 96); g.shadowBlur = 0; g.fillStyle = '#fff3d6'; g.fillText('BASEPATHS PARK', 512, 96); return c; }
+  function sign(look, logo) {
+    var c = canvas(1024, 180), g = c.getContext('2d'), ours = look && look.own && logo, t = ours ? look.short.trim().toUpperCase() + ' PARK' : 'BASEPATHS PARK', x = 512, room = 940; g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (ours) { var h = 164, w = h * logo.width / logo.height; if (w > 260) { h *= 260 / w; w = 260; } g.drawImage(logo, 20, 90 - h / 2, w, h); x = (1024 + 20 + w) / 2 + 8; room = 1024 - w - 60; }
+    g.shadowColor = '#ffb545'; g.shadowBlur = 22; g.fillStyle = '#ffd98a'; fit(g, t, 'italic 800 $px ' + FACE, 160, room); g.fillText(t, x, 96); g.shadowBlur = 0; g.fillStyle = '#fff3d6'; g.fillText(t, x, 96); return c;
+  }
   var bc = canvas(1024, 448);
   function board(look, logo, d) {
     var g = bc.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); var bg = g.createLinearGradient(0, 0, 1024, 448); bg.addColorStop(0, shade(look.tp, .62)); bg.addColorStop(1, '#0a0714'); g.fillStyle = bg; g.fillRect(0, 0, 1024, 448); g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -126,7 +132,7 @@
   /* ---------- one visit to the ballpark ---------- */
   function visit(api, lv) {
     var tok = api.G.tok, el = document.createElement('div'), root = document.getElementById('game'), me = store(), P = api.P;
-    var Z = window.ZTC || {}, look = { tp: Z.tp || '#5C068C', ta: Z.ta || '#FFC93D', name: Z.name || 'Basepaths' }; if (Z.bd) { look.tp = '#5C068C'; look.ta = '#F2B632'; look.name = 'BigDawgz'; }
+    var Z = window.ZTC || {}, look = { tp: Z.tp || '#5C068C', ta: Z.ta || '#FFC93D', name: Z.name || 'Basepaths' }; if (Z.bd) { look.tp = '#5C068C'; look.ta = '#F2B632'; look.name = 'BigDawgz'; } look.own = own(Z);
     look.short = look.name.replace(/\s*\d+U$/i, '').slice(0, 14);
     var nm = (P.data.n || me.name || 'Slugger').split(/\s+/), last = (/^\d+$/.test(nm[nm.length - 1]) ? nm.join(' ') : nm[nm.length - 1]).slice(0, 12); me.no = me.no || P.data.num || 7; if (me.skin == null) me.skin = 1; me.lefty = me.lefty || 0;
     root.className = 'fxapp'; el.className = 'd3'; el.style.setProperty('--tm', look.tp); el.style.setProperty('--ac', look.ta);
@@ -346,7 +352,7 @@
       var mb = document.querySelector('meta[name="bp-build"]'), art = ['skin1', 'skin2', 'cloth', 'bits', 'grass', 'fans'];
       Promise.all([load(), picture(src), fonts].concat(art.map(function (n) { return picture(HERE + n + '.webp?b=' + (mb ? mb.content : '')); }))).then(function (r) {
         if (gone || !api.alive(tok)) return leave(); logo = r[1]; var pic = {}; art.forEach(function (n, i) { if (!r[3 + i]) throw new Error(n); pic[n] = r[3 + i]; }); var lc = canvas(256, 256); if (logo) { var k = 246 / Math.max(logo.width, logo.height); lc.getContext('2d').drawImage(logo, 128 - logo.width * k / 2, 128 - logo.height * k / 2, logo.width * k, logo.height * k); }
-        capLogo = lc; if (draw) return; draw = new window.Derby3DDraw(cv, { assets: kit.mesh, keep: !!window.__keep, pics: { logo: lc, jersey: jersey(look, me.no, last), coach: jersey(look, 42, 'Coach'), fans: crowd(look, pic.fans), skin1: pic.skin1, skin2: pic.skin2, cloth: pic.cloth, bits: pic.bits, grass: pic.grass, wall: wall(look, logo), led: ribbon(look), sign: sign(), screen: board(look, logo, { big: 'HOME RUN DERBY', sub: look.name.toUpperCase() }) } });
+        capLogo = lc; if (draw) return; draw = new window.Derby3DDraw(cv, { assets: kit.mesh, keep: !!window.__keep, pics: { logo: lc, jersey: jersey(look, me.no, last), coach: jersey(look, 42, 'Coach'), fans: crowd(look, pic.fans), skin1: pic.skin1, skin2: pic.skin2, cloth: pic.cloth, bits: pic.bits, grass: pic.grass, wall: wall(look, logo), led: ribbon(look), sign: sign(look, logo), screen: board(look, logo, { big: 'HOME RUN DERBY', sub: look.name.toUpperCase() }) } });
         size(); setup(); prev = performance.now(); raf = requestAnimationFrame(tick);
         window.__d3 = { kit: kit, state: state, draw: draw, advance: advance, start: playRound, hold: function () { cancelAnimationFrame(raf); el.dataset.fixed = 1; }, auto: function (v) { kit.e.d_auto(kit.game, v); }, card: function () { return mine || makeCard(); }, get H() { return H; }, over: roundOver, R: R, meet: function (id) { meet(RO.get(id)); } };
       }).catch(sorry);
@@ -359,7 +365,7 @@
   var def = { name: 'Home Run Derby', icon: 'derby', blurb: 'A real ballpark at night. Aim, time it, and hit it into the seats.', unit: 'home runs',
     lv: ['Slow pitches and a ring that shows when to swing.', 'A little quicker, a little less help.', 'Real batting practice speed. No ring.', 'Fast, with movement. Every inch counts.'] };
   /* the ballpark, players, pictures and sounds, for the other 3D games */
-  window.BP3D = { load: load, get: function (f) { return get(f); }, here: HERE, picture: picture, canvas: canvas, jersey: jersey, crowd: crowd, wall: wall, ribbon: ribbon, sign: sign, board: board, Audio: Audio, fit: fit, face: FACE, rgb: rgb, shade: shade, esc: esc, skin: SKIN, tint: TINT };
+  window.BP3D = { own: own, load: load, get: function (f) { return get(f); }, here: HERE, picture: picture, canvas: canvas, jersey: jersey, crowd: crowd, wall: wall, ribbon: ribbon, sign: sign, board: board, Audio: Audio, fit: fit, face: FACE, rgb: rgb, shade: shade, esc: esc, skin: SKIN, tint: TINT };
   window.FX_EXTRA = window.FX_EXTRA || {};
   window.FX_EXTRA.derby3 = { def: def, run: visit, top: function () { return '<div class="pkmode"><button class="on" type="button" aria-pressed="true"><b>New version</b><small>Its own high score</small></button><a href="fx.html?g=derby"><b>Old version</b><small>Same as always</small></a></div>'; } };
   if (/[?&]g=derby2\b/.test(location.search)) location.replace(location.search.replace('g=derby2', 'g=derby3'));

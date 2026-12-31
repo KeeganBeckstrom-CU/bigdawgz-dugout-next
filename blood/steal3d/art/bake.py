@@ -1,10 +1,11 @@
 """Packs every pose into moves.bin and writes clips.blood, the list of where each one starts.
 python3 bake.py <folder with 09_01.bvh from the CMU motion capture database>"""
-import sys,gzip,struct;from run import *;import body
+import sys,gzip,struct;from run import *;import body;from moves import M as MOVES,REL
 run,speed,secs=stride(sys.argv[1]+'/09_01.bvh',24);S['run']=run+[run[0]]
 # the recorded pitch from leg lift to follow-through, moved so the back foot starts on the rubber
 fr=np.arange(92,280,2);foot=np.mean([fk(R.from_quat(PQ[f]).as_matrix(),PP[f])[BI('footR')] for f in range(92,140)],0)
 S['pitch']=[(PQ[f]/np.linalg.norm(PQ[f],axis=-1)[:,None],PP[f]-[foot[0],0,foot[2]+.10]) for f in fr]
+S.update(MOVES)
 # the hitter waiting, from the recorded swing
 raw=body.raw;at=64+300;sp=np.frombuffer(raw,'<f4',3*F*6,at).reshape(3,F,6);at+=3*F*24+K*12;sq=np.frombuffer(raw,'<i2',3*F*100,at).reshape(3,F,25,4)/32000.
 B=[20,64];S['bat']=[(sq[1,f,:24],sp[1,f,:3]) for f in B];bats=[np.r_[sp[1,f,3:],sq[1,f,24]] for f in B]
@@ -30,6 +31,7 @@ g=gzip.compress(raw,9,mtime=0);open(SITE+'steal3d/moves.bin','wb').write(g)
 with open(HERE+'/../clips.blood','w') as o:
     o.write('/// Where each pose starts in moves.bin and how many frames it has. Written by art/bake.py.\nnamespace steal3d\n\n')
     for k,s,c in lines:o.write(f'pub const {k}: u64 = {s}\n'+(f'pub const {k}_N: u64 = {c}\n' if c>1 else ''))
+    o.write('/// When the ball leaves his hand, in seconds.\n'+''.join(f'pub const {k.upper()}_REL: f32 = {v:.3f}\n' for k,v in REL.items()))
     o.write(f'pub const POSES: u64 = {n}\n/// How far one running stride carries, in meters.\npub const STRIDE: f32 = {speed*secs:.3f}\n')
 print(n,'frames',len(a),len(b),'triangles (from',len(TB),len(TP),')',len(raw),len(g))
 if len(sys.argv)>2:

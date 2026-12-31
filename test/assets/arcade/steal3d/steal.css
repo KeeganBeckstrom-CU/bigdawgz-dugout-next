@@ -12,7 +12,9 @@
 .s3 .d3b2{border:0;border-radius:14px;background:rgba(12,10,28,.84);font-size:20px;cursor:pointer}
 /* the foot that tells you everything */
 .s3foot{position:absolute;left:-19px;top:-15px;width:38px;height:30px;border:3px solid var(--ac);border-radius:50%;opacity:0;transition:opacity .2s}
-.s3foot.on{opacity:.95}
+.s3foot.s3rear{border-color:#fff}
+.s3foot.on{opacity:.8}
+.s3foot.on.hot{opacity:1;border-width:5px;margin:-2px}
 /* thumbs */
 .s3pad{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 16px);display:flex;align-items:flex-end;justify-content:space-between;gap:10px;visibility:hidden}
 .s3pad.on{visibility:visible}
