@@ -136,15 +136,15 @@
   function round(a, k, lab, x) { return btn(a, svg(k, 20), 'wp-r', ' aria-label="' + E(lab) + '"' + (x || '')); }
 
   function planner() {
-    var P = cur(), ed = A.canEdit() && !P.sent, t = today(), N = nightsOf(P, V.m), all = Object.keys(P.n).sort();
+    var P = cur(), ed = A.canEdit() && !P.sent, t = today(), N = nightsOf(P, V.m), one = A.canEdit() ? btn('one', 'Just send one drill instead', 'wp-l mid') : '', all = Object.keys(P.n).sort();
     if (P.sent || !ed) N = all.length ? all : N;
     var days = N.concat(P.tgt); if (days.indexOf(V.day) < 0) V.day = days.filter(function (d) { return d >= t; })[0] || P.tgt;
     var h = '<header class="wp-h' + (window.BP_TEST ? ' t' : '') + '">' + round('close', 'back', 'Back') + '<div><h1>Plan the week</h1><p>' + md(V.m) + ' to ' + (V.m.slice(0, 7) === add(V.m, 6).slice(0, 7) ? +add(V.m, 6).slice(8) : md(add(V.m, 6))) + '</p></div>' + round('wk:-7', 'back', 'Week before', V.m <= mon(t) && !peek(add(V.m, -7)) ? ' disabled' : '') + round('wk:7', 'next', 'Week after') + '</header><div class="wp-body">';
     if (!A.canEdit()) h += '<p class="wp-note">' + E((S.cal && S.cal.ownerName) || 'The head coach') + ' plans the week. You can look at it here.</p>';
     h += '<section><div class="wp-row"><h2>' + E(tgtName(P)) + ' works on</h2>' + (ed && targets(V.m).length > 1 ? btn('sh:tgt', 'Change day', 'wp-l') : '') + '</div><div class="wp-chips">' + P.sk.map(function (k, i) {
       return ed ? btn('sk:' + k, E(skN(k)) + svg('x', 14), 'wp-chip', ' style="background:' + SLOT[i] + '" aria-label="Take off ' + E(skN(k)) + '"') : '<span class="wp-chip" style="background:' + SLOT[i] + '">' + E(skN(k)) + '</span>'; }).join('') + (ed ? btn('sh:skills', svg('plus', 17) + (P.sk.length ? 'Add' : 'Pick what to work on'), P.sk.length ? 'wp-chip add' : 'wp-chip add big') : '') + '</div></section>';
-    if (!N.length) return h + '<p class="wp-note">There are no nights left before ' + E(tgtName(P)) + '. Tap the arrow for next week.</p></div>';
-    if (!P.sk.length && !all.length) return h + '<div class="wp-empty">' + tile('var(--wg)', 'ball') + '<h2>Start with practice</h2><p>Pick up to three things for ' + E(tgtName(P)) + '. The nights before it fill in with drills from your library that build those skills.</p>' + '</div></div>';
+    if (!N.length) return h + '<p class="wp-note">There are no nights left before ' + E(tgtName(P)) + '. Tap the arrow for next week.</p>' + one + '</div>';
+    if (!P.sk.length && !all.length) return h + '<div class="wp-empty">' + tile('var(--wg)', 'ball') + '<h2>Start with practice</h2><p>Pick up to three things for ' + E(tgtName(P)) + '. The nights before it fill in with drills from your library that build those skills.</p>' + '</div>' + one + '</div>';
     var big = Math.max.apply(null, N.map(function (d) { return mins(P.n[d] || []); }).concat(P.mn));
     h += '<section class="wp-week">' + (ed ? '<div class="wp-row"><span>Minutes a night</span><div class="wp-seg">' + [10, 15, 20].map(function (v) { return btn('mn:' + v, v, '', ' aria-pressed="' + (P.mn === v) + '"'); }).join('') + '</div></div>' : '') +
       '<div class="wp-cols" style="grid-template-columns:repeat(' + days.length + ',minmax(0,1fr))">' + days.map(function (d) {
@@ -156,7 +156,7 @@
         (ev.length ? '<p class="wp-why">' + E(ev.map(function (e) { return e.t + (e.time ? ' at ' + e.time : ''); }).join(', ')) + ', so homework is light.</p>' : le ? '<p class="wp-why">The night before, so it’s easy on the body.</p>' : '') +
         L.map(function (x, i) { return drillCard(P, x, i, ed); }).join('') + (!L.length ? '<p class="wp-note">No homework this night.</p>' : '') + (ed ? btn('sh:add', svg('plus', 18) + 'Add a drill or video', 'wp-b line') : '') + '</section>';
     }
-    h += (ed ? btn('one', 'Just send one drill instead', 'wp-l mid') : '') + '</div>';
+    h += one + '</div>';
     var tot = N.reduce(function (a, d) { return a + (P.n[d] || []).length; }, 0);
     if (P.sent) { var r = results(P); h += '<footer class="wp-f sent"><span class="wp-ok">' + svg('check') + '</span><span><b>Sent to ' + pl(r.n, 'player') + '</b><small>' + (r.started ? r.started + ' started so far' : 'Nobody has started yet') + '</small></span>' + (A.canEdit() ? btn('back', 'Take it back', 'wp-b line sm') : '') + '</footer>'; }
     else if (ed) h += '<footer class="wp-f">' + btn('sh:review', 'Read it over and send', 'wp-b go', tot ? '' : ' disabled') + '</footer>';
