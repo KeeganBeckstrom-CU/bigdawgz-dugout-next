@@ -93,7 +93,7 @@ def v47():
     A,L=[],[];sp=.55;ks=helper2([(c-.5,c+.85) for c in cs],p.T,up=True);k2=[];stp=np.arange(0,p.T,.42)
     for t_,d in ks:
         z=float(np.interp(t_,[0,.6,cs[-1]+.3],[0,0,2.1]));s=1 if int(t_/.36)%2 else -1;k2.append((t_,P(d,0,z,fL=(.13,0,.16*s),fR=(-.13,0,-.16*s))))
-    H=face(keys(*k2,seed=3),3.0);B2=Thing('ball',a.n);la=a.hand('L',POCKET);prev=0
+    H=face(keys(*k2,seed=3),3.0);H=join(H,hold(H,max(0,a.n-H.n)/FPS+.1),mix=.03);B2=Thing('ball',a.n);la=a.hand('L',POCKET);prev=0
     for c in cs:
         r=c-.5;o=c+.45;bk=o+.4;B2.held(prev,r,H,'R');l=la[int(round(c*FPS))];q=B2.p[int(round(r*FPS))];u=q-l;u[1]=0;u/=np.linalg.norm(u);b=l+u*.2;b[1]=.037;B2.fly(r,r+.39,b,rps=2);B2.fly(r+.39,c,l,rps=3);B2.held(c,o-.3,a,'L',off=POCKET);B2.held(o-.3,o,a,'R');B2.swap(c+.08,o-.16,a,'L',a,'R');B2.fly(o,bk,H.hand('R',FBALL['R'])[int(round(bk*FPS))],rps=2);prev=bk
     B2.held(prev,a.T,H,'R');return dict(men=[MAN(a,skin=1),dict(a=H,no=12,skin=0)],things=[B2],floor='dirt',shots=[S(cs[0]-.6,cs[0]+.8,5.2,50,'Your partner walks at you, tossing short hops. Pick it and toss it back.',SLOW,el=9,balls=True),S(cs[1]-.6,cs[1]+.8,5.2,50,'Keep backpedaling. Forehand, then backhand.',SLOW,el=9,balls=True),S(0,cs[3]+.7,None,66,'Keep going for 30 seconds.',FULL,el=12,balls=True)])
@@ -116,7 +116,7 @@ def f16():
     for i in range(5):ks+=[K(t,g),K(t+.12,g),K(t+.42,o),K(t+.62,o),K(t+.92,dict(g,sL='g_open')),K(t+1.02,dict(g,sR='open')),K(t+1.25,dict(g,sR='open',hR=(-.07,1.02,.30)))];ev.append(t);t+=1.3
     a=keys(*ks,off=GO);B=Thing('ball',a.n).held(0,a.T,a,'L',off=POCKET)
     for t in ev:B.held(t+.12,t+.95,a,'R');B.swap(t,t+.14,a,'L',a,'R');B.swap(t+.94,t+1.04,a,'R',a,'L',FBALL['R'],POCKET)
-    k=dict(el=10,at=(-.02,1.12,.12),dist=1.9,fov=24);return dict(men=[MAN(a,skin=2)],things=[B],shots=[S(.3,1.0,4.6,-18,'Turn your glove toward your throwing hand.',SLOW,**k),S(1.0,1.9,4.6,-18,'Pull the ball out with two fingers across the seams.',SLOW,**k),S(1.9,6.9,None,16,'Count clean grips for 30 seconds. 3 rounds.',FULL,el=6,at=(0,1.0,.1),dist=3.0)])
+    k=dict(el=10,at=(-.02,1.12,.12),dist=1.9,fov=24);return dict(men=[MAN(a,skin=2)],things=[B],shots=[S(.3,1.0,4.6,-18,'Turn your glove toward your throwing hand.',SLOW,**k),S(1.0,1.9,4.6,-18,'Pull the ball out with two fingers across the seams.',SLOW,**k),S(1.9,7.6,None,16,'Count clean grips for 30 seconds. 3 rounds.',FULL,el=6,at=(0,1.0,.1),dist=3.0)])
 @clip('f14','Glove Flips for Soft Hands')
 def f14():
     b=P(STAND,sR='relax',hR=(-.24,.82,.14),look='ball');dn=dict(hL=(.06,.98,.42),oL=((-.25,.05,1),(0,-1,.05)),sL='g_shut');u=dict(hL=(.06,1.05,.42),oL=((-.25,.10,1),(0,-1,.1)),sL='g_shut');ct=dict(hL=(.06,1.0,.42),oL=((-.25,.25,1),(0,1,-.2)),sL='g_open');BK_=hoff('L',.02,.13,-.055);ks=[K(0,b,**ct)];ev=[];t=.7;ks=[K(0,b,**dn),K(.35,b,**dn)]
