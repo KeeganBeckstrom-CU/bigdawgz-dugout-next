@@ -38,3 +38,6 @@
 }
 @media (max-width:360px){.g3sit{padding:0 8px}.g3 .d3hr small{display:none}.g3pad{right:2px}}
 @media (prefers-reduced-motion:reduce){.gb.hint i{animation:none;box-shadow:0 0 0 7px #5dff9b}.g3scene{transition:none}}
+/* watching the play done right, and trying it again */
+.g3skip{position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom) + 18px);min-width:96px;min-height:52px;border:0;border-radius:8px;background:rgba(18,16,23,.9);color:#fff;font:720 19px/1 inherit;font-family:inherit;visibility:hidden}.g3skip.on{visibility:visible;pointer-events:auto}
+.g3 .s3card .g3more{margin-top:10px}.g3 .d3call.low b{color:#e9e4f2;font-size:26px}
