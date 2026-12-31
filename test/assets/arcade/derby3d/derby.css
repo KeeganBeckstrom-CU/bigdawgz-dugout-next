@@ -127,3 +127,7 @@ body.d3on{overflow:hidden}
 @media (orientation:landscape) and (max-height:560px){.d3rep{left:auto;right:0;width:390px;max-height:100%;overflow:auto;margin:0;padding:12px 16px;border-top:0;border-left:4px solid var(--ac)}.d3rep h3{font-size:25px}.d3rep p{margin-top:6px;font-size:18px}.d3rep .d3go{height:48px}.d3plot{width:84px;height:101px}.d3pl{margin-top:8px;padding-top:8px}.d3pl ol{font-size:16px;line-height:1.25}}
 .d3box .tdl{padding-left:12px;border-left:4px solid rgba(255,255,255,.3)}
 .d3box .tdl.on{border-color:var(--ac)}
+/* ball or strike: only the zone and where the pitch crossed it */
+.d3h.eye .d3pips,.d3h.eye .d3aim{display:none}
+.d3spot.mark{left:-13px;top:-13px;width:26px;height:26px;border-radius:50%;border:3px solid #fff;background:#ff8a70;box-shadow:0 0 0 3px rgba(14,11,32,.7);transition:none}.d3spot.mark.y{background:#5dff9b}
+.d3pl .k{display:inline-block;width:14px;height:14px;margin-right:9px;border-radius:50%;border:2.5px solid #cdc7e2;background:#1b1730}.d3pl .k.sw{background:var(--ac);border-color:var(--ac)}.d3box .d3pl{margin-bottom:12px}

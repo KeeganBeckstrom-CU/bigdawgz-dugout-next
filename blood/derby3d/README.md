@@ -26,6 +26,8 @@ Nothing is fetched from the team database or sent anywhere.
 - **Quick match** (`d_plain(1)`, `d_duel`): five swings each against one rival. Their power and contact ratings set how often and how far they homer. Ties go to the longest homer.
 - **Team Lobby**: `test/assets/arcade/lobby.js`, shared by any arcade game. Rooms for right now (2 to 12 teammates) and a week-long Team Cup. Everyone gets the same seed, so the same pitches.
   It needs `test/supabase/basepaths-game-rooms.sql` in the team database. Until that has been run it says the lobby isn't open yet. With sample data the teammates are made up.
+- **Real at-bats** (`d_real(1)`): a count and one of seven jobs, like moving a runner or a hit and run. `outcome` turns contact into a hit or an out, `did_job` says whether it helped.
+- **Ball or strike** (`d_real(2)`): one decision after another. The bat finds the ball by itself; right is swinging at a strike or letting a ball go.
 - **Full derby**: three rounds against seven rivals.
 
 The camera stands still from the first look at the pitcher until the ball is hit (`plate_view`); a test holds it to that. Speed up (`d_fast`) lasts for one ball: the flight runs 14 times as fast, and the result still stays up long enough to read.
