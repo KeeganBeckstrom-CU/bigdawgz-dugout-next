@@ -24,7 +24,7 @@ def f10():
     ca=1.0;R1=runpath([(-3.0,-.5),(-1.9,-.35),(-.25,-.02)],[0,.8,1.9],still=P(READYG,0,0),end=P(READYG),v1=.7,shape=('g_mid','relax'));A=seq(R1,popkeys(ca,0,.0,40,2.2),mix=.25);c=A.st[1]+ca
     R2=runpath([(3.4,-.9),(2.3,-.6),(1.35,-1.1),(.9,-2.1),(1.0,-2.7)],[0,.8,1.6,2.45,3.1],still=P(READYG,0,0),end=P(STAND,0,0,sL='g_mid',look=(0,.5,1)),shape=('g_mid','relax'));T=max(A.T,3.9);A=pad(A,int(T*FPS)+1);n=A.n;Bm=pad(R2,n)
     B=Thing('ball',n);g=A.hand('L',POCKET)[int(c*FPS)];t0=.25;B.at((1.5,1.2,11),t1=t0);B.fly(t0,c,g,p0=(1.5,1.2,11),rps=5);B.held(c,T,A,'L',off=POCKET);A2=watch(A,B,.3,c+.35);B2=watch(Bm,B,.2,c+.2);D=Thing('ball',2)
-    return dict(men=[MAN(A2,skin=1),MAN(B2,no=12,skin=0)],things=[B],floor='dirt',shots=[S(.2,1.5,4.6,8,'Ball’s in the air between you. Eyes up, go get it.',SLOW,el=8,who=[0,1]),S(1.3,c+.1,5.2,28,'Yell “Mine! Mine! Mine!” Catch it above your eyes with two hands.',SLOW,el=5,who=[0],hold=.5,at=(None,.98,None)),S(1.0,c+.7,3.2,-34,'The other player hears it and peels off behind.',SLOW,el=12,who=[0,1]),S(.1,c+.8,None,150,'Outfielders have priority over infielders.',FULL,el=9,who=[0,1])])
+    return dict(men=[MAN(A2,skin=1),MAN(B2,no=12,skin=0)],things=[B],floor='dirt',shots=[S(.65,1.6,4.6,26,'Ball’s in the air between you. Eyes up, go get it.',SLOW,el=8,who=[0,1]),S(1.3,c+.1,5.2,28,'Yell “Mine! Mine! Mine!” Catch it above your eyes with two hands.',SLOW,el=5,who=[0],hold=.5,at=(None,.98,None)),S(1.0,c+.7,3.2,-34,'The other player hears it and peels off behind.',SLOW,el=12,who=[0,1]),S(.75,c+.8,None,-62,'Outfielders have priority over infielders.',FULL,el=9,who=[0,1],pad=.9)])
 UPH=np.array([-.27,1.47,.02])
 def ballup(a,t0,t1,off=UPH,ramp=.25):
     """runs with the ball held up by the ear"""

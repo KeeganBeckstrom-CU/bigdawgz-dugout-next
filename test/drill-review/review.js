@@ -25,7 +25,7 @@
   function open(c, go) {
     cur = c; var d = D.drills[c.d]; $('crumb').textContent = D.cat[c.c] + (d.n !== c.n ? ' · from “' + d.n + '”' : ''); $('name').textContent = c.n; $('flag').hidden = !c.note; $('flag').textContent = c.note || '';
     var o = $('steps'); o.textContent = ''; (c.steps || d.steps).forEach(function (x) { o.appendChild(el('li', '', x)); }); $('cues').textContent = d.cues.length ? 'Cues: ' + d.cues.join('. ') + '.' : '';
-    $('old').textContent = ''; if (d.v) { var a = el('a', '', 'See the old video'); a.href = d.v; a.target = '_blank'; a.rel = 'noopener'; $('old').appendChild(a); }
+    $('old').textContent = ''; if (d.v) { var a = el('a', '', 'See the old video'); a.href = d.v; a.target = '_blank'; a.rel = 'noopener'; $('old').appendChild(a); } else $('old').textContent = 'New: this drill never had a video.';
     marks(); document.querySelectorAll('.c').forEach(function (b) { b.classList.toggle('on', b.dataset.id === c.id); });
     history.replaceState(null, '', '#' + c.id); if (go) $('stage').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
     if (!P) return; $('load').hidden = false; $('load').textContent = 'Loading…'; $('cam').hidden = true; $('hint').hidden = false;

@@ -101,7 +101,7 @@ def v47():
     H=face(keys(*k2,seed=3),3.0);H=join(H,hold(H,max(0,a.n-H.n)/FPS+.1),mix=.03);B2=Thing('ball',a.n);la=a.hand('L',POCKET);prev=0
     for c in cs:
         r=c-.5;o=c+.45;bk=o+.4;B2.held(prev,r,H,'R');l=la[int(round(c*FPS))];q=B2.p[int(round(r*FPS))];u=q-l;u[1]=0;u/=np.linalg.norm(u);b=l+u*.2;b[1]=.037;B2.fly(r,r+.39,b,rps=2);B2.fly(r+.39,c,l,rps=3);B2.held(c,o-.3,a,'L',off=POCKET);B2.held(o-.3,o,a,'R');B2.swap(c+.08,o-.16,a,'L',a,'R');B2.fly(o,bk,H.hand('R',FBALL['R'])[int(round(bk*FPS))],rps=2);prev=bk
-    B2.held(prev,a.T,H,'R');return dict(men=[MAN(a,skin=1),dict(a=H,no=12,skin=0)],things=[B2],floor='dirt',shots=[S(cs[0]-.6,cs[0]+.8,5.2,50,'Your partner walks at you, tossing short hops. Pick it and toss it back.',SLOW,el=9,balls=True),S(cs[1]-.6,cs[1]+.8,5.2,50,'Keep backpedaling. Forehand, then backhand.',SLOW,el=9,balls=True),S(0,cs[3]+.7,None,66,'Keep going for 30 seconds.',FULL,el=12,balls=True)])
+    B2.held(prev,a.T,H,'R');return dict(men=[MAN(a,skin=1),dict(a=H,no=12,skin=0)],things=[B2],floor='dirt',shots=[S(cs[0]-.6,cs[0]+.8,5.2,50,'Your partner walks at you, tossing short hops. Pick it and toss it back.',SLOW,el=9,balls=True),S(cs[1]-.6,cs[1]+.8,5.2,50,'Keep backpedaling. Forehand, then backhand.',SLOW,el=9,balls=True),S(cs[1]-.7,cs[3]+.6,None,44,'Keep going for 30 seconds.',FULL,el=10,balls=True,pad=.97)])
 # ---------- by yourself ----------
 @clip('v40','Drop-and-Pick Short Hops')
 def v40():
