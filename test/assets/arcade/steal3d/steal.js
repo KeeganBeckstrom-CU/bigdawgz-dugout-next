@@ -9,7 +9,7 @@
   var N = 3700, HUD = 3628;
   /* the numbers Blood writes for the screen, in order */
   var K = {}; 'phase rep reps good base on x limit arm act plan lefty cStep cShuf cGo cBack cSlide why ok safe jump margin slide left touch si sn again lead dirt kick moved l0 l1 l2 l3 l4 l5 l6 l7 events t fx fy hx hy bx by shuf slid avg best plate quick jn v s0 s1 s2 s3 s4 s5 s6 snap style guess hand sure slick replay frozen canSlow'.split(' ').forEach(function (k, i) { K[k] = i; });
-  var STOLE = 1, CAUGHT = 2, PICKED = 3, BACKOK = 4, MISSED = 5, NOSIGN = 6, HELD = 7, TOOK = 8, OUTDIRT = 9, CAREFUL = 10, STAYED = 11, EARLY = 12, DREAM = 13, RIGHT = 14, WRONG = 15, SLOW = 16;
+  var STOLE = 1, CAUGHT = 2, PICKED = 3, BACKOK = 4, MISSED = 5, NOSIGN = 6, HELD = 7, TOOK = 8, OUTDIRT = 9, CAREFUL = 10, STAYED = 11, EARLY = 12, DREAM = 13, RIGHT = 14, WRONG = 15, SLOW = 16, TIPPED = 17;
 
   var JUMP = 0, STEP = 1, LIFT = 2, SNAP = 3, SPIN = 4, INSIDE = 5, GOOD = 6, LATE = 7; // how he throws over
 
@@ -152,7 +152,7 @@
       if (!playing) return; if (slowMotion()) return; var ph = H[K.phase], quick = H[K.quick], b = H[K.base], w = cv.clientWidth, h = cv.clientHeight, act = H[K.act], sign = ph === 1, run = act === 1 || act === 3;
       set(ui.good, String(H[K.good])); set(ui.rep, Math.min(H[K.rep] + 1, H[K.reps]) + ' of ' + H[K.reps] + (ui.vs._h ? '' : ', on ' + BAG[b])); ui.foe.classList.toggle('hide', ph !== 5);
       show(ui.slow, !!quick && ph === 5 && !H[K.ok] && !!H[K.canSlow]); show(ui.sign, sign); show(ui.two, sign); ui.again.style.visibility = H[K.sn] && H[K.again] < 2 && lv < 3 ? '' : 'hidden'; ui.book.style.display = H[K.sn] ? '' : 'none';
-      set(ui.touch, sign ? !H[K.sn] ? 'Ball gets away, you go' : lv === 0 && H[K.touch] ? TOUCH[H[K.touch]] : '' : '');
+      set(ui.touch, sign ? delay() ? 'Delayed steal' : !H[K.sn] ? 'Ball gets away, you go' : lv === 0 && H[K.touch] ? TOUCH[H[K.touch]] : '' : '');
       show(ui.pad, ph >= 2 && ph <= 4); ui.pad.classList.toggle('quick', !!quick);
       show(ui.back, !!H[K.cBack]); show(ui.go, !!H[K.cGo] && !run); show(ui.slide, run && !quick && lv > 0 && !H[K.slid]); ui.slide.classList.toggle('now', !!H[K.cSlide] && H[K.left] < 11 && H[K.left] > 6.5 && lv < 3); ui.slide.disabled = !H[K.cSlide];
       show(ui.out, !!H[K.cStep]); show(ui.inn, !!H[K.cStep]); show(ui.shuf, !!H[K.cShuf]);
@@ -180,17 +180,20 @@
       var b = H[K.base]; if (b === 2) return 'Wait on the knee. It drives home: <b>Go</b>. It turns to second: <b>Back</b>.';
       return facing() ? 'Front foot goes past the back of the rubber: <b>home</b>. If it doesn’t: <b>pickoff</b>.' : 'Front heel first: <b>home</b>. Back foot first: <b>pickoff</b>.';
     }
+    function delay() { return H[K.on] === 2; } // shuffle, then go as the ball reaches the catcher
     function tip(ph, b, quick, act) {
+      if (delay() && ph === 1) return 'First base coach: “Nobody’s covering second. Two shuffles, then <b>go when the ball gets to the catcher</b>.”';
       if (me.reps > 14 || lv > 1) return ''; if (quick) return ph === 2 && H[K.rep] < 4 ? b === 3 ? 'Pickoff or ball caught: <b>Back</b>. Ball gets away: <b>Go</b>.' : watchFor() : '';
       if (ph === 1) return b === 3 ? '' : 'The touch right after <b>' + TOUCH[me.signs[0]] + '</b> is the sign.'; if (act) return '';
       if (ph === 2 && H[K.x] < 5) return 'Step out to your lead.'; if (ph === 2 && H[K.arm] === 1) return watchFor();
+      if (delay() && (ph === 3 || ph === 4) && H[K.arm] === 2) return H[K.plate] > 0 ? '<b>Go!</b>' : 'Shuffle, shuffle. Wait for the catcher.';
       if (ph === 4 && !H[K.on]) return H[K.plate] > 0 ? 'Caught: <b>Back</b>. Got away: <b>Go</b>.' : 'Eyes on the plate.'; return '';
     }
     function event(k) {
       if (k === 16) { ui.card.className = 's3card'; ui.card.innerHTML = ''; ui.call.className = 'd3call'; }
       if (k === 4) snd.throwIt(); if (k === 5) snd.pop(); if (k === 6) snd.step(1.2); if (k === 11) snd.step(.7); if (k === 15) snd.step(1); if (k === 12 || k === 13) snd.slide();
       if (k === 7) { call('Safe', 'pp'); snd.roar(.8); state.flash = .6; } if (k === 8) { call('Out', 'bad'); snd.groan(); }
-      if (k === 9 || k === 10) { var ok = k === 9, w = H[K.why]; if (H[K.quick]) { if (!ok) { var hb = w === SLOW ? 'jump' : w === EARLY ? 'guess' : H[K.base] === 3 && H[K.arm] !== 3 ? 'dirt' : H[K.arm] === 3 ? 'pick' : 'home'; habits[hb] = (habits[hb] || 0) + 1; } call(ok ? w === RIGHT && H[K.guess] ? 'Good guess' : w === RIGHT && H[K.jump] ? sec(H[K.jump]) : 'Good read' : w === SLOW ? 'Too late' : w === EARLY ? 'Too soon' : H[K.arm] === 3 ? 'Pickoff' : 'Going home', ok ? 'pp' : 'bad'); if (ok) snd.step(1); else snd.groan(); } else if (w === HELD || w === STAYED) call('Good read', 'pp'); else if (w === MISSED) { call('Missed sign', 'bad'); snd.groan(); } else if (w === CAREFUL || w === DREAM) { call(w === DREAM ? 'Get back' : 'You could go', 'bad'); snd.groan(); } count(ok); if (mode && mode.each) mode.each(ok); if (!H[K.quick]) debrief(); }
+      if (k === 9 || k === 10) { var ok = k === 9, w = H[K.why]; if (H[K.quick]) { if (!ok) { var hb = w === SLOW ? 'jump' : w === EARLY ? 'guess' : H[K.base] === 3 && H[K.arm] !== 3 ? 'dirt' : H[K.arm] === 3 ? 'pick' : 'home'; habits[hb] = (habits[hb] || 0) + 1; } call(ok ? w === RIGHT && H[K.guess] ? 'Good guess' : w === RIGHT && H[K.jump] ? sec(H[K.jump]) : 'Good read' : w === SLOW ? 'Too late' : w === EARLY ? 'Too soon' : H[K.arm] === 3 ? 'Pickoff' : 'Going home', ok ? 'pp' : 'bad'); if (ok) snd.step(1); else snd.groan(); } else if (w === HELD || w === STAYED) call('Good read', 'pp'); else if (w === MISSED) { call(delay() ? 'Never went' : 'Missed sign', 'bad'); snd.groan(); } else if (w === CAREFUL || w === DREAM) { call(w === DREAM ? 'Get back' : 'You could go', 'bad'); snd.groan(); } count(ok); if (mode && mode.each) mode.each(ok); if (!H[K.quick]) debrief(); }
       if (k === 14) { var m = mode; mode = null; playing = false; setTimeout(function () { if (!gone && m) m.done(H[K.good], H[K.jn] ? H[K.avg] : 0); }, 60); }
     }
     /* what this runner reads well and what fools him: right and total for each kind of move, older reps fading out */
@@ -198,7 +201,7 @@
     function skill() { // the kind of move he just saw, and whether he read it right; nothing if it wasn't a test
       var w = H[K.why], b = H[K.base], k = H[K.style], pick = H[K.arm] === 3, act = H[K.act], quick = H[K.quick]; if (w === EARLY || H[K.moved] < 0 || !quick && w === NOSIGN && !pick) return null;
       var id = b === 3 ? pick ? 'm3p' : H[K.dirt] && H[K.kick] > 13 ? 'm3a' : 'm3c' : b === 2 ? pick ? k === SPIN ? 'm2s' : 'm2k' : 'm2h' : !H[K.lefty] ? pick ? 'r1p' : 'r1h' : !pick ? 'l1h' : k === GOOD ? 'l1g' : k === SNAP ? 'l1s' : 'l1p';
-      if (!quick && b < 3 && !pick && !H[K.on]) return null; return [id, quick ? !!H[K.ok] : pick ? !(act === 1 || act === 3) && !(w === PICKED && !H[K.jump]) : b < 3 ? w !== MISSED : !!H[K.ok]];
+      if (!quick && b < 3 && !pick && H[K.on] !== 1) return null; return [id, quick ? !!H[K.ok] : pick ? !(act === 1 || act === 3) && !(w === PICKED && !H[K.jump]) : b < 3 ? w !== MISSED : !!H[K.ok]];
     }
     function learn() { var s = skill(); if (!s) return; me.sk = me.sk || {}; var a = me.sk[s[0]] = me.sk[s[0]] || [0, 0]; if (a[1] >= 24) { a[0] /= 2; a[1] /= 2; } a[1]++; if (s[1]) a[0]++; }
     function weakest(base, hand) { // the move worth extra reps
@@ -209,7 +212,7 @@
       sheet('<header class="lbh"><button type="button" class="lbx" data-d="home" aria-label="Back">' + BACK + '</button><div><h2>Your reads</h2><p>How often you read each move right lately.</p></div></header>' + (w ? '<p class="s3work"><b>' + w[1] + '</b> fools you most, so you’ll see more of it when you practice.</p>' : '') + h + '<button class="d3go" data-d="reads">Practice quick reads</button>');
     }
     function sec(ms) { return (ms / 1000).toFixed(2) + ' s'; }
-    function count(ok) { learn(); BPToday.add('steal3'); me.reps++; var b = me.by[H[K.base]] = me.by[H[K.base]] || [0, 0]; b[1]++; if (ok) b[0]++; if (ok && H[K.jump] > 0 && [STOLE, BACKOK, RIGHT].indexOf(H[K.why]) >= 0) { me.js = (me.js || 0) + H[K.jump]; me.jn = (me.jn || 0) + 1; me.best = me.best ? Math.min(me.best, H[K.jump]) : H[K.jump]; } store(me); }
+    function count(ok) { learn(); BPToday.add('steal3'); me.reps++; var b = me.by[H[K.base]] = me.by[H[K.base]] || [0, 0]; b[1]++; if (ok) b[0]++; if (ok && H[K.jump] > 0 && !delay() && [STOLE, BACKOK, RIGHT].indexOf(H[K.why]) >= 0) { me.js = (me.js || 0) + H[K.jump]; me.jn = (me.jn || 0) + 1; me.best = me.best ? Math.min(me.best, H[K.jump]) : H[K.jump]; } store(me); }
 
     /* ---------- what a good first-base coach would tell you ---------- */
     function tell() { // what the pitcher showed
@@ -237,6 +240,12 @@
     function verdict() {
       var w = H[K.why], b = H[K.base], to = BAG[b + 1], j = H[K.jump], m = Math.abs(H[K.margin]), ld = Math.round(H[K.lead]), lim = Math.floor(H[K.limit]), act = H[K.act], shuf = H[K.shuf], kick = Math.round(H[K.kick]), pick = H[K.arm] === 3, safe = H[K.safe], c;
       function v(t, saw, fix, why) { return { t: t, saw: saw, fix: fix, why: why || '' }; }
+      if (delay() && !pick) {
+        if (w === TIPPED) return v(safe ? 'Safe, but you left too soon' : 'You left too soon', '', 'You broke while the ball was still on its way, so everyone saw you go. Take your two shuffles and leave when it reaches the catcher.', 'delay');
+        if (w === MISSED) return v('You never went', '', 'The delayed steal was on. When the ball reaches the catcher, turn and run.', 'delay');
+        if (w === STOLE) return v('Delayed steal, safe at second', '', shuf < 2 ? 'Good timing. Get both shuffles in and you’ll be about 5 feet closer.' : 'Two shuffles, perfect timing, and nobody was there to take the throw. It works on any infield that forgets to cover.', shuf < 2 && 'shuf');
+        if (w === CAUGHT) return j > 450 ? v('Caught stealing', '', 'You waited ' + sec(j) + ' after the ball got there, and the shortstop had time to cover. Go the moment it reaches the catcher.', 'delay') : v('Caught stealing', '', shuf < 2 ? 'Good timing, but you started too far away. Take both shuffles before you go.' : ld < lim - 3 ? 'Good timing. Your lead was ' + ld + ' feet, and you can get back from ' + lim + '. Start farther out.' : 'Good timing and good shuffles. That throw just beat you.', shuf < 2 ? 'shuf' : ld < lim - 3 && 'lead');
+      }
       if (w === STOLE || w === CAUGHT) {
         c = cost(); if (w === CAUGHT) return v('Caught stealing', tell(), c ? c[2] : 'Good lead, good jump, good slide. That throw just beat you.', c && c[1]);
         if (pick) return v('Stole ' + to + ' on a pickoff', tell(), 'You left on his first move and beat the throw. A quick infielder gets you there, so read the foot first.', 'guess');
@@ -261,7 +270,7 @@
       if (w === CAREFUL) return v('You could have gone', '', 'That ball got ' + kick + ' feet away. When you see a pitch heading for the dirt, be ready to run.', 'dirt');
       return v('Too slow getting back', '', 'Once the catcher has it, get right back. ' + (safe ? 'A good one throws behind you.' : 'He threw behind you.'), 'late');
     }
-    var HABIT = { sign: 'reading the coach’s sign', jump: 'going as soon as his foot tells you', lead: 'taking a bigger lead', long: 'keeping your lead short enough to dive back', late: 'getting back faster', pick: 'spotting the pickoff', home: 'spotting the pitch home', guess: 'waiting for his feet before you go', slide: 'sliding about 8 feet from the bag', shuf: 'shuffling on the pitch', dirt: 'judging a ball in the dirt' }, habits = {};
+    var HABIT = { sign: 'reading the coach’s sign', jump: 'going as soon as his foot tells you', lead: 'taking a bigger lead', long: 'keeping your lead short enough to dive back', late: 'getting back faster', pick: 'spotting the pickoff', home: 'spotting the pitch home', guess: 'waiting for his feet before you go', slide: 'sliding about 8 feet from the bag', shuf: 'shuffling on the pitch', delay: 'timing the delayed steal', dirt: 'judging a ball in the dirt' }, habits = {};
     function habit() { var k = Object.keys(habits).sort(function (a, b) { return habits[b] - habits[a]; })[0]; return k && habits[k] > 1 ? '<p class="s3work"><b>Work on ' + HABIT[k] + '.</b> It came up ' + habits[k] + ' times.</p>' : ''; }
     function row(t, v, ok) { return '<div class="' + (ok === true ? 'y' : ok === false ? 'n' : '') + '"><dt>' + t + '</dt><dd>' + v + '</dd></div>'; }
     function debrief() {
