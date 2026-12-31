@@ -109,7 +109,7 @@ def v32():
     return dict(men=[HM(a,skin=1)],things=[held_bat(a)],set='cage',fps=60,shots=[S(.2,.8,2.4,-90,'Get to your launch position, stride foot down.',SETUP),S(.8,2.6,5.5,-90,'Start turning your hips. Your chest stays where it is.',SLOW,hold=.8),S(2.8,c+.5,4.6,-90,'Then let the rest go: knee, hip, chest.',SLOW,trail=dict(p=br,t=(c-.2,c+.25),w=.05)),S(.8,c+.9,None,-35,'10 reps.',FULL)])
 @clip('h14','Hit a Sock Ball With Your Hand')
 def h14():
-    c=1.55;r=.85;b=P(STAND,yaw=-70,fL=(.05,0,.26),fR=(0,0,-.24),tL=-50,tR=-80,hip=(0,.72,0),sL='pinch',sR='open',look='ball',hL=(.05,.86,.32),oL=((0,0,1),(0,1,0)))
+    c=1.55;r=.85;b=P(STAND,yaw=-70,fL=(.25,0,.04),fR=(-.25,0,.0),tL=20,tR=-8,hip=(0,.72,0),sL='pinch',sR='open',look='ball',hL=(.05,.86,.32),oL=((0,0,1),(0,1,0)))
     hit=np.array([-.36,1.02,.36]);sd=dict(hR=(-.40,1.12,-.16),oR=((-.5,.8,-.2),(.3,.1,1)),eR=(-1,.1,-.3))
     ks=[K(0,b,**sd),K(r-.25,b,hL=(.05,.76,.32),**sd),K(r,b,hL=(.05,1.0,.36),**sd),K(r+.15,b,hL=(.10,1.12,.30),sL='open',**sd),K(c-.2,b,hL=(.24,1.0,.12),sL='relax',yaw=-74,hip=(0,.715,-.04),**sd),K(c,b,yaw=-24,hip=(0,.715,.06),pR=26,tR=-52,hR=('w',*(hit-[.0,.0,.03])),oR=(('w',-1,.15,.15),('w',.1,.05,1)),sL='relax',hL=(.26,.98,.10)),K(c+.22,b,yaw=6,hip=(0,.72,.10),pR=38,tR=-40,hR=(.16,1.16,.42),oR=((.4,.5,.6),(.8,.1,-.4)),sL='relax',hL=(.28,.96,.05)),K(c+.9,b,yaw=-30,hR=(-.10,1.0,.32),sL='relax',hL=(.2,.9,.2)),K(c+1.4,b,**sd)]
     n=int((c+1.4)*FPS)+1;B=Thing('sock',n)

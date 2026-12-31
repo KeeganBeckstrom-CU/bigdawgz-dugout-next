@@ -31,11 +31,11 @@ def pitchact(t0=0.,t1=2.33):
     a=cut(PITCH,t0,t1);r=PREL-t0;a.shape=shapes(a.n,[(0,'g_mid')],[(0,'ball'),(r+.05,'open',.05),(r+.3,'relax',.2)]);a.rel=r;return a
 def put(base,w,chest,arms,head=None,spine=True):
     """base with someone else's chest and arms. chest (n,3,3) world, arms {bone: (n,3,3) relative to the chest}"""
-    P,M=base.fk();n=base.n;Q=base.Q.copy();c=np.array([slerp(M[i,3],chest[i],w[i]) for i in range(n)]);rel=lambda i,b:M[i,3].T@M[i,b]
+    P,M=base.fk();n=base.n;Q=base.Q.copy();c=np.array([slerp(M[i,3],chest[i],w[i]) for i in range(n)]);AR={b:slerpt(np.einsum('nji,njk->nik',M[:,3],M[:,b]),m,w) for b,m in arms.items()}
     for i in range(n):
         if w[i]<=0:continue
         h=M[i,0];Q[i,3]=R.from_matrix(c[i]).as_quat();Q[i,1]=R.from_matrix(slerp(h,c[i],.32)).as_quat();Q[i,2]=R.from_matrix(slerp(h,c[i],.66)).as_quat()
-        for b,m in arms.items():Q[i,b]=R.from_matrix(c[i]@slerp(rel(i,b),m[i],w[i])).as_quat()
+        for b in arms:Q[i,b]=R.from_matrix(c[i]@AR[b][i]).as_quat()
         hd=M[i,5] if head is None else head[i];q=R.from_matrix(slerp(M[i,5],hd,w[i])).as_quat();Q[i,5]=q;Q[i,4]=R.from_matrix(slerp(c[i],R.from_quat(q).as_matrix(),.5)).as_quat()
     o=Act(Q,base.root,base.shape,base.bat,base.off);o.miss=base.miss;return o
 ARM={s:[BI(b+s) for b in('clav','uarm','farm','twist','hand')] for s in 'LR'}
