@@ -17,7 +17,7 @@ fn blank() -> Game {
         sign_n: 0,
         sign_i: 0,
         again: 0,
-        steal_on: 0,
+        steal_on: 0, cover_at: 0.0,
         lefty: 0, slick: 0,
         plan: 0,
         plans: [0; 3],
@@ -325,7 +325,7 @@ test "the sign never gives away what the pitcher will do" {
     for seed in 1..4000 {
         start(mut g, 1, 1, 5, 0, (seed * 7919).to_u32())
         let pick: i32 = if g.plans[0] == P_PICK { 1 } else { 0 }
-        if g.steal_on != 0 { on += 1; on_pick += pick } else { off_pick += pick }
+        if g.steal_on == 1 { on += 1; on_pick += pick } else { off_pick += pick }
     }
     let a = on_pick.to_f32() / on.to_f32()
     let b = off_pick.to_f32() / (3999 - on).to_f32()
@@ -519,4 +519,51 @@ test "going back before he moves only means starting the lead over" {
     if g.moved_at < 0.0 { assert can_step(g) }
     finish(mut g)
     assert g.phase == CALL
+}
+
+/// A delayed steal, going `after` seconds past the ball reaching the catcher (or before it, when that is negative).
+fn delayed(level: u32, after: f32, seed: u32) -> Game {
+    let g = one(1, P_KICK, DELAY, 0, 0.0, 11.0)
+    g.level = level
+    g.rep_seed = seed
+    for _i in 0..900 {
+        step(mut g, 1.0 / 60.0)
+        if g.arm == A_HOME { shuffle(mut g) }
+        let there = g.plate_at > 0.0 && g.t >= g.plate_at + after
+        let soon = after < 0.0 && g.flying != 0 && g.ball_t1 - g.t <= 0.0 - after
+        if g.moved_at >= 0.0 && g.act == R_LEAD && (there || soon) { go(mut g, 0.0) }
+        if g.act == R_RUN && PATH - g.x < 2.8 { slide(mut g) }
+        if g.phase == CALL { break }
+    }
+    g
+}
+
+test "a delayed steal works when he waits for the ball to reach the catcher" {
+    for lv in 0..4 {
+        let on_time = delayed(lv.to_u32(), 0.12, 7)
+        assert(on_time.why == STOLE)
+        assert(on_time.ok == 1)
+        let soon = delayed(lv.to_u32(), -0.5, 7)
+        assert(soon.why == TIPPED)
+        assert(soon.ok == 0)
+        let never = delayed(lv.to_u32(), 9.0, 7)
+        assert(never.why == MISSED_SIGN)
+    }
+    let late = delayed(2, 1.0, 7)
+    assert(late.why == CAUGHT)
+}
+
+test "a delayed steal is only from first, and never on a ball in the dirt" {
+    let g = blank()
+    let n: u32 = 0
+    for seed in 1..600 {
+        start(mut g, (seed % 4).to_u32(), 0, 5, 0, (seed * 7919).to_u32())
+        if g.steal_on == DELAY {
+            n += 1
+            assert(g.base == 1)
+            assert(g.dirt == 0)
+            assert(g.sign_n == 0)
+        }
+    }
+    assert(n > 15)
 }

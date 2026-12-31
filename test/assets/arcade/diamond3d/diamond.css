@@ -1,4 +1,7 @@
 /* Gold Glove and Run the Bases 3D: what's different from Steal or Stay's screens (steal3d/steal.css). */
+.g3more.one{grid-template-columns:1fr}
+.g3 .s3seg.n8 button{font-size:17px;padding:0}
+.g3 .s3seg.n9,.s3.g3 .d3home .s3seg.n9{grid-template-columns:repeat(5,1fr)}.g3 .s3seg.n9 button{font-size:17px;padding:0}.g3 .s3seg.n9 button:last-child{grid-column:span 2}
 .g3 .s3seg.n5{grid-template-columns:repeat(5,1fr)}.g3 .s3seg.n5 button{font-size:17px;padding:0}
 /* outs and runners, in the score bar */
 .g3sit{display:flex;align-items:center;gap:6px;padding:0 12px;margin-left:auto}.g3sit span{display:grid;gap:4px}.g3sit .o{display:block;width:9px;height:9px;border-radius:50%;box-shadow:inset 0 0 0 1.6px #a9a3b6}.g3sit .o.y{background:#ff8a70;box-shadow:none}
