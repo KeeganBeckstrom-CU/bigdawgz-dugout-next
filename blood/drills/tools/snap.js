@@ -1,0 +1,12 @@
+/* Contact sheet of clips, drawn by the real page code. node snap.js out.png 320 clip[:t,t,...|:n] ...   (n = how many evenly spaced) */
+const { chromium } = require('playwright'), fs = require('fs');
+(async () => {
+  const [out, px, ...ids] = process.argv.slice(2), P = +px, b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const pg = await b.newPage({ viewport: { width: P, height: P }, deviceScaleFactor: 1 }); const err = []; pg.on('pageerror', e => err.push(e.message)); pg.on('console', m => m.type() === 'error' && err.push(m.text()));
+  await pg.route('**/__snap', r => r.fulfill({ contentType: 'text/html', body: '<body style="margin:0"><div id=a style="width:' + P + 'px;height:' + P + 'px"></div><style>canvas{width:100%;height:100%;display:block}</style><script src="/test/assets/drill3d/stage.js"></script><script src="/test/assets/drill3d/clip.js"></script>' }));
+  await pg.goto('http://localhost:8765/__snap'); await pg.evaluate(() => { window.P = new DrillClip(document.getElementById('a'), { keep: true }); window.P.scale(1); return P.ready; });
+  const rows = [];
+  for (const s of ids) { let [id, q] = s.split(':'), r = await pg.evaluate(async ([id, q]) => { await P.load(id); const L = P.info.len, T = !q ? [0, .25, .5, .75, .97].map(x => x * L) : /[,.]/.test(q) ? q.split(',').map(Number) : Array.from({ length: +q }, (_, i) => (i + .5) / q * L), o = []; for (const t of T) { P.time(t); o.push([t, P.canvas.toDataURL('image/jpeg', .9)]); } return o; }, [id, q]); rows.push([id, r]); }
+  const m = Math.min(8, Math.max(...rows.map(r => r[1].length))), html = '<body style="margin:0;background:#111;color:#fff;font:12px sans-serif">' + rows.map(r => '<div style="display:grid;grid-template-columns:repeat(' + m + ',' + P + 'px);width:' + m * P + 'px">' + r[1].map(x => '<div style="position:relative"><img src="' + x[1] + '" style="display:block;width:' + P + 'px"><b style="position:absolute;left:4px;top:2px;text-shadow:0 0 3px #000">' + r[0] + ' ' + x[0].toFixed(2) + '</b></div>').join('') + '</div>').join('');
+  await pg.setViewportSize({ width: m * P, height: 100 }); await pg.setContent(html); await pg.screenshot({ path: out, fullPage: true }); if (err.length) console.log([...new Set(err)].join('\n').slice(0, 3000)); await b.close();
+})().catch(e => { console.log(String(e).slice(0, 3000)); process.exit(1); });

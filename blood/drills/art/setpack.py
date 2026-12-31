@@ -1,0 +1,24 @@
+"""Turns Blender's pictures of the places into what the page loads: webp pictures and set.json (light from every side, the sun)."""
+import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from exr import *;from PIL import Image;import json
+W=os.environ.get('WORK','/home/user/w');OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../test/assets/drill3d/');S={}
+KN=np.array([.282095]+[.488603]*3+[1.092548]*2+[.315392]+[1.092548]+[.546274]);AK=np.array([1]+[2/3]*3+[.25]*5)
+def basis(x,y,z):return np.stack([1+0*x,y,z,x,x*y,y*z,3*z*z-1,x*z,x*x-y*y],-1)
+def dirs(h,w):
+    u=(np.arange(w)+.5)/w;v=(np.arange(h)+.5)/h;a=(u-.5)*2*np.pi;e=(.5-v)*np.pi;A,E=np.meshgrid(a,e);return np.stack([np.sin(A)*np.cos(E),np.sin(E),-np.cos(A)*np.cos(E)],-1),np.cos(E)*(2*np.pi/w)*(np.pi/h)
+def save(a,n,span,q=84,size=None):
+    im=Image.fromarray((np.clip(a/span,0,1)**(1/2.2)*255+.5).astype('u1'));
+    if size:im=im.resize(size,Image.LANCZOS)
+    im.save(OUT+n+'.webp',quality=q,method=6);print(n,os.path.getsize(OUT+n+'.webp'))
+def go(k,span,sun,sunC,top=None,**o):
+    a=load(W+'/set/%s.exr'%k).astype(float);h,w=a.shape[:2];D,dw=dirs(h,w);L=np.minimum(a,60);sd=np.array(sun,float);sd/=np.linalg.norm(sd)
+    if top:   # indoors the lamps overhead act as one soft lamp for the shadows; take its share out of the rest
+        m=(D@sd)>top[0];E=(L*(m*dw*(D@sd))[...,None]).sum((0,1))/np.pi;sunC=E*top[1];L=np.where(m[...,None],L*(1-top[1]),L)
+    B=basis(*np.moveaxis(D,-1,0));c=np.einsum('hwb,hwc,hw->bc',B,L,dw)*(KN*KN*AK)[:,None];S[k]=dict(id=k,sun=sd.round(4).tolist(),sunC=np.round(sunC,4).tolist(),sh=c.ravel().round(4).tolist(),span=span,**{'from':[0,1.35,0],**o});print(k,'sunC',np.round(sunC,3),'up',(basis(0.,1.,0.)@c).round(3),'down',(basis(0.,-1.,0.)@c).round(3));save(a,'pano_'+k,span,80,(4096,2048) if w>=4096 else None)
+e,b=np.radians(43),np.radians(-128);sun=(np.cos(e)*np.cos(b),np.sin(e),-np.cos(e)*np.sin(b))
+do=sys.argv[1:] or ['field','cage','room']
+old=json.load(open(OUT+'set.json')) if os.path.exists(OUT+'set.json') else {};S.update(old)
+if 'field' in do:go('field',1.4,sun,(2.9/np.pi,2.9*.93/np.pi,2.9*.82/np.pi),floor='grass',tile=8,rim=11,blur=.6,amb=.55,soft=2.2,exp=1.05,inside=0,box=[-6,6,-4,6]);save(load(W+'/set/grass.exr'),'floor_grass',1.4,78);save(load(W+'/set/dirt.exr'),'floor_dirt',1.4,78)
+if 'cage' in do:go('cage',2.2,(.22,1,.30),None,(.55,.62),floor='turf',tile=8,rim=7,blur=0,amb=.75,soft=9,exp=.95,inside=1,box=[-6,6,-4,6.5],high=4.2);save(load(W+'/set/turf.exr'),'floor_turf',2.2,78)
+if 'room' in do:go('room',1.6,(-.55,.80,.35),None,(.35,.60),floor='wood',tile=5,rim=6,blur=0,amb=.75,soft=9,exp=1.0,inside=1,box=[-3.6,3.6,-2.6,4.5],high=2.7);save(load(W+'/set/wood.exr'),'floor_wood',1.6,84)
+json.dump(S,open(OUT+'set.json','w'))
