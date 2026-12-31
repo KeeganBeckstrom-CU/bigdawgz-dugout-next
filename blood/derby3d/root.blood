@@ -58,7 +58,7 @@ pub fn d_walk(mut g: Game) { walk_up(mut g) }
 pub fn d_skip(mut g: Game) { skip_walk(mut g) }
 
 @export("d_swing")
-pub fn d_swing(mut g: Game) { swing(mut g) }
+pub fn d_swing(mut g: Game, ago: f32) { swing_since(mut g, ago) }
 
 @export("d_rival")
 pub fn d_rival(level: u32, swings: u32, power: f32, seed: u32) -> u32 { rival(level, swings, power, seed) }

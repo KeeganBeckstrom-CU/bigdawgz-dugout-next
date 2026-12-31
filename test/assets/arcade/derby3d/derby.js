@@ -159,7 +159,7 @@
       hud.innerHTML = '<div class="d3top"><button class="d3x" data-d="quit" aria-label="Leave the derby"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="d3bug"><span class="d3hr"><b>0</b><small>HR</small></span><span class="d3who"><b>' + esc(last) + '</b><small>' + round + '</small></span><span class="d3pips" role="img"></span></div><button class="d3x" data-d="mute" aria-label="Sound"></button></div>' +
         '<svg class="d3aim" viewBox="-60 -60 120 120" aria-hidden="true"><circle class="ring" r="50"/></svg><i class="d3zone"></i><i class="d3spot"></i>' +
         '<div class="d3live"><b></b><small>feet</small></div><button class="d3ff" data-d="ff" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5l9 7-9 7zM12 5l9 7-9 7z"/></svg><span>Speed up</span></button><button class="d3sw" type="button">Swing</button><div class="d3call" role="status" aria-live="polite"></div><div class="d3tell"></div><div class="d3hint"></div>';
-      ['hr b', 'pips', 'aim', 'zone', 'spot', 'live', 'call', 'tell', 'hint', 'ff', 'sw'].forEach(function (k) { ui[k.split(' ')[0]] = hud.querySelector('.d3' + k); }); ui.ring = hud.querySelector('.ring'); mute(); ui.sw.addEventListener('pointerdown', function (ev) { ev.preventDefault(); E().d_swing(kit.game); });
+      ['hr b', 'pips', 'aim', 'zone', 'spot', 'live', 'call', 'tell', 'hint', 'ff', 'sw'].forEach(function (k) { ui[k.split(' ')[0]] = hud.querySelector('.d3' + k); }); ui.ring = hud.querySelector('.ring'); mute(); ui.sw.addEventListener('pointerdown', function (ev) { ev.preventDefault(); swing(ev); });
     }
     function mute() { var b = hud.querySelector('[data-d=mute]'); if (b) b.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>' + (api.S.muted ? '<path d="M17 9l5 6M22 9l-5 6"/>' : '<path d="M17 8.5a5 5 0 0 1 0 7M19.6 6a8.5 8.5 0 0 1 0 12"/>') + '</svg>'; }
     var total = 0, need = '';
@@ -169,7 +169,9 @@
     function tally(line) { say({ name: last, hr: H[2], left: H[1], line: line || need }); }
     function feedback() {
       var late = H[9], a = Math.abs(late), q = H[8], aim = H[7], w = [74, 56, 45, 36][lv], word = q > .93 ? 'Perfect' : late < 0 ? (a > w * 1.1 ? 'Very early' : 'Early') : (a > w * 1.1 ? 'Very late' : 'Late');
-      ui.tell.innerHTML = '<div class="d3bar" aria-hidden="true"><i style="left:' + Math.max(3, Math.min(97, 50 + late / w * 22)) + '%"></i></div><p><span>Timing <b class="' + (q > .93 ? 'p' : q > .6 ? 'g' : 'o') + '">' + word + '</b></span><span>Contact <b class="' + (aim > .9 ? 'p' : aim > .6 ? 'g' : 'o') + '">' + (H[3] <= 0 ? 'None' : aim > .9 ? 'Perfect' : aim > .6 ? 'Solid' : 'Off the mark') + '</b></span></p>' + (H[3] > 0 ? '<p class="n"><span><b>' + Math.round(H[3]) + '</b> mph</span><span><b>' + Math.round(H[4]) + '°</b> launch</span></p>' : '');
+      // where on the barrel the ball hit
+      var w0 = cv.clientWidth, h0 = cv.clientHeight, r0 = H[12] * h0, bx = Math.max(-1.7, Math.min(1.5, (H[13] - H[10]) * w0 / (r0 * 1.35))) * (me.lefty ? -1 : 1), by = Math.max(-1.6, Math.min(1.6, (H[14] - H[11]) * h0 / r0));
+      ui.tell.innerHTML = '<svg class="d3bat" viewBox="0 0 200 56" aria-hidden="true"><path d="M4 23q-3 0-3 5t3 5l5-2 62 0q30 0 52 7 44 5 66 2 8-2 8-12t-8-12q-22-3-66 2-22 7-52 7L9 25z"/><circle cx="' + (156 + bx * 24) + '" cy="' + (28 + by * 15) + '" r="8"/></svg><div class="d3bar" aria-hidden="true"><i style="left:' + Math.max(3, Math.min(97, 50 + late / w * 22)) + '%"></i></div><p><span>Timing <b class="' + (q > .93 ? 'p' : q > .6 ? 'g' : 'o') + '">' + word + '</b></span><span>Contact <b class="' + (aim > .9 ? 'p' : aim > .6 ? 'g' : 'o') + '">' + (H[3] <= 0 ? 'None' : aim > .9 ? 'Perfect' : aim > .6 ? 'Solid' : 'Off the mark') + '</b></span></p>' + (H[3] > 0 ? '<p class="n"><span><b>' + Math.round(H[3]) + '</b> mph</span><span><b>' + Math.round(H[4]) + '°</b> launch</span></p>' : '');
       ui.tell.className = 'd3tell on';
     }
     function event(k) {
@@ -190,30 +192,36 @@
     function words() {
       var n = H[29]; if (n - seen > 8) seen = n - 8; if (playing) { for (; seen < n; seen++) event(H[30 + seen % 8]); } else seen = n;
       if (!playing) return; if (cardUp && H[0] !== 7) dropCard(); var ph = H[0], w = cv.clientWidth, h = cv.clientHeight, aim = ph >= 1 && ph <= 3 && !H[43]; pips(); hud.classList.toggle('walk', ph === 7); ui.ff.classList.toggle('on', ph === 4 && H[39] > .25 || ph === 5 && H[25] && H[3] > 0); ui.ff.classList.toggle('go', !!H[42]); ui.sw.classList.toggle('on', aim);
-      ui.aim.style.opacity = ui.zone.style.opacity = aim ? 1 : 0; var R = H[12] * h; ui.aim.style.transform = 'translate(' + (H[10] * w) + 'px,' + (H[11] * h) + 'px) scale(' + R / 50 + ')';
+      ui.aim.style.opacity = ui.zone.style.opacity = aim ? 1 : 0; var R = H[12] * h; ui.aim.style.transform = 'translate(' + (H[13] * w) + 'px,' + (H[14] * h) + 'px) scale(' + R / 50 + ')';
+      // green once the barrel is on the ball
+      var ox = (H[13] - H[10]) * w / (R * 1.35), oy = (H[14] - H[11]) * h / R, on = ph === 3 && ox * ox + oy * oy < .3; hud.classList.toggle('lined', on);
       ui.zone.style.cssText = 'opacity:' + (aim ? 1 : 0) + ';left:' + H[21] * w + 'px;top:' + H[22] * h + 'px;width:' + (H[23] - H[21]) * w + 'px;height:' + (H[24] - H[22]) * h + 'px';
       // the closing ring (Easy and Medium) and the mark where the ball will cross (Easy)
       var k = H[15]; ui.ring.style.opacity = lv < 2 && k > -.25 && ph === 3 ? 1 : 0; ui.ring.setAttribute('r', 21 + Math.max(0, k) * 78); ui.ring.classList.toggle('now', k < .13);
       ui.spot.style.opacity = ph === 3 && lv === 0 && k > -.3 ? .95 : ph === 3 && lv === 1 && k < .6 && k > -.3 ? .8 : 0; ui.spot.style.transform = 'translate(' + H[13] * w + 'px,' + H[14] * h + 'px)';
       var fly = ph === 4 && H[5] > 250 && !(H[25] && H[39] < .3); ui.live.style.opacity = ph === 4 && H[18] > 60 ? 1 : 0; if (fly || ph === 4) ui.live.firstChild.textContent = Math.round(Math.min(H[18], H[5]));
-      ui.hint.innerHTML = hintLeft > 0 && ph >= 1 && ph <= 3 ? (matchMedia('(hover:hover)').matches ? 'The mouse moves the <b>bat</b>. Click to <b>swing</b>.' : lv < 2 ? 'The bat finds the ball. Tap to <b>swing</b>,<br>or slide to move the <b>bat</b> yourself.' : 'Slide to move the <b>bat</b>.<br>Let go or tap <b>Swing</b>.') : '';
+      ui.hint.innerHTML = hintLeft > 0 && ph >= 1 && ph <= 3 ? (matchMedia('(hover:hover)').matches ? 'The mouse moves the <b>bat</b>. Click to <b>swing</b>.' : 'Slide anywhere to move the <b>bat</b>.<br>Tap when the <b>ring</b> closes.'.replace('ring', lv < 2 ? 'ring' : 'ball').replace('closes', lv < 2 ? 'closes' : 'gets there')) : '';
     }
 
     /* ---------- hands ---------- */
     var finger = null, fx = 0, fy = 0;
     function E() { return kit && kit.e; }
-    var moved = 0;
-    function swing() { E().d_swing(kit.game); }
+    var moved = 0, downAt = 0;
+    /* A touch is judged by when the finger landed, and by the picture it was answering: phones show each frame a little late. */
+    var LAG = .035;
+    function swing(ev, at) { var ago = ev && ev.timeStamp > 0 ? (prev - (at || ev.timeStamp)) / 1000 : 0; E().d_swing(kit.game, el.dataset.fixed ? 0 : Math.max(-.02, Math.min(.2, ago)) + (ev && ev.pointerType === 'touch' ? LAG : LAG / 2)); }
     cv.addEventListener('pointerdown', function (ev) {
-      ev.preventDefault(); if (!playing) return; if (H && H[0] === 7) { E().d_skip(kit.game); return; } if (ev.pointerType === 'mouse') return swing(); if (finger != null) return swing();
-      finger = ev.pointerId; fx = ev.clientX; fy = ev.clientY; moved = 0; try { cv.setPointerCapture(finger); } catch (e) {}
+      ev.preventDefault(); if (!playing) return; if (H && H[0] === 7) { E().d_skip(kit.game); return; } if (ev.pointerType === 'mouse' || finger != null) return swing(ev);
+      // a new touch just as the ball gets there can only mean one thing
+      if (H && H[0] === 3 && H[44] < .2) return swing(ev);
+      finger = ev.pointerId; fx = ev.clientX; fy = ev.clientY; moved = 0; downAt = ev.timeStamp; try { cv.setPointerCapture(finger); } catch (e) {}
     });
     cv.addEventListener('pointermove', function (ev) {
       if (!playing || !H) return; var h = cv.clientHeight; if (ev.pointerType === 'mouse') { E().d_hold(kit.game, 1); E().d_slide(kit.game, (ev.clientX / h - H[10] * cv.clientWidth / h), ev.clientY / h - H[11]); return; }
-      if (ev.pointerId !== finger) return; var dx = ev.clientX - fx, dy = ev.clientY - fy; moved += Math.abs(dx) + Math.abs(dy); fx = ev.clientX; fy = ev.clientY; if (moved > 7) { E().d_hold(kit.game, 1); E().d_slide(kit.game, dx / h * 1.25, dy / h * 1.25); }
+      if (ev.pointerId !== finger) return; var dx = ev.clientX - fx, dy = ev.clientY - fy; moved += Math.abs(dx) + Math.abs(dy); fx = ev.clientX; fy = ev.clientY; if (moved > 3) E().d_hold(kit.game, 1); E().d_slide(kit.game, dx / h * 1.2, dy / h * 1.2);
     });
-    // letting go swings
-    ['pointerup', 'pointercancel'].forEach(function (k) { cv.addEventListener(k, function (ev) { if (ev.pointerId !== finger) return; finger = null; if (!playing) return; E().d_hold(kit.game, 0); if (k === 'pointerup') swing(); }); });
+    // a quick tap swings; lifting a thumb that was moving the bat never does
+    ['pointerup', 'pointercancel'].forEach(function (k) { cv.addEventListener(k, function (ev) { if (ev.pointerId !== finger) return; finger = null; if (!playing) return; E().d_hold(kit.game, 0); if (k === 'pointerup' && moved < 12 && ev.timeStamp - downAt < 260) swing(ev, downAt); }); });
     function keys(ev) { if (!playing) return; var m = { ArrowLeft: [-.02, 0], ArrowRight: [.02, 0], ArrowUp: [0, -.02], ArrowDown: [0, .02] }[ev.key]; if (m) { E().d_hold(kit.game, 1); E().d_slide(kit.game, m[0], m[1]); ev.preventDefault(); } if (ev.target.closest && ev.target.closest('button')) return; if (ev.key === 'f' || ev.key === 'F') E().d_fast(kit.game, 1); if (ev.key === ' ' || ev.key === 'Enter') { if (H && H[0] === 7) E().d_skip(kit.game); else swing(); ev.preventDefault(); } }
     window.addEventListener('keydown', keys); window.addEventListener('resize', size);
 

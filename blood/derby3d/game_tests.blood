@@ -227,3 +227,39 @@ test "the bat finds the pitch by itself on easy but not on hard" {
         if level > 1 { assert g.aim_x == 0.0 && g.aim_y == 0.8 }
     }
 }
+
+/// A game with a pitch on the way.
+fn pitched(level: u32) -> Game {
+    let g = blank()
+    start(mut g, level, 0, 10, 77)
+    g.hand = v3(0.3, 1.8, -14.0)
+    let n: u32 = 0
+    while g.phase != PITCH && n < 2000 {
+        step(mut g, 1.0 / 60.0)
+        n += 1
+    }
+    g
+}
+
+test "a swing counts from when the finger landed" {
+    let g = pitched(0)
+    while g.t < 0.4 { step(mut g, 1.0 / 60.0) }
+    let now = g.t
+    swing_since(mut g, 0.05)
+    assert g.swung == 1
+    assert std.f32.abs(g.tap - (now - 0.05)) < 0.001
+}
+
+test "easy keeps helping with a finger on the bat, expert never does" {
+    let g = pitched(0)
+    g.held = 1
+    g.aim_x = g.to.x + 0.3
+    let from = g.aim_x - g.to.x
+    for _i in 0..20 { step(mut g, 1.0 / 60.0) }
+    assert g.aim_x - g.to.x < from * 0.8
+    let e = pitched(3)
+    e.held = 0
+    e.aim_x = 0.4
+    for _i in 0..20 { step(mut e, 1.0 / 60.0) }
+    assert e.aim_x == 0.4
+}
