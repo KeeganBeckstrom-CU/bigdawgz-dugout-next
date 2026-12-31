@@ -125,7 +125,7 @@ with sync_playwright() as p:
     b.close()   # (the old sponsor tracker's 10-then-20 list check is gone: Team Finance replaced that page)
     # coach
     b,g=new('coach'); T('coach opens on Today',g.evaluate('view')=='ztoday'); g.click('[data-zx=ann]'); g.fill('#annt','Test note'); g.click('[data-a=annadd]'); W(g); T('announcement posts',g.evaluate("S.ann.slice(-1)[0].t")=='Test note' and 'Test note' in g.inner_text('#app main') and g.locator('#annt').count()==0)
-    h0=g.evaluate("S.players.reduce((a,p)=>a+p.hw.length,0)"); g.click('[data-zx=assign]'); W(g); g.locator('#zcsheet select').first.select_option(index=3); W(g,500); g.locator('[data-zc^=hsend]').click(); W(g); T('assign reaches all 12',g.evaluate("S.players.reduce((a,p)=>a+p.hw.length,0)")==h0+12)
+    h0=g.evaluate("S.players.reduce((a,p)=>a+p.hw.length,0)"); g.click('[data-zx=assign]'); W(g); g.click('[data-wp="one"]'); W(g); g.locator('#zcsheet select').first.select_option(index=3); W(g,500); g.locator('[data-zc^=hsend]').click(); W(g); T('assign reaches all 12',g.evaluate("S.players.reduce((a,p)=>a+p.hw.length,0)")==h0+12)
     g.goto(B+'app/?s1#coach'); W(g,1200); g.locator('[data-a="bpvopen"]').first.click(); W(g); T('player videos opens',len(g.inner_text('body'))>200)
     g.goto(B+'app/?1#coach'); W(g,1200); nd=g.locator('.nudges button,.nudges [data-a]').first; nd.click(); W(g); T('nudge opens a player',g.evaluate("!!document.querySelector('#sheet.on')||view!='ztoday'")); 
     g.goto(B+'app/?2#coach&go=zmore'); W(g,1200); n=g.locator('.sm-row').count()
