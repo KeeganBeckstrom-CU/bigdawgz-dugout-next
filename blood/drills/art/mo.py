@@ -4,7 +4,7 @@ Work files live in $WORK (default /home/user/w)."""
 import numpy as np,json,os
 from scipy.spatial.transform import Rotation as R,Slerp
 W=os.environ.get('WORK','/home/user/w');CMU=os.environ.get('CMU','/home/user/as/cmu')
-rig=json.load(open(W+'/rig.json'));BN=rig['bones'][:24];PAR=rig['par'][:24];BH=np.array(rig['head']);BI=BN.index;FPS=60
+rig=json.load(open(W+'/rig.json'));BN=rig['bones'][:24];PAR=rig['par'][:24];BH=np.array(rig['head']);BI=BN.index;FPS=120
 from shapes_names import NAMES
 nrm=lambda v:np.asarray(v,float)/max(np.linalg.norm(v),1e-9)
 eul=lambda y,p,r=0:R.from_euler('YXZ',[y,p,r],degrees=True).as_matrix()
@@ -27,7 +27,7 @@ D0=dict(hip=(0,.80,0),yaw=0,pitch=0,roll=0,bend=3,twist=0,side=0,fL=(.13,0,0),fR
 NUM=['yaw','pitch','roll','bend','twist','side','tL','tR','pL','pR','shrug','aL','aR']
 class Act:
     """what a player does: turns (n,24,4), hips (n,3), hand shapes, and maybe the bat he holds"""
-    def __init__(s,Q,root,shape,bat=None,off=None,wild=False):s.Q,s.root,s.shape,s.bat=Q,root,shape,bat;s.off=off or {'L':PALM['L'],'R':PALM['R']};s.miss=0
+    def __init__(s,Q,root,shape,bat=None,off=None,wild=False):s.Q,s.root,s.shape,s.bat=Q,root,shape,bat;s.off=off or {'L':PALM['L'],'R':PALM['R']};s.miss=0;s.mt=''
     n=property(lambda s:len(s.root));T=property(lambda s:(len(s.root)-1)/FPS)
     def fk(s):
         if getattr(s,'_P',None) is None or len(s._P)!=s.n:
@@ -139,10 +139,19 @@ def body(ks,t,life=1.,seed=0):
     """hips, spine: matrices for the first four bones"""
     T=[k[0] for k in ks];S=[k[1] for k in ks];o={c:pch(T,[s[c] for s in S],t)[:,0] for c in NUM};o['hip']=pch(T,[s['hip'] for s in S],t);ph=seed*1.7
     br=np.sin(t*2*np.pi*.27+ph)*life;sw=np.sin(t*2*np.pi*.13+ph*2)*life;o['bend']=o['bend']+br*.7;o['hip']=o['hip']+np.c_[sw*.0035,br*.0012,np.cos(t*.9+ph)*.003*life];o['side']=o['side']+sw*.4;return T,S,o,br,sw
-def keys(*ks,life=1.,off=None,seed=0,bat=None,look=None,ball=None,smooth=0):
+def assist(k,off,bat):
+    """if his hands can't get to where a key asks, he bends and sinks a little more, the way a person would"""
+    t,d=k;d=dict(d);low=[d['h'+s][2] if d['h'+s][0]=='w' else d['h'+s][1] for s in 'LR' if not(bat and s in bat) and d['h'+s][0]!='c']
+    if not low or min(low)>.55:return t,d
+    for _ in range(14):
+        a=keys((0,dict(d,look=(0,-.3,1))),life=0,off=off,bat=bat,tune=False)
+        if a.miss<.006:break
+        d['pitch']=d['pitch']+2.2;d['bend']=min(d['bend']+2.4,58);h=list(d['hip']);h[1]=max(h[1]-.012,.16);d['hip']=tuple(h)
+    return t,d
+def keys(*ks,life=1.,off=None,seed=0,bat=None,look=None,ball=None,smooth=0,tune=True):
     """bat: which hands hold it, 'LR', 'L' or 'R'. look: a (frames,3) path to watch, used by keys whose look is 'ball'"""
-    ks=sorted(ks,key=lambda k:k[0]);n=int(round(ks[-1][0]*FPS))+1;t=np.arange(n)/FPS;T,S,o,br,sw=body(ks,t,life,seed);nk=len(ks);off=off or {'L':PALM['L'],'R':PALM['R']}
-    F={s:feet(T,S,s,t) for s in 'LR'};Q=np.zeros((n,24,4));RT=np.zeros((n,3));BM=[];hips=o['hip'];miss=0
+    ks=sorted(ks,key=lambda k:k[0]);ks=[assist(k,off,bat) for k in ks] if tune else ks;n=int(round(ks[-1][0]*FPS))+1;t=np.arange(n)/FPS;T,S,o,br,sw=body(ks,t,life,seed);nk=len(ks);off=off or {'L':PALM['L'],'R':PALM['R']}
+    F={s:feet(T,S,s,t) for s in 'LR'};Q=np.zeros((n,24,4));RT=np.zeros((n,3));BM=[];hips=o['hip'];miss=0;mt=(0,'')
     # pass 1: trunk
     for i in range(n):
         H=eul(o['yaw'][i],o['pitch'][i],o['roll'][i]);M=[np.eye(3)]*24;M[0]=H
@@ -153,7 +162,7 @@ def keys(*ks,life=1.,off=None,seed=0,bat=None,look=None,ball=None,smooth=0):
         for s in 'LR':
             j=hips[i]+BM[i][0]@(BH[BI('thigh'+s)]-BH[0]);a=an[s][i][0];L=sum(LEN[s])*.996;hz=np.hypot(j[0]-a[0],j[2]-a[2]);yy=np.sqrt(max(L*L-hz*hz,0));drop[i]=max(drop[i],j[1]-(a[1]+yy)) if F[s][0][i][1]<.06 else drop[i]
     from scipy.ndimage import gaussian_filter1d as gf,maximum_filter1d as mf
-    drop=np.minimum(gf(mf(drop,5),2),.4);hips=hips-np.c_[0*drop,np.maximum(drop,0),0*drop]
+    drop=np.minimum(gf(mf(drop,9),4),.4);hips=hips-np.c_[0*drop,np.maximum(drop,0),0*drop]
     P3=np.array([fk5(BM[i],hips[i])[3] for i in range(n)]);C=np.array([BM[i][3] for i in range(n)]);yaw=o['yaw']
     def path(c):return pcv(T,np.array([[ref(s[c],hips[i],yaw[i],C[i],P3[i]) for i in range(n)] for s in S]),t)
     def dpath(c):return pcv(T,np.array([[dirn(s[c],yaw[i],C[i]) for i in range(n)] for s in S]),t)
@@ -169,7 +178,7 @@ def keys(*ks,life=1.,off=None,seed=0,bat=None,look=None,ball=None,smooth=0):
         for k in((ii[i],) if nk==1 else (ii[i],ii[i]+1)):
             l=S[k]['look'];v.append(nrm(look[min(i,len(look)-1)]-hdp) if l=='ball' and look is not None else np.array([0,0,1.]) if l=='ball' else nrm(np.array(l[1:],float)-hdp) if l[0]=='w' else nrm(dirn(l,yaw[i],C[i])))
         w=0 if nk==1 else ss(min(1,u[i]*1.25));f=nrm(v[0]*(1-w)+v[-1]*w) if v[0]@v[-1]>-.8 else (v[-1] if w>.5 else v[0]);Lk.append(f)
-    Lk=gf(np.array(Lk),2.2,axis=0,mode='nearest')
+    Lk=gf(np.array(Lk),4.4,axis=0,mode='nearest')
     for i in range(n):
         M=BM[i];f=nrm(C[i].T@Lk[i]);az=np.clip(np.arctan2(f[0],f[2]),-1.35,1.35);el=np.clip(np.arcsin(np.clip(f[1],-1,1)),-1.1,1.0);f=C[i]@np.array([np.sin(az)*np.cos(el),np.sin(el),np.cos(az)*np.cos(el)])
         upv=nrm(C[i]@np.array([0,1,0])*.35+np.array([0,1,0])*.65) if abs(f[1])<.93 else C[i]@np.array([0,1,-.3*np.sign(f[1])]);r=nrm(np.cross(upv,f));M[5]=np.stack([r,np.cross(f,r),f],1);M[4]=slerp(M[3],M[5],.5)
@@ -188,13 +197,13 @@ def keys(*ks,life=1.,off=None,seed=0,bat=None,look=None,ball=None,smooth=0):
                     H=None if all(q is fr for q in oo) else slerp(oo[0],oo[-1],e[i])
                 else:H=oo[0] if nk==1 else slerp(oo[0],oo[1],e[i])
                 _,mi=arm(M,P3[i],s,tg[s][i],off[s],H,po[s][i])
-            miss=max(miss,mi)
+            if mi>miss:miss=mi;mt=(round(i/FPS,2),s)
         Q[i]=R.from_matrix(np.array(M)).as_quat();RT[i]=hips[i]
     if bat:
         q=np.zeros((n,4))
         for i in range(n):b=bd[i];z=np.array([0,1.,0]) if abs(b[1])<.95 else np.array([0,0,1.]);zz=nrm(np.cross(b,z));q[i]=R.from_matrix(np.stack([np.cross(b,zz),b,zz],1)).as_quat()
         bt=(bp-bd*.145,q)
-    a=Act(Q,RT,hands([s['sL'] for s in S],[s['sR'] for s in S],t,T),bt,off);a.miss=miss;return a
+    a=Act(Q,RT,hands([s['sL'] for s in S],[s['sR'] for s in S],t,T),bt,off);a.miss=miss;a.mt=mt;return a
 # ---------- recorded motion ----------
 BV={'hips':'Hips','spine1':'LowerBack','spine2':'Spine','chest':'Spine1','neck':'Neck','head':'Head'}
 for s,n_ in(('L','Left'),('R','Right')):BV.update({'clav'+s:n_+'Shoulder','uarm'+s:n_+'Arm','farm'+s:n_+'ForeArm','twist'+s:n_+'ForeArm','hand'+s:n_+'Hand','thigh'+s:n_+'UpLeg','shin'+s:n_+'Leg','foot'+s:n_+'Foot','toe'+s:n_+'ToeBase'})
@@ -220,12 +229,12 @@ def lowest(a):
     P,M=a.fk();return np.min([ (P[:,BI(b)]+M[:,BI(b)]@np.array(o))[:,1] for s in 'LR' for b,o in(('foot'+s,(0,-.0631,-.05)),('toe'+s,(0,-.026,0)),('toe'+s,(0,-.026,.07)))],0)
 def settle(a,air=False):
     from scipy.ndimage import gaussian_filter1d as gf
-    y=lowest(a);a.root=a.root.copy();a.root[:,1]-=np.median(np.sort(y)[:max(3,len(y)//4)]) if air else gf(y,3);a._P=None;return a
+    y=lowest(a);a.root=a.root.copy();a.root[:,1]-=np.median(np.sort(y)[:max(3,len(y)//4)]) if air else gf(y,6);a._P=None;return a
 def center(a,f=0,bone='hips'):
     P,_=a.fk();a.root=a.root-P[f,BI(bone)]*[1,0,1];a._P=None;return a
 def refit(a,feet=None,bat=None,look=None,hL=None,hR=None,poleL=None,poleR=None,off=None,shape=None,hips=None,w=None):
     """keeps the recorded body but puts feet / hands / the bat exactly where we say. feet: {'L': (n,3) ankle path or None}; bat: (grip (n,3), dir (n,3), hands); hX: (positions, turns or None, weight)"""
-    P,M=a.fk();P=P.copy();n=a.n;Q=np.zeros((n,24,4));off=off or a.off;rt=a.root if hips is None else hips;miss=0
+    P,M=a.fk();P=P.copy();n=a.n;Q=np.zeros((n,24,4));off=off or a.off;rt=a.root if hips is None else hips;miss=0;mt=''
     for i in range(n):
         m=[x.copy() for x in M[i]];p=[rt[i]]
         for b in range(1,24):p.append(p[PAR[b]]+m[PAR[b]]@(BH[b]-BH[PAR[b]]))
@@ -235,7 +244,7 @@ def refit(a,feet=None,bat=None,look=None,hL=None,hR=None,poleL=None,poleR=None,o
             pl=(P[i,BI('farm'+s)]-(P[i,BI('uarm'+s)]+P[i,BI('hand'+s)])/2)*8+np.array([0,-.12,0]);po=poleL if s=='L' else poleR
             if po is not None:pl=po[i] if np.ndim(po)==2 else np.asarray(po,float)
             hh=hL if s=='L' else hR
-            if bat and s in bat[2]:al=(bat[3] if len(bat)>3 else {'L':-.045,'R':.045})[s];al=al if np.isscalar(al) else al[i];_,mi=arm(m,p[3],s,bat[0][i]+bat[1][i]*al,FIST[s],None,pl,bat[1][i]);miss=max(miss,mi)
+            if bat and s in bat[2]:al=(bat[3] if len(bat)>3 else {'L':-.045,'R':.045})[s];al=al if np.isscalar(al) else al[i];_,mi=arm(m,p[3],s,bat[0][i]+bat[1][i]*al,FIST[s],None,pl,bat[1][i]);mt=(round(i/FPS,2),s) if mi>miss else mt;miss=max(miss,mi)
             elif hh is not None:
                 wt=hh[2][i] if len(hh)>2 and hh[2] is not None else 1.
                 if wt>0:
@@ -248,7 +257,7 @@ def refit(a,feet=None,bat=None,look=None,hL=None,hR=None,poleL=None,poleR=None,o
         q=np.zeros((n,4))
         for i in range(n):b=bat[1][i];z=np.array([0,1.,0]) if abs(b[1])<.95 else np.array([0,0,1.]);zz=nrm(np.cross(b,z));q[i]=R.from_matrix(np.stack([np.cross(b,zz),b,zz],1)).as_quat()
         bt=(bat[0]-bat[1]*.145,q)
-    o=Act(Q,np.array(rt),a.shape if shape is None else shape,bt or a.bat,off);o.miss=miss;return o
+    o=Act(Q,np.array(rt),a.shape if shape is None else shape,bt or a.bat,off);o.miss=miss;o.mt=mt;return o
 def qs(a,b,u):
     """turns between two whole poses"""
     d=(a*b).sum(-1,keepdims=True);b=np.where(d<0,-b,b);u=np.asarray(u).reshape(-1,*([1]*(a.ndim-1)));o=a*(1-u)+b*u;return o/np.linalg.norm(o,axis=-1,keepdims=True)
@@ -270,15 +279,19 @@ def hold(a,sec,at=-1):
     """stand in a pose, breathing"""
     n=int(sec*FPS);i=a.n-1 if at<0 else int(at*FPS);f=lambda x:np.repeat(x[i:i+1],n,0);return Act(f(a.Q),f(a.root),f(a.shape),None if a.bat is None else (f(a.bat[0]),f(a.bat[1])),a.off)
 def cut(a,t0,t1):i,j=int(round(t0*FPS)),int(round(t1*FPS))+1;return Act(a.Q[i:j],a.root[i:j],a.shape[i:j],None if a.bat is None else (a.bat[0][i:j],a.bat[1][i:j]),a.off)
-def sample(x,f,q=False):
-    i=np.clip(np.floor(f).astype(int),0,len(x)-1);j=np.minimum(i+1,len(x)-1);u=(f-i);return qs(x[i],x[j],u) if q else x[i]+(x[j]-x[i])*u.reshape(-1,*([1]*(x.ndim-1)))
+def sample(x,f,q=False,smooth=False):
+    i=np.clip(np.floor(f).astype(int),0,len(x)-1);j=np.minimum(i+1,len(x)-1);u=(f-i)
+    if q:return qs(x[i],x[j],u)
+    u=u.reshape(-1,*([1]*(x.ndim-1)))
+    if not smooth:return x[i]+(x[j]-x[i])*u
+    a=x[np.maximum(i-1,0)];d=x[np.minimum(j+1,len(x)-1)];b,c=x[i],x[j];return b+.5*u*(c-a+u*(2*a-5*b+4*c-d+u*(3*(b-c)+d-a)))
 def shp(h,f):
     i=np.clip(np.floor(f).astype(int),0,len(h)-1);j=np.minimum(i+1,len(h)-1);u=f-i;o=h[i].copy()
     for c in(0,3):same=(h[i,c]==h[j,c])&(h[i,c+1]==h[j,c+1]);o[:,c+2]=np.where(same,h[i,c+2]*(1-u)+h[j,c+2]*u,h[i,c+2])
     return o
 def warp(a,ts):
     """play it at the times in ts (seconds of the move, one for each new frame)"""
-    f=np.clip(np.asarray(ts)*FPS,0,a.n-1);o=Act(sample(a.Q,f,True),sample(a.root,f),shp(a.shape,f),None if a.bat is None else (sample(a.bat[0],f),sample(a.bat[1],f,True)),a.off);o.miss=a.miss;return o
+    f=np.clip(np.asarray(ts)*FPS,0,a.n-1);o=Act(sample(a.Q,f,True),sample(a.root,f,smooth=True),shp(a.shape,f),None if a.bat is None else (sample(a.bat[0],f,smooth=True),sample(a.bat[1],f,True)),a.off);o.miss=a.miss;return o
 SW=[BI(b[:-1]+('R' if b[-1]=='L' else 'L')) if b[-1] in 'LR' and b[:-1] in('clav','uarm','farm','twist','hand','thigh','shin','foot','toe') else i for i,b in enumerate(BN)]
 def mirror(a):
     """the same move on the other side"""

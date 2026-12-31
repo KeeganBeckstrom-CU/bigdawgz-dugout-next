@@ -2,6 +2,7 @@
 from mo import *
 import gzip
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../test/assets/drill3d/');G=9.81
+BOXES={'cage':(-5.6,5.6,-3.7,6.2),'room':(-3.4,3.4,-2.4,4.3)}
 IDQ=np.array([0,0,0,1.])
 def yq(d):return R.from_euler('y',d,degrees=True).as_quat()
 class Thing:
@@ -30,8 +31,9 @@ def bounce(b,t0,tb,t1,pb,p1=None,p0=None):b.fly(t0,tb,pb,p0);return b.fly(tb,t1,
 def held_bat(a,kind='bat'):
     b=Thing(kind,a.n);b.p=a.bat[0].copy();b.q=a.bat[1].copy();b.on[:]=1;return b
 class Shot:
-    def __init__(s,t0,t1,speed=1.,az=20,el=6,say=None,tag=None,fit=None,dist=None,at=None,fov=27,drift=4,pad=1.0,who=None,balls=False,hold=0,hold0=0,trail=None):
+    def __init__(s,t0,t1,speed=1.,az=20,el=6,say=None,tag=None,fit=None,dist=None,at=None,fov=27,drift=4,pad=1.0,who=None,balls=False,hold=0,hold0=0,trail=None,sec=None):
         s.__dict__.update(locals());del s.__dict__['s']
+        if sec:s.speed=(t1-t0)/(sec-hold-hold0)
 def pack(*x):return np.asarray(x)
 def make(id,name,men,shots,things=(),set='field',floor=None,dirt=(),chalk=(),lines=(),marks=(),trails=(),fps=30,wide=None,drill=None,note=None,extra=None):
     """men: [dict(a=Act, hand='glove', hat='cap', no=7, skin=0)]"""
@@ -43,25 +45,29 @@ def make(id,name,men,shots,things=(),set='field',floor=None,dirt=(),chalk=(),lin
         P=[];fr=np.unique(np.clip((np.linspace(s.t0,s.t1,24)*FPS).astype(int),0,n-1))
         for i,m in enumerate(men):
             if s.who is not None and i not in s.who:continue
-            J=m['a'].fk()[0][np.minimum(fr,m['a'].n-1)]
+            J=m['a'].fk()[0][np.minimum(fr,m['a'].n-1)]*([-1,1,1] if m.get('flip') else [1,1,1])
             if s.fit!='ends':P.append(J.reshape(-1,3));P.append(J[:,5]+[0,.24,0])
-            if m['a'].bat is not None and s.fit!='body':bt=m['a'].bat;P.append(bt[0][fr]+R.from_quat(bt[1][fr]).apply([0,.72,0]))
+            if m['a'].bat is not None and s.fit!='body':bt=m['a'].bat;P.append((bt[0][fr]+R.from_quat(bt[1][fr]).apply([0,.72,0]))*([-1,1,1] if m.get('flip') else [1,1,1]))
         if s.balls:
             for q in things:
-                if q.n>1 and (s.balls is True or q.kind in s.balls):o=q.on[fr]>0;P.append(q.p[fr][o])
+                if q.n>2 and (s.balls is True or q.kind in s.balls):o=q.on[fr]>0;P.append(q.p[fr][o])
         P=np.vstack(P) if P else np.zeros((1,3));P=P if s.fit is None or isinstance(s.fit,str) else np.array(s.fit,float)
         mid=(P.min(0)+P.max(0))/2;mid=mid if s.at is None else np.array([mid[i] if v is None else v for i,v in enumerate(s.at)],float);az,el=np.radians(s.az),np.radians(s.el);d=np.array([np.sin(az)*np.cos(el),np.sin(el),np.cos(az)*np.cos(el)]);r=nrm(np.cross([0,1,0],d));up=np.cross(d,r);tn=np.tan(np.radians(s.fov)/2)*.86/s.pad
         for _ in range(3 if s.at is None else 1):
             q=P-mid;X,Y,Z=q@r,q@up,q@d;D=np.max(np.maximum(np.abs(X),np.abs(Y))/tn+Z);D=s.dist or max(D,1.0)
             if s.at is None:xs=X/(D-Z);ys=Y/(D-Z);mid=mid+r*(xs.max()+xs.min())/2*D+up*(ys.max()+ys.min())/2*D
-        for i in range(k):a=az+np.radians(s.drift)*(i/max(k-1,1)-.5);dd=np.array([np.sin(a)*np.cos(el),np.sin(el),np.cos(a)*np.cos(el)]);e=mid+dd*D;e[1]=max(e[1],.18);cam.append([*(e*1000),*(mid*1000),np.radians(s.fov)*10000])
+        fov=s.fov;box=BOXES.get(set)
+        if box:   # the camera stays in the room; a shorter lens makes up for it
+            lim=min([((box[0] if d[0]<0 else box[1])-mid[0])/d[0] if abs(d[0])>.01 else 99,((box[2] if d[2]<0 else box[3])-mid[2])/d[2] if abs(d[2])>.01 else 99])*.97
+            if D>lim>.8:fov=np.degrees(2*np.arctan(np.tan(np.radians(fov)/2)*D/lim));D=lim
+        for i in range(k):a=az+np.radians(s.drift)*(i/max(k-1,1)-.5);dd=np.array([np.sin(a)*np.cos(el),np.sin(el),np.cos(a)*np.cos(el)]);e=mid+dd*D;e[1]=max(e[1],.18);cam.append([*(e*1000),*(mid*1000),np.radians(fov)*10000])
         a,b=f0/fps,len(ts)/fps
         if s.say or s.tag:
             if steps and s.say==steps[-1][2] and s.tag==steps[-1][3] :steps[-1][1]=b
             else:steps.append([round(a,2),round(b,2),s.say or '',s.tag or ''])
         if s.trail:
             for tr in(s.trail if isinstance(s.trail,list) else [s.trail]):
-                fn=tr['p'];x0,x1=tr['t'];g=np.arange(0,(x1-x0)/s.speed*30+1);q=sample(fn,(x0+g*s.speed/30)*FPS);TR.append(dict(t=round(a+s.hold0+(x0-s.t0)/s.speed,3),d=q.round(3).tolist(),w=tr.get('w',.03),n=tr.get('n',16),**({'col':tr['col']} if 'col' in tr else {})))
+                fn=tr['p'];x0,x1=tr['t'];g=np.arange(0,(x1-x0)/s.speed*30+1);q=sample(fn,(x0+g*s.speed/30)*FPS,smooth=True);TR.append(dict(t=round(a+s.hold0+(x0-s.t0)/s.speed,3),d=q.round(3).tolist(),w=tr.get('w',.03),n=tr.get('n',16),**({'col':tr['col']} if 'col' in tr else {})))
         t=b
     ts=np.array(ts);F=len(ts);nums=[F,fps,len(men),len(things)]+[0]*12;out=[np.array(nums)]
     def track(c):
@@ -77,11 +83,11 @@ def make(id,name,men,shots,things=(),set='field',floor=None,dirt=(),chalk=(),lin
             if qq[i]@qq[i-1]<0:qq[i]*=-1
         out+=[np.zeros(8,int),track(np.hstack([p*1000,qq*32000,on[:,None]*1000]))]
     out.append(track(np.array(cam)));raw=np.concatenate(out).astype('<i2').tobytes();z=gzip.compress(raw,9);os.makedirs(OUT+'clips',exist_ok=True);open(OUT+'clips/%s.bin'%id,'wb').write(z)
-    mi=[{k:v for k,v in m.items() if k!='a'} for m in men];span=np.ptp(np.vstack([m['a'].root for m in men]),0);wide=wide or float(max(2.2,span[0],span[2])/2+1.5)
+    mi=[{k:v for k,v in m.items() if k!='a'} for m in men];span=np.ptp(np.vstack([m['a'].root*([-1,1,1] if m.get('flip') else [1,1,1]) for m in men]),0);wide=wide or float(max(2.2,span[0],span[2])/2+1.5)
     info=dict(id=id,name=name,drill=drill or id,set=set,floor=floor,len=round(F/fps-1/fps,3),men=mi,things=[q.kind for q in things],steps=steps,dirt=[list(x) for x in dirt],chalk=[list(x) for x in chalk],lines=list(lines),marks=list(marks),trails=TR+list(trails),wide=round(wide,2),note=note)
-    if span[0]>1.5 or span[2]>1.5:c=np.vstack([m['a'].root for m in men]);c=(c.min(0)+c.max(0))/2;info['mid']=[round(c[0],2),.7,round(c[2],2)]
-    info.update(extra or {});json.dump({k:v for k,v in info.items() if v not in(None,[],())},open(OUT+'clips/%s.json'%id,'w'),separators=(',',':'))
-    msg='%s %.1fs %dKB'%(id,F/fps,len(z)//1024)+(' MISS %.2f'%max(m['a'].miss for m in men) if max(m['a'].miss for m in men)>.03 else '')
+    if span[0]>1.5 or span[2]>1.5:c=np.vstack([m['a'].root*([-1,1,1] if m.get('flip') else [1,1,1]) for m in men]);c=(c.min(0)+c.max(0))/2;info['mid']=[round(c[0],2),.7,round(c[2],2)]
+    info.update(extra or {});json.dump({k:v for k,v in info.items() if k in('things','men','steps') or v not in(None,[],())},open(OUT+'clips/%s.json'%id,'w'),separators=(',',':'))
+    msg='%s %.1fs %dKB'%(id,F/fps,len(z)//1024)+(' MISS '+' '.join('%.2f@%s'%(m['a'].miss,m['a'].mt) for m in men) if max(m['a'].miss for m in men)>.03 else '')
     if not 14.5<=F/fps<=20.6:msg+=' LENGTH'
     low=min(m['a'].fk()[0][:,:,1].min() for m in men);msg+=' UNDER %.2f'%low if low<.012 else '';print(msg,flush=True);return info
 def spot(bone,off=(0,0,0),man=0):
@@ -89,3 +95,19 @@ def spot(bone,off=(0,0,0),man=0):
     i=BI(bone);p=BH[i]+np.asarray(off,float);return [man*100+i,*[round(float(x),4) for x in p]]
 def on_thing(i,x,y,z):return [-1-i,x,y,z]
 def hp(s,man=0,off=None):return spot('hand'+s,FIST[s] if off is None else off,man)
+
+ALL={}
+def clip(id,name,drill=None):
+    def f(fn):ALL[id]=(name,drill or id,fn);return fn
+    return f
+def build(ids):
+    from concurrent.futures import ProcessPoolExecutor as PE
+    ids=[i for i in ALL if not ids or i in ids]
+    if len(ids)<2:[one(i) for i in ids];return
+    import multiprocessing as mp
+    with PE(4,mp_context=mp.get_context('fork')) as ex:list(ex.map(one,ids))
+def one(i):
+    n,d,fn=ALL[i]
+    try:k=fn();men=k.pop('men');make(i,n,men,k.pop('shots'),drill=d,**k)
+    except Exception as e:
+        import traceback;print(i,'FAILED',traceback.format_exc()[-330:],flush=True)

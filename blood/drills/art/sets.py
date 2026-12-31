@@ -42,9 +42,9 @@ def grassmat(n,c1,c2):
     def f(t,b):
         g=t.nodes.new('ShaderNodeNewGeometry');s=t.nodes.new('ShaderNodeTexNoise');s.inputs['Scale'].default_value=1.4;t.links.new(g.outputs['Position'],s.inputs['Vector']);r=t.nodes.new('ShaderNodeValToRGB');r.color_ramp.elements[0].color=(*c1,1);r.color_ramp.elements[1].color=(*c2,1);r.color_ramp.elements[0].position=.3;r.color_ramp.elements[1].position=.7;mx=t.nodes.new('ShaderNodeMath');mx.operation='MULTIPLY_ADD';mx.inputs[1].default_value=.5;t.links.new(g.outputs['Random Per Island'],mx.inputs[0]);h=t.nodes.new('ShaderNodeMath');h.operation='MULTIPLY';h.inputs[1].default_value=.5;t.links.new(s.outputs[0],h.inputs[0]);t.links.new(h.outputs[0],mx.inputs[2]);t.links.new(mx.outputs[0],r.inputs[0]);t.links.new(r.outputs[0],b.inputs['Base Color'])
     return mat(n,c1,.55,f,**{'Transmission Weight':0.0,'Subsurface Weight':0.0})
-def pano(sc,out,h=1.35,spp=40,w=4096,exr=True):
-    c=bpy.data.cameras.new('p');c.type='PANO';c.panorama_type='EQUIRECTANGULAR';o=bpy.data.objects.new('p',c);o.location=(0,0,h);o.rotation_euler=(math.pi/2,0,0);sc.collection.objects.link(o);sc.camera=o;w=w//4 if Q else w;sc.render.resolution_x=w;sc.render.resolution_y=w//2;sc.cycles.samples=24 if Q else spp;sc.render.image_settings.file_format='OPEN_EXR';sc.render.image_settings.color_depth='16';sc.render.filepath=out;bpy.ops.render.render(write_still=True)
-def top(sc,out,size=8,spp=32,px=2048):
+def pano(sc,out,h=1.35,spp=40,w=3072,exr=True):
+    c=bpy.data.cameras.new('p');c.type='PANO';c.panorama_type='EQUIRECTANGULAR';o=bpy.data.objects.new('p',c);o.location=(0,0,h);o.rotation_euler=(math.pi/2,0,0);sc.collection.objects.link(o);sc.camera=o;w=w//4 if Q else w;sc.render.resolution_x=w;sc.render.resolution_y=w//2;sc.cycles.samples=24;sc.render.image_settings.file_format='OPEN_EXR';sc.render.image_settings.color_depth='16';sc.render.filepath=out;bpy.ops.render.render(write_still=True)
+def top(sc,out,size=8,spp=24,px=1536):
     c=bpy.data.cameras.new('t');c.type='ORTHO';c.ortho_scale=size;o=bpy.data.objects.new('t',c);o.location=(0,0,2.3);sc.collection.objects.link(o);sc.camera=o;px=px//4 if Q else px;sc.render.resolution_x=sc.render.resolution_y=px;sc.cycles.samples=16 if Q else spp;sc.render.image_settings.file_format='OPEN_EXR';sc.render.image_settings.color_depth='16';sc.render.filepath=out;bpy.ops.render.render(write_still=True)
 SUN=(math.radians(43),math.radians(-128))   # height, bearing in Blender's x-y
 def sunny(sc,strength=1):

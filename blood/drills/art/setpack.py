@@ -14,7 +14,7 @@ def go(k,span,sun,sunC,top=None,**o):
     a=load(W+'/set/%s.exr'%k).astype(float);h,w=a.shape[:2];D,dw=dirs(h,w);L=np.minimum(a,60);sd=np.array(sun,float);sd/=np.linalg.norm(sd)
     if top:   # indoors the lamps overhead act as one soft lamp for the shadows; take its share out of the rest
         m=(D@sd)>top[0];E=(L*(m*dw*(D@sd))[...,None]).sum((0,1))/np.pi;sunC=E*top[1];L=np.where(m[...,None],L*(1-top[1]),L)
-    B=basis(*np.moveaxis(D,-1,0));c=np.einsum('hwb,hwc,hw->bc',B,L,dw)*(KN*KN*AK)[:,None];S[k]=dict(id=k,sun=sd.round(4).tolist(),sunC=np.round(sunC,4).tolist(),sh=c.ravel().round(4).tolist(),span=span,**{'from':[0,1.35,0],**o});print(k,'sunC',np.round(sunC,3),'up',(basis(0.,1.,0.)@c).round(3),'down',(basis(0.,-1.,0.)@c).round(3));save(a,'pano_'+k,span,80,(4096,2048) if w>=4096 else None)
+    B=basis(*np.moveaxis(D,-1,0));c=np.einsum('hwb,hwc,hw->bc',B,L,dw)*(KN*KN*AK)[:,None];S[k]=dict(id=k,sun=sd.round(4).tolist(),sunC=np.round(sunC,4).tolist(),sh=c.ravel().round(4).tolist(),span=span,**{'from':[0,1.35,0],**o});print(k,'sunC',np.round(sunC,3),'up',(basis(0.,1.,0.)@c).round(3),'down',(basis(0.,-1.,0.)@c).round(3));save(a,'pano_'+k,span,80,(4096,2048) if w>=9999 else None)
 e,b=np.radians(43),np.radians(-128);sun=(np.cos(e)*np.cos(b),np.sin(e),-np.cos(e)*np.sin(b))
 do=sys.argv[1:] or ['field','cage','room']
 old=json.load(open(OUT+'set.json')) if os.path.exists(OUT+'set.json') else {};S.update(old)

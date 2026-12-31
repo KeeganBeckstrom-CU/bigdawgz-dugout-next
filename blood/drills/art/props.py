@@ -131,6 +131,11 @@ box((0,0,0),(.75,1.8,.02),bev=.004,col=(.20,.13,.08),rough=.5,kind='wood');done(
 box((0,.60,0),(.06,1.2,.06),col=GY,rough=.4,kind='metal');lathe(hard([(0,0),(.2,0),(.2,.02),(0,.02)]),24,col=GY,rough=.4,kind='metal');tube([(-.03,1.0,.04),(-.02,1.0,.07),(.02,1.0,.07),(.03,1.0,.04)],.012,6,col=YE,rough=.4);done('post',top=1.2)
 box((0,.0,0),(.028,.12,.028),bev=.01,col=BK,rough=.6);done('handle')
 box((0,.0045,0),(1.2,.009,1.6),bev=.002,col=(.50,.36,.21),rough=.95,kind='cloth');done('cardboard')
+for a,b_ in(((0,2.12,0),(3.4,.05,.05)),((0,.06,0),(3.4,.05,.05)),((-1.7,1.09,0),(.05,2.1,.05)),((1.7,1.09,0),(.05,2.1,.05))):box(a,b_,col=(.55,.40,.12),rough=.35,kind='metal')
+done('mirror')
+def mound():
+    lathe([(0,.14),(.35,.14),(.7,.125),(1.2,.075),(1.8,.02),(2.1,.0)],40,col=(.42,.26,.16),rough=.95,kind='cloth')
+mound();box((0,.155,0),(.61,.03,.152),col=(.82,.82,.80),rough=.7);done('mound')
 def cap():
     for k in(1,):pass
 v=np.concatenate(V);t=np.concatenate(T);assert len(v)<65536,len(v);open(W+'/props.bin','wb').write(v.tobytes()+t.astype('<u2').tobytes());json.dump(dict(nv=len(v),nt=int(t.size),things=IX),open(W+'/props.json','w'));print(len(v),len(t),len(IX))

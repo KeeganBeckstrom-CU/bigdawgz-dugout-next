@@ -2,7 +2,7 @@
    window.DrillClip(element, { clip: 'v7', look: {...} }) */
 (function () {
   var me = document.currentScript && document.currentScript.src || '', HERE = me.replace(/clip\.js.*$/, ''), TAG = (me.match(/\?.*$/) || [''])[0];
-  var SKIN = [[1.24, 1.26, 1.26, 0], [1.02, .88, .74, 0], [.70, .50, .33, 0], [2.05, 2.1, 1.7, 1], [.95, .92, .85, 1]], HAIR = [[.055, .030, .016], [.018, .012, .009], [.012, .009, .008], [.16, .085, .035], [.008, .007, .007]];
+  var SKIN = [[1.10, 1.07, 1.03, 0], [1.02, .88, .74, 0], [.70, .50, .33, 0], [2.05, 2.1, 1.7, 1], [.95, .92, .85, 1]], HAIR = [[.055, .030, .016], [.018, .012, .009], [.012, .009, .008], [.16, .085, .035], [.008, .007, .007]];
   var LOOK = { name: 'Big Dawgz', short: 'Dawgz', tp: '#4b1f8c', ta: '#f2b01e', logo: null };
   function rgb(h) { return [1, 3, 5].map(function (i) { return Math.pow(parseInt(h.substr(i, 2), 16) / 255, 2.2); }); }
   function get(f, k) { return fetch(HERE + f + TAG).then(function (r) { if (!r.ok) throw new Error(f + ' ' + r.status); return k === 'json' ? r.json() : r.arrayBuffer(); }); }
