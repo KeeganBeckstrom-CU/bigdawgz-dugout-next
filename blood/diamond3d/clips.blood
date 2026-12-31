@@ -48,12 +48,14 @@ pub const M_HOME: u64 = 283
 pub const M_HOME_N: u64 = 48
 pub const BAT: u64 = 331
 pub const BAT_N: u64 = 58
+pub const BUNT: u64 = 389
+pub const BUNT_N: u64 = 2
 pub const M_HOME_REL: f32 = 0.900
 /// The swing starts at BAT + 2, 60 frames a second; bat meets ball this many frames in.
 pub const SWING_HIT: u64 = 24
 /// Where the hitter's hips are when the swing is done.
 pub const BOX_X: f32 = -0.932
 pub const BOX_Z: f32 = -0.266
-pub const POSES: u64 = 389
+pub const POSES: u64 = 391
 /// How far one running stride carries, in meters.
 pub const STRIDE: f32 = 2.820
