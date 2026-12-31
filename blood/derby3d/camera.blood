@@ -23,6 +23,17 @@ pub fn aim_camera(mut g: Game, real: f32, aspect: f32) {
         g.fov = 1.05 * wide
         return
     }
+    if g.phase == WALK {
+        // backing up in front of him, low, the way they do on TV
+        let side: f32 = if g.lefty != 0 { -1.0 } else { 1.0 }
+        let k = clamp(g.t / WALK_TIME, 0.0, 1.0)
+        let z = 1.4 + 3.9 * (1.0 - k)
+        let tall: f32 = if aspect < 1.0 { 1.0 } else { 0.0 }
+        g.eye = v3(side * (-0.1 - 0.75 * k), 0.95 + 0.25 * k, z - 3.1 + 0.35 * k)
+        g.look = v3(side * (-1.2 - 0.42 * (1.0 - tall)), 1.02 - 0.24 * tall, z)
+        g.fov = 0.70 + 0.20 * tall
+        return
+    }
     if g.phase == FLIGHT && g.t > 0.10 {
         let flat = unit(v3(g.ball.x, 0.0, g.ball.z))
         let k = ease(0.05, 1.7, g.t)

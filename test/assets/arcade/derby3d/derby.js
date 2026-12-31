@@ -8,6 +8,8 @@
   var ROUND = ['Round 1', 'Semifinal', 'Final'];
   var RIVALS = [['Moose Maddox', .9], ['Tank Tolliver', 1], ['Rocket Reyes', .7], ['Boomer Banks', .8], ['Ace Okafor', .5], ['Slick Sandoval', .4], ['Diesel Dunn', .6]];
   var SKIN = ['#f0c8a4', '#d9a277', '#b67a4e', '#8a5532', '#57341f'];
+  /* how each tone tints the two photo skins (the last two use the darker one) */
+  var TINT = [[1.24, 1.26, 1.26], [1.02, .88, .74], [.70, .50, .33], [2.05, 2.1, 1.7], [.95, .92, .85]];
   var store = function (v) { try { if (v) localStorage.setItem('bp-derby3d', JSON.stringify(v)); return JSON.parse(localStorage.getItem('bp-derby3d') || '{}'); } catch (e) { return v || {}; } };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function rgb(h) { return [1, 3, 5].map(function (i) { return Math.pow(parseInt(h.substr(i, 2), 16) / 255, 2.2); }); }
@@ -26,15 +28,16 @@
       if (e.d_unpack(zp, z.length, bin, size) >>> 0 !== size) throw new Error('players');
       e.blood_free(zp, z.length);
       var h = Array.from(new Uint32Array(e.memory.buffer, bin, 16)), p = bin + 64, F = h[8], K = h[9];
-      var a = { joints: [p, 75] }; p += 300; a.swingAt = [p, 3 * F * 6]; p += 3 * F * 24; a.pitchAt = [p, K * 3]; p += K * 12; a.swingTurn = [p, 3 * F * 100]; p += 3 * F * 200; a.pitchTurn = [p, K * 96]; p += K * 192;
+      var a = { joints: [p, 75] }; p += 300; a.swingAt = [p, 3 * F * 6]; p += 3 * F * 24; a.pitchAt = [p, K * 3]; p += K * 12; a.swingTurn = [p, 3 * F * 100]; p += 3 * F * 200; a.pitchTurn = [p, K * 96]; p += K * 192; var N = h[12]; a.walkAt = [p, N * 6]; p += N * 24; a.walkTurn = [p, N * 100]; p += N * 200;
       var vp = p; p += h[1] * 24; var ip = p;
       var PV = 60000 * 9, PI = 120000, FN = 48000, pv = room(PV * 4), pi = room(PI * 4), cn = room(8), fn = room(FN * 20), lp = room(120);
       e.d_park(pv, PV, pi, PI, cn, 2); var fans = e.d_fans(fn, FN * 5) >>> 0, lamps = e.d_lamps(lp, 30) >>> 0, M = e.memory.buffer, c = new Uint32Array(M, cn, 2);
       var fan = new Float32Array(M.slice(fn, fn + fans * 20)); // shuffled, so fewer fans still fill every section
       for (var i = fans - 1; i > 0; i--) { var j = (i * 7919 + 13) % (i + 1); for (var k = 0; k < 5; k++) { var t = fan[i * 5 + k]; fan[i * 5 + k] = fan[j * 5 + k]; fan[j * 5 + k] = t; } }
-      kit = { e: e, a: a, game: room(8192), out: room(900 * 4), sparks: room(1100 * 32), nSparks: 1100 * 8,
+      kit = { e: e, a: a, game: room(8192), out: room(920 * 4), sparks: room(1100 * 32), nSparks: 1100 * 8,
         mesh: { verts: new Uint8Array(M.slice(vp, vp + h[1] * 24)), tris: new Uint16Array(M.slice(ip, ip + h[2] * 2)), batter: [h[3], h[4]], pitcher: [h[5], h[6]], park: new Float32Array(M.slice(pv, pv + c[0] * 36)), parkIdx: new Uint32Array(M.slice(pi, pi + c[1] * 4)), fans: fan, fanCount: fans, lamps: new Float32Array(M.slice(lp, lp + lamps * 12)), sparks: 1100 * 8 } };
       [pv, pi, fn, lp].forEach(function (q, n) { e.blood_free(q, [PV * 4, PI * 4, FN * 20, 120][n]); });
+      var fp = room(920 * 4); e.d_portrait(a.joints[0], a.joints[1], a.walkAt[0], a.walkAt[1], a.walkTurn[0], a.walkTurn[1], 92, fp, 920); kit.face = new Float32Array(e.memory.buffer.slice(fp, fp + 3680)); e.blood_free(fp, 3680);
       return kit;
     });
     loading.catch(function () { loading = null; });
@@ -49,27 +52,31 @@
   function jersey(look, number, name) {
     var c = canvas(1024, 512), g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
     function put(t, x, y, font, size, max, line) { g.save(); g.translate(x, y); g.scale(1, .667); fit(g, t, font, size, max); g.lineWidth = line; g.strokeStyle = look.ta; g.strokeText(t, 0, 0); g.fillStyle = look.tp; g.fillText(t, 0, 0); g.restore(); }
-    g.save(); g.translate(256, 196); g.rotate(-.09); g.translate(-256, -196); put(look.short, 256, 196, '$px ' + SCRIPT, 118, 330, 7); g.restore();
+    g.save(); g.translate(256, 196); g.rotate(-.09); g.translate(-256, -196); put(look.short, 256, 196, '$px ' + SCRIPT, 104, 262, 6); g.restore();
     put(String(number), 352, 276, '800 $px ' + FACE, 100, 90, 6);
     put(name.toUpperCase(), 768, 118, '800 $px ' + FACE, 66, 300, 0.01); put(String(number), 768, 262, '800 $px ' + FACE, 300, 280, 16);
     return c;
   }
-  function crowd(look) {
-    var W = 128, c = canvas(W * 16, 256), g = c.getContext('2d'), skins = SKIN, tops = [look.tp, look.tp, look.ta, '#e9e6de', '#20222e', look.tp, '#7f8696', look.ta, '#27406e', look.tp, '#8d2f2f', '#d8d3c6', look.tp, '#2e5a48', '#30313c', look.ta], hair = ['#1b1310', '#3a2416', '#5d3b1e', '#111', '#8d6a3a', '#2a1a12'];
-    for (var up = 0; up < 2; up++) for (var i = 0; i < 16; i++) {
-      var x = i * W + 64, y = up * 128, s = skins[(i * 3 + 1) % 5], t = tops[i], kid = i % 5 === 2 ? .82 : 1; g.save(); g.translate(x, y + 128); g.scale(kid * 1.02, kid); g.lineCap = 'round';
-      g.fillStyle = '#23283a'; g.beginPath(); g.roundRect(-24, -34, 48, 40, 10); g.fill();
-      g.strokeStyle = t; g.lineWidth = 15; g.beginPath(); if (up) { g.moveTo(-23, -70); g.lineTo(-37, -92); g.moveTo(23, -70); g.lineTo(37, -92); } else { g.moveTo(-24, -68); g.lineTo(-31, -40); g.moveTo(24, -68); g.lineTo(31, -40); } g.stroke();
-      g.strokeStyle = s; g.lineWidth = 9; g.beginPath(); if (up) { g.moveTo(-38, -94); g.lineTo(-33, -118); g.moveTo(38, -94); g.lineTo(33, -118); } else { g.moveTo(-30, -38); g.lineTo(-12, -30); g.moveTo(30, -38); g.lineTo(12, -30); } g.stroke();
-      var gr = g.createLinearGradient(0, -80, 0, -24); gr.addColorStop(0, t); gr.addColorStop(1, shade(t[0] === '#' && t.length === 7 ? t : '#222222', .62)); g.fillStyle = gr; g.beginPath(); g.roundRect(-27, -80, 54, 56, 15); g.fill();
-      if (i % 3 === 0) { g.fillStyle = 'rgba(255,255,255,.7)'; g.font = '800 22px sans-serif'; g.textAlign = 'center'; g.fillText(String((i * 7) % 40 + 1), 0, -46); }
-      g.fillStyle = s; g.fillRect(-6, -86, 12, 10); g.beginPath(); g.ellipse(0, -97, 13, 15, 0, 0, 7); g.fill();
-      g.fillStyle = 'rgba(20,10,5,.75)'; g.fillRect(-7, -99, 4, 3); g.fillRect(3, -99, 4, 3); if (up) { g.beginPath(); g.ellipse(0, -89, 4.5, 3.5, 0, 0, 7); g.fill(); }
-      if (i % 4 !== 1) { g.fillStyle = i % 2 ? look.tp : look.ta; g.beginPath(); g.ellipse(0, -103, 14.5, 11, 0, Math.PI, 0); g.fill(); g.beginPath(); g.ellipse(0, -102, 17, 4, 0, 0, 7); g.fill(); } else { g.fillStyle = hair[i % 6]; g.beginPath(); g.ellipse(0, -102, 14.5, 13, 0, Math.PI, 0); g.fill(); g.fillRect(-14.5, -103, 5, 16); g.fillRect(9.5, -103, 5, 16); }
-      g.restore();
-    }
-    return c;
+  /* the fans are pictures of 3D people; the lower half of the file says which bits are shirt or cap, to dye in team colors */
+  function crowd(look, im) {
+    var w = im.width, h = im.height / 2, c = canvas(w, h * 2), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); var a = g.getImageData(0, 0, w, h), m = g.getImageData(0, h, w, h).data, d = a.data;
+    var tops = [look.tp, look.tp, '#e9e6de', look.ta, look.tp, '#30343f', look.tp, look.ta, '#fff', look.tp, '#e9e6de', look.tp, '#fff', look.tp, look.ta, '#8a8f9b'].map(function (x) { return x === '#fff' ? [255, 255, 255] : [1, 3, 5].map(function (i) { return parseInt(x.substr(i, 2), 16); }); }), caps = [look.tp, look.ta].map(function (x) { return [1, 3, 5].map(function (i) { return parseInt(x.substr(i, 2), 16); }); });
+    for (var i = 0, n = w * h; i < n; i++) { var q = i * 4, k = Math.floor(i % w / (w / 16)), v = m[q];
+      if (d[q + 3] < 8) { d[q] = d[q + 1] = d[q + 2] = 70; continue; } if (v < 60) continue; var t = v > 190 ? tops[k] : caps[k % 2], l = d[q + 1] / 255 / (v > 190 ? .74 : .62); for (var j = 0; j < 3; j++) d[q + j] = Math.min(255, t[j] * l + 10); }
+    return a;
   }
+  /* ---------- the player's team card, if this phone has one ---------- */
+  function js(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  function cutout(key) { // read the photo the app already saved on this phone; nothing is fetched or sent
+    return new Promise(function (ok) { try { var q = indexedDB.open('bp-tc', 1); q.onupgradeneeded = function () { q.result.createObjectStore('img'); }; q.onerror = function () { ok(null); }; q.onsuccess = function () { try { var r = q.result.transaction('img').objectStore('img').get(key); r.onsuccess = function () { q.result.close(); ok(r.result || null); }; r.onerror = function () { q.result.close(); ok(null); }; } catch (e) { ok(null); } }; } catch (e) { ok(null); } });
+  }
+  function myPhoto(P) {
+    var id = P.linked && P.data.id; if (!id) return Promise.resolve(null); var last = js('bp-last') || {}, real = window.BP_TEST ? window.BP_REAL : true, org = real && last.org ? last.org : 'sample', L = org === 'sample' ? ((P.team || {}).tc || {}).ph : js('bp-tcl-' + org);
+    L = (Array.isArray(L) ? L : []).filter(function (p) { return p && p.who === 'p:' + id; }); var n = L[L.length - 1]; if (!n) return Promise.resolve(null); var hero = L.filter(function (p) { return p.id === n.h; })[0] || n;
+    return cutout(org + ':' + hero.id).then(function (u) { return u ? picture(u).then(function (im) { return im && { ph: hero, im: im }; }) : null; });
+  }
+  var artP = null;
+  function cardArt() { return window.CardArt ? Promise.resolve(window.CardArt) : artP || (artP = new Promise(function (ok, no) { var t = document.createElement('script'), m = document.querySelector('meta[name="bp-build"]'); t.src = HERE.replace(/arcade\/derby3d\/$/, '') + 'card-art.js?b=' + (m ? m.content : ''); t.onload = function () { ok(window.CardArt); }; t.onerror = function () { artP = null; no(new Error('cards')); }; document.head.appendChild(t); })); }
   function wall(look, logo) {
     var c = canvas(2048, 205), g = c.getContext('2d'); g.fillStyle = shade(look.tp, .55); g.fillRect(0, 0, 2048, 205); g.fillStyle = look.ta; g.fillRect(0, 0, 2048, 15); g.textAlign = 'center'; g.textBaseline = 'middle';
     [[256, look.name.toUpperCase(), '#fff'], [768, 'HIT IT HERE', look.ta], [1280, 'BASEPATHS', '#fff'], [1792, 'GO DEEP', look.ta]].forEach(function (t) { g.fillStyle = t[2]; fit(g, t[1], 'italic 800 $px ' + FACE, 120, 390); g.fillText(t[1], t[0], 114); });
@@ -119,18 +126,18 @@
     var tok = api.G.tok, el = document.createElement('div'), root = document.getElementById('game'), me = store(), P = api.P;
     var Z = window.ZTC || {}, look = { tp: Z.tp || '#5C068C', ta: Z.ta || '#FFC93D', name: Z.name || 'Basepaths' }; if (Z.bd) { look.tp = '#5C068C'; look.ta = '#F2B632'; look.name = 'BigDawgz'; }
     look.short = look.name.replace(/\s*\d+U$/i, '').slice(0, 14);
-    var nm = (P.data.n || me.name || 'Slugger').split(/\s+/), last = nm[nm.length > 1 ? nm.length - 1 : 0].slice(0, 12); me.no = me.no || P.data.num || 7; if (me.skin == null) me.skin = 1; me.lefty = me.lefty || 0;
+    var nm = (P.data.n || me.name || 'Slugger').split(/\s+/), last = (/^\d+$/.test(nm[nm.length - 1]) ? nm.join(' ') : nm[nm.length - 1]).slice(0, 12); me.no = me.no || P.data.num || 7; if (me.skin == null) me.skin = 1; me.lefty = me.lefty || 0;
     root.className = 'fxapp'; el.className = 'd3'; el.style.setProperty('--tm', look.tp); el.style.setProperty('--ac', look.ta);
     el.innerHTML = '<canvas class="d3c" aria-label="Home Run Derby. A hitter in a ballpark at night."></canvas><div class="d3h"></div><div class="d3m"><div class="d3load"><b>Turning on the lights</b><i></i></div></div>';
     document.body.appendChild(el); document.body.classList.add('d3on'); if (/Test copy/.test(document.body.textContent)) el.style.setProperty('--dn', '16px');
-    var cv = el.querySelector('canvas'), hud = el.querySelector('.d3h'), menu = el.querySelector('.d3m'), draw = null, snd = Audio(api.S), raf = 0, gone = false, logo = null, H = null, seen = 0, playing = false, onOver = null, hintLeft = me.played ? 0 : 3;
+    var cv = el.querySelector('canvas'), hud = el.querySelector('.d3h'), menu = el.querySelector('.d3m'), draw = null, snd = Audio(api.S), raf = 0, gone = false, logo = null, mine = null, cardUp = false, H = null, seen = 0, playing = false, onOver = null, hintLeft = me.played ? 0 : 3;
     function hush() { if (document.hidden) snd.hush(); }
     document.addEventListener('visibilitychange', hush);
     function leave() { if (gone) return; gone = true; document.removeEventListener('visibilitychange', hush); cancelAnimationFrame(raf); snd.stop(); if (draw) draw.end(); el.remove(); document.body.classList.remove('d3on'); ['keydown', 'resize'].forEach(function (k, i) { window.removeEventListener(k, [keys, size][i]); }); window.__d3 = null; }
     function quit() { leave(); api.levels(); }
     function sorry(e) { if (window.console) console.error(e); menu.className = 'd3m'; menu.innerHTML = '<div class="d3box"><h2>The lights won’t come on</h2><p>This game needs a newer phone or browser, or a better connection.</p><button class="d3go" data-d="retry">Try again</button><a class="d3sub" href="fx.html?g=derby">Play the old version</a></div>'; }
 
-    var state = { team: rgb(look.tp), gold: rgb(look.ta), skin: rgb(SKIN[me.skin]), coachSkin: rgb(SKIN[2]), fire: 0, flying: 0, crowd: 1, flash: 0, hit: 0, trail: [.5, .5, .55], fat: 1, exposure: 1.18 };
+    var state = { team: rgb(look.tp), gold: rgb(look.ta), skin: TINT[me.skin], dark: me.skin > 2, ghost: 0, blur: 0, coachSkin: TINT[2], fire: 0, flying: 0, crowd: 1, flash: 0, hit: 0, trail: [.5, .5, .55], fat: 1, exposure: 1.10 };
     var scale = 1, slowFrames = 0, prev = 0, frames = 0;
     function size() { if (!draw) return; var d = Math.min(window.devicePixelRatio || 1, 2) * scale; draw.size(Math.max(2, Math.round(cv.clientWidth * d)), Math.max(2, Math.round(cv.clientHeight * d))); }
     function arr(T, at) { return new T(kit.e.memory.buffer, at[0], at[1]); }
@@ -140,9 +147,9 @@
       if (document.visibilityState === 'visible' && !el.dataset.fixed) { frames++; if (dt > .026) slowFrames++; if (frames > 70) { if (slowFrames > 42 && scale > .5) { scale = Math.max(.5, scale * .8); state.lean = 1; state.crowd = Math.max(.5, state.crowd - .15); size(); } frames = slowFrames = 0; } }
     }
     function advance(dt) {
-      var e = kit.e, a = kit.a; e.d_frame(kit.game, dt, cv.clientWidth / Math.max(1, cv.clientHeight), a.joints[0], a.joints[1], a.swingAt[0], a.swingAt[1], a.swingTurn[0], a.swingTurn[1], a.pitchAt[0], a.pitchAt[1], a.pitchTurn[0], a.pitchTurn[1], kit.sparks, kit.nSparks, kit.out, 900);
-      var o = arr(Float32Array, [kit.out, 900]); H = o.subarray(844, 892); words();
-      state.flying = H[0] === 4 ? 1 : 0; var hot = H[16] >= 3; state.fire += ((hot && playing ? 1 : 0) - state.fire) * Math.min(1, dt * 4); state.hit *= Math.exp(-dt * 6); state.flash *= Math.exp(-dt * 2.2);
+      var e = kit.e, a = kit.a; e.d_frame(kit.game, dt, cv.clientWidth / Math.max(1, cv.clientHeight), a.joints[0], a.joints[1], a.swingAt[0], a.swingAt[1], a.swingTurn[0], a.swingTurn[1], a.pitchAt[0], a.pitchAt[1], a.pitchTurn[0], a.pitchTurn[1], a.walkAt[0], a.walkAt[1], a.walkTurn[0], a.walkTurn[1], kit.sparks, kit.nSparks, kit.out, 920);
+      var o = arr(Float32Array, [kit.out, 920]); H = o.subarray(844, 892); words();
+      state.flying = H[0] === 4 ? 1 : 0; state.blur = playing && H[0] === 7 ? 1 : 0; state.ghost += ((playing && H[0] >= 1 && H[0] <= 3 && !H[43] ? .92 : 0) - state.ghost) * Math.min(1, dt * (H[43] ? 22 : 9)); var hot = H[16] >= 3; state.fire += ((hot && playing ? 1 : 0) - state.fire) * Math.min(1, dt * 4); state.hit *= Math.exp(-dt * 6); state.flash *= Math.exp(-dt * 2.2);
       state.trail = H[0] !== 4 ? [.10, .10, .12] : hot ? [2.2, .7, .10] : H[17] ? [1.8, 1.0, .15] : H[3] > 95 ? [.95, .88, .62] : [.35, .35, .4]; state.fat = H[0] === 4 ? 1.5 : .8; snd.crowd(o[58]); draw.frame(o, arr(Float32Array, [kit.sparks, kit.nSparks]), state);
     }
 
@@ -150,9 +157,9 @@
     var ui = {};
     function buildHud(round) {
       hud.innerHTML = '<div class="d3top"><button class="d3x" data-d="quit" aria-label="Leave the derby"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="d3bug"><span class="d3hr"><b>0</b><small>HR</small></span><span class="d3who"><b>' + esc(last) + '</b><small>' + round + '</small></span><span class="d3pips" role="img"></span></div><button class="d3x" data-d="mute" aria-label="Sound"></button></div>' +
-        '<svg class="d3aim" viewBox="-60 -60 120 120" aria-hidden="true"><circle class="ring" r="50"/><g class="pci"><path d="M-50-22V-36A14 14 0 0 1-36-50H-22M22-50H36A14 14 0 0 1 50-36V-22M50 22V36A14 14 0 0 1 36 50H22M-22 50H-36A14 14 0 0 1-50 36V22"/><circle r="21"/><path d="M-5 0H5M0-5V5"/></g></svg><i class="d3zone"></i><i class="d3spot"></i>' +
-        '<div class="d3live"><b></b><small>feet</small></div><div class="d3call" role="status" aria-live="polite"></div><div class="d3tell"></div><div class="d3hint"></div>';
-      ['hr b', 'pips', 'aim', 'zone', 'spot', 'live', 'call', 'tell', 'hint'].forEach(function (k) { ui[k.split(' ')[0]] = hud.querySelector('.d3' + k); }); ui.ring = hud.querySelector('.ring'); mute();
+        '<svg class="d3aim" viewBox="-60 -60 120 120" aria-hidden="true"><circle class="ring" r="50"/></svg><i class="d3zone"></i><i class="d3spot"></i>' +
+        '<div class="d3live"><b></b><small>feet</small></div><button class="d3ff" data-d="ff" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5l9 7-9 7zM12 5l9 7-9 7z"/></svg><span>Speed up</span></button><button class="d3sw" type="button">Swing</button><div class="d3call" role="status" aria-live="polite"></div><div class="d3tell"></div><div class="d3hint"></div>';
+      ['hr b', 'pips', 'aim', 'zone', 'spot', 'live', 'call', 'tell', 'hint', 'ff', 'sw'].forEach(function (k) { ui[k.split(' ')[0]] = hud.querySelector('.d3' + k); }); ui.ring = hud.querySelector('.ring'); mute(); ui.sw.addEventListener('pointerdown', function (ev) { ev.preventDefault(); E().d_swing(kit.game); });
     }
     function mute() { var b = hud.querySelector('[data-d=mute]'); if (b) b.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>' + (api.S.muted ? '<path d="M17 9l5 6M22 9l-5 6"/>' : '<path d="M17 8.5a5 5 0 0 1 0 7M19.6 6a8.5 8.5 0 0 1 0 12"/>') + '</svg>'; }
     var total = 0, need = '';
@@ -173,42 +180,69 @@
       if (k === 5) { feedback(); call('Swing and a miss', H[7] ? '' : '', 'bad sm'); snd.pop(); snd.groan(); hintLeft = Math.max(0, hintLeft - 1); }
       if (k === 6) { snd.pop(); call('Let it go', 'No swing used', 'sm'); }
       if (k === 7) { snd.roar(1); state.flash = 1; ui.hr.textContent = H[2]; }
-      if (k === 8 && H[25] || k === 11) { var f = Math.round(H[5]); call(k === 11 ? 'Off the scoreboard' : f >= 450 ? 'Out of this world' : f >= 425 ? 'Crushed' : H[16] === 3 ? 'On fire' : 'Home run', f + ' feet', 'hr'); say({ big: k === 11 ? 'OFF THE BOARD!' : 'HOME RUN!', sub: f + ' FT' }); if (H[16] === 3) snd.organ(true); }
-      if (k === 9 && !H[25]) { call(H[4] > 48 ? 'Popped up' : H[4] < 9 ? 'On the ground' : H[5] > 330 ? 'Just short' : 'In the park', Math.round(H[5]) + ' feet', 'sm bad'); snd.groan(); }
+      if (k === 8 && H[25] || k === 11) { var f = Math.round(H[5]), over = Math.round(H[40]); call(k === 11 ? 'Off the scoreboard' : f >= 450 ? 'Out of this world' : f >= 425 ? 'Crushed' : H[16] === 3 ? 'On fire' : 'Home run', f + ' feet' + (over >= 1 ? '<em>Over the wall by ' + over + ' ft</em>' : '<em>Just cleared the wall</em>'), 'hr'); say({ big: k === 11 ? 'OFF THE BOARD!' : 'HOME RUN!', sub: f + ' FT' }); if (H[16] === 3) snd.organ(true); }
+      if (k === 9 && !H[25] && H[41] && H[19] > 9.9) { call('Bounced over', 'Ground-rule double', 'sm bad'); snd.groan(); }
+      else if (k === 9 && !H[25]) { call(H[4] > 48 ? 'Popped up' : H[4] < 9 ? 'On the ground' : H[5] > 330 ? 'Just short' : 'In the park', Math.round(H[5]) + ' feet', 'sm bad'); snd.groan(); }
       if (k === 10) { call('Foul ball', '', 'sm bad'); snd.groan(); }
       if (k === 13) { snd.boom(); state.flash = 1; }
       if (k === 12 && onOver) { var fn = onOver; onOver = null; fn(H[2], H[20]); }
     }
     function words() {
       var n = H[29]; if (n - seen > 8) seen = n - 8; if (playing) { for (; seen < n; seen++) event(H[30 + seen % 8]); } else seen = n;
-      if (!playing) return; var ph = H[0], w = cv.clientWidth, h = cv.clientHeight, aim = ph >= 1 && ph <= 3; pips();
+      if (!playing) return; if (cardUp && H[0] !== 7) dropCard(); var ph = H[0], w = cv.clientWidth, h = cv.clientHeight, aim = ph >= 1 && ph <= 3 && !H[43]; pips(); hud.classList.toggle('walk', ph === 7); ui.ff.classList.toggle('on', ph === 4 && H[39] > .25 || ph === 5 && H[25] && H[3] > 0); ui.ff.classList.toggle('go', !!H[42]); ui.sw.classList.toggle('on', aim);
       ui.aim.style.opacity = ui.zone.style.opacity = aim ? 1 : 0; var R = H[12] * h; ui.aim.style.transform = 'translate(' + (H[10] * w) + 'px,' + (H[11] * h) + 'px) scale(' + R / 50 + ')';
       ui.zone.style.cssText = 'opacity:' + (aim ? 1 : 0) + ';left:' + H[21] * w + 'px;top:' + H[22] * h + 'px;width:' + (H[23] - H[21]) * w + 'px;height:' + (H[24] - H[22]) * h + 'px';
       // the closing ring (Easy and Medium) and the mark where the ball will cross (Easy)
       var k = H[15]; ui.ring.style.opacity = lv < 2 && k > -.25 && ph === 3 ? 1 : 0; ui.ring.setAttribute('r', 21 + Math.max(0, k) * 78); ui.ring.classList.toggle('now', k < .13);
       ui.spot.style.opacity = ph === 3 && lv === 0 && k > -.3 ? .95 : ph === 3 && lv === 1 && k < .6 && k > -.3 ? .8 : 0; ui.spot.style.transform = 'translate(' + H[13] * w + 'px,' + H[14] * h + 'px)';
       var fly = ph === 4 && H[5] > 250 && !(H[25] && H[39] < .3); ui.live.style.opacity = ph === 4 && H[18] > 60 ? 1 : 0; if (fly || ph === 4) ui.live.firstChild.textContent = Math.round(Math.min(H[18], H[5]));
-      ui.hint.innerHTML = hintLeft > 0 && ph >= 1 && ph <= 3 ? (matchMedia('(hover:hover)').matches ? 'Move the mouse to <b>aim</b>. Click to <b>swing</b>.' : 'Hold and slide to <b>aim</b>. Let go to <b>swing</b>.') : '';
+      ui.hint.innerHTML = hintLeft > 0 && ph >= 1 && ph <= 3 ? (matchMedia('(hover:hover)').matches ? 'The mouse moves the <b>bat</b>. Click to <b>swing</b>.' : lv < 2 ? 'The bat finds the ball. Tap to <b>swing</b>,<br>or slide to move the <b>bat</b> yourself.' : 'Slide to move the <b>bat</b>.<br>Let go or tap <b>Swing</b>.') : '';
     }
 
     /* ---------- hands ---------- */
     var finger = null, fx = 0, fy = 0;
     function E() { return kit && kit.e; }
-    cv.addEventListener('pointerdown', function (ev) { ev.preventDefault(); if (!playing) return; if (ev.pointerType === 'mouse') { E().d_swing(kit.game); return; } if (finger != null) { E().d_swing(kit.game); return; } finger = ev.pointerId; fx = ev.clientX; fy = ev.clientY; try { cv.setPointerCapture(finger); } catch (e) {} });
-    cv.addEventListener('pointermove', function (ev) { if (!playing) return; if (ev.pointerType !== 'mouse' && ev.pointerId !== finger) return; var h = cv.clientHeight; if (ev.pointerType === 'mouse') { if (H) E().d_slide(kit.game, (ev.clientX / h - H[10] * cv.clientWidth / h), ev.clientY / h - H[11]); return; } E().d_slide(kit.game, (ev.clientX - fx) / h * 1.15, (ev.clientY - fy) / h * 1.15); fx = ev.clientX; fy = ev.clientY; });
-    ['pointerup', 'pointercancel'].forEach(function (k) { cv.addEventListener(k, function (ev) { if (ev.pointerId !== finger) return; finger = null; if (playing && k === 'pointerup') E().d_swing(kit.game); }); });
-    function keys(ev) { if (!playing) return; var m = { ArrowLeft: [-.02, 0], ArrowRight: [.02, 0], ArrowUp: [0, -.02], ArrowDown: [0, .02] }[ev.key]; if (m) { E().d_slide(kit.game, m[0], m[1]); ev.preventDefault(); } if (ev.key === ' ' || ev.key === 'Enter') { E().d_swing(kit.game); ev.preventDefault(); } }
+    var moved = 0;
+    function swing() { E().d_swing(kit.game); }
+    cv.addEventListener('pointerdown', function (ev) {
+      ev.preventDefault(); if (!playing) return; if (H && H[0] === 7) { E().d_skip(kit.game); return; } if (ev.pointerType === 'mouse') return swing(); if (finger != null) return swing();
+      finger = ev.pointerId; fx = ev.clientX; fy = ev.clientY; moved = 0; try { cv.setPointerCapture(finger); } catch (e) {}
+    });
+    cv.addEventListener('pointermove', function (ev) {
+      if (!playing || !H) return; var h = cv.clientHeight; if (ev.pointerType === 'mouse') { E().d_hold(kit.game, 1); E().d_slide(kit.game, (ev.clientX / h - H[10] * cv.clientWidth / h), ev.clientY / h - H[11]); return; }
+      if (ev.pointerId !== finger) return; var dx = ev.clientX - fx, dy = ev.clientY - fy; moved += Math.abs(dx) + Math.abs(dy); fx = ev.clientX; fy = ev.clientY; if (moved > 7) { E().d_hold(kit.game, 1); E().d_slide(kit.game, dx / h * 1.25, dy / h * 1.25); }
+    });
+    // letting go swings
+    ['pointerup', 'pointercancel'].forEach(function (k) { cv.addEventListener(k, function (ev) { if (ev.pointerId !== finger) return; finger = null; if (!playing) return; E().d_hold(kit.game, 0); if (k === 'pointerup') swing(); }); });
+    function keys(ev) { if (!playing) return; var m = { ArrowLeft: [-.02, 0], ArrowRight: [.02, 0], ArrowUp: [0, -.02], ArrowDown: [0, .02] }[ev.key]; if (m) { E().d_hold(kit.game, 1); E().d_slide(kit.game, m[0], m[1]); ev.preventDefault(); } if (ev.target.closest && ev.target.closest('button')) return; if (ev.key === 'f' || ev.key === 'F') E().d_fast(kit.game, 1); if (ev.key === ' ' || ev.key === 'Enter') { if (H && H[0] === 7) E().d_skip(kit.game); else swing(); ev.preventDefault(); } }
     window.addEventListener('keydown', keys); window.addEventListener('resize', size);
+
+    /* ---------- walking up: the team card, or one made from the 3D hitter ---------- */
+    function makeCard() {
+      var shot = null; try { shot = draw.portrait(kit.face, state); } catch (e) {}
+      mine = Promise.all([cardArt().then(function (A) { return A.ready().then(function () { return A; }); }), myPhoto(P)]).then(function (r) {
+        var A = r[0], own = r[1], ph = own ? own.ph : {}, im = own ? own.im : shot; if (!im) return null;
+        var pk = (Array.isArray(ph.pk) ? ph.pk : []).filter(function (k) { return A.list.some(function (d) { return d.key === k; }); }), id = pk[0] || A.list[0].key;
+        return A.render(id, A.photo(own ? ph.id : 'derby-' + me.skin + me.no + Math.random(), im, ph.b), { n: own && ph.n || nm.join(' '), num: own && ph.num || me.no, pos: own ? ph.pos : 'DH', yr: (P.team && P.team.tc || {}).yr || new Date().getFullYear(), x: ph.x, y: ph.y, z: ph.z, q: ph.q }, A.team({ tp: look.tp, ta: look.ta, name: look.name, bd: !!Z.bd, logo: logo }), 1.4);
+      }).catch(function (e) { if (window.console) console.warn('card', e); return null; });
+      return mine;
+    }
+    function showCard() {
+      cardUp = true; var box = document.createElement('div'); box.className = 'd3card'; box.innerHTML = '<div class="d3cw"></div><div class="d3now"><small>Now batting</small><b>' + esc(last) + '</b><span>Number ' + me.no + '</span></div>'; hud.appendChild(box);
+      (mine || makeCard()).then(function (c) { if (!c || !box.isConnected) return; c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Team card for ' + nm.join(' ')); var w = box.querySelector('.d3cw'); w.appendChild(c); w.insertAdjacentHTML('beforeend', '<i></i>'); box.classList.add('on'); }); snd.organ(true); snd.roar(.5);
+      say({ big: last.toUpperCase(), sub: 'NUMBER ' + me.no });
+    }
+    function dropCard() { cardUp = false; var b = hud.querySelector('.d3card'); if (b) { b.classList.add('off'); setTimeout(function () { b.remove(); }, 260); } }
 
     /* ---------- the tournament ---------- */
     var seed = Math.floor(Math.random() * 50000) + 1, R = { n: 0, hr: 0, best: 0, field: RIVALS.map(function (r) { return { n: r[0], p: r[1] }; }) };
     function roll(r, k) { return kit.e.d_rival(lv, SWINGS[k], r.p, seed + r.n.length * 977 + r.n.charCodeAt(1) * 31 + k * 4001) >>> 0; }
     function playRound(k) {
       R.n = k; total = SWINGS[k]; var foe = R.foe; need = k ? foe.n.split(' ')[1] + ' hit ' + foe.s : 'Top 4 move on'; menu.className = 'd3m off'; buildHud(ROUND[k] + (k ? ' · beat ' + foe.s : '')); playing = true;
-      kit.e.d_start(kit.game, lv, me.lefty ? 1 : 0, total, (seed + k * 131) % 60000); onOver = function (hr, best) { R.hr += hr; R.best = Math.max(R.best, best); setTimeout(function () { if (!gone) roundOver(k, hr); }, 900); };
+      kit.e.d_start(kit.game, lv, me.lefty ? 1 : 0, total, (seed + k * 131) % 60000); if (k !== 1) { kit.e.d_walk(kit.game); showCard(); } onOver = function (hr, best) { R.hr += hr; R.best = Math.max(R.best, best); setTimeout(function () { if (!gone) roundOver(k, hr); }, 900); };
     }
     function row(p, i, on, cut) { return '<li class="' + (p.me ? 'me ' : '') + (on ? 'in' : 'out') + (cut ? ' cut' : '') + '"><i>' + (i + 1) + '</i><span>' + esc(p.n) + '</span><b>' + p.s + '</b></li>'; }
-    function sheet(html) { playing = false; finger = null; hud.innerHTML = ''; menu.className = 'd3m low'; menu.innerHTML = '<div class="d3box">' + html + '</div>'; }
+    function sheet(html) { playing = false; cardUp = false; finger = null; hud.innerHTML = ''; menu.className = 'd3m low'; menu.innerHTML = '<div class="d3box">' + html + '</div>'; }
     function roundOver(k, hr) {
       if (k === 0) {
         var all = R.field.map(function (r) { return { n: r.n, p: r.p, s: roll(r, 0) }; }); all.push({ n: last, me: 1, s: hr }); all.sort(function (a, b) { return b.s - a.s || (b.me || 0) - (a.me || 0); }); var at = all.findIndex(function (p) { return p.me; }); R.left = all.slice(0, 4).filter(function (p) { return !p.me; }); var ok = at < 4; if (ok) { var f = R.left[Math.min(R.left.length - 1, 2 - Math.min(at, 2))]; R.foe = { n: f.n, p: f.p, s: Math.max(3, roll(f, 1)) }; R.other = R.left.filter(function (p) { return p.n !== f.n; }); }
@@ -226,11 +260,11 @@
         '<div class="d3row"><span>Number</span><div class="d3num"><button data-d="no:-1" aria-label="Lower number">−</button><b>' + me.no + '</b><button data-d="no:1" aria-label="Higher number">+</button></div></div><div class="d3row"><span>Hitter</span><div class="d3sk">' + SKIN.map(function (c, i) { return '<button data-d="skin:' + i + '" style="background:' + c + '" aria-label="Skin tone ' + (i + 1) + '" aria-pressed="' + (i === me.skin) + '"></button>'; }).join('') + '</div></div>' +
         '<button class="d3go" data-d="play">Play ball</button><p class="d3fine">' + LV[lv] + ' · 8 sluggers, 3 rounds, 1 champion</p></div>';
     }
-    function dress() { state.skin = rgb(SKIN[me.skin]); draw.picture('jersey', jersey(look, me.no, last)); store(me); }
+    function dress() { state.skin = TINT[me.skin]; state.dark = me.skin > 2; draw.picture('jersey', jersey(look, me.no, last)); mine = null; store(me); }
     el.addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-d]'); if (!b) return; var d = b.dataset.d.split(':'), v = +d[1]; api.S.ctx();
       if (d[0] === 'quit') return quit(); if (d[0] === 'retry') { menu.innerHTML = '<div class="d3load"><b>Turning on the lights</b><i></i></div>'; return go(); }
-      if (d[0] === 'mute') { api.S.setMuted(!api.S.muted); return mute(); } if (d[0] === 'play') return playRound(0); if (d[0] === 'next') return playRound(R.n + 1); if (d[0] === 'done') return done();
+      if (d[0] === 'mute') { api.S.setMuted(!api.S.muted); return mute(); } if (d[0] === 'ff') { kit.e.d_fast(kit.game, H[42] ? 0 : 1); return; } if (d[0] === 'play') return playRound(0); if (d[0] === 'next') return playRound(R.n + 1); if (d[0] === 'done') return done();
       if (d[0] === 'bat') me.lefty = v; if (d[0] === 'skin') me.skin = v; if (d[0] === 'no') me.no = (me.no + v + 100) % 100; dress(); setup();
     });
     cv.addEventListener('webglcontextlost', function (ev) { ev.preventDefault(); if (gone) return; cancelAnimationFrame(raf); playing = false; draw = null; sorry('lost'); });
@@ -238,11 +272,12 @@
     function go() {
       var fonts = document.fonts ? Promise.race([Promise.all(['800 40px "Barlow Condensed"', 'italic 800 40px "Barlow Condensed"', '700 40px "Barlow Condensed"', '40px Lobster'].map(function (f) { return document.fonts.load(f); })).catch(function () {}), new Promise(function (r) { setTimeout(r, 2500); })]) : 0;
       var src = !Z.logo || Z.logo === 'TEAMLOGO' ? api.IMG + 'team-logo.png' : Z.logo;
-      Promise.all([load(), picture(src), fonts]).then(function (r) {
-        if (gone || !api.alive(tok)) return leave(); logo = r[1]; var lc = canvas(256, 256); if (logo) { var k = 246 / Math.max(logo.width, logo.height); lc.getContext('2d').drawImage(logo, 128 - logo.width * k / 2, 128 - logo.height * k / 2, logo.width * k, logo.height * k); }
-        if (draw) return; draw = new window.Derby3DDraw(cv, { assets: kit.mesh, keep: !!window.__keep, pics: { logo: lc, jersey: jersey(look, me.no, last), coach: jersey(look, 42, 'Coach'), fans: crowd(look), wall: wall(look, logo), led: ribbon(look), sign: sign(), screen: board(look, logo, { big: 'HOME RUN DERBY', sub: look.name.toUpperCase() }) } });
+      var mb = document.querySelector('meta[name="bp-build"]'), art = ['skin1', 'skin2', 'cloth', 'bits', 'grass', 'fans'];
+      Promise.all([load(), picture(src), fonts].concat(art.map(function (n) { return picture(HERE + n + '.webp?b=' + (mb ? mb.content : '')); }))).then(function (r) {
+        if (gone || !api.alive(tok)) return leave(); logo = r[1]; var pic = {}; art.forEach(function (n, i) { if (!r[3 + i]) throw new Error(n); pic[n] = r[3 + i]; }); var lc = canvas(256, 256); if (logo) { var k = 246 / Math.max(logo.width, logo.height); lc.getContext('2d').drawImage(logo, 128 - logo.width * k / 2, 128 - logo.height * k / 2, logo.width * k, logo.height * k); }
+        if (draw) return; draw = new window.Derby3DDraw(cv, { assets: kit.mesh, keep: !!window.__keep, pics: { logo: lc, jersey: jersey(look, me.no, last), coach: jersey(look, 42, 'Coach'), fans: crowd(look, pic.fans), skin1: pic.skin1, skin2: pic.skin2, cloth: pic.cloth, bits: pic.bits, grass: pic.grass, wall: wall(look, logo), led: ribbon(look), sign: sign(), screen: board(look, logo, { big: 'HOME RUN DERBY', sub: look.name.toUpperCase() }) } });
         size(); setup(); prev = performance.now(); raf = requestAnimationFrame(tick);
-        window.__d3 = { kit: kit, state: state, draw: draw, advance: advance, start: playRound, hold: function () { cancelAnimationFrame(raf); el.dataset.fixed = 1; }, auto: function (v) { kit.e.d_auto(kit.game, v); }, get H() { return H; }, over: roundOver, R: R };
+        window.__d3 = { kit: kit, state: state, draw: draw, advance: advance, start: playRound, hold: function () { cancelAnimationFrame(raf); el.dataset.fixed = 1; }, auto: function (v) { kit.e.d_auto(kit.game, v); }, card: function () { return mine || makeCard(); }, get H() { return H; }, over: roundOver, R: R };
       }).catch(sorry);
     }
     go();

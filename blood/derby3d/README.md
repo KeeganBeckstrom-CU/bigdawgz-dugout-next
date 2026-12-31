@@ -7,8 +7,17 @@ Test: `blood test` here. Build:
 
     blood build derby3d.root --target wasm32-unknown-unknown --emit cdylib -o ../../test/assets/arcade/derby3d/derby.wasm
 
-`players.bin` holds the two players and their recorded swing and pitch (gzip). It is made by the scripts in `art/`
-(run `bake.py` with numpy, from a folder holding the two downloads under `assets/mh` and `assets/cmu`):
-- Body: MakeHuman base mesh and rig, CC0.
-- Motion: Carnegie Mellon Graphics Lab Motion Capture Database, subject 124 (baseball swing and pitch), free to use.
-  The data was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+`players.bin` holds the two players and their recorded swing, pitch and walk (gzip). The `.webp` files are the skin,
+cloth, shoes and eyes, grass and crowd. They are made by the scripts in `art/` (`bake.py`, `texs.py` and `crowd.py`, with
+numpy, scipy and Pillow), run from a folder holding the downloads under `assets/mh`, `assets/makehuman-data` and `assets/cmu`,
+and an `out` folder.
+
+Credits:
+- Body, skins, clothes, shoes and hair: MakeHuman (CC0). The crowd is made from the same people. The baseball uniform is our own.
+- Motion: Carnegie Mellon Graphics Lab Motion Capture Database, subject 124 (baseball swing and pitch) and subject 35 (walk),
+  free to use. The data was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+- Grass photo: based on "dark grass" (http://opengameart.org/content/dark-grass) and "Backgrounds for topdown games"
+  (http://opengameart.org/content/backgrounds-topdown-games), CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), by way of three.js. Resized and recolored.
+
+The team card shown on the walk to the plate is drawn on the phone from a photo the app already saved there.
+Nothing is fetched from the team database or sent anywhere.
