@@ -58,9 +58,9 @@
     return c;
   }
   /* the fans are pictures of 3D people; the lower half of the file says which bits are shirt or cap, to dye in team colors */
-  function crowd(look, im) {
+  function crowd(look, im, wear) {
     var w = im.width, h = im.height / 2, c = canvas(w, h * 2), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); var a = g.getImageData(0, 0, w, h), m = g.getImageData(0, h, w, h).data, d = a.data;
-    var tops = [look.tp, look.tp, '#e9e6de', look.ta, look.tp, '#30343f', look.tp, look.ta, '#fff', look.tp, '#e9e6de', look.tp, '#fff', look.tp, look.ta, '#8a8f9b'].map(function (x) { return x === '#fff' ? [255, 255, 255] : [1, 3, 5].map(function (i) { return parseInt(x.substr(i, 2), 16); }); }), caps = [look.tp, look.ta].map(function (x) { return [1, 3, 5].map(function (i) { return parseInt(x.substr(i, 2), 16); }); });
+    var tops = [look.tp, look.tp, '#e9e6de', look.ta, look.tp, '#30343f', look.tp, look.ta, '#fff', look.tp, '#e9e6de', look.tp, '#fff', look.tp, look.ta, '#8a8f9b']; if (wear) tops = wear.tops; tops = tops.map(function (x) { return x === '#fff' ? [255, 255, 255] : [1, 3, 5].map(function (i) { return parseInt(x.substr(i, 2), 16); }); }); var caps = (wear ? wear.caps : [look.tp, look.ta]).map(function (x) { return [1, 3, 5].map(function (i) { return parseInt(x.substr(i, 2), 16); }); });
     for (var i = 0, n = w * h; i < n; i++) { var q = i * 4, k = Math.floor(i % w / (w / 16)), v = m[q];
       if (d[q + 3] < 8) { d[q] = d[q + 1] = d[q + 2] = 70; continue; } if (v < 60) continue; var t = v > 190 ? tops[k] : caps[k % 2], l = d[q + 1] / 255 / (v > 190 ? .74 : .62); for (var j = 0; j < 3; j++) d[q + j] = Math.min(255, t[j] * l + 10); }
     return a;
@@ -79,6 +79,16 @@
   function cardArt() { return window.CardArt ? Promise.resolve(window.CardArt) : artP || (artP = new Promise(function (ok, no) { var t = document.createElement('script'), m = document.querySelector('meta[name="bp-build"]'); t.src = HERE.replace(/arcade\/derby3d\/$/, '') + 'card-art.js?b=' + (m ? m.content : ''); t.onload = function () { ok(window.CardArt); }; t.onerror = function () { artP = null; no(new Error('cards')); }; document.head.appendChild(t); })); }
   /* has this team put its own logo in the app? Then the park wears it instead of the Basepaths name */
   function own(Z) { return !!Z && (!!Z.bd || /^data:image\//.test(Z.logo || '')); }
+  /* The loading screen: the team's logo runs across its own colors. It moves by CSS, so it keeps going while the phone is busy building the park. */
+  function loader(menu, look, src) {
+    var calm = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches, t0 = performance.now(), over = false;
+    menu.className = 'd3m d3ld'; menu.innerHTML = '<div class="ldb" role="status" aria-label="Loading"><i></i><div class="ldr"><img alt=""></div></div>'; var im = menu.querySelector('img'); im.src = src; if (/icon-192/.test(src)) im.style.borderRadius = '18%';
+    menu.style.setProperty('--dk', shade(look.tp, .5)); var b = menu.firstChild; void b.offsetWidth; b.classList.add('run');
+    return function (then) { if (over) return; over = true; if (calm) { then(); return; }
+      setTimeout(function () { b.classList.add('out'); setTimeout(then, 520); }, Math.max(0, 1000 - (performance.now() - t0))); };
+  }
+  /* words that sit on the team's second color: dark on a light one, white on a dark one */
+  function ink(c) { var v = rgb(c); return v[0] * .2126 + v[1] * .7152 + v[2] * .0722 > .2 ? '#15121c' : '#fff'; }
   function wall(look, logo, words) { words = words || ['HIT IT HERE', 'GO DEEP']; var ours = look.own && logo;
     var c = canvas(2048, 205), g = c.getContext('2d'); g.fillStyle = shade(look.tp, .55); g.fillRect(0, 0, 2048, 205); g.fillStyle = look.ta; g.fillRect(0, 0, 2048, 15); g.textAlign = 'center'; g.textBaseline = 'middle';
     [[256, look.name.toUpperCase(), '#fff'], [768, words[0], look.ta], [1280, ours ? look.name.toUpperCase() : 'BASEPATHS', '#fff'], [1792, words[1], look.ta]].forEach(function (t) { g.fillStyle = t[2]; fit(g, t[1], 'italic 800 $px ' + FACE, 120, ours ? 330 : 390); g.fillText(t[1], t[0], 114); });
@@ -136,14 +146,14 @@
     look.short = look.name.replace(/\s*\d+U$/i, '').slice(0, 14);
     var nm = (P.data.n || me.name || 'Slugger').split(/\s+/), last = (/^\d+$/.test(nm[nm.length - 1]) ? nm.join(' ') : nm[nm.length - 1]).slice(0, 12); me.no = me.no || P.data.num || 7; if (me.skin == null) me.skin = 1; me.lefty = me.lefty || 0;
     root.className = 'fxapp'; el.className = 'd3'; el.style.setProperty('--tm', look.tp); el.style.setProperty('--ac', look.ta);
-    el.innerHTML = '<canvas class="d3c" aria-label="Home Run Derby. A hitter in a ballpark at night."></canvas><div class="d3h"></div><div class="d3m"><div class="d3load"><b>Turning on the lights</b><i></i></div></div>';
+    el.innerHTML = '<canvas class="d3c" aria-label="Home Run Derby. A hitter in a ballpark at night."></canvas><div class="d3h"></div><div class="d3m"></div>';
     document.body.appendChild(el); document.body.classList.add('d3on'); if (/Test copy/.test(document.body.textContent)) el.style.setProperty('--dn', '16px');
     var cv = el.querySelector('canvas'), hud = el.querySelector('.d3h'), menu = el.querySelector('.d3m'), draw = null, snd = Audio(api.S), raf = 0, gone = false, logo = null, mine = null, cardUp = false, H = null, seen = 0, playing = false, onOver = null, lob = null, duel = null, hintLeft = me.played ? 0 : 3;
     function hush() { if (document.hidden) snd.hush(); }
     document.addEventListener('visibilitychange', hush);
     function leave() { if (gone) return; gone = true; document.removeEventListener('visibilitychange', hush); cancelAnimationFrame(raf); if (lob) lob.close(); snd.stop(); if (draw) draw.end(); el.remove(); document.body.classList.remove('d3on'); ['keydown', 'resize'].forEach(function (k, i) { window.removeEventListener(k, [keys, size][i]); }); window.__d3 = null; }
     function quit() { leave(); api.levels(); }
-    function sorry(e) { if (window.console) console.error(e); menu.className = 'd3m'; menu.innerHTML = '<div class="d3box"><h2>The lights won’t come on</h2><p>This game needs a newer phone or browser, or a better connection.</p><p class="d3why">' + esc(String(e && e.message || e || '').slice(0, 80)) + '</p><button class="d3go" data-d="retry">Try again</button><a class="d3sub" href="fx.html?g=derby">Play the old version</a></div>'; }
+    function sorry(e) { if (window.console) console.error(e); menu.className = 'd3m'; menu.innerHTML = '<div class="d3box"><h2>The park won’t load</h2><p>This game needs a newer phone or browser, or a better connection.</p><p class="d3why">' + esc(String(e && e.message || e || '').slice(0, 80)) + '</p><button class="d3go" data-d="retry">Try again</button><a class="d3sub" href="fx.html?g=derby">Play the old version</a></div>'; }
 
     var state = { team: rgb(look.tp), gold: rgb(look.ta), skin: TINT[me.skin], dark: me.skin > 2, ghost: 0, blur: 0, coachSkin: TINT[2], fire: 0, flying: 0, crowd: 1, flash: 0, hit: 0, trail: [.5, .5, .55], fat: 1, exposure: 1.10 };
     var scale = 1, slowFrames = 0, prev = 0, frames = 0;
@@ -340,7 +350,7 @@
     function dress() { state.skin = TINT[me.skin]; state.dark = me.skin > 2; draw.picture('jersey', jersey(look, me.no, last)); mine = null; store(me); }
     el.addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-d]'); if (!b || !draw && b.dataset.d !== 'quit' && b.dataset.d !== 'retry') return; var d = b.dataset.d.split(':'), v = +d[1]; api.S.ctx();
-      if (d[0] === 'quit') return quit(); if (d[0] === 'retry') { menu.innerHTML = '<div class="d3load"><b>Turning on the lights</b><i></i></div>'; return go(); }
+      if (d[0] === 'quit') return quit(); if (d[0] === 'retry') return go();
       if (d[0] === 'mute') { api.S.setMuted(!api.S.muted); return mute(); } if (d[0] === 'ff') return hurry(); if (d[0] === 'play') { newDerby(); window.__d3 && (window.__d3.R = R); return playRound(0); } if (d[0] === 'quick') return meet(RO.random({ not: foe && foe.id, by: 'pow' })); if (d[0] === 'face') return meet(RO.get(d[1])); if (d[0] === 'match' || d[0] === 'again') return playMatch(); if (d[0] === 'league') return league(); if (d[0] === 'lobby') return lobby(); if (d[0] === 'home') return setup(); if (d[0] === 'look') return dressing(); if (d[0] === 'next') return playRound(R.n + 1); if (d[0] === 'done') return done();
       if (d[0] === 'bat') me.lefty = v; if (d[0] === 'skin') me.skin = v; if (d[0] === 'no') me.no = (me.no + v + 100) % 100; dress(); dressing();
     });
@@ -349,12 +359,12 @@
     function go() {
       var fonts = document.fonts ? Promise.race([Promise.all(['800 40px "Barlow Condensed"', 'italic 800 40px "Barlow Condensed"', '700 40px "Barlow Condensed"', '40px Lobster'].map(function (f) { return document.fonts.load(f); })).catch(function () {}), new Promise(function (r) { setTimeout(r, 2500); })]) : 0;
       var src = !Z.logo || Z.logo === 'TEAMLOGO' ? api.IMG + 'team-logo.png' : Z.logo;
-      var mb = document.querySelector('meta[name="bp-build"]'), art = ['skin1', 'skin2', 'cloth', 'bits', 'grass', 'fans'];
+      var loaded = loader(menu, look, src), mb = document.querySelector('meta[name="bp-build"]'), art = ['skin1', 'skin2', 'cloth', 'bits', 'grass', 'fans'];
       Promise.all([load(), picture(src), fonts].concat(art.map(function (n) { return picture(HERE + n + '.webp?b=' + (mb ? mb.content : '')); }))).then(function (r) {
         if (gone || !api.alive(tok)) return leave(); logo = r[1]; var pic = {}; art.forEach(function (n, i) { if (!r[3 + i]) throw new Error(n); pic[n] = r[3 + i]; }); var lc = canvas(256, 256); if (logo) { var k = 246 / Math.max(logo.width, logo.height); lc.getContext('2d').drawImage(logo, 128 - logo.width * k / 2, 128 - logo.height * k / 2, logo.width * k, logo.height * k); }
         capLogo = lc; if (draw) return; draw = new window.Derby3DDraw(cv, { assets: kit.mesh, keep: !!window.__keep, pics: { logo: lc, jersey: jersey(look, me.no, last), coach: jersey(look, 42, 'Coach'), fans: crowd(look, pic.fans), skin1: pic.skin1, skin2: pic.skin2, cloth: pic.cloth, bits: pic.bits, grass: pic.grass, wall: wall(look, logo), led: ribbon(look), sign: sign(look, logo), screen: board(look, logo, { big: 'HOME RUN DERBY', sub: look.name.toUpperCase() }) } });
-        size(); setup(); prev = performance.now(); raf = requestAnimationFrame(tick);
-        window.__d3 = { kit: kit, state: state, draw: draw, advance: advance, start: playRound, hold: function () { cancelAnimationFrame(raf); el.dataset.fixed = 1; }, auto: function (v) { kit.e.d_auto(kit.game, v); }, card: function () { return mine || makeCard(); }, get H() { return H; }, over: roundOver, R: R, meet: function (id) { meet(RO.get(id)); } };
+        size(); loaded(function () { if (gone || !draw) return; setup(); prev = performance.now(); raf = requestAnimationFrame(tick);
+        window.__d3 = { kit: kit, state: state, draw: draw, advance: advance, start: playRound, hold: function () { cancelAnimationFrame(raf); el.dataset.fixed = 1; }, auto: function (v) { kit.e.d_auto(kit.game, v); }, card: function () { return mine || makeCard(); }, get H() { return H; }, over: roundOver, R: R, meet: function (id) { meet(RO.get(id)); } }; });
       }).catch(sorry);
     }
     go();
@@ -365,7 +375,7 @@
   var def = { name: 'Home Run Derby', icon: 'derby', blurb: 'A real ballpark at night. Aim, time it, and hit it into the seats.', unit: 'home runs',
     lv: ['Slow pitches and a ring that shows when to swing.', 'A little quicker, a little less help.', 'Real batting practice speed. No ring.', 'Fast, with movement. Every inch counts.'] };
   /* the ballpark, players, pictures and sounds, for the other 3D games */
-  window.BP3D = { own: own, load: load, get: function (f) { return get(f); }, here: HERE, picture: picture, canvas: canvas, jersey: jersey, crowd: crowd, wall: wall, ribbon: ribbon, sign: sign, board: board, Audio: Audio, fit: fit, face: FACE, rgb: rgb, shade: shade, esc: esc, skin: SKIN, tint: TINT };
+  window.BP3D = { own: own, loader: loader, ink: ink, load: load, get: function (f) { return get(f); }, here: HERE, picture: picture, canvas: canvas, jersey: jersey, crowd: crowd, wall: wall, ribbon: ribbon, sign: sign, board: board, Audio: Audio, fit: fit, face: FACE, rgb: rgb, shade: shade, esc: esc, skin: SKIN, tint: TINT };
   window.FX_EXTRA = window.FX_EXTRA || {};
   window.FX_EXTRA.derby3 = { def: def, run: visit, top: function () { return '<div class="pkmode"><button class="on" type="button" aria-pressed="true"><b>New version</b><small>Its own high score</small></button><a href="fx.html?g=derby"><b>Old version</b><small>Same as always</small></a></div>'; } };
   if (/[?&]g=derby2\b/.test(location.search)) location.replace(location.search.replace('g=derby2', 'g=derby3'));
