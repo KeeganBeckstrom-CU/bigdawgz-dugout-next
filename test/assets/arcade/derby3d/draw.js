@@ -399,15 +399,22 @@ if (!s.blur) glows(1); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.dep
         use('park'); lit(o, s); parkOn(o); f1('uNear', 1); gl.drawElements(gl.TRIANGLES, A.parkIdx.length, gl.UNSIGNED_INT, 0); f1('uNear', 0);
       }
       use('player'); lit(o, s); bind('uCloth', T.cloth, 3); bind('uBits', T.bits, 4); bind('uEnv', env, 5, gl.TEXTURE_CUBE_MAP); gl.bindVertexArray(geo.players);
-      s.men.forEach(function (m) {
+      function people(list) { list.forEach(function (m) {
         var g = m.near ? m.mesh : m.far; bind('uLogo', T[m.logo || 'logo'], 1); bind('uJersey', T[m.jersey], 0); bind('uSkinT', m.dark ? T.skin2 : T.skin1, 2); f1('uFlip', m.flip); f1('uRecv', m.lit ? 1 : 0); f1('uBare', m.bare ? 1 : 0); f1('uGear', m.gear ? 1 : 0); v3('uSkin', m.skin); v3('uTeam', m.team); v3('uGold', m.gold);
         gl.uniform4fv(U('uB'), o.subarray(m.at, m.at + 288)); gl.drawElements(gl.TRIANGLES, g[1], gl.UNSIGNED_SHORT, g[0] * 2);
-      });
+      }); }
+      people(s.men);
       if (s.batOn) bat(o, s, o.subarray(s.batAt, s.batAt + 12), 1, 0);
       if (o[55] > 0) { use('ball'); lit(o, s); gl.uniform4f(U('uBall'), o[52], o[53], o[54], o[55]); f1('uSpin', o[56]); f1('uGoldB', 0); f1('uFire', 0); gl.bindVertexArray(geo.ball); gl.drawElements(gl.TRIANGLES, geo.ballN, gl.UNSIGNED_SHORT, 0); }
       if (!soft) world(o, s);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); use('glow'); m4('uVP', vp); f1('uAsp', W / H); f1('uSize', s.glow || 21); gl.uniform3f(U('uCol'), .8, .8, .8); gl.bindVertexArray(geo.glow); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, A.lamps.length / 3);
-      gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); film(o[19], s);
+      gl.depthMask(true); gl.disable(gl.BLEND);
+      if (s.peek) { // a second, smaller camera in one corner of the picture
+        var k = s.peek, r = k.rect; o.set(k.vp, 0); o.set(k.eye, 16); gl.enable(gl.SCISSOR_TEST); gl.scissor(r[0], r[1], r[2], r[3]); gl.viewport(r[0], r[1], r[2], r[3]); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        ground(o, k, 0); use('park'); lit(o, s); parkOn(o); f1('uNear', 0); gl.drawElements(gl.TRIANGLES, A.parkIdx.length, gl.UNSIGNED_INT, 0);
+        use('player'); lit(o, s); bind('uCloth', T.cloth, 3); bind('uBits', T.bits, 4); bind('uEnv', env, 5, gl.TEXTURE_CUBE_MAP); gl.bindVertexArray(geo.players); people(k.men); gl.disable(gl.SCISSOR_TEST); gl.viewport(0, 0, W, H);
+      }
+      gl.disable(gl.DEPTH_TEST); film(o[19], s);
     };
     /* the hitter alone on a clear background, for a team card */
     self.portrait = function (o, s) {

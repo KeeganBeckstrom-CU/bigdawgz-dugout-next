@@ -84,7 +84,8 @@ pub fn s_frame(mut g: Game, dt: f32, aspect: f32, joints: [f32], roots: [f32], t
         let m = g.men[i]
         let show = if i == ME { lying } else { m.on != 0 && in_view(g, aspect, m.at) }
         // the pitcher and catcher hold the ball, so their hands are needed even out of sight
-        let need = show || i == PITCHER || i == CATCHER || g.rel_at > 0.0 && g.rel_from.to_u64() == i || g.holder.to_u64() == i || g.rel_to.to_u64() == i
+        // the runner and the man holding him on are needed for the picture of his lead
+        let need = show || i == ME && watching(g) || i == cover_behind(g.base) || i == PITCHER || i == CATCHER || g.rel_at > 0.0 && g.rel_from.to_u64() == i || g.holder.to_u64() == i || g.rel_to.to_u64() == i
         if need { write_man(mut g.men[i], joints, roots, turns, mut out, O_MEN + i * 288) }
         let at = O_INFO + i * 8
         let info: [f32; 8] = [if show { 1.0 } else { 0.0 }, if i == ME || i == HITTER { 0.0 } else if i == COACH { 2.0 } else { 1.0 }, if m.lefty != 0 { -1.0 } else { 1.0 }, m.at.x, m.at.z, size(less(m.at, g.eye)), if m.now >= BAT.to_f32() { 1.0 } else { 0.0 }, 0.0]
