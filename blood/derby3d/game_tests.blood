@@ -205,7 +205,7 @@ test "fast forward ends the flight sooner with the same result" {
     let (n0, h0, c0) = seen[0]
     let (n1, h1, c1) = seen[1]
     assert h0 == 1 && h1 == 1
-    assert n1 * 4 < n0
+    assert n1 * 8 < n0
     assert std.f32.abs(c0 - c1) < 1.0
 }
 
@@ -286,5 +286,26 @@ test "better hitters win more short matches, and nobody hits everything" {
             assert far < 500.0 && far > -400.0
         }
         assert strong > weak + 30 && weak > 40 && strong < 300
+    }
+}
+
+test "the camera never moves while there is a pitch to hit" {
+    let shapes: [f32; 3] = [0.46, 0.56, 2.1]
+    for a in 0..3 {
+        let g = blank()
+        start(mut g, 0, 0, 3, 9)
+        step(mut g, 1.0 / 60.0)
+        aim_camera(mut g, 1.0 / 60.0, shapes[a])
+        let (eye, look, fov) = (g.eye, g.look, g.fov)
+        let n: u32 = 0
+        while g.phase != AFTER && n < 1000 {
+            step(mut g, 1.0 / 60.0)
+            aim_camera(mut g, 1.0 / 60.0, shapes[a])
+            assert size(less(g.eye, eye)) < 0.001
+            assert size(less(g.look, look)) < 0.001
+            assert std.f32.abs(g.fov - fov) < 0.0001
+            n += 1
+        }
+        assert g.phase == AFTER
     }
 }
