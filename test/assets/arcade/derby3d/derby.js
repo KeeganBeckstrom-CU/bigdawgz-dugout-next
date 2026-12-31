@@ -143,7 +143,8 @@
     function arr(T, at) { return new T(kit.e.memory.buffer, at[0], at[1]); }
     function tick(now) {
       if (gone) return; if (!api.alive(tok)) return leave(); raf = requestAnimationFrame(tick);
-      var dt = Math.min((now - prev) / 1000 || .016, .05); prev = now; advance(dt);
+      var dt = Math.max(0, Math.min((now - prev) / 1000 || .016, .05)); // the first frame's time can be a hair before prev
+      prev = now; advance(dt);
       if (document.visibilityState === 'visible' && !el.dataset.fixed) { frames++; if (dt > .026) slowFrames++; if (frames > 70) { if (slowFrames > 42 && scale > .5) { scale = Math.max(.5, scale * .8); state.lean = 1; state.crowd = Math.max(.5, state.crowd - .15); size(); } frames = slowFrames = 0; } }
     }
     function advance(dt) {
@@ -269,11 +270,12 @@
     function feet(a) { return a.reduce(function (m, f) { return Math.max(m, f); }, 0); }
     function outs(a) { return a.filter(function (f) { return f > 0; }).length; }
     function club(p) { var t = RO.team(p.team); return { tp: t.tp, ta: t.ta, name: t.name, short: t.short }; }
-    /* a rival's card: the 3D hitter in their uniform, on a team card */
+    /* a rival's card: their picture on a team card */
     function rivalCard(p) {
-      if (shots[p.id]) return shots[p.id]; var k = club(p), shot = null, badge = RO.badge(p.team);
-      try { draw.picture('jersey', jersey(k, p.num, p.last)); draw.picture('logo', badge); shot = draw.portrait(kit.face, Object.assign({}, state, { team: rgb(k.tp), gold: rgb(k.ta), skin: TINT[p.skin], dark: p.skin > 2 })); } catch (e) {} draw.picture('jersey', jersey(look, me.no, last)); draw.picture('logo', capLogo);
-      return shots[p.id] = cardArt().then(function (A) { return A.ready().then(function () { return shot && A.render(A.list[(p.num + p.first.length) % A.list.length].key, A.photo('rival-' + p.id, shot), { n: p.n, num: p.num, pos: p.pos, yr: new Date().getFullYear() }, A.team({ tp: k.tp, ta: k.ta, name: k.name, logo: badge }), 1.2); }); }).catch(function (e) { if (window.console) console.warn('rival card', e); return null; });
+      if (shots[p.id]) return shots[p.id]; var k = club(p), badge = RO.badge(p.team);
+      function stand() { var shot = null; try { // no picture (offline, say): the game's own hitter in their uniform
+         draw.picture('jersey', jersey(k, p.num, p.last)); draw.picture('logo', badge); shot = draw.portrait(kit.face, Object.assign({}, state, { team: rgb(k.tp), gold: rgb(k.ta), skin: TINT[p.skin], dark: p.skin > 2 })); } catch (e) {} draw.picture('jersey', jersey(look, me.no, last)); draw.picture('logo', capLogo); return shot; }
+      return shots[p.id] = Promise.all([cardArt(), RO.photo(p.id).catch(stand)]).then(function (r) { var A = r[0], shot = r[1]; return A.ready().then(function () { return shot && A.render(A.list[(p.num + p.first.length) % A.list.length].key, A.photo('rival-' + p.id, shot), { n: p.n, num: p.num, pos: p.pos, yr: new Date().getFullYear() }, A.team({ tp: k.tp, ta: k.ta, name: k.name, logo: badge }), 1.2); }); }).catch(function (e) { if (window.console) console.warn('rival card', e); return null; });
     }
     function bars(p) { return '<dl class="rvb">' + RO.stats.map(function (t) { return '<div><dt>' + t[1] + '</dt><dd><i style="width:' + p[t[0]] + '%"></i></dd><b>' + p[t[0]] + '</b></div>'; }).join('') + '</dl>'; }
     function record(p) { var c = RO.rec('derby3', p.id); return c.w + c.l ? 'You’re ' + c.w + '-' + c.l + ' against ' + p.first : 'First time facing ' + p.first; }
@@ -286,7 +288,7 @@
     function playMatch() {
       var p = foe, sd = Math.floor(Math.random() * 50000) + 1, his = [], shown = 0, all = []; for (var i = 0; i < MATCH; i++) all.push(Math.round(kit.e.d_duel(lv, p.pow, p.con, sd + i * 613)));
       begin(MATCH, sd, 'Against ' + p.first); need = p.first + ' swings after you';
-      function strip(t) { ui.foe.innerHTML = '<b>' + esc(p.first) + '</b><strong>' + outs(his) + '</strong><span class="rvd">' + dots(his, MATCH) + '</span><small>' + (t || esc(p.say.hi)) + '</small>'; ui.foe.className = 'd3foe on'; }
+      function strip(t) { ui.foe.innerHTML = RO.face(p.id) + '<b>' + esc(p.first) + '</b><strong>' + outs(his) + '</strong><span class="rvd">' + dots(his, MATCH) + '</span><small>' + (t || esc(p.say.hi)) + '</small>'; ui.foe.className = 'd3foe on'; }
       strip(); var used = 0;
       duel = { watch: function () { // they swing once my ball is down
         var u = MATCH - H[1]; if (u > used && (H[0] === 5 || H[0] === 6 || H[0] <= 1)) { used = u; } if (his.length < used && his.length < MATCH) { var f = all[his.length]; his.push(f); strip(f > 0 ? 'Home run, ' + f + ' ft' : f ? 'In the park, ' + -f + ' ft' : 'Swung and missed'); ui.foe.classList.add(f > 0 ? 'hit' : 'out'); need = p.first + ' has ' + outs(his); tally(); }
@@ -297,11 +299,11 @@
     function matchOver(p, hr, b, h2, b2) {
       var won = hr > h2 || hr === h2 && b >= b2, tie = hr === h2, g = paid(hr, 10 + hr * 2 + (won ? 10 : 0)); RO.result('derby3', p.id, won, hr); me.long = Math.max(me.long || 0, b); store(me); snd.organ(won); if (won) snd.roar(.9); duel = null;
       var beat = RO.players.filter(function (x) { return RO.rec('derby3', x.id).w; }).length;
-      sheet('<p class="d3k">' + (won ? 'Winner' : p.first + ' wins') + '</p><h2>' + (won ? tie ? 'By a longer homer' : 'You beat ' + esc(p.first) : tie ? 'Lost on distance' : 'Next time') + '</h2><div class="d3vs"><span class="' + (won ? 'w' : '') + '"><small>' + esc(last) + '</small><b>' + hr + '</b><small>' + (b ? b + ' ft' : 'No homers') + '</small></span><span class="' + (won ? '' : 'w') + '"><small>' + esc(p.first) + '</small><b>' + h2 + '</b><small>' + (b2 ? b2 + ' ft' : 'No homers') + '</small></span></div><blockquote>“' + esc(won ? p.say.lose : p.say.win) + '”</blockquote><p class="rva">+' + g.xp + ' XP. ' + esc(record(p)) + '. You’ve beaten ' + beat + ' of 18.' + (g.up ? ' Level up: ' + esc(g.up) + '!' : '') + '</p><button class="d3go" data-d="quick">Next rival</button><div class="d3two"><button data-d="again">Rematch</button><button data-d="home">Done</button></div>');
+      sheet('<p class="d3k">' + (won ? 'Winner' : p.first + ' wins') + '</p><h2>' + (won ? tie ? 'By a longer homer' : 'You beat ' + esc(p.first) : tie ? 'Lost on distance' : 'Next time') + '</h2><div class="d3vs"><span class="' + (won ? 'w' : '') + '"><small>' + esc(last) + '</small><b>' + hr + '</b><small>' + (b ? b + ' ft' : 'No homers') + '</small></span><span class="' + (won ? '' : 'w') + '">' + RO.face(p.id) + '<small>' + esc(p.first) + '</small><b>' + h2 + '</b><small>' + (b2 ? b2 + ' ft' : 'No homers') + '</small></span></div><blockquote>“' + esc(won ? p.say.lose : p.say.win) + '”</blockquote><p class="rva">+' + g.xp + ' XP. ' + esc(record(p)) + '. You’ve beaten ' + beat + ' of 18.' + (g.up ? ' Level up: ' + esc(g.up) + '!' : '') + '</p><button class="d3go" data-d="quick">Next rival</button><div class="d3two"><button data-d="again">Rematch</button><button data-d="home">Done</button></div>');
     }
     /* everybody, and how you've done against them */
     function league() {
-      sheet('<header class="lbh"><button type="button" class="lbx" data-d="home" aria-label="Back">' + BACK + '</button><div><h2>The rivals</h2><p>Beat all 18.</p></div></header>' + RO.teams.map(function (t) { return '<h3 class="rvt" style="--rp:' + t.tp + ';--ra:' + t.ta + '"><span data-badge="' + t.id + '"></span>' + esc(t.name) + '</h3><div class="rvg" style="--rp:' + t.tp + ';--ra:' + t.ta + '">' + RO.players.filter(function (p) { return p.team === t.id; }).map(function (p) { var c = RO.rec('derby3', p.id); return '<button type="button" data-d="face:' + p.id + '" class="' + (c.w ? 'won' : '') + '"><i>' + p.num + '</i><span><b>' + esc(p.n) + '</b><small>Power ' + p.pow + ', contact ' + p.con + '</small></span><em>' + (c.w + c.l ? c.w + '-' + c.l : 'New') + '</em></button>'; }).join('') + '</div>'; }).join(''));
+      sheet('<header class="lbh"><button type="button" class="lbx" data-d="home" aria-label="Back">' + BACK + '</button><div><h2>The rivals</h2><p>Beat all 18.</p></div></header>' + RO.teams.map(function (t) { return '<h3 class="rvt" style="--rp:' + t.tp + ';--ra:' + t.ta + '"><span data-badge="' + t.id + '"></span>' + esc(t.name) + '</h3><div class="rvg" style="--rp:' + t.tp + ';--ra:' + t.ta + '">' + RO.players.filter(function (p) { return p.team === t.id; }).map(function (p) { var c = RO.rec('derby3', p.id); return '<button type="button" data-d="face:' + p.id + '" class="' + (c.w ? 'won' : '') + '">' + RO.face(p.id) + '<span><b>' + esc(p.n) + '</b><small>Power ' + p.pow + ', contact ' + p.con + '</small></span><em>' + (c.w + c.l ? c.w + '-' + c.l : 'New') + '</em></button>'; }).join('') + '</div>'; }).join(''));
       menu.querySelectorAll('[data-badge]').forEach(function (s) { s.appendChild(RO.badge(s.dataset.badge)); });
     }
     /* ---------- the team lobby ---------- */

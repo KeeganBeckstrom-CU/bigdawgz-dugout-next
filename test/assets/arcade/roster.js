@@ -13,10 +13,12 @@
      .players                    all 18
      .get(id) .team(id) .random({ not: id, by: 'pow' })
      .ovr(p)                     one overall number
+     .face(id)                   their head, as html; size it with .rvf in lobby.css
+     .photo(id)                  promise of their picture, waist up on clear
      .rec(game, id)              { w, l, best } against this player on this phone
      .result(game, id, won, n)   save how a game went
-     .faces(p)                   the lines they say: hi, win, lose
-     .badge(teamId)              the club's logo, as a canvas
+     .badge(teamId)              the club logo, on a canvas
+   and each player has say.hi, say.win and say.lose
    Keep the ids for good: records are saved under them. */
 (function () {
   var T = [
@@ -66,6 +68,11 @@
     }
     return c;
   }
-  window.ROSTER = { teams: T, players: P, stats: STAT, get: get, team: team, random: random, rec: rec, result: result, badge: badge,
+  /* what they look like: rivals/<id>.webp is a cut-out from the waist up, rivals/faces.webp holds every head, six to a row */
+  var HERE = (document.currentScript && document.currentScript.src || '').replace(/roster\.js.*$/, ''), V = document.querySelector('meta[name="bp-build"]'), HEADS = 'ace birdie boomer diesel dot fern honk juno knux lefty moose pickles rocket slick spud tank wheels zip'.split(' '), pics = {};
+  function url(f) { return HERE + 'rivals/' + f + '.webp?b=' + (V ? V.content : ''); }
+  function face(id) { var i = HEADS.indexOf(id), t = team((get(id) || {}).team); return i < 0 || !t ? '' : '<span class="rvf" aria-hidden="true" style="background-image:url(' + url('faces') + '),linear-gradient(160deg,' + t.tp + ',#0b0a1a);background-position:' + i % 6 * 20 + '% ' + Math.floor(i / 6) * 50 + '%,0 0"></span>'; }
+  function photo(id) { return pics[id] || (pics[id] = new Promise(function (ok, no) { var m = new Image(); m.onload = function () { ok(m); }; m.onerror = function () { delete pics[id]; no(new Error('photo ' + id)); }; m.src = url(id); })); }
+  window.ROSTER = { teams: T, players: P, stats: STAT, get: get, team: team, random: random, rec: rec, result: result, badge: badge, face: face, photo: photo,
     ovr: function (p) { return Math.round((p.pow + p.con + p.spd + p.arm + p.fld) / 5); } };
 })();

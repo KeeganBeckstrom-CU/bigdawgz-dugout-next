@@ -42,14 +42,15 @@
 .d3me{display:block;width:100%;min-height:44px;margin-top:6px;border:0;background:none;font-size:17px!important;color:#d6d0ea!important;cursor:pointer}.d3me u{color:var(--ac);text-underline-offset:3px}
 .rvt{display:flex;align-items:center;gap:10px;margin:16px 0 8px;font-size:25px;font-weight:800;font-style:italic}.rvt canvas{display:block;width:52px;height:52px}
 .rvg button{display:flex;width:100%;align-items:center;gap:12px;text-align:left;min-height:56px;margin-bottom:6px;padding:6px 12px 6px 6px;border:0;border-radius:12px;background:rgba(255,255,255,.08);cursor:pointer}
-.rvg i{flex:none;width:46px;height:44px;border-radius:9px;background:var(--rp);color:var(--ra);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:25px}
-.rvg span{flex:1;min-width:0}.rvg b{display:block;font-size:20px;line-height:1.1}.rvg small{font-size:16px;color:#cdc7e2}.rvg em{font-style:normal;font-size:19px;color:#cdc7e2}.rvg .won em{color:var(--ra)}
+.rvg span:not(.rvf){flex:1;min-width:0}.rvg b{display:block;font-size:20px;line-height:1.1}.rvg small{font-size:16px;color:#cdc7e2}.rvg em{font-style:normal;font-size:19px;color:#cdc7e2}.rvg .won em{color:var(--ra)}
 /* the other side, while you hit */
 .d3foe{position:absolute;left:10px;top:calc(env(safe-area-inset-top) + var(--dn,0px) + 70px);display:none;align-items:center;gap:2px 8px;flex-wrap:wrap;max-width:200px;padding:6px 11px;border-radius:12px;background:rgba(12,10,28,.8);font-size:18px;line-height:1.1}
 .d3foe.on{display:flex}.d3foe strong{font-weight:800;font-size:24px;color:var(--ac)}.d3foe small{flex-basis:100%;font-size:16px;color:#d6d0ea}
 .d3foe.hit small{color:var(--ac)}.rvd{display:flex;gap:4px}.rvd i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.18)}.rvd .y{background:var(--ac)}.rvd .n{background:transparent;box-shadow:inset 0 0 0 2px #a79fc6}
 .d3foe.many{max-width:calc(100% - 20px);gap:4px 14px}.d3foe.many b{color:var(--ac)}.d3foe.many .me{text-decoration:underline;text-underline-offset:3px}
 .walk .d3foe{display:none}
+.rvf.rvf.rvf{flex:none;display:block;width:60px;height:60px;border-radius:12px;background-size:600% 300%,cover;background-repeat:no-repeat}
+.d3foe .rvf.rvf.rvf{width:40px;height:40px;border-radius:9px}.d3vs{align-items:stretch}.d3vs .rvf.rvf.rvf{width:72px;height:72px;margin:0 auto 4px;padding:0}
 @media (prefers-reduced-motion:reduce){.rvc canvas{animation:none}}
 @media (max-width:360px){.rvm{grid-template-columns:96px 1fr;gap:12px}.d3box .rvi h2{font-size:30px}}
 @media (orientation:landscape) and (max-height:500px){.d3m.low .d3box{max-width:580px}.d3box:has(.rvm) blockquote,.d3box:has(.rvm) .rva{display:none}}
