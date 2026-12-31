@@ -1,4 +1,5 @@
 /* Gold Glove and Run the Bases 3D: what's different from Steal or Stay's screens (steal3d/steal.css). */
+.g3more.one{grid-template-columns:1fr}
 .g3 .s3seg.n8 button{font-size:17px;padding:0}
 .g3 .s3seg.n5{grid-template-columns:repeat(5,1fr)}.g3 .s3seg.n5 button{font-size:17px;padding:0}
 /* outs and runners, in the score bar */

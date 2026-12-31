@@ -9,6 +9,14 @@ const LEVEL: f32 = -0.2506
 fn heading(g: Game) -> V3 {
     let at = g.p.men[g.spot.to_u64()].at
     let home = unit(less(v3(0.0, 0.0, 0.0), flat(at)))
+    if g.p.pickle != 0 {
+        // up the line at the runner, and at whoever is behind him
+        let k = side_of(g.p, g.spot)
+        let end = lane(g.p, if k == 0 { PATH } else { 0.0 }, 0.0)
+        let him = g.p.men[HITTER + g.p.pickle.to_u64()].at
+        let to = if gap(him, at) > 2.5 { mix(end, him, 0.5) } else { end }
+        return if gap(to, at) > 1.0 { unit(flat(less(to, at))) } else { home }
+    }
     if g.phase != LIVE && g.phase != CALL { return home }
     let near = gap(g.p.ball, at)
     // while it is coming at him, and once he has it, his body stays square
@@ -55,6 +63,12 @@ fn shoulder(mut g: Game, dt: f32) {
 fn eyes_on(g: Game) -> V3 {
     let r = g.p.run[g.spot.to_u64()]
     let plate = v3(0.0, 0.75, -1.5)
+    if g.p.pickle != 0 && g.phase != MENU {
+        // he watches whoever has it
+        let who = if g.p.state == B_AIR { g.p.rel_to } else { g.p.holder }
+        if who == NOBODY || who.to_u64() >= 9 { return v3(g.p.ball.x, 1.1, g.p.ball.z) }
+        return add(g.p.men[who.to_u64()].at, v3(0.0, 1.05, 0.0))
+    }
     if g.phase == SCENE || g.phase == WIND || g.phase == MENU { return if g.spot == 0 { v3(0.0, 1.0, RUBBER) } else if g.spot == 3 { mix(plate, v3(0.0, 1.0, RUBBER), 0.10) } else { mix(plate, v3(0.0, 1.0, RUBBER), 0.08) } }
     // he follows it with his eyes, not by staring straight up
     let b = v3(g.p.ball.x, std.f32.min(g.p.ball.y, 1.3 + gap(g.p.ball, g.eye) * 0.30), g.p.ball.z)
