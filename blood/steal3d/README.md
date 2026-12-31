@@ -10,7 +10,7 @@ Test: `blood test` here. Build:
 
 ## A rep
 1. **Sign.** From first and second the coach gives a run of touches. The steal counts only right after the indicator, and on Hard and Expert a wipe-off cancels it. The team can match the signs to its real ones ("Your signs"); they are saved on that phone only.
-2. **Lead.** Hold Step out or Step in.
+2. **Lead.** Step out or Step in. A second small camera behind the runner (`peek` in `steal.js`, `s.peek` in `draw.js`) shows him, the bag and marks every 5 feet until he goes. Easy and Medium also mark how far he can still dive back from. Quick reads leave it out.
 3. **Read.** Both feet matter; see the next section. The eyes never move or zoom here; a test holds them to that.
 4. **Go or Back**, then slide. From third there is no steal sign: shuffle with the pitch, then go only on a ball that gets away.
 5. **Debrief.** What he showed you, your lead, your jump and the margin.

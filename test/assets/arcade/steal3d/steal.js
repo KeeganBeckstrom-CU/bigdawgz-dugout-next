@@ -73,7 +73,7 @@
     var mine = { team: B.rgb(look.tp), gold: B.rgb(look.ta) }, them = null, crew = [], feet = new Float32Array(36);
     var state = { team: mine.team, gold: mine.gold, crowd: 1, flash: 0, hit: 0, exposure: 1.12, flying: 0, fire: 0, men: [], feet: feet, feetN: 0, batAt: 3616, batOn: true, lean: 0, soft: .0042, softAt: 44, glow: 15 };
     var scale = 1, slowN = 0, prev = 0, frames = 0;
-    function size() { if (!draw) return; var d = Math.min(window.devicePixelRatio || 1, 2) * scale; draw.size(Math.max(2, Math.round(cv.clientWidth * d)), Math.max(2, Math.round(cv.clientHeight * d))); }
+    function size() { prect = null; if (!draw) return; var d = Math.min(window.devicePixelRatio || 1, 2) * scale; draw.size(Math.max(2, Math.round(cv.clientWidth * d)), Math.max(2, Math.round(cv.clientHeight * d))); }
     /* the other team: the rival club's own players at their own positions, with their names on their backs */
     function field9(id) {
       if (clubId === id) return; clubId = id; var t = RO.team(id), L = RO.players.filter(function (p) { return p.team === id; }), k = { tp: t.tp, ta: t.ta, name: t.name, short: t.short }; them = { team: B.rgb(t.tp), gold: B.rgb(t.ta) };
@@ -89,8 +89,22 @@
         men.push({ at: 64 + i * 288, flip: o[q + 2], near: near, lit: o[q + 5] < 45, jersey: i === 11 ? 'me' : our ? i === 10 ? 'coach' : 'bat' : 'man' + Math.min(i, 5), logo: our ? 'logo' : 'them', team: our ? mine.team : them.team, gold: our ? mine.gold : them.gold, skin: B.tint[sk], dark: sk > 2, bare: i === 10, gear: i === 1, mesh: o[q + 1] === 1 ? kit.mesh.pitcher : kit.mesh.batter, far: far });
         feet[n * 3] = o[q + 3]; feet[n * 3 + 1] = o[q + 4]; feet[n * 3 + 2] = 1; n++;
       }
-      state.men = men; state.feetN = n; state.batOn = !!o[3520 + 9 * 8] && !!o[3520 + 9 * 8 + 6];
+      state.peek = peek(o); state.men = men; state.feetN = n; state.batOn = !!o[3520 + 9 * 8] && !!o[3520 + 9 * 8 + 6];
     }
+    /* your lead, seen from the grass behind you: the bag on the left, you on the right, the way Back and Go are */
+    var PX = 2.85, PW = 3.75, BAGS = [0, [15.08, -15.08], [0, -30.17], [-15.08, -15.08], [0, 0]], pfeet = new Float32Array(36), prect = null;
+    function peek(o) {
+      if (!playing || !ui.peek || !ui.peek._on) return null; if (!prect) { var a = cv.getBoundingClientRect(), b = ui.pic.getBoundingClientRect(), d = cv.width / Math.max(1, a.width); prect = [Math.round((b.left - a.left) * d), Math.round(cv.height - (b.bottom - a.top) * d), Math.round(b.width * d), Math.round(b.height * d)]; }
+      var b0 = BAGS[H[K.base]], b1 = BAGS[H[K.base] + 1], l = Math.hypot(b1[0] - b0[0], b1[1] - b0[1]), dx = (b1[0] - b0[0]) / l, dz = (b1[1] - b0[1]) / l, bx = -dz, bz = dx, cx = peekAt();
+      var at = [b0[0] + dx * cx, .8, b0[1] + dz * cx], e = [at[0] + bx * 12, 5.6, at[2] + bz * 12], f = [at[0] - e[0], at[1] - e[1], at[2] - e[2]], n = Math.hypot(f[0], f[1], f[2]); f = f.map(function (v) { return v / n; });
+      var r = [dx, 0, dz], u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]], sx = n / PW, sy = sx * prect[2] / prect[3], N0 = 5, F0 = 90, A = -(F0 + N0) / (F0 - N0), B0 = -2 * F0 * N0 / (F0 - N0), m = new Float32Array(16);
+      function dt(v) { return -(v[0] * e[0] + v[1] * e[1] + v[2] * e[2]); }
+      for (var c = 0; c < 4; c++) { var z = c < 3 ? -f[c] : -dt(f); m[c * 4] = sx * (c < 3 ? r[c] : dt(r)); m[c * 4 + 1] = sy * (c < 3 ? u[c] : dt(u)); m[c * 4 + 2] = A * z + (c === 3 ? B0 : 0); m[c * 4 + 3] = -z; }
+      var men = [], who = [11, [0, 2, 4, 5][H[K.base]]];
+      who.forEach(function (i, j) { var q = 3520 + i * 8, our = i === 11, p = our ? null : crew[i], sk = our ? skin : p.skin; men.push({ at: 64 + i * 288, flip: o[q + 2], near: true, lit: false, jersey: our ? 'me' : 'man' + i, logo: our ? 'logo' : 'them', team: our ? mine.team : them.team, gold: our ? mine.gold : them.gold, skin: B.tint[sk], dark: sk > 2, bare: false, gear: false, mesh: our ? kit.mesh.batter : kit.mesh.pitcher, far: our ? kit.farBat : kit.farGlove }); pfeet[j * 3] = o[q + 3]; pfeet[j * 3 + 1] = o[q + 4]; pfeet[j * 3 + 2] = 1; });
+      return { vp: m, eye: e, rect: prect, men: men, feet: pfeet, feetN: 2, flying: 0, team: mine.team, gold: mine.gold };
+    }
+    function peekAt() { return Math.max(PX, H[K.x] / 3.28084 - 2.95); } // slides along only when a shuffle would take you out of the picture
     function tick(now) {
       if (gone) return; if (!api.alive(tok)) return leave(); raf = requestAnimationFrame(tick); var dt = Math.max(0, Math.min((now - prev) / 1000 || .016, .1)); prev = now; advance(dt);
       if (document.visibilityState === 'visible' && !el.dataset.fixed) { frames++; if (dt > .026) slowN++; if (frames > 70) { if (slowN > 42 && scale > .5) { scale = Math.max(.5, scale * .8); state.lean = 1; state.crowd = Math.max(.5, state.crowd - .15); size(); } frames = slowN = 0; } }
@@ -105,12 +119,12 @@
     function buildHud(title) {
       hud.innerHTML = '<div class="d3top"><button class="d3x" data-d="stop" aria-label="Stop and go back">' + X + '</button><div class="d3bug"><span class="d3hr"><b>0</b><small>good</small></span><span class="d3who"><b></b><small>' + esc(title) + '</small></span></div><button class="d3x" data-d="mute" aria-label="Sound"></button></div><div class="d3foe" aria-live="polite"></div>' +
         '<div class="s3sign"><p class="s3book"></p><b class="s3touch" aria-live="polite"></b></div><i class="s3foot s3fore"></i><i class="s3foot s3rear"></i><div class="d3call" role="status" aria-live="assertive"></div><p class="s3tip"></p>' +
-        '<div class="s3lead"><div class="s3bar"><i class="z"></i><i class="m"></i></div><p><b></b> foot lead</p></div>' +
+        '<div class="s3peek"><div class="pic"></div><p><b></b> ft<small>lead</small></p><div class="s3rule"><i class="z"></i><i class="m"></i>' + [0, 5, 10, 15, 20, 25].map(function (f) { return '<span data-f="' + f + '">' + (f || 'Bag') + '</span>'; }).join('') + '</div></div>' +
         '<div class="s3pad"><button type="button" class="s3b back" data-k="back">Back</button><div class="s3mid"><button type="button" class="s3b out" data-k="out">Step out</button><button type="button" class="s3b in" data-k="in">Step in</button><button type="button" class="s3b shuf" data-k="shuffle">Shuffle</button></div><button type="button" class="s3b go" data-k="go">Go</button><button type="button" class="s3b slide" data-k="slide">Slide</button></div>' +
         '<div class="s3two"><button type="button" class="d3b2" data-d="again">See it again</button><button type="button" class="d3go" data-d="ready">Take your lead</button></div><div class="s3card"></div>';
       function q(s) { return hud.querySelector(s); }
-      ui = { good: q('.d3hr b'), rep: q('.d3who b'), foe: q('.d3foe'), sign: q('.s3sign'), book: q('.s3book'), touch: q('.s3touch'), foot: q(".s3fore"), post: q(".s3rear"), sub: q('.d3who small'), call: q('.d3call'), tip: q('.s3tip'), lead: q('.s3lead'), zone: q('.s3bar .z'), mark: q('.s3bar .m'), feet: q('.s3lead b'), pad: q('.s3pad'), back: q('.back'), out: q('.out'), inn: q('.in'), shuf: q('.shuf'), go: q('.go'), slide: q('.slide'), two: q('.s3two'), again: q('[data-d=again]'), card: q('.s3card') };
-      ui.book.innerHTML = book(); ui.pad.addEventListener('pointerdown', function (ev) { var b = ev.target.closest('[data-k]'); if (!b) return; ev.preventDefault(); press(b.dataset.k, ev); }); mute();
+      ui = { good: q('.d3hr b'), rep: q('.d3who b'), foe: q('.d3foe'), sign: q('.s3sign'), book: q('.s3book'), touch: q('.s3touch'), foot: q(".s3fore"), post: q(".s3rear"), sub: q('.d3who small'), call: q('.d3call'), tip: q('.s3tip'), peek: q('.s3peek'), pic: q('.s3peek .pic'), zone: q('.s3rule .z'), mark: q('.s3rule .m'), feet: q('.s3peek b'), ticks: hud.querySelectorAll('.s3rule span'), pad: q('.s3pad'), back: q('.back'), out: q('.out'), inn: q('.in'), shuf: q('.shuf'), go: q('.go'), slide: q('.slide'), two: q('.s3two'), again: q('[data-d=again]'), card: q('.s3card') };
+      prect = null; ui.book.innerHTML = book(); ui.pad.addEventListener('pointerdown', function (ev) { var b = ev.target.closest('[data-k]'); if (!b) return; ev.preventDefault(); press(b.dataset.k, ev); }); mute();
       // a click with no finger behind it is a keyboard or a screen reader
       ui.pad.addEventListener('click', function (ev) { var b = ev.target.closest('[data-k]'); if (b && !ev.detail) press(b.dataset.k); });
     }
@@ -140,7 +154,9 @@
       show(ui.pad, ph >= 2 && ph <= 4); ui.pad.classList.toggle('quick', !!quick);
       show(ui.back, !!H[K.cBack]); show(ui.go, !!H[K.cGo] && !run); show(ui.slide, run && !quick && lv > 0 && !H[K.slid]); ui.slide.classList.toggle('now', !!H[K.cSlide] && H[K.left] < 11 && H[K.left] > 6.5 && lv < 3); ui.slide.disabled = !H[K.cSlide];
       show(ui.out, !!H[K.cStep]); show(ui.inn, !!H[K.cStep]); show(ui.shuf, !!H[K.cShuf]);
-      show(ui.lead, !quick && ph === 2 && act === 0); var ft = H[K.x], top = 22; set(ui.feet, String(Math.round(ft))); ui.mark.style.left = Math.min(100, ft / top * 100) + '%'; ui.zone.style.width = lv < 2 ? Math.min(100, H[K.limit] / top * 100) + '%' : '100%'; ui.lead.classList.toggle('far', lv < 2 && ft > H[K.limit] + .4); ui.lead.classList.toggle('blind', lv > 1);
+      show(ui.peek, !quick && ph >= 2 && ph <= 4 && act === 0); var ft = H[K.x], mid = peekAt(), help = lv < 2;
+      function px(f) { return ((f / 3.28084 - mid) / PW * .5 + .5) * 100; }
+      if (ui.peek._on) { set(ui.feet, String(Math.round(ft))); ui.mark.style.left = px(ft) + '%'; ui.zone.style.left = px(0) + '%'; ui.zone.style.width = (help ? px(H[K.limit]) - px(0) : px(ft) - px(0)) + '%'; ui.peek.classList.toggle('far', help && ph === 2 && ft > H[K.limit] + .4); ui.peek.classList.toggle('blind', !help); ui.zone.parentNode.style.setProperty('--lim', px(H[K.limit]) + '%'); for (var i = 0; i < ui.ticks.length; i++) ui.ticks[i].style.left = px(i * 5) + '%'; }
       // Easy: a ring on each foot, gold for the front one and white for the back; the one that gave him away lights up
       var ring = lv === 0 && (ph === 2 && H[K.arm] === 1 || ph === 3) && act === 0 && H[K.fx] > 0; show(ui.foot, ring); show(ui.post, ring);
       if (ring) { ui.foot.style.transform = 'translate(' + H[K.fx] * w + 'px,' + H[K.fy] * h + 'px)'; ui.post.style.transform = 'translate(' + H[K.hx] * w + 'px,' + H[K.hy] * h + 'px)'; var back = H[K.arm] === 3 && backFirst(); ui.foot.classList.toggle('hot', ph === 3 && !back); ui.post.classList.toggle('hot', ph === 3 && back); }
