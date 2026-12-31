@@ -84,6 +84,8 @@ pub const SNAP: u32 = 3
 /// At second: the spin toward his glove, or a full leg lift that keeps turning.
 pub const SPIN: u32 = 4
 pub const INSIDE: u32 = 5
+/// A left-hander's good move: eyes home, the foot hangs over the rubber but not past it, and it looks like his pitch until late.
+pub const GOOD_MOVE: u32 = 6
 /// From the ball reaching the glove to the glove reaching the runner.
 const TAG: f32 = 0.16
 /// How close the hips get when a sliding foot, or a diving hand, finds the bag.
@@ -111,6 +113,8 @@ pub struct Game {
     pub again: u32,
     pub steal_on: u32,
     pub lefty: u32,
+    /// 1 when he is a left-hander with a good move, facing a runner on first.
+    pub slick: u32,
     pub plan: u32,
     pub plans: [u32; 3],
     /// Which pickoff move each one would be.
@@ -258,6 +262,11 @@ pub fn begin(mut g: Game) {
     g.base = if g.pick_base == 0 { 1 + s % 3 } else { g.pick_base }
     let left = roll(mut r) < l.lefties
     g.lefty = if g.hand == 2 || (g.hand == 0 && left) { 1 } else { 0 }
+    // rolled on its own, so the rest of the rep stays what this seed always gave
+    let r2 = (s * 7 + 11) % 60_000 + 3
+    let _warm2 = roll(mut r2)
+    let good_ = roll(mut r2) < (if g.level == 0 { 0.20 } else { 0.25 + 0.08 * g.level.to_f32() })
+    g.slick = if g.lefty != 0 && g.base == 1 && good_ { 1 } else { 0 }
     let on = roll(mut r) < 0.56
     g.steal_on = if (on || g.quick != 0) && g.base != 3 { 1 } else { 0 }
     for i in 0..3 {
@@ -553,8 +562,9 @@ fn pitcher_moves(mut g: Game) {
     if going_home {
         g.arm = A_HOME
         let quick_ = g.plan == P_QUICK
-        act_out(mut g, if quick_ { M_SLIDE } else { M_HOME }, if quick_ { M_SLIDE_N } else { M_HOME_N }, l.hurry)
-        throw_from(mut g, PITCHER, CATCHER, (if quick_ { M_SLIDE_REL } else { M_HOME_REL }) / l.hurry, l.pitch)
+        let (clip_, n, rel) = if quick_ { (M_SLIDE, M_SLIDE_N, M_SLIDE_REL) } else if g.slick != 0 { (M_HUNG, M_HUNG_N, M_HUNG_REL) } else { (M_HOME, M_HOME_N, M_HOME_REL) }
+        act_out(mut g, clip_, n, l.hurry)
+        throw_from(mut g, PITCHER, CATCHER, rel / l.hurry, l.pitch)
     } else if g.plan == P_PICK {
         g.arm = A_PICK
         let (clip_, n, rel) = pick_clip(g.style)
@@ -584,7 +594,7 @@ pub fn faces_him(g: Game) -> bool { (g.base == 1 && g.lefty != 0) || (g.base == 
 fn pick_style(g: Game, luck: f32) -> u32 {
     let easy = g.level == 0
     if g.base == 2 { return if luck < (if easy { 0.25 } else { 0.45 }) { INSIDE } else { SPIN } }
-    if faces_him(g) { return if luck < (if easy { 0.15 } else { 0.30 }) { SNAP } else { LEG_LIFT } }
+    if faces_him(g) { return if luck < (if easy { 0.15 } else { 0.30 }) { SNAP } else if g.slick != 0 { GOOD_MOVE } else { LEG_LIFT } }
     if luck < (if easy { 0.60 } else { 0.30 }) { STEP_BACK } else { JUMP_TURN }
 }
 
@@ -592,15 +602,21 @@ fn pick_clip(style: u32) -> (u64, u64, f32) {
     if style == JUMP_TURN { return (M_JUMP, M_JUMP_N, M_JUMP_REL) }
     if style == STEP_BACK { return (M_STEP, M_STEP_N, M_STEP_REL) }
     if style == LEG_LIFT { return (M_LIFT, M_LIFT_N, M_LIFT_REL) }
+    if style == GOOD_MOVE { return (M_HANG, M_HANG_N, M_HANG_REL) }
     if style == SNAP { return (M_SNAP, M_SNAP_N, M_SNAP_REL) }
     if style == SPIN { return (M_SPIN, M_SPIN_N, M_SPIN_REL) }
     (M_INSIDE, M_INSIDE_N, M_INSIDE_REL)
 }
 
+/// How long the good move and his pitch are the same picture. HUNG in art/moves.py.
+const HUNG: f32 = 0.54
+
 /// When a runner can be sure. A back foot that moves first means a throw over, and right away. The leg lift looks the same
 /// both ways until the foot swings back past the rubber, or doesn't.
 fn tell_time(g: Game) -> f32 {
     let both_ways = faces_him(g) || g.base == 2
+    if g.plan == P_KICK && g.slick != 0 { return HUNG }
+    if g.plan == P_PICK && g.style == GOOD_MOVE { return HUNG }
     if g.plan == P_KICK && both_ways { return 0.32 }
     if g.plan == P_PICK && g.style == LEG_LIFT { return 0.40 }
     if g.plan == P_PICK && g.style == INSIDE { return 0.46 }
