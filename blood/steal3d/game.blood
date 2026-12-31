@@ -66,6 +66,15 @@ pub const DAYDREAM: u32 = 13
 pub const RIGHT_READ: u32 = 14
 pub const WRONG_READ: u32 = 15
 pub const SLOW_READ: u32 = 16
+/// On a delayed steal he broke before the ball got to the catcher, so everybody saw him go.
+pub const TIPPED: u32 = 17
+
+/// `steal_on` when it is a delayed steal: shuffle, then go as the ball reaches the catcher.
+pub const DELAY: u32 = 2
+/// How much longer a sleepy defense takes: the catcher has to look, and nobody is on his way to the bag.
+/// The longer he waits, the more they wake up.
+const NAP: f32 = 0.45
+const ASLEEP: f32 = 0.7
 
 pub const FEET: f32 = 3.28084
 /// Bag to bag on a 12U field: 70 feet.
@@ -114,6 +123,8 @@ pub struct Game {
     pub sign_i: u32,
     pub again: u32,
     pub steal_on: u32,
+    /// When whoever covers second finally breaks for the bag on a delayed steal.
+    pub cover_at: f32,
     pub lefty: u32,
     /// 1 when he is a left-hander with a good move, facing a runner on first.
     pub slick: u32,
@@ -317,6 +328,17 @@ pub fn begin(mut g: Game) {
     g.rep_seed = r
     g.signs = [0; 10]
     g.sign_n = if g.base == 3 { 0 } else { give(mut r, g.book, g.steal_on != 0, g.level, mut g.signs) }
+    // rolled on its own too. The first base coach gives this one, in his ear, so there are no touches to read
+    let r3 = (s * 13 + 29) % 60_000 + 3
+    let _warm3 = roll(mut r3)
+    if g.base == 1 && g.steal_on == 0 && g.quick == 0 && roll(mut r3) < 0.36 {
+        g.steal_on = DELAY
+        g.dirt = 0
+        g.snap = 0
+        g.sign_n = 0
+        g.signs = [0; 10]
+    }
+    g.cover_at = 0.0
     g.sign_i = 0
     g.again = 0
     g.cycle = 0
@@ -415,7 +437,7 @@ fn check_runner(g: Game) -> f32 {
 // ---------- what the runner can do ----------
 
 pub fn can_step(g: Game) -> bool { (g.phase == SET || (g.phase == SIGN && false)) && g.act == R_LEAD && g.quick == 0 }
-pub fn can_shuffle(g: Game) -> bool { g.quick == 0 && g.arm == A_HOME && g.act == R_LEAD && g.shuffled == 0 && g.caught_at <= 0.0 && g.phase != CALL }
+pub fn can_shuffle(g: Game) -> bool { g.quick == 0 && g.arm == A_HOME && g.act == R_LEAD && g.shuffled < (if g.steal_on == DELAY { 2 } else { 1 }) && g.caught_at <= 0.0 && g.phase != CALL }
 pub fn can_go(g: Game) -> bool { (g.phase == SET || g.phase == MOVE || g.phase == LIVE) && (g.act == R_LEAD || g.act == R_BACK) && g.answer == 0 }
 pub fn can_back(g: Game) -> bool { (g.phase == SET || g.phase == MOVE || g.phase == LIVE) && g.act == R_LEAD && g.answer == 0 }
 pub fn can_slide(g: Game) -> bool { g.act == R_RUN && g.quick == 0 && PATH - g.x < 9.0 }
@@ -430,8 +452,8 @@ pub fn lead_step(mut g: Game, out: bool) {
 
 pub fn shuffle(mut g: Game) {
     if !can_shuffle(g) { return }
-    g.shuffled = 1
-    g.x_to = g.x + 2.3
+    g.x_to = if g.shuffled == 0 { g.x + 2.3 } else { g.x_to + 1.4 }
+    g.shuffled += 1
     tell(mut g, E_STEP)
 }
 
@@ -457,6 +479,14 @@ pub fn go(mut g: Game, ago: f32) {
         // he left before anybody threw anything: the pitcher just steps off and throws ahead of him
         g.why = LEFT_EARLY
         throw_ahead_from_mound(mut g)
+    } else if g.steal_on == DELAY && g.arm == A_HOME {
+        // on time is from just before the ball gets there; sooner than that and it is only a steal with a late start
+        let left = if g.plate_at > 0.0 { 0.0 } else if g.flying != 0 { g.ball_t1 - g.t } else { 9.0 }
+        g.guess = 0
+        g.jump = if g.plate_at > 0.0 { std.f32.max(0.01, g.t - ago - g.plate_at) } else { 0.01 }
+        if left > 0.28 { g.why = TIPPED } else { g.cover_at = g.t + ASLEEP }
+        if g.holder == CATCHER.to_u32() && g.caught_at > 0.0 && g.rel_at <= 0.0 && g.flying == 0 { catcher_throws(mut g, true) }
+        if g.why != TIPPED { return }
     } else if g.holder == CATCHER.to_u32() && g.caught_at > 0.0 && g.rel_at <= 0.0 && g.flying == 0 {
         catcher_throws(mut g, true)
     }
@@ -570,7 +600,8 @@ fn catcher_throws(mut g: Game, ahead_: bool) {
     turn_to(mut g.men[CATCHER], facing(c, to), 8.0)
     // a runner at second has to wait on the knee, and a throw to third has to go around the batter
     let around: f32 = if ahead_ && g.base == 2 && g.plan == P_KICK { 0.12 } else { 0.0 }
-    let wait = l.transfer - glove + around
+    let nap: f32 = if ahead_ && g.steal_on == DELAY && g.arm == A_HOME && g.why != TIPPED { std.f32.max(-0.30, NAP - 0.8 * std.f32.max(0.0, g.jump - 0.12)) } else { 0.0 }
+    let wait = l.transfer - glove + around + nap
     play(mut g.men[CATCHER], (PITCH + 26).to_f32(), (PITCH + 78).to_f32(), 28.0 / wait, 0.32)
     throw_from(mut g, CATCHER, man, wait, l.throw + arm)
     g.tag_due = g.t + wait + size(less(to, c)) / (l.throw + arm) + TAG + g.wild
@@ -944,12 +975,12 @@ fn call(mut g: Game, why: u32, ok: bool, safe: bool) {
     g.safe = if safe { 1 } else { 0 }
     if ok { g.good += 1 }
     // only a good read counts as a jump
-    if ok && g.jump > 0.0 && g.guess == 0 && (why == STOLE || why == BACK_SAFE || why == RIGHT_READ) {
+    if ok && g.jump > 0.0 && g.guess == 0 && g.steal_on != DELAY && (why == STOLE || why == BACK_SAFE || why == RIGHT_READ) {
         g.jump_sum += g.jump
         g.jump_n += 1
         g.best_jump = if g.best_jump <= 0.0 { g.jump } else { std.f32.min(g.best_jump, g.jump) }
     }
-    if g.quick == 0 && (why == STOLE || why == CAUGHT || why == PICKED || why == BACK_SAFE || why == TOOK_BASE || why == OUT_ON_DIRT || why == LEFT_EARLY || why == NO_SIGN) { tell(mut g, if safe { E_SAFE } else { E_OUT }) }
+    if g.quick == 0 && (why == STOLE || why == CAUGHT || why == PICKED || why == BACK_SAFE || why == TOOK_BASE || why == OUT_ON_DIRT || why == LEFT_EARLY || why == NO_SIGN || why == TIPPED) { tell(mut g, if safe { E_SAFE } else { E_OUT }) }
     tell(mut g, if ok { E_GOOD } else { E_BAD })
 }
 
@@ -967,7 +998,7 @@ fn judge(mut g: Game) {
         g.margin = (if g.tag_due > 0.0 { g.tag_due } else { g.touch_at + 1.5 }) - (if safe_ { g.touch_at } else { g.t + (left - FOOT) / 5.0 })
         let early = g.why == LEFT_EARLY
         let on_pick = g.arm == A_PICK && !early
-        let why = if early { LEFT_EARLY } else if on_pick { if !safe_ { PICKED } else if g.steal_on != 0 { STOLE } else { WRONG_READ } } else if g.steal_on != 0 { if safe_ { STOLE } else { CAUGHT } } else if g.dirt != 0 && g.jump > g.plate_at - g.moved_at - 0.25 { if safe_ { TOOK_BASE } else { OUT_ON_DIRT } } else { NO_SIGN }
+        let why = if early { LEFT_EARLY } else if g.why == TIPPED { TIPPED } else if on_pick { if !safe_ { PICKED } else if g.steal_on != 0 { STOLE } else { WRONG_READ } } else if g.steal_on != 0 { if safe_ { STOLE } else { CAUGHT } } else if g.dirt != 0 && g.jump > g.plate_at - g.moved_at - 0.25 { if safe_ { TOOK_BASE } else { OUT_ON_DIRT } } else { NO_SIGN }
         return call(mut g, why, why == STOLE || why == TOOK_BASE, safe_)
     }
     if g.arm == A_PICK && g.plan == P_PICK {
@@ -985,7 +1016,7 @@ fn judge(mut g: Game) {
     }
     if g.arm != A_HOME || g.plate_at <= 0.0 { return }
     let since = g.t - g.plate_at
-    if g.steal_on != 0 { if since > 0.35 { call(mut g, MISSED_SIGN, false, true) }; return }
+    if g.steal_on != 0 { if since > (if g.steal_on == DELAY { 1.3 } else { 0.35 }) { call(mut g, MISSED_SIGN, false, true) }; return }
     // a throw behind him has to be beaten back
     if g.rel_at > 0.0 || g.flying != 0 && g.dirt == 0 { return }
     if g.dirt == 0 && g.snap != 0 {
@@ -1014,7 +1045,7 @@ fn run_signs(mut g: Game) {
     let b = beat(g.level)
     let lead_in: f32 = 0.55
     if g.sign_n == 0 {
-        if g.t > 2.3 { take_lead(mut g) }
+        if g.t > (if g.steal_on == DELAY { 5.5 } else { 2.3 }) { take_lead(mut g) }
         return
     }
     let at = (g.t - lead_in) / b
@@ -1090,6 +1121,7 @@ fn tick(mut g: Game, dt: f32) {
     run_pitcher(mut g, dt)
     run_ball(mut g)
     run_catcher(mut g)
+    if g.cover_at > 0.0 && g.t >= g.cover_at { g.cover_at = 0.0; send_cover(mut g) }
     run_runner(mut g, dt)
     judge(mut g)
     for i in 0..MEN { move_man(mut g.men[i], dt) }
@@ -1134,6 +1166,11 @@ fn bot(mut g: Game) {
         return
     }
     if g.arm != A_HOME || seen < slow + g.tell_after { return }
+    if g.steal_on == DELAY {
+        shuffle(mut g)
+        if g.plate_at > 0.0 && g.t > g.plate_at + slow { go(mut g, 0.0) }
+        return
+    }
     if g.steal_on != 0 { return go(mut g, 0.0) }
     shuffle(mut g)
     if g.plate_at > 0.0 && g.t > g.plate_at + slow { if g.dirt != 0 && g.kick > 4.0 { go(mut g, 0.0) } else { back(mut g, 0.0) } }
