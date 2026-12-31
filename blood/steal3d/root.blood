@@ -176,7 +176,7 @@ fn write_hud(g: Game, mut out: [f32], joints: [f32]) {
         g.events.to_f32(), g.t, fx, fy, hx, hy, bx, by,
         g.shuffled.to_f32(), g.slid.to_f32(), if g.jump_n > 0 { g.jump_sum / g.jump_n.to_f32() * 1000.0 } else { 0.0 }, g.best_jump * 1000.0, g.plate_at, g.quick.to_f32(), g.jump_n.to_f32(), g.v * FEET,
         g.signs[0].to_f32(), g.signs[1].to_f32(), g.signs[2].to_f32(), g.signs[3].to_f32(), g.signs[4].to_f32(), g.signs[5].to_f32(), g.signs[6].to_f32(), g.snap.to_f32(),
-        g.style.to_f32(), g.guess.to_f32(), g.hand.to_f32(), g.tell_after * 1000.0, 0.0, 0.0, 0.0, 0.0,
+        g.style.to_f32(), g.guess.to_f32(), g.hand.to_f32(), g.tell_after * 1000.0, g.slick.to_f32(), 0.0, 0.0, 0.0,
     ]
     for i in 0..72 { out[O_HUD + i] = hud[i] }
 }

@@ -8,10 +8,10 @@
   var store = function (v) { try { if (v) localStorage.setItem('bp-steal3d', JSON.stringify(v)); return JSON.parse(localStorage.getItem('bp-steal3d') || '{}'); } catch (e) { return v || {}; } };
   var N = 3700, HUD = 3628;
   /* the numbers Blood writes for the screen, in order */
-  var K = {}; 'phase rep reps good base on x limit arm act plan lefty cStep cShuf cGo cBack cSlide why ok safe jump margin slide left touch si sn again lead dirt kick moved l0 l1 l2 l3 l4 l5 l6 l7 events t fx fy hx hy bx by shuf slid avg best plate quick jn v s0 s1 s2 s3 s4 s5 s6 snap style guess hand sure'.split(' ').forEach(function (k, i) { K[k] = i; });
+  var K = {}; 'phase rep reps good base on x limit arm act plan lefty cStep cShuf cGo cBack cSlide why ok safe jump margin slide left touch si sn again lead dirt kick moved l0 l1 l2 l3 l4 l5 l6 l7 events t fx fy hx hy bx by shuf slid avg best plate quick jn v s0 s1 s2 s3 s4 s5 s6 snap style guess hand sure slick'.split(' ').forEach(function (k, i) { K[k] = i; });
   var STOLE = 1, CAUGHT = 2, PICKED = 3, BACKOK = 4, MISSED = 5, NOSIGN = 6, HELD = 7, TOOK = 8, OUTDIRT = 9, CAREFUL = 10, STAYED = 11, EARLY = 12, DREAM = 13, RIGHT = 14, WRONG = 15, SLOW = 16;
 
-  var JUMP = 0, STEP = 1, LIFT = 2, SNAP = 3, SPIN = 4, INSIDE = 5; // how he throws over
+  var JUMP = 0, STEP = 1, LIFT = 2, SNAP = 3, SPIN = 4, INSIDE = 5, GOOD = 6; // how he throws over
 
   /* ---------- the Blood module, and the derby's ballpark and players with a 12U infield ---------- */
   var kit = null, loading = null;
@@ -150,7 +150,7 @@
     function backFirst() { var k = H[K.style]; return k === JUMP || k === STEP || k === SNAP || k === SPIN; }
     function watchFor() { // what to look for before he moves
       var b = H[K.base]; if (b === 2) return 'Knee up and straight home: <b>Go</b>. Any turn to second: <b>Back</b>.';
-      return facing() ? 'Front foot swings back past the rubber: <b>home</b>. Stays in front: <b>pickoff</b>.' : 'Front heel first: <b>home</b>. Back foot first: <b>pickoff</b>.';
+      return facing() ? 'Front foot goes past the back of the rubber: <b>home</b>. If it doesn’t: <b>pickoff</b>.' : 'Front heel first: <b>home</b>. Back foot first: <b>pickoff</b>.';
     }
     function tip(ph, b, quick, act) {
       if (me.reps > 14 || lv > 1) return ''; if (quick) return ph === 2 && H[K.rep] < 4 ? b === 3 ? 'Pickoff or ball caught: <b>Back</b>. Ball gets away: <b>Go</b>.' : watchFor() : '';
@@ -171,9 +171,9 @@
     /* ---------- what a good first-base coach would tell you ---------- */
     function tell() { // what the pitcher showed
       var b = H[K.base], k = H[K.style];
-      if (H[K.arm] === 3) return k === JUMP ? 'Back foot first. Both feet hopped and turned, and that’s never a pitch.' : k === STEP ? 'His back foot stepped off behind the rubber. That’s never a pitch.' : k === SNAP ? 'His back foot hopped off the rubber and he flipped it sidearm.' : k === LIFT ? 'His knee came up, but his front foot stayed in front of the rubber and stepped at you.' : k === SPIN ? 'His back foot popped up and he spun all the way to second.' : 'Inside move. His knee came up like a pitch, then he kept turning to second.';
+      if (H[K.arm] === 3) return k === JUMP ? 'Back foot first. Both feet hopped and turned, and that’s never a pitch.' : k === STEP ? 'His back foot stepped off behind the rubber. That’s never a pitch.' : k === SNAP ? 'His back foot hopped off the rubber and he flipped it sidearm.' : k === GOOD ? 'Good move. His foot hung over the rubber but never went past the back, so he could still throw to first.' : k === LIFT ? 'His knee came up, but his front foot stayed in front of the rubber and stepped at you.' : k === SPIN ? 'His back foot popped up and he spun all the way to second.' : 'Inside move. His knee came up like a pitch, then he kept turning to second.';
       if (H[K.plan] === 1) return 'Slide step. His front foot went low and straight home, and his back foot stayed down.';
-      return b === 2 ? 'His knee came up and he never turned. Back foot down, front foot home.' : facing() ? 'His front foot swung back past the rubber. Once it does that, he has to go home.' : 'His front heel came up first and his back foot stayed down. That’s home.';
+      return b === 2 ? 'His knee came up and he never turned. Back foot down, front foot home.' : facing() ? H[K.slick] ? 'Good move, but then his foot went past the back of the rubber. Now he has to go home or it’s a balk.' : 'His front foot swung back past the rubber. Once it does that, he has to go home or it’s a balk.' : 'His front heel came up first and his back foot stayed down. That’s home.';
     }
     function advice() {
       var w = H[K.why], b = H[K.base], j = H[K.jump], m = H[K.margin], ld = H[K.lead], lim = H[K.limit], sl = H[K.slide], pick = H[K.arm] === 3;
