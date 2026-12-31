@@ -110,8 +110,8 @@ def v65():
     return catchthrow([K(0,P(st,hL=(.10,.80,.36))),K(c-.4,P(st,hL=(.10,.80,.36)))],c,rel,say=('Catch it square to the target, knees bent.','Back foot stays down. Switch shoulders: front one points at the target, then you throw.','Every rep starts from the glove.'),skin=2,tk=tk)
 @clip('v66','Throw From Your Knees')
 def v66():
-    c=1.05;rel=c+.80;b=P(BLK,hip=(0,.44,-.10),pitch=8,bend=10,hL=(.04,.70,.44),oL=MF,hR=(-.10,.62,.34),sR='open',oR=((0,.6,1),(.6,-.2,.5)),look='ball',lift=0);g=P(b,yaw=-34,twist=-22,hL=(.0,.74,.24),hR=(-.06,.74,.23),oL=UPB['oL'],oR=UPB['oR'],sL='g_mid',look=('w',0,1.2,12));r=P(b,yaw=10,twist=6,hip=(0,.50,.02),pitch=14,look=('w',0,1.2,12))
-    tk=[K(c,b),K(c+.26,g),K(rel-.22,P(g,yaw=-30)),K(rel,r),K(rel+.25,P(r,pitch=24,yaw=16)),K(rel+.75,P(b,hL=(.12,.60,.28),hR=(-.14,.56,.26)))]
+    c=1.05;rel=c+.80;b=P(BLK,hip=(0,.44,-.10),pitch=8,bend=10,hL=(.04,.70,.44),oL=MF,hR=(-.10,.62,.34),sR='open',oR=((0,.6,1),(.6,-.2,.5)),look='ball',lift=0);Y=lambda p,y,**k:{**P(p,**k),'yaw':y};g=Y(b,-22,twist=-34,hL=(.0,.74,.24),hR=(-.06,.74,.23),oL=UPB['oL'],oR=UPB['oR'],sL='g_mid',look=('w',0,1.2,12));r=Y(b,8,twist=8,hip=(0,.50,.02),pitch=14,look=('w',0,1.2,12))
+    tk=[K(c,b),K(c+.26,g),K(rel-.22,Y(g,-20)),K(rel,r),K(rel+.25,Y(r,12,pitch=24)),K(rel+.75,P(b,hL=(.12,.60,.28),hR=(-.14,.56,.26)))]
     return catchthrow([K(0,b),K(c-.4,b)],c,rel,z=5.6,say=('Start on your knees. Catch it out front.','Turn your shoulders, get your elbow up, and throw over the top.','10 throws.'),skin=1,tk=tk,fl=.40)
 @clip('v67','The Dunk')
 def v67():

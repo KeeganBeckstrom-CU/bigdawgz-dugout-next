@@ -23,7 +23,7 @@ def legdown(b):
         v=ss((t[i]-.95)/.6);hang=R.from_euler('x',22*np.sin(np.pi*np.clip((t[i]-.6)/1.0,0,1)),degrees=True).as_matrix()
         for b_ in('footL','toeL'):k=BI(b_);g=slerp(F0[k],F1[k],v)@hang;m[k]=slerp(M[i,k],g,w[i])
         for b_ in('thighL','shinL','footL','toeL'):Q[i,BI(b_)]=R.from_matrix(m[BI(b_)]).as_quat()
-    o=Act(Q,b.root,b.shape,b.bat,b.off);return o
+    return depop(Act(Q,b.root,b.shape,b.bat,b.off))
 def _pitch():
     b=moc('124_01',236,520).move(deg=18);P,_=b.fk();p=P[FPS:int(1.42*FPS),BI('footR')].mean(0);b.root=b.root-[p[0],0,p[2]];b._P=None;b.off=GO;return legdown(b)
 PITCH=_pitch();PREL=1.735           # back foot at 0,0; stride foot lands near 0,0,1.0
@@ -31,13 +31,13 @@ def pitchact(t0=0.,t1=2.33):
     a=cut(PITCH,t0,t1);r=PREL-t0;a.shape=shapes(a.n,[(0,'g_mid')],[(0,'ball'),(r+.05,'open',.05),(r+.3,'relax',.2)]);a.rel=r;return a
 def put(base,w,chest,arms,head=None,spine=True):
     """base with someone else's chest and arms. chest (n,3,3) world, arms {bone: (n,3,3) relative to the chest}"""
-    P,M=base.fk();n=base.n;Q=base.Q.copy();c=np.array([slerp(M[i,3],chest[i],w[i]) for i in range(n)]);rel=lambda i,b:M[i,3].T@M[i,b]
+    P,M=base.fk();n=base.n;Q=base.Q.copy();c=np.array([slerp(M[i,3],chest[i],w[i]) for i in range(n)]);AR={b:slerpt(np.einsum('nji,njk->nik',M[:,3],M[:,b]),m,w) for b,m in arms.items()}
     for i in range(n):
         if w[i]<=0:continue
         h=M[i,0];Q[i,3]=R.from_matrix(c[i]).as_quat();Q[i,1]=R.from_matrix(slerp(h,c[i],.32)).as_quat();Q[i,2]=R.from_matrix(slerp(h,c[i],.66)).as_quat()
-        for b,m in arms.items():Q[i,b]=R.from_matrix(c[i]@slerp(rel(i,b),m[i],w[i])).as_quat()
+        for b in arms:Q[i,b]=R.from_matrix(c[i]@AR[b][i]).as_quat()
         hd=M[i,5] if head is None else head[i];q=R.from_matrix(slerp(M[i,5],hd,w[i])).as_quat();Q[i,5]=q;Q[i,4]=R.from_matrix(slerp(c[i],R.from_quat(q).as_matrix(),.5)).as_quat()
-    o=Act(Q,base.root,base.shape,base.bat,base.off);o.miss=base.miss;return o
+    o=Act(Q,base.root,base.shape,base.bat,base.off);o.miss=base.miss;return depop(o)
 ARM={s:[BI(b+s) for b in('clav','uarm','farm','twist','hand')] for s in 'LR'}
 def graft(base,src,t_base,t_src,a,b,ramp=(.18,.25),hands='LR',turn=0,chest=1.,speed=1.,lean=0):
     """src's chest and arms on base's legs. src time t_src lands on base time t_base; used from a to b seconds (base time)"""

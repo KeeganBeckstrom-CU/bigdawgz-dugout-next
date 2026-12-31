@@ -37,7 +37,7 @@ def rally(pl,z,base,kind='roll',bare=False,flight=.5,back=.42,hold=.55,ball='bal
     for i,p in enumerate(pl):
         bs=base[i] if isinstance(base,list) else base;r=t;c=r+flight;cs.append(c);o=c+hold;rs.append(o);bk=o+back;ev.append((r,bk));nx=base[min(i+1,len(pl)-1)] if isinstance(base,list) else base
         u={**p,'hip':(p['hip'][0]*.7,min(p['hip'][1]+.10,.8),p['hip'][2]),'pitch':p['pitch']*.7,'bend':p['bend']*.7,'yaw':p['yaw']*.3,'look':(0,-.1,1),'oL':UPB['oL'],'hL':(.08,tossh-.04,.24),'sL':'g_mid' if not bare else 'relax','hR':(-.04,tossh,.27),'oR':None,'sR':'ball','eR':(-1,-.3,-.3)}
-        ks+=[K(r+.06,bs),K(c-.05,p),K(c,p),K(c+.09,p,sL='g_mid' if not bare else 'ball' if bare=='L' else p['sL'],sR='ball' if bare and bare!='L' else p['sR']),K(o-.22,u,hR=(-.14,tossh-.05,.12)),K(o,u,hR=(-.08,tossh+.02,.46),oR=((0,-.1,1),(0,1,.2))),K(o+.12,u,hR=(-.07,tossh+.18,.50),oR=((0,.5,1),(0,1,-.3)),sR='open'),K(o+.42,nx)];t=bk+gap
+        ks+=[K(r+.06,bs),K(c-.05,p),K(c,p),K(c+.09,p,sL='g_mid' if not bare else 'ball' if bare=='L' else p['sL'],sR='ball' if bare and bare!='L' else p['sR']),K(o-.22,u,hR=(-.14,tossh-.05,.12)),K(o,u,hR=(-.08,tossh+.02,.46),oR=((0,-.1,1),(0,1,.2))),K(o+.12,u,hR=(-.07,tossh+.18,.50),oR=((0,.5,1),(0,1,-.3)),sR='open'),K(o+min(max(.42,.85*abs(nx['hip'][0]-u['hip'][0])),back+gap),nx)];t=bk+gap
     T=ks[-1][0]+T_;ks.append(K(T,ks[-1][1]));T=max(T,ev[-1][1]+.3);ks.append(K(T+.01,ks[-1][1]));off=None if bare else GO;sd='L' if bare=='L' or not bare else 'R';pk=(FBALL['L'] if bare=='L' else FBALL['R']) if bare else POCKET;G=keys(*ks,off=off,look=np.repeat([[0,.05,2.]],2,0));H=face(keys(*helper2(ev,T,up=up),seed=3),z);n=G.n;B=Thing(ball,n);la=G.hand(sd,pk)
     def fill(a):
         prev=0

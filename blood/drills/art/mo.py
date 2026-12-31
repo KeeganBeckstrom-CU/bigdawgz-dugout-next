@@ -14,6 +14,40 @@ def frame(x,z):
 def slerp(a,b,t):
     """a,b matrices"""
     q=R.from_matrix(np.stack([a,b]));return (q[0]*R.from_rotvec((q[0].inv()*q[1]).as_rotvec()*t)).as_matrix()
+def slerpt(A,B,w):
+    """A and B are whole moves of one joint (n,3,3), blended by w. The turn between them keeps going the same way round, so it can't flip when they're nearly opposite"""
+    A=np.asarray(A);B=np.asarray(B);w=np.asarray(w,float);qa=R.from_matrix(A);v=(qa.inv()*R.from_matrix(B)).as_rotvec();n=len(v)
+    for i in range(1,n):
+        l=np.linalg.norm(v[i]);
+        if l<1e-6:continue
+        ax=v[i]/l;c=[v[i]+ax*2*np.pi*k for k in(-1,0,1)];v[i]=c[int(np.argmin([np.linalg.norm(x-v[i-1]) for x in c]))]
+    # of the two ways round, take the one that turns least while the blend is happening
+    m=w*(1-w)+1e-6;L=np.linalg.norm(v,axis=1);u=v/np.maximum(L,1e-9)[:,None]
+    if (m*L).sum()>(m*np.abs(L-2*np.pi)).sum():v=u*(L-2*np.pi)[:,None]
+    return (qa*R.from_rotvec(v*w[:,None])).as_matrix()
+def slerpc(a,b,t,st,key):
+    """slerp that remembers, frame to frame, which way round it was going"""
+    qa=R.from_matrix(a);v=(qa.inv()*R.from_matrix(b)).as_rotvec();l=np.linalg.norm(v);p=st.get(key)
+    if p is not None and l>1e-6:v=min((v+v/l*2*np.pi*k for k in(-1,0,1)),key=lambda x:np.linalg.norm(x-p))
+    st[key]=v;return (qa*R.from_rotvec(v*t)).as_matrix()
+def headturns(C,L):
+    """how the head turns to look along L (n,3). It never flips when the thing he's watching passes behind him or straight overhead. C: the chest"""
+    from scipy.ndimage import gaussian_filter1d as gf
+    n=len(L);lf=np.einsum('nji,nj->ni',C,L/np.maximum(np.linalg.norm(L,axis=1),1e-6)[:,None]);hz=np.hypot(lf[:,0],lf[:,2]);azs=np.arctan2(lf[:,0],lf[:,2]);j0=int(np.argmin(np.abs(azs)-hz));u=azs.copy()
+    for i in range(j0+1,n):u[i]=u[i-1]+(azs[i]-u[i-1]+np.pi)%(2*np.pi)-np.pi
+    for i in range(j0-1,-1,-1):u[i]=u[i+1]+(azs[i]-u[i+1]+np.pi)%(2*np.pi)-np.pi
+    azs=np.clip(u,-1.35,1.35)*np.clip(hz/.35,0,1)**.7;els=np.clip(np.arctan2(lf[:,1],np.maximum(hz,1e-6)),-1.1,1.0)
+    if n>30:azs=gf(slew(azs,.075),3.5,mode='nearest');els=gf(slew(els,.07),3.,mode='nearest')
+    f=np.einsum('nij,nj->ni',C,np.stack([np.sin(azs)*np.cos(els),np.sin(els),np.cos(azs)*np.cos(els)],1));r0=np.einsum('nij,nj->ni',C,np.stack([np.cos(azs),0*azs,-np.sin(azs)],1));cu=C[:,1,1]
+    # keep his eyes level, but never by a twist when he looks nearly straight up or down
+    rl=np.cross(np.array([0,1.,0]),f);l=np.linalg.norm(rl,axis=1);rl=rl/np.maximum(l,1e-6)[:,None];w=.65*ss(np.clip((cu-.25)/.45,0,1))*ss(np.clip((l-.25)/.4,0,1))*ss(np.clip(((r0*rl).sum(1)-.2)/.5,0,1))
+    r=r0*(1-w[:,None])+rl*w[:,None];r-=f*(r*f).sum(1)[:,None];r/=np.linalg.norm(r,axis=1)[:,None];return np.stack([r,np.cross(f,r),f],2)
+def slew(x,m):
+    """x with no step bigger than m, without lagging behind"""
+    f=x.copy();b=x.copy()
+    for i in range(1,len(x)):f[i]=f[i-1]+np.clip(x[i]-f[i-1],-m,m)
+    for i in range(len(x)-2,-1,-1):b[i]=b[i+1]+np.clip(x[i]-b[i+1],-m,m)
+    return (f+b)/2
 LEN={s:(np.linalg.norm(BH[BI('shin'+s)]-BH[BI('thigh'+s)]),np.linalg.norm(BH[BI('foot'+s)]-BH[BI('shin'+s)])) for s in 'LR'}
 HF={s:[np.array(x) for x in rig['hand'][s]] for s in 'LR'}   # wrist, toward the thumb, along the fingers, out of the palm
 HB={s:frame(HF[s][1],HF[s][2]) for s in 'LR'}
@@ -39,6 +73,37 @@ class Act:
     def hand(s,side,off):return s.point('hand'+side,off)
     def move(s,x=0,z=0,deg=0,y=0):
         r=R.from_euler('y',deg,degrees=True);q=(r*R.from_quat(s.Q.reshape(-1,4))).as_quat().reshape(s.Q.shape);a=Act(q,r.apply(s.root)+[x,y,z],s.shape,None if s.bat is None else (r.apply(s.bat[0])+[x,y,z],(r*R.from_quat(s.bat[1])).as_quat()),s.off);a.miss=s.miss;return a
+def depop(a):
+    """a joint in the arm that jumps in a frame or two, with calm on both sides, is a fault and not a move: share the jump out over the frames around it. Hands on a bat are left alone"""
+    if a.bat is not None or a.n<30:return a
+    M=R.from_quat(a.Q.reshape(-1,4)).as_matrix().reshape(-1,24,3,3);n=a.n;hit=False;L={}
+    for b in range(24):
+        if not BN[b].startswith(('clav','uarm','farm','hand')):continue
+        l=np.einsum('nji,njk->nik',M[:,PAR[b]],M[:,b]);L[b]=l
+        for _ in range(5):
+            v=np.zeros(n);v[1:]=np.degrees((R.from_matrix(l[:-1]).inv()*R.from_matrix(l[1:])).magnitude());i=1;again=False
+            while i<n:
+                if v[i]<11:i+=1;continue
+                j=i
+                while j+1<n and v[j+1]>v[i]*.3 and j-i<4:j+=1
+                q=max(np.median(v[max(1,i-5):max(2,i-1)]),np.median(v[min(n-1,j+2):min(n,j+6)]) if j+2<n else 0)
+                pk=v[i:j+1].max();sd=max(v[i-1],v[j+1] if j+1<n else 0)
+                if pk>2.6*q+5 or (j-i<3 and pk>2.2*sd+2):
+                    J=(R.from_matrix(l[i-1]).inv()*R.from_matrix(l[j])).as_rotvec();h=int(8+np.degrees(np.linalg.norm(J))/9);e=ss(np.linspace(0,1,2*h+1));l0=l.copy()
+                    for k in range(max(0,i-h),min(n,j+h+1)):
+                        if k<i:l[k]=l0[k]@R.from_rotvec(J*e[h-(i-1-k)]).as_matrix()
+                        elif k<j:l[k]=l0[i-1]@R.from_rotvec(J*.5).as_matrix()
+                        else:l[k]=l0[k]@R.from_rotvec(-J*(1-e[min(h+k-j,2*h)])).as_matrix()
+                    again=hit=True;i=j+h
+                i=max(i,j)+1
+            if not again:break
+    if hit:
+        for b in range(24):
+            if b in L:M[:,b]=np.einsum('nij,njk->nik',M[:,PAR[b]],L[b])
+        q=R.from_matrix(M.reshape(-1,3,3)).as_quat().reshape(n,24,4)
+        for b in L:a.Q[:,b]=q[:,b]
+        a._P=None
+    return a
 def pch(T,V,t):
     """smooth through the keys, still at both ends"""
     T=np.asarray(T,float);V=np.asarray(V,float);V=V.reshape(len(T),-1);n=len(T)
@@ -88,20 +153,37 @@ def foot(p,t,h,s):
 def limb(M,P,a,b,c,tgt,pole,base,twist=0):
     A,B,C=BH[BI(a)],BH[BI(b)],BH[BI(c)];l1=np.linalg.norm(B-A);l2=np.linalg.norm(C-B);d=np.asarray(tgt,float)-P;D0_=np.linalg.norm(d);D=np.clip(D0_,abs(l1-l2)+.03,(l1+l2)*.9985);d=nrm(d);k=(l1*l1-l2*l2+D*D)/(2*D);h=np.sqrt(max(l1*l1-k*k,1e-6))
     v=np.asarray(pole,float);v=nrm(v-d*(v@d));e=P+d*k+v*h;w=P+d*D;bp=B-(A+C)/2;bd=nrm(C-A);bp=nrm(bp-bd*(bp@bd))
-    M[BI(a)]=frame(e-P,v)@frame(B-A,bp).T;M[BI(b)]=frame(w-e,v)@frame(C-B,bp).T;return w,D0_-D
+    # rolled by the hinge, which never lines up with the bone, so a tightly folded arm or leg can't flip over
+    M[BI(a)]=frame(e-P,v*k-d*h)@frame(B-A,bp).T;M[BI(b)]=frame(w-e,v*(D-k)+d*h)@frame(C-B,bp).T;return w,D0_-D
 def twist_of(q,ax):v=q.as_quat();a=2*np.arctan2(v[:3]@ax,v[3]);return (a+np.pi)%(2*np.pi)-np.pi
-def arm(M,P3,s,tgt,off,ori,pole,batdir=None):
+def calm(st,s,C,d,pole,keep=False,lim=7.):
+    """the way the elbow points, held to a speed an elbow can really turn, so it can't snap across when the hand lines up with it"""
+    if st is None:return pole
+    d=nrm(np.asarray(d,float));v=np.asarray(pole,float);v=v-d*(v@d);p=st.get(s)
+    if p is None:v=nrm(v) if np.linalg.norm(v)>1e-6 else pole
+    else:
+        p=C@p;p=nrm(p-d*(p@d));l=np.linalg.norm(v)/max(np.linalg.norm(pole),1e-9)
+        if l<.02:v=p
+        else:
+            v=nrm(v);a=np.arctan2(np.cross(p,v)@d,p@v)
+            if abs(a)>2.6 and st.get('d'+s):a=abs(a)*st['d'+s]     # nearly opposite: keep going the way it was going
+            m=np.radians(st.get('lim',lim)*min(1,l/.3+.15));a=np.clip(a,-m,m);v=p*np.cos(a)+np.cross(d,p)*np.sin(a)
+            if keep and abs(a)>1e-4:st['d'+s]=np.sign(a)
+    if keep:st[s]=C.T@v
+    return v
+def arm(M,P3,s,tgt,off,ori,pole,batdir=None,st=None):
     """tgt: where the hand's working point goes. ori: a hand turn (3x3) or None to hang off the forearm"""
     C=M[3];sg=1 if s=='L' else -1;c0=P3+C@(BH[BI('clav'+s)]-BH[3]);sh0=c0+C@(BH[BI('uarm'+s)]-BH[BI('clav'+s)])
     # the collarbone gives: up when the arm goes up, forward when it reaches
     d=C.T@(np.asarray(tgt)-sh0);r=np.linalg.norm(d);d=d/max(r,1e-6);k=np.clip(r/.5,0,1);up=np.clip(d[1]+.25,0,1.25)*k*21;fw=np.clip(d[2],-.7,1)*k*13
     cl=C@R.from_euler('ZY',[sg*up,-sg*fw],degrees=True).as_matrix();M[BI('clav'+s)]=cl;sh=c0+cl@(BH[BI('uarm'+s)]-BH[BI('clav'+s)])
     H=ori;loc=BH[BI('hand'+s)]-BH[BI('farm'+s)];w=np.asarray(tgt)-(H@off if H is not None else nrm(np.asarray(tgt)-sh)*np.linalg.norm(off)*.9)
+    out=lambda w:w if np.linalg.norm(w-sh)>=.19 else w+C[:,2]*(np.sqrt(max(.19**2-np.linalg.norm((w-sh)-C[:,2]*((w-sh)@C[:,2]))**2,0))-(w-sh)@C[:,2])
     for _ in range(4 if (H is None or batdir is not None) else 1):
-        wr,miss=limb(M,sh,'uarm'+s,'farm'+s,'hand'+s,w,pole,C)
+        wr,miss=limb(M,sh,'uarm'+s,'farm'+s,'hand'+s,out(w),calm(st,s,C,out(w)-sh,pole),C)
         if batdir is not None:fa=M[BI('farm'+s)]@loc;H=frame(batdir,fa)@HB[s].T;w=np.asarray(tgt)-H@off
         elif ori is None:H=M[BI('farm'+s)]@REL[s];w=np.asarray(tgt)-H@off
-    wr,miss=limb(M,sh,'uarm'+s,'farm'+s,'hand'+s,w,pole,C)
+    wr,miss=limb(M,sh,'uarm'+s,'farm'+s,'hand'+s,out(w),calm(st,s,C,out(w)-sh,pole,True),C)
     f=M[BI('farm'+s)].copy();ax=nrm(f@loc);tw=twist_of(R.from_matrix(H@f.T),ax);M[BI('farm'+s)]=R.from_rotvec(ax*tw*.22).as_matrix()@f;M[BI('twist'+s)]=R.from_rotvec(ax*tw*.62).as_matrix()@f;M[BI('hand'+s)]=H
     return wr,miss
 REL={s:R.from_rotvec(nrm(HF[s][2])*0).as_matrix() for s in 'LR'}
@@ -177,9 +259,28 @@ def assist(k,off,bat):
         if a.miss<.006:break
         d['pitch']=d['pitch']+2.2;d['bend']=min(d['bend']+2.4,58);h=list(d['hip']);h[1]=max(h[1]-.012,.16);d['hip']=tuple(h)
     return t,d
+DROPS=[];STEPS=[]
+def shuffle(ks):
+    """nobody covers four feet in one step. When both feet have further to go than a step, this puts the steps in between, with the feet coming a little closer together each time"""
+    num=lambda v:v is not None and not isinstance(v,str) and all(isinstance(x,(int,float,np.floating,np.integer)) for x in (v if isinstance(v,(tuple,list,np.ndarray)) else (v,)))
+    o=[ks[0]]
+    for (t0,a),(t1,b) in zip(ks[:-1],ks[1:]):
+        fa,fb=[np.array([d['fL'],d['fR']],float) for d in(a,b)];mv=fb-fa;mid=np.linalg.norm(mv.mean(0)[[0,2]]);far=np.linalg.norm(mv[:,[0,2]],axis=1).min()
+        if max(fa[:,1].max(),fb[:,1].max())<.005 and mid>.55 and far>.4 and b['lift']>=.9 and b['first']!='both' and min(a['hip'][1],b['hip'][1])>.36:
+            n=min(int(np.ceil(mid/.46)),max(1,int((t1-t0)/.17)))
+            for j in range(1,n):
+                f=j/n;d=dict(a if f<.5 else b)
+                for k in d:
+                    if num(a[k]) and num(b[k]) and np.shape(a[k])==np.shape(b[k]):
+                        v=np.asarray(a[k],float)*(1-f)+np.asarray(b[k],float)*f;d[k]=tuple(v) if v.ndim else float(v)
+                L=np.array([d['fL'],d['fR']]);c=L.mean(0);w=np.linalg.norm((L[0]-L[1])[[0,2]]);g=min(1,.44/max(w,.01));d['fL'],d['fR']=[tuple(c+(x-c)*g) for x in L];d['first']=b['first'];d['hip']=(d['hip'][0],max(d['hip'][1],.56),d['hip'][2]);o.append((t0+(t1-t0)*f,d))
+            if n>1:STEPS.append((round(t0,2),round(t1-t0,2),round(float(mid),2),n))
+            elif mid>.7:STEPS.append((round(t0,2),round(t1-t0,2),round(float(mid),2),'TOO QUICK'))
+        o.append((t1,b))
+    return o
 def keys(*ks,life=1.,off=None,seed=0,bat=None,look=None,ball=None,smooth=0,tune=True):
     """bat: which hands hold it, 'LR', 'L' or 'R'. look: a (frames,3) path to watch, used by keys whose look is 'ball'"""
-    ks=sorted(ks,key=lambda k:k[0]);ks=[assist(k,off,bat) for k in ks] if tune else ks;n=int(round(ks[-1][0]*FPS))+1;t=np.arange(n)/FPS;T,S,o,br,sw=body(ks,t,life,seed);nk=len(ks);off=off or {'L':PALM['L'],'R':PALM['R']}
+    ks=sorted(ks,key=lambda k:k[0]);ks=shuffle(ks) if tune and len(ks)>1 else ks;ks=[assist(k,off,bat) for k in ks] if tune else ks;n=int(round(ks[-1][0]*FPS))+1;t=np.arange(n)/FPS;T,S,o,br,sw=body(ks,t,life,seed);nk=len(ks);off=off or {'L':PALM['L'],'R':PALM['R']}
     F={s:feet(T,S,s,t) for s in 'LR'}
     if nk>1 and tune:weigh(o,F,t,life,seed)
     Q=np.zeros((n,24,4));RT=np.zeros((n,3));BM=[];hips=o['hip'];miss=0;mt=(0,'')
@@ -191,9 +292,9 @@ def keys(*ks,life=1.,off=None,seed=0,bat=None,look=None,ball=None,smooth=0,tune=
     an={s:[foot(F[s][0][i],F[s][1][i],F[s][2][i],s) for i in range(n)] for s in 'LR'};drop=np.zeros(n)
     for i in range(n):
         for s in 'LR':
-            j=hips[i]+BM[i][0]@(BH[BI('thigh'+s)]-BH[0]);a=an[s][i][0];L=sum(LEN[s])*.996;hz=np.hypot(j[0]-a[0],j[2]-a[2]);yy=np.sqrt(max(L*L-hz*hz,0));drop[i]=max(drop[i],j[1]-(a[1]+yy)) if F[s][0][i][1]<.06 else drop[i]
+            j=hips[i]+BM[i][0]@(BH[BI('thigh'+s)]-BH[0]);a=an[s][i][0];L=sum(LEN[s])*.996;hz=np.hypot(j[0]-a[0],j[2]-a[2]);yy=np.sqrt(max(L*L-hz*hz,0));drop[i]=max(drop[i],(j[1]-(a[1]+yy))*np.clip((.045-F[s][0][i][1])/.03,0,1))   # a foot that only hovers doesn't pull him down
     from scipy.ndimage import gaussian_filter1d as gf,maximum_filter1d as mf
-    drop=np.minimum(gf(mf(drop,9),4),.4);hips=hips-np.c_[0*drop,np.maximum(drop,0),0*drop]
+    drop=np.minimum(gf(mf(drop,9),4),.4);DROPS.append((float(drop.max()),float(t[int(drop.argmax())])));hips=hips-np.c_[0*drop,np.maximum(drop,0),0*drop]
     P3=np.array([fk5(BM[i],hips[i])[3] for i in range(n)]);C=np.array([BM[i][3] for i in range(n)]);yaw=o['yaw']
     def path(c):return pcv(T,np.array([[ref(s[c],hips[i],yaw[i],C[i],P3[i]) for i in range(n)] for s in S]),t)
     def dpath(c):return pcv(T,np.array([[dirn(s[c],yaw[i],C[i]) for i in range(n)] for s in S]),t)
@@ -218,9 +319,10 @@ def keys(*ks,life=1.,off=None,seed=0,bat=None,look=None,ball=None,smooth=0,tune=
             l=S[k]['look'];v.append(nrm(look[min(i,len(look)-1)]-hdp) if l=='ball' and look is not None else np.array([0,0,1.]) if l=='ball' else nrm(np.array(l[1:],float)-hdp) if l[0]=='w' else nrm(dirn(l,yaw[i],C[i])))
         w=0 if nk==1 else ss(min(1,max(u[i]*1.25,(i/FPS-T[ii[i]]+.02)/.42)));f=nrm(v[0]*(1-w)+v[-1]*w) if v[0]@v[-1]>-.8 else (v[-1] if w>.5 else v[0]);Lk.append(f)
     Lk=gf(np.array(Lk),4.4,axis=0,mode='nearest')
+    HO={};EL={'lim':15. if bat else 7.}
+    HT=headturns(C,Lk)
     for i in range(n):
-        M=BM[i];f=nrm(C[i].T@Lk[i]);az=np.clip(np.arctan2(f[0],f[2]),-1.35,1.35);el=np.clip(np.arcsin(np.clip(f[1],-1,1)),-1.1,1.0);f=C[i]@np.array([np.sin(az)*np.cos(el),np.sin(el),np.cos(az)*np.cos(el)])
-        upv=nrm(C[i]@np.array([0,1,0])*.35+np.array([0,1,0])*.65) if abs(f[1])<.93 else C[i]@np.array([0,1,-.3*np.sign(f[1])]);r=nrm(np.cross(upv,f));M[5]=np.stack([r,np.cross(f,r),f],1);M[4]=slerp(M[3],M[5],.5)
+        M=BM[i];M[5]=HT[i];M[4]=slerp(M[3],M[5],.5)
         for s in 'LR':
             sg=1 if s=='L' else -1;j=hips[i]+M[0]@(BH[BI('thigh'+s)]-BH[0]);a,fb,tb=an[s][i];kp=[S[k]['k'+s] for k in((ii[i],) if nk==1 else (ii[i],ii[i]+1))]
             pv=[ry(F[s][1][i]+sg*4)@np.array([0,.0,1.])*.75+M[0]@np.array([sg*.12,0,1])*.4 if q is None else dirn(q,yaw[i],C[i]) for q in kp];pv=pv[0] if nk==1 else pv[0]*(1-e[i])+pv[1]*e[i]
@@ -234,23 +336,23 @@ def keys(*ks,life=1.,off=None,seed=0,bat=None,look=None,ball=None,smooth=0,tune=
                 limb(M,j,'thigh'+s,'shin'+s,'foot'+s,a,nrm(np.asarray(pv,float))*(1-hi)+np.array([0,1.02,0])*hi,M[0])
             M[BI('foot'+s)]=fb;M[BI('toe'+s)]=tb
             if bat and s in bat:
-                g=bp[i]+bd[i]*o['a'+s][i];_,mi=arm(M,P3[i],s,g,FIST[s],None,po[s][i],bd[i])
+                g=bp[i]+bd[i]*o['a'+s][i];_,mi=arm(M,P3[i],s,g,FIST[s],None,po[s][i],bd[i],EL)
             else:
                 kk=(ii[i],) if nk==1 else (ii[i],ii[i]+1);oo=[]
                 for k in kk:
                     q=S[k]['o'+s];oo.append(None if q is None else hori(s,dirn(q[0],yaw[i],C[i]),dirn(q[1],yaw[i],C[i])))
                 if oo[0] is None or oo[-1] is None:
-                    M2=list(M);arm(M2,P3[i],s,tg[s][i],off[s],None,po[s][i]);fr=M2[BI('hand'+s)];oo=[fr if q is None else q for q in oo]
-                    H=None if all(q is fr for q in oo) else slerp(oo[0],oo[-1],e[i])
-                else:H=oo[0] if nk==1 else slerp(oo[0],oo[1],e[i])
-                _,mi=arm(M,P3[i],s,tg[s][i],off[s],H,po[s][i])
+                    M2=list(M);arm(M2,P3[i],s,tg[s][i],off[s],None,po[s][i],None,dict(EL));fr=M2[BI('hand'+s)];oo=[fr if q is None else q for q in oo]
+                    H=None if all(q is fr for q in oo) else slerpc(oo[0],oo[-1],e[i],HO,(s,ii[i]))
+                else:H=oo[0] if nk==1 else slerpc(oo[0],oo[1],e[i],HO,(s,ii[i]))
+                _,mi=arm(M,P3[i],s,tg[s][i],off[s],H,po[s][i],None,EL)
             if mi>miss:miss=mi;mt=(round(i/FPS,2),s)
         Q[i]=R.from_matrix(np.array(M)).as_quat();RT[i]=hips[i]
     if bat:
         q=np.zeros((n,4))
         for i in range(n):b=bd[i];z=np.array([0,1.,0]) if abs(b[1])<.95 else np.array([0,0,1.]);zz=nrm(np.cross(b,z));q[i]=R.from_matrix(np.stack([np.cross(b,zz),b,zz],1)).as_quat()
         bt=(bp-bd*.145,q)
-    a=Act(Q,RT,hands([s['sL'] for s in S],[s['sR'] for s in S],t,T),bt,off);a.miss=miss;a.mt=mt;return a
+    a=Act(Q,RT,hands([s['sL'] for s in S],[s['sR'] for s in S],t,T),bt,off);a.miss=miss;a.mt=mt;return depop(a)
 # ---------- recorded motion ----------
 BV={'hips':'Hips','spine1':'LowerBack','spine2':'Spine','chest':'Spine1','neck':'Neck','head':'Head'}
 for s,n_ in(('L','Left'),('R','Right')):BV.update({'clav'+s:n_+'Shoulder','uarm'+s:n_+'Arm','farm'+s:n_+'ForeArm','twist'+s:n_+'ForeArm','hand'+s:n_+'Hand','thigh'+s:n_+'UpLeg','shin'+s:n_+'Leg','foot'+s:n_+'Foot','toe'+s:n_+'ToeBase'})
@@ -281,7 +383,9 @@ def center(a,f=0,bone='hips'):
     P,_=a.fk();a.root=a.root-P[f,BI(bone)]*[1,0,1];a._P=None;return a
 def refit(a,feet=None,bat=None,look=None,hL=None,hR=None,poleL=None,poleR=None,off=None,shape=None,hips=None,w=None):
     """keeps the recorded body but puts feet / hands / the bat exactly where we say. feet: {'L': (n,3) ankle path or None}; bat: (grip (n,3), dir (n,3), hands); hX: (positions, turns or None, weight)"""
-    P,M=a.fk();P=P.copy();n=a.n;Q=np.zeros((n,24,4));off=off or a.off;rt=a.root if hips is None else hips;miss=0;mt=''
+    P,M=a.fk();P=P.copy();n=a.n;Q=np.zeros((n,24,4));off=off or a.off;rt=a.root if hips is None else hips;miss=0;mt='';EL={'lim':16.}
+    if look is not None:
+        L=np.asarray(look[0] if isinstance(look,tuple) else look,float)[:n];L=L if len(L)==n else np.vstack([L,np.repeat(L[-1:],n-len(L),0)]);HT=headturns(M[:,3],L-(P[:,3]+(rt-P[:,0])+np.einsum('nij,j->ni',M[:,3],np.array([0,.40,.06]))))
     for i in range(n):
         m=[x.copy() for x in M[i]];p=[rt[i]]
         for b in range(1,24):p.append(p[PAR[b]]+m[PAR[b]]@(BH[b]-BH[PAR[b]]))
@@ -291,28 +395,35 @@ def refit(a,feet=None,bat=None,look=None,hL=None,hR=None,poleL=None,poleR=None,o
             pl=(P[i,BI('farm'+s)]-(P[i,BI('uarm'+s)]+P[i,BI('hand'+s)])/2)*8+np.array([0,-.12,0]);po=poleL if s=='L' else poleR
             if po is not None:pl=po[i] if np.ndim(po)==2 else np.asarray(po,float)
             hh=hL if s=='L' else hR
-            if bat and s in bat[2]:al=(bat[3] if len(bat)>3 else {'L':-.045,'R':.045})[s];al=al if np.isscalar(al) else al[i];_,mi=arm(m,p[3],s,bat[0][i]+bat[1][i]*al,FIST[s],None,pl,bat[1][i]);mt=(round(i/FPS,2),s) if mi>miss else mt;miss=max(miss,mi)
+            if bat and s in bat[2]:al=(bat[3] if len(bat)>3 else {'L':-.045,'R':.045})[s];al=al if np.isscalar(al) else al[i];_,mi=arm(m,p[3],s,bat[0][i]+bat[1][i]*al,FIST[s],None,pl,bat[1][i],EL);mt=(round(i/FPS,2),s) if mi>miss else mt;miss=max(miss,mi)
             elif hh is not None:
                 wt=hh[2][i] if len(hh)>2 and hh[2] is not None else 1.
                 if wt>0:
                     cur=p[BI('hand'+s)]+m[BI('hand'+s)]@off[s];o0=m[BI('hand'+s)];o=hh[1][i] if hh[1] is not None else None;tg=cur*(1-wt)+hh[0][i]*wt;_,mi=arm(m,p[3],s,tg,off[s],slerp(o0,o,wt) if o is not None else (None if wt>.98 else o0),pl);miss=max(miss,mi)
         if look is not None:
-            lw=look[1][i] if isinstance(look,tuple) else 1.;L=look[0] if isinstance(look,tuple) else look;hp=p[3]+m[3]@np.array([0,.40,.06]);f=nrm(m[3].T@nrm(L[i]-hp));az=np.clip(np.arctan2(f[0],f[2]),-1.4,1.4);el=np.clip(np.arcsin(f[1]),-1.1,1);f=m[3]@np.array([np.sin(az)*np.cos(el),np.sin(el),np.cos(az)*np.cos(el)]);r=nrm(np.cross([0,1,0],f));h=np.stack([r,np.cross(f,r),f],1);m[5]=slerp(m[5],h,lw);m[4]=slerp(m[3],m[5],.5)
+            lw=look[1][i] if isinstance(look,tuple) else 1.;h=HT[i];m[5]=slerp(m[5],h,lw);m[4]=slerp(m[3],m[5],.5)
         Q[i]=R.from_matrix(np.array(m)).as_quat()
     bt=None
     if bat:
         q=np.zeros((n,4))
         for i in range(n):b=bat[1][i];z=np.array([0,1.,0]) if abs(b[1])<.95 else np.array([0,0,1.]);zz=nrm(np.cross(b,z));q[i]=R.from_matrix(np.stack([np.cross(b,zz),b,zz],1)).as_quat()
         bt=(bat[0]-bat[1]*.145,q)
-    o=Act(Q,np.array(rt),a.shape if shape is None else shape,bt or a.bat,off);o.miss=miss;o.mt=mt;return o
+    o=Act(Q,np.array(rt),a.shape if shape is None else shape,bt or a.bat,off);o.miss=miss;o.mt=mt;return depop(o)
 def qs(a,b,u):
     """turns between two whole poses"""
     d=(a*b).sum(-1,keepdims=True);b=np.where(d<0,-b,b);u=np.asarray(u).reshape(-1,*([1]*(a.ndim-1)));o=a*(1-u)+b*u;return o/np.linalg.norm(o,axis=-1,keepdims=True)
+def qst(a,b,u):
+    """qs for two moves playing at once (frames,joints,4): each joint picks its way round once and sticks to it, so nothing flips mid-blend"""
+    def cont(q):
+        q=np.array(q,float);d=np.sign((q[1:]*q[:-1]).sum(-1));d[d==0]=1;q[1:]*=np.cumprod(d,0)[...,None];return q
+    a=cont(a);b=cont(b);w=(u*(1-u)+1e-6).reshape((-1,)+(1,)*(a.ndim-2));sg=np.sign(((a*b).sum(-1)*w).sum(0));sg=np.where(sg==0,1,sg);b=b*sg[...,None]
+    d=np.clip((a*b).sum(-1),-1,1);t=np.arccos(d);sn=np.sin(t);uu=np.asarray(u,float).reshape((-1,)+(1,)*(a.ndim-2));near=np.abs(sn)<1e-3
+    wa=np.where(near,1-uu,np.sin((1-uu)*t)/np.where(near,1,sn));wb=np.where(near,uu,np.sin(uu*t)/np.where(near,1,sn));q=a*wa[...,None]+b*wb[...,None];l=np.linalg.norm(q,axis=-1,keepdims=True);return q/np.maximum(l,1e-9)
 def join(*acts,mix=.25,lock=False):
     """one after another, easing across. Each starts where the last one left him unless it was placed by hand"""
     o=acts[0]
     for b in acts[1:]:
-        k=max(1,int(mix*FPS));k=min(k,o.n-1,b.n-1);u=ss(np.linspace(0,1,k));Q=np.vstack([o.Q[:-k],qs(o.Q[-k:],b.Q[:k],u),b.Q[k:]]);r=np.vstack([o.root[:-k],o.root[-k:]*(1-u[:,None])+b.root[:k]*u[:,None],b.root[k:]])
+        k=max(1,int(mix*FPS));k=min(k,o.n-1,b.n-1);u=ss(np.linspace(0,1,k));Q=np.vstack([o.Q[:-k],qst(o.Q[-k:],b.Q[:k],u),b.Q[k:]]);r=np.vstack([o.root[:-k],o.root[-k:]*(1-u[:,None])+b.root[:k]*u[:,None],b.root[k:]])
         h=np.vstack([o.shape[:-k],o.shape[-k:] if True else 0,b.shape[k:]]);c=o.n-k
         for j in(0,3):
             A,B=o.shape[-1,j+1] if o.shape[-1,j+2]>=.5 else o.shape[-1,j],b.shape[k,j] if b.shape[k,j+2]<.5 else b.shape[k,j+1]
@@ -320,7 +431,7 @@ def join(*acts,mix=.25,lock=False):
             if b.shape[k,j+2] not in(0.,1.):h[c:c+k,j:j+3]=o.shape[-k:,j:j+3]
         bt=None
         if o.bat is not None and b.bat is not None:bt=(np.vstack([o.bat[0][:-k],o.bat[0][-k:]*(1-u[:,None])+b.bat[0][:k]*u[:,None],b.bat[0][k:]]),np.vstack([o.bat[1][:-k],qs(o.bat[1][-k:],b.bat[1][:k],u),b.bat[1][k:]]))
-        o2=Act(Q,r,h,bt,b.off);o2.miss=max(o.miss,b.miss);o=o2
+        o2=Act(Q,r,h,bt,b.off);o2.miss=max(o.miss,b.miss);o=depop(o2)
     return o
 def hold(a,sec,at=-1):
     """stand in a pose, breathing"""
