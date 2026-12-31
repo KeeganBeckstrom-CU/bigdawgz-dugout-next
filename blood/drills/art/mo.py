@@ -224,7 +224,15 @@ def keys(*ks,life=1.,off=None,seed=0,bat=None,look=None,ball=None,smooth=0,tune=
         for s in 'LR':
             sg=1 if s=='L' else -1;j=hips[i]+M[0]@(BH[BI('thigh'+s)]-BH[0]);a,fb,tb=an[s][i];kp=[S[k]['k'+s] for k in((ii[i],) if nk==1 else (ii[i],ii[i]+1))]
             pv=[ry(F[s][1][i]+sg*4)@np.array([0,.0,1.])*.75+M[0]@np.array([sg*.12,0,1])*.4 if q is None else dirn(q,yaw[i],C[i]) for q in kp];pv=pv[0] if nk==1 else pv[0]*(1-e[i])+pv[1]*e[i]
-            limb(M,j,'thigh'+s,'shin'+s,'foot'+s,a,pv,M[0]);M[BI('foot'+s)]=fb;M[BI('toe'+s)]=tb
+            limb(M,j,'thigh'+s,'shin'+s,'foot'+s,a,pv,M[0]);kn=lambda:(j+M[BI('thigh'+s)]@(BH[BI('shin'+s)]-BH[BI('thigh'+s)]))[1]
+            if kn()<.050 and j[1]>.06:   # a knee never goes through the ground
+                lo,hi=0.,1.
+                for _ in range(9):
+                    m_=(lo+hi)/2;limb(M,j,'thigh'+s,'shin'+s,'foot'+s,a,nrm(np.asarray(pv,float))*(1-m_)+np.array([0,1.02,0])*m_,M[0])
+                    if kn()<.050:lo=m_
+                    else:hi=m_
+                limb(M,j,'thigh'+s,'shin'+s,'foot'+s,a,nrm(np.asarray(pv,float))*(1-hi)+np.array([0,1.02,0])*hi,M[0])
+            M[BI('foot'+s)]=fb;M[BI('toe'+s)]=tb
             if bat and s in bat:
                 g=bp[i]+bd[i]*o['a'+s][i];_,mi=arm(M,P3[i],s,g,FIST[s],None,po[s][i],bd[i])
             else:
