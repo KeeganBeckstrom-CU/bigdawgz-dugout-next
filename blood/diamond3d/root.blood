@@ -136,14 +136,22 @@ fn in_view(g: Game, aspect: f32, at: V3) -> bool {
 }
 
 fn write_bat(m: Man, bats: [f32], mut out: [f32]) {
-    let f = clamp(m.now - BAT.to_f32(), 0.0, BAT_N.to_f32() - 1.01)
+    let (p1, q1) = bat_at(m.now, bats)
+    let (p0, q0) = bat_at(m.was, bats)
+    let k = ease(0.0, 1.0, m.fade)
+    let y = about_y(m.yaw)
+    write_bone(both(y, blend(q0, q1, k)), add(m.at, turn(y, times(mix(p0, p1, k), m.big))), m.big, mut out, O_BAT)
+}
+
+/// Where the bat is for a pose of the hitter's.
+fn bat_at(pose: f32, bats: [f32]) -> (V3, Q4) {
+    let f = clamp(pose - BAT.to_f32(), 0.0, (BAT_N + BUNT_N).to_f32() - 1.01)
     let i = f.to_u64()
     let t = f - i.to_f32()
     let a = i * 7
     let p = mix(spot(bats, a), spot(bats, a + 7), t)
     let q = blend(Q4 { x: bats[a + 3], y: bats[a + 4], z: bats[a + 5], w: bats[a + 6] }, Q4 { x: bats[a + 10], y: bats[a + 11], z: bats[a + 12], w: bats[a + 13] }, t)
-    let y = about_y(m.yaw)
-    write_bone(both(y, q), add(m.at, turn(y, times(p, m.big))), m.big, mut out, O_BAT)
+    (p, q)
 }
 
 fn on_screen(out: [f32], p: V3) -> (f32, f32) {
