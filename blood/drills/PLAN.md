@@ -18,3 +18,16 @@ Where things came from (all free to use in something you sell)
 - Body: MakeHuman, CC0. Uniform, cap, helmet, cloth and skin pictures: our own Home Run Derby art.
 - Recorded motion: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), free for all uses. Everything else is posed by hand.
 - Places, props, gloves: made for this in Blender and Python. Fonts: Yellowtail and Archivo (SIL OFL / Apache).
+
+Building
+- Quick look, no cloth: `NOCLOTH=1 python d_pitch.py p1` from `art/`. Real build: the same without NOCLOTH. Then `drape.py basis`
+  (repacks every clip), `tools/index.py`, `tools/thumbs.js [ids]`, and stamp only `test/`.
+- `versions.json` keeps a clip's version until its move or words change, so repacking or moving a camera never undoes a review.
+- Positions must stay within about 16 m of the middle. `K(t, pose, yaw=)` turns a body in place; `P(..., yaw=)` swings it around the middle.
+- `pad` under 1 brings the camera closer. Low or lying bodies are framed by the real top of the head and the fingertips.
+- `legdown` in `lib.py` reshapes the recorded pitcher's leg lift, which kicks out straight, so the foot hangs under the knee.
+
+Clips
+- 179 clips for drills that had a video: every `d_*.py` except the four below.
+- Drills that never had a video: `d_new.py` (running), `d_warm.py` (warm-ups, strength, p10), `d_solo.py`, `d_games.py`.
+- No clip: q1-q8, v75, v76. The plank step of x5 is covered by x9b.

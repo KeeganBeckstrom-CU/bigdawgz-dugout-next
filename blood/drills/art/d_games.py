@@ -12,7 +12,7 @@ def o2():
     ca=1.0;R1=runpath([(-4.6,.6),(-3.0,.35),(-.45,.02)],[0,.75,2.0],still=P(READYG,0,0),end=P(READYG),v1=1.0,shape=('g_mid','relax'));A=seq(R1,popkeys(ca,-.2,.0,50,2.2),mix=.25);c=A.st[1]+ca
     R2=runpath([(4.6,.4),(3.3,.0),(2.1,-1.1),(1.0,-2.3),(.55,-2.9)],[0,.75,1.6,2.45,3.05],still=P(READYG,0,0),end=P(READYG,0,0,look=('w',-.2,1.2,0)),shape=('g_mid','relax'));T=max(A.T,3.9);A=pad(A,int(T*FPS)+1);n=A.n;Bm=pad(R2,n)
     z=9.5;t0=.35;h=pad(lobber(t0,T,z,0,no=12),n);B=Thing('ball',n);B.held(0,t0,h,'R');B.held(c,T,A,'L',off=POCKET);B.fly(t0,c,rps=4);A2=watch(A,B,.3,c+.35);B2=watch(Bm,B,.2,c+.2)
-    return dict(men=[MAN(A2,skin=2),MAN(B2,no=22,skin=1),dict(a=h,no=12,skin=0)],things=[B],**GR,shots=[S(.15,1.5,4.8,12,'Coach throws it between you. Both players go hard for it.',SLOW,el=11,fit=[(-3.7,0,.6),(3.7,1.7,.4),(-3.7,1.7,.6),(3.7,0,.4)]),S(1.3,c+.1,5.0,-26,'One calls it, loud and early: “Mine! Mine! Mine!”',SLOW,el=5,who=[0],hold=.5,at=(None,.98,None)),S(1.2,c+.6,3.6,28,'The other one gets behind to back it up.',SLOW,el=14,who=[0,1]),S(.1,c+.8,None,158,'10 each. Then switch sides.',FULL,el=13,who=[0,1])])
+    return dict(men=[MAN(A2,skin=2),MAN(B2,no=22,skin=1),dict(a=h,no=12,skin=0)],things=[B],**GR,shots=[S(.6,1.75,4.8,30,'Coach throws it between you. Both players go hard for it.',SLOW,el=11,fit=[(-2.9,0,.4),(2.9,1.6,0),(-2.9,1.6,.4),(2.9,0,0)],pad=.95),S(1.3,c+.1,5.0,-26,'One calls it, loud and early: “Mine! Mine! Mine!”',SLOW,el=5,who=[0],hold=.5,at=(None,.98,None)),S(1.2,c+.6,3.6,28,'The other one gets behind to back it up.',SLOW,el=14,who=[0,1]),S(.6,c+.8,None,150,'10 each. Then switch sides.',FULL,el=11,fit=[(-2.6,0,.4),(2.6,1.6,0),(-2.6,1.6,.4),(2.6,0,0)],pad=.95)])
 @clip('o5','Outfield Throws to the Cutoff')
 def o5():
     c=1.7;rel=c+1.22;L=.30;ks=[K(0,P(READYG,0,-1.3)),K(.35,P(READYG,0,-1.3)),K(c-.14,OUTF,first='R'),K(c,OUTF),K(c+.12,OUTF,sL='g_mid',hR=(.20,.14,.44)),K(c+.34,outup())]
@@ -29,7 +29,7 @@ def o5():
 def g4():
     fl=.62;a=sw(.75,height=.78);c=a.con;r=c-fl;z=6.4;a=join(a,hold(a,1.3),mix=.05);a.tip=sw(.75,height=.78).tip;a.con=c;n=a.n;T=a.T;p=pad(face(feeder('toss',r,T,seed=4),z,-.7),n);B=Thing('wiffle',n);B.held(0,r,p);B.fly(r,c,a.tip,rps=3);land=(2.2,.037,18.);tl=min(T-c-.05,1.75);B.fly(c,c+tl,land,rps=6,spin=(-1,0,0));B.roll(c+tl,T,(2.3,.037,19.),ease=2) if T>c+tl+.05 else None
     b=barrel(a,.62);q=held_bat(a);q.kind='wbat';line=[at("cone",x,0,14.2) for x in(-5,-2.5,0,2.5,5)];of=pad(keys(K(0,P(READYG)),K(c+.1,P(READYG)),K(c+.8,P(STAND,sL='relax',look=('w',2.2,3.5,9))),K(T,P(STAND,sL='relax',look=('w',2.2,2.5,9)))),n);of=watch(face(of,15.6,3.8),B,0,T)
-    return dict(men=[HM(a,skin=0),dict(a=watch(p,B,c),no=12,skin=1),dict(a=of,no=22,skin=2)],things=[q,B,*line,at('plate',-.62,0,.35)],**GR,fps=60,shots=[S(c-.95,c-.22,4.0,-90,'Set a home run line with cones. 10 swings each.',SLOW,el=6,who=[0]),S(c-.4,c+.35,4.8,-62,'Load early, get your barrel under it a little, and swing hard.',SLOW,el=5,who=[0],trail=dict(p=b,t=(c-.24,c+.1),w=.05),fit=[(-1.5,0,-.7),(.9,2.2,.9),(-1.5,1.9,.9)]),S(c-.1,c+tl+.2,3.4,-158,'Over the line in the air is a homer.','Gone!',el=14,fit=[(-1.9,0,0),(-1.9,1.8,0),(3.8,1.7,15.6),(-3,.0,14.2),(1.2,4.6,9)]),S(c-1.1,c+tl,None,-160,'Most homers wins.',FULL,el=12,fit=[(-1.9,0,0),(-1.9,1.8,0),(3.8,1.7,15.6),(-3,.0,14.2),(1.2,4.6,9)])])
+    return dict(men=[HM(a,skin=0),dict(a=watch(p,B,c),no=12,skin=1),dict(a=of,no=22,skin=2)],things=[q,B,*line,at('plate',-.62,0,.35)],**GR,fps=60,shots=[S(c-.95,c-.22,4.0,-90,'Set a home run line with cones. 10 swings each.',SLOW,el=6,who=[0]),S(c-.4,c+.35,4.8,-62,'Load early, get your barrel under it a little, and swing hard.',SLOW,el=5,who=[0],trail=dict(p=b,t=(c-.24,c+.1),w=.05),fit=[(-1.5,0,-.7),(.9,2.2,.9),(-1.5,1.9,.9)]),S(c-.1,c+tl+.2,3.4,-168,'Over the line in the air is a homer.','Gone!',el=7,fit=[(-.7,.1,0),(-.7,1.9,0),(.8,1.9,0),(3.0,1.7,15.6),(-1,.0,14.2)]),S(c-1.1,c+tl,None,-176,'Most homers wins.',FULL,el=7,fit=[(-.7,.1,0),(-.7,1.9,0),(.8,1.9,0),(3.0,1.7,15.6),(-1,.0,14.2)])])
 @clip('g5','Wall Strikeout (Pitch vs. Hit)')
 def g5():
     rel=1.45;a=thrower(rel,3.4);n=a.n;T=a.T;z=9.6;xb=.62;c=rel+.58;B=Thing('tennis',n);B.held(0,rel-.012,a);hit=(.02,.78,z-.04);B.fly(rel-.012,c,hit,rps=12,spin=(-1,0,0));B.fly(c,c+.42,(.1,.037,z-1.9),rps=5);B.roll(c+.42,T,(.2,.037,z-4.2),ease=1.7)
@@ -71,7 +71,7 @@ def g7():
     F=[(-Rr-.3,0,0),(Rr+.3,0,0),(0,1.7,-Rr),(0,1.7,Rr),(0,0,Rr)];return dict(men=[MAN(a,no=(7,12,22,4)[i],skin=(1,2,0,1)[i]) for i,a in enumerate(A)],things=[B],**GR,shots=[S(.15,ct[1]+.2,4.8,38,'Stand in a circle. Flip it to anyone, using only your glove.',SLOW,el=17,fit=F),S(rl[1]-.35,ct[2]+.25,4.8,150,'Scoop it up with a stiff wrist. No throwing hand.',SLOW,el=9,fit=F,pad=.8),S(rl[2]-.35,ct[3]+.25,3.2,-62,'Bad flip or a drop is a letter.',SLOW,el=12,fit=F),S(.1,T-.1,None,12,'Spell O-U-T and you’re out.',FULL,el=22,fit=F)])
 @clip('g10','Seated Quick-Toss Race')
 def g10():
-    z=1.85;sit=BOX(hip=(0,.115,0),pitch=-4,bend=12,fL=(.34,.05,.62),fR=(-.34,.05,.62),pL=-62,pR=-62,tL=14,tR=-14,kL=(.5,1,.3),kR=(-.5,1,.3),lift=0,hL=(.12,.58,.34),oL=((-.1,.7,.7),(-.15,-.4,1)),hR=(-.14,.56,.30),oR=((.2,.5,.9),(.5,.3,-.5)),eL=(.8,-.8,-.2),eR=(-.8,-.8,-.2),sL='g_open',sR='relax',look='ball');rl=[];ct=[];t=.6;fl=.30;tr=.42;m=9;who=[]
+    z=1.85;sit=BOX(hip=(0,.115,0),pitch=-4,bend=12,fL=(.30,.0,.60),fR=(-.30,.0,.60),pL=0,pR=0,tL=14,tR=-14,kL=(.5,1,.3),kR=(-.5,1,.3),lift=0,hL=(.12,.58,.34),oL=((-.1,.7,.7),(-.15,-.4,1)),hR=(-.14,.56,.30),oR=((.2,.5,.9),(.5,.3,-.5)),eL=(.8,-.8,-.2),eR=(-.8,-.8,-.2),sL='g_open',sR='relax',look='ball');rl=[];ct=[];t=.6;fl=.30;tr=.42;m=9;who=[]
     for i in range(m):rl.append(t);ct.append(t+fl);who.append(i%2);t+=fl+tr
     T=t+.5;n=int(T*FPS)+1;kk=[]
     for p in(0,1):
@@ -95,6 +95,6 @@ def g10():
         for i in range(m):B.fly(rl[i],ct[i],rps=1)
         return B
     B=ball(mk(np.repeat([[0,.6,z/2]],n+2,0)));A=mk(np.vstack([B.p,B.p[-1:],B.p[-1:]]));B=ball(A);F=[(-.45,0,-.3),(.45,0,z+.3),(-.2,.98,-.1),(.2,.98,z+.1)]
-    return dict(men=[MAN(A[0],skin=0),MAN(A[1],no=12,skin=2)],things=[B],**GR,shots=[S(.2,ct[1]+.1,5.0,-84,'Sit facing each other, 6 feet apart. Soft ball, gloves on.',SLOW,el=9,fit=F,pad=.8),S(rl[2]-.15,rl[4]+.1,5.6,-52,'Glove, hand, toss. Get it out of your glove fast.',SLOW,el=12,fit=F,pad=.8),S(.3,T-.3,None,-96,'30 seconds. Count your catches.',FULL,el=10,fit=F,pad=.8)])
+    return dict(men=[MAN(A[0],skin=0),MAN(A[1],no=12,skin=2)],things=[B],**GR,shots=[S(.2,ct[1]+.1,5.0,-84,'Sit facing each other, 6 feet apart. Soft ball, gloves on.',SLOW,el=9,fit=F,pad=.8),S(rl[2]-.15,rl[4]+.1,5.6,-52,'Glove, hand, toss. Get it out of your glove fast.',SLOW,el=12,fit=F,pad=.8),S(.3,T-.3,None,-118,'30 seconds. Count your catches.',FULL,el=10,fit=F,pad=1.12)])
 if __name__=='__main__':
     import sys;build(sys.argv[1:])

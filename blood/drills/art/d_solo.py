@@ -47,7 +47,7 @@ def a9e():
 @clip('t12','One-Hop Throws Into a Bucket')
 def t12():
     rel=1.15;a=thrower(rel,3.2);z=10.5;c1=rel+.60;c2=c1+.24;n=a.n;B=Thing('ball',n);B.held(0,rel-.012,a);B.fly(rel-.012,c1,(0,.037,z-2.2),rps=14,spin=(-1,0,0));B.fly(c1,c2,(0,.15,z-.30),rps=10);B.fly(c2,c2+.05,(0,.09,z-.06),rps=2);B.rest(c2+.05);k=Thing('bucket',2).at((0,.15,z-.36),q=R.from_euler('x',90,degrees=True).as_quat());N=[at('ball',x,.037,zz) for x,zz in((.42,-.32),(.50,-.24),(.40,-.20),(.52,-.36))]
-    return dict(men=[MAN(a,skin=2)],things=[B,k,*N],set='field',floor='grass',shots=[S(.2,rel+.5,5.4,-76,'Bucket on its side, 30 to 40 feet away. Pick a small spot in front of it.',SLOW,el=8,who=[0],trail=arc_(a,rel-.26,rel+.22)),S(c1-.25,c2+.55,5.2,-32,'One hop, right in.',SLOW,el=13,fit=[(-.4,0,z-2.6),(.5,.9,z-2.6),(.5,0,z+.6)],hold=.4),S(.2,3.1,None,-166,'10 throws. Keep your high score on the bucket.',FULL,el=9,fit=[(-.5,0,0),(.5,1.9,0),(.5,.0,z)]),S(.2,3.1,None,-60,'10 throws. Keep your high score on the bucket.',FULL,el=9,who=[0])])
+    return dict(men=[MAN(a,skin=2)],things=[B,k,*N],set='field',floor='grass',shots=[S(.2,rel+.5,5.4,-76,'Bucket on its side, 30 to 40 feet away. Pick a small spot in front of it.',SLOW,el=8,who=[0],trail=arc_(a,rel-.26,rel+.22)),S(c1-.25,c2+.55,5.2,-32,'One hop, right in.',SLOW,el=13,fit=[(-.35,0,z-1.3),(.35,.7,z-1.3),(.35,0,z+.45)],hold=.4),S(.2,3.1,None,-166,'10 throws. Keep your high score on the bucket.',FULL,el=9,fit=[(-.5,0,0),(.5,1.9,0),(.5,.0,z)]),S(.2,3.1,None,-60,'10 throws. Keep your high score on the bucket.',FULL,el=9,who=[0])])
 @clip('p6','Hit 3 Spots: 9-Pitch Strike Test')
 def p6():
     from d_pitch import pa,mitt_man,GEAR,PT0
@@ -86,7 +86,7 @@ def h11():
     q=BS(look=('w',-.75,1.65,z));kk=[K(0,q)]
     for i,r in enumerate(ev):kk+=[K(r-.55,q),K(r-.05,q,hip=(0,.68,-.05),yaw=-94,fL=(.02,.05,.30),pL=16),K(r+.6,q,hip=(0,.69,-.02))]
     kk.append(K(h.T,q));A=keys(*kk,bat='LR',off=FIST,seed=2);r0,r1,r2=ev;fh=[(-.95,1.05,z-.3),(-.2,1.85,z-.3)]
-    return dict(men=[HM(A,skin=2),dict(a=h,no=12,skin=0)],things=[held_bat(A),at('plate',-.62,0,.35)],set='field',floor='dirt',shots=[S(r0-1.0,r0+.7,4.8,166,'Helper makes a throwing motion and holds up fingers where they would let go.',SLOW,el=8,fit=[(-.9,0,-.2),(.5,1.8,-.2),(-1.1,1.8,z),(0,.0,z)]),S(r1-.6,r1+.8,3.8,176,'Look at the release point, not the whole body.','Five!',el=3,fit=fh),S(r2-.5,r2+.8,3.6,-40,'Call the number as fast as you can.','One!',el=6,who=[0]),S(r0-.9,h.T-.2,None,-150,'15 reps.',FULL,el=9,fit=[(-1.0,0,-.2),(.6,1.9,-.2),(-1.1,1.8,z),(0,.0,z)])])
+    return dict(men=[HM(A,skin=2),dict(a=h,no=12,skin=0)],things=[held_bat(A),at('plate',-.62,0,.35)],set='field',floor='dirt',shots=[S(r0-1.0,r0+.7,4.8,166,'Helper makes a throwing motion and holds up fingers where they would let go.',SLOW,el=8,fit=[(-.9,0,-.2),(.5,1.8,-.2),(-1.1,1.8,z),(0,.0,z)]),S(r1-.6,r1+.8,3.8,176,'Look at the release point, not the whole body.','Five!',el=3,fit=fh),S(r2-.5,r2+.8,3.6,-40,'Call the number as fast as you can.','One!',el=6,who=[0]),S(r0-.9,h.T-.2,None,-164,'15 reps.',FULL,el=9,fit=[(-.85,.05,-.2),(.45,1.75,-.2),(-1.0,1.7,z),(0,.0,z)],pad=.94)])
 # ---------- catcher ----------
 @clip('c4','Catcher: Pop-Ups With the Mask Off')
 def c4():

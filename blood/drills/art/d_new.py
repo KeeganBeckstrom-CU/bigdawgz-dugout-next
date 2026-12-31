@@ -26,8 +26,8 @@ def r3():
      K(t+.98,lead(-.50,.13,-.09,fR=(.13,.075,-.17),yaw=116,tL=96,tR=128,pL=26,hip=(-.20,.725,-.15),pitch=14,hL=(.26,.86,.16),hR=(-.26,.86,.1),look=('w',2,.8,-2))),
      K(t+1.45,lead(-.30,.13,-.46,fR=(.13,.075,-.17),yaw=128,tL=128,tR=128,hip=(-.06,.75,-.30),pitch=6,bend=5,pL=0,pR=0,hL=(.2,.86,.16),hR=(-.2,.86,.16),look=('w',-3,1.1,6)))]
     ks.append(K(t+2.0,ks[-1][1]));a=keys(*ks)
-    fit=[(.4,0,-.4),(-2.8,0,0),(-2.8,1.45,0),(.4,1.45,0)]
-    return dict(men=[dict(a=a,skin=1,**HEL)],things=[at('base',.24,0,0)],set='field',floor='dirt',chalk=[[.44,-1,.44,14]],shots=[S(.5,3.2,6.2,14,'Lead off: left, right, shuffle, shuffle. Eyes on the pitcher.',SLOW,el=9,fit=fit),S(3.3,t+1.5,6.0,-26,'“Back!” Cross over, two quick steps, foot on the back corner.',SLOW,el=14,fit=fit),S(.4,t+1.7,None,156,'Dive back when it’s close. 8 reps.',FULL,el=13,fit=fit)])
+    fit=[(.2,0,-.3),(-2.5,0,0),(-2.5,1.3,0),(.2,1.3,0)]
+    return dict(men=[dict(a=a,skin=1,**HEL)],things=[at('base',.24,0,0)],set='field',floor='dirt',chalk=[[.44,-1,.44,14]],shots=[S(.5,3.2,6.2,14,'Lead off: left, right, shuffle, shuffle. Eyes on the pitcher.',SLOW,el=9,fit=fit,pad=.9),S(3.3,t+1.5,6.0,-26,'“Back!” Cross over, two quick steps, foot on the back corner.',SLOW,el=14,fit=fit,pad=.9),S(.4,t+1.7,None,156,'Dive back when it’s close. 8 reps.',FULL,el=13,fit=fit,pad=.9)])
 def go2(t0,x0,x1=-10.5,T=2.6,v=.95):
     """from a lead, off to second"""
     return runpath([(x0,-.05),(x0-1.6,-.05),(x1,0)],[0,.62,T],still=P(LDS,yaw=90,hip=(0,.63,0)),end=P(STAND,sL='relax'),v1=5.2,shape=('relax','relax'))

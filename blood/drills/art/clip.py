@@ -58,6 +58,9 @@ def make(id,name,men,shots,things=(),set='field',floor=None,dirt=(),chalk=(),lin
             if s.who is not None and i not in s.who:continue
             J=m['a'].fk()[0][np.minimum(fr,m['a'].n-1)]*([-1,1,1] if m.get('flip') else [1,1,1])
             if s.fit!='ends':P.append(J.reshape(-1,3));P.append(J[:,5]+[0,.24,0])
+            if s.fit!='ends' and np.median(J[:,0,1])<.62:   # lying or low: count the real top of the head and the fingertips
+                u=lambda i,j:(J[:,i]-J[:,j])/np.maximum(np.linalg.norm(J[:,i]-J[:,j],axis=1),1e-6)[:,None]
+                P.append(J[:,5]+u(5,4)*.26);P+=[J[:,BI('hand'+k)]+u(BI('hand'+k),BI('farm'+k))*.17 for k in 'LR']
             if m['a'].bat is not None and s.fit!='body':bt=m['a'].bat;P.append((bt[0][fr]+R.from_quat(bt[1][fr]).apply([0,.72,0]))*([-1,1,1] if m.get('flip') else [1,1,1]))
         if s.balls:
             for q in things:
@@ -100,6 +103,7 @@ def make(id,name,men,shots,things=(),set='field',floor=None,dirt=(),chalk=(),lin
     mi=[{k:v for k,v in m.items() if k!='a'} for m in men];span=np.ptp(np.vstack([m['a'].root*([-1,1,1] if m.get('flip') else [1,1,1]) for m in men]),0);wide=wide or float(max(2.2,span[0],span[2])/2+1.5)
     info=dict(id=id,name=name,drill=drill or id,set=set,floor=floor,len=round(F/fps-1/fps,3),men=mi,things=[q.kind for q in things],steps=steps,dirt=[list(x) for x in dirt],chalk=[list(x) for x in chalk],lines=list(lines),marks=list(marks),trails=TR+list(trails),wide=round(wide,2),note=note)
     if span[0]>1.5 or span[2]>1.5:c=np.vstack([m['a'].root*([-1,1,1] if m.get('flip') else [1,1,1]) for m in men]);c=(c.min(0)+c.max(0))/2;info['mid']=[round(c[0],2),.7,round(c[2],2)]
+    import zlib;info['h']='%x'%(zlib.crc32(np.concatenate(out).astype('<i2').tobytes())&0xffffffff)
     info.update(extra or {});json.dump({k:v for k,v in info.items() if k in('things','men','steps') or v not in(None,[],())},open(OUT+'clips/%s.json'%id,'w'),separators=(',',':'))
     msg='%s %.1fs %dKB'%(id,F/fps,len(z)//1024)+(' MISS '+' '.join('%.2f@%s'%(m['a'].miss,m['a'].mt) for m in men) if max(m['a'].miss for m in men)>.03 else '')
     if not 14.5<=F/fps<=20.6:msg+=' LENGTH'

@@ -26,11 +26,17 @@ def deliver(a,say,z=12.2,fl=.52,target=(0,.62),shots=None,skin=0,tags=(SLOW,SLOW
     else:q+=[S(0,min(a.T,c+.3),None,-168,say[2],tags[2],el=10,balls=True),S(0,min(a.T,c+.3),None,-14,say[2],tags[2],el=8,balls=True)]
     return {**dict(men=men,things=th,set=set,floor=floor,dirt=[] if set!='field' else [[0,.35,1.6,-99],[0,z,1.7,-99]] if not dry else [[0,.35,1.6,-99]],shots=shots or q),**kw}
 GEAR=['mask','chest','shins']
+def stand_up(a,w,deg):
+    """the chest comes forward over the hips, by w"""
+    T=R.from_euler('z',(deg*w)[:,None],degrees=True);Q=a.Q.copy();lg={BI(b+s) for b in('thigh','shin','foot','toe') for s in 'LR'}
+    for i in range(1,24):
+        if i not in lg and i!=BI('head'):Q[:,i]=((T if i>2 else R.from_euler('z',(deg*w*(.4 if i==1 else .75))[:,None],degrees=True))*R.from_quat(Q[:,i])).as_quat()
+    o=Act(Q,a.root,a.shape,a.bat,a.off);o.miss=a.miss;return o
 @clip('p1','Leg Lift Balance Holds')
 def p1():
     L_=.84;a=pa((.42,L_,1.1),(L_,L_+.0001,3.0),(L_,.42,1.2));P_,M=a.fk();n=a.n;t=np.arange(n)/FPS
     # foot hangs under the knee, like a real balance point
-    w=ss(np.clip(np.minimum(t/1.1,(a.T-t)/1.2),0,1));k=P_[:,BI('footL')].copy();kn=P_[:,BI('shinL')];tgt=kn+np.array([.02,-.36,.02]);s=np.sin(t*5)*.004;a=refit(a,feet={'L':k*(1-w[:,None])+tgt*w[:,None]+np.c_[s,s*0,s]})
+    w=ss(np.clip(np.minimum(t/1.1,(a.T-t)/1.2),0,1));k=P_[:,BI('footL')].copy();kn=P_[:,BI('shinL')];tgt=kn+np.array([.02,-.36,.02]);a=stand_up(a,w,11);s=np.sin(t*5)*.004;a=refit(a,feet={'L':k*(1-w[:,None])+tgt*w[:,None]+np.c_[s,s*0,s]})
     return dict(men=[MAN(a,skin=1)],things=[],set='room',shots=[S(0,1.1,3.5,-84,'From the stretch, lift your front knee to your belt.',SLOW),S(1.1,4.1,4.6,-84,'Hold for 3 seconds. Stand tall, hands in the middle.','Hold'),S(1.4,4.1,3.4,-10,'Don’t lean. Eyes on the target.','Hold'),S(0,a.T-.05,None,-60,'10 times. Then 5 with your eyes closed.',FULL)])
 @clip('p4','Stride Straight on a Line')
 def p4():
