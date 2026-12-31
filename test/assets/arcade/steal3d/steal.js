@@ -8,8 +8,10 @@
   var store = function (v) { try { if (v) localStorage.setItem('bp-steal3d', JSON.stringify(v)); return JSON.parse(localStorage.getItem('bp-steal3d') || '{}'); } catch (e) { return v || {}; } };
   var N = 3700, HUD = 3628;
   /* the numbers Blood writes for the screen, in order */
-  var K = {}; 'phase rep reps good base on x limit arm act plan lefty cStep cShuf cGo cBack cSlide why ok safe jump margin slide left touch si sn again lead dirt kick moved l0 l1 l2 l3 l4 l5 l6 l7 events t fx fy hx hy bx by shuf slid avg best plate quick jn v s0 s1 s2 s3 s4 s5 s6 snap'.split(' ').forEach(function (k, i) { K[k] = i; });
+  var K = {}; 'phase rep reps good base on x limit arm act plan lefty cStep cShuf cGo cBack cSlide why ok safe jump margin slide left touch si sn again lead dirt kick moved l0 l1 l2 l3 l4 l5 l6 l7 events t fx fy hx hy bx by shuf slid avg best plate quick jn v s0 s1 s2 s3 s4 s5 s6 snap style guess hand sure'.split(' ').forEach(function (k, i) { K[k] = i; });
   var STOLE = 1, CAUGHT = 2, PICKED = 3, BACKOK = 4, MISSED = 5, NOSIGN = 6, HELD = 7, TOOK = 8, OUTDIRT = 9, CAREFUL = 10, STAYED = 11, EARLY = 12, DREAM = 13, RIGHT = 14, WRONG = 15, SLOW = 16;
+
+  var JUMP = 0, STEP = 1, LIFT = 2, SNAP = 3, SPIN = 4, INSIDE = 5; // how he throws over
 
   /* ---------- the Blood module, and the derby's ballpark and players with a 12U infield ---------- */
   var kit = null, loading = null;
@@ -51,10 +53,10 @@
   function visit(api, lv) {
     var tok = api.G.tok, el = document.createElement('div'), root = document.getElementById('game'), me = store(), P = api.P, RO = window.ROSTER;
     var Z = window.ZTC || {}, look = { tp: Z.tp || '#5C068C', ta: Z.ta || '#FFC93D', name: Z.name || 'Basepaths' }; if (Z.bd) { look.tp = '#5C068C'; look.ta = '#F2B632'; look.name = 'BigDawgz'; }
-    look.short = look.name.replace(/\s*\d+U$/i, '').slice(0, 14);
+    look.own = B.own(Z); look.short = look.name.replace(/\s*\d+U$/i, '').slice(0, 14);
     var her = function () { try { return JSON.parse(localStorage.getItem('bp-derby3d') || '{}'); } catch (e) { return {}; } }(); // the same player as in the derby
     var nm = (P.data.n || 'Runner').split(/\s+/), last = (/^\d+$/.test(nm[nm.length - 1]) ? nm.join(' ') : nm[nm.length - 1]).slice(0, 12), no = her.no || P.data.num || 7, skin = her.skin == null ? 1 : her.skin;
-    me.signs = me.signs || [1, 4, 6]; if (me.base == null) me.base = 1; me.reps = me.reps || 0; me.by = me.by || {};
+    me.signs = me.signs || [1, 4, 6]; me.hand = me.hand || 0; if (me.base == null) me.base = 1; me.reps = me.reps || 0; me.by = me.by || {};
     root.className = 'fxapp'; el.className = 'd3 s3'; el.style.setProperty('--tm', look.tp); el.style.setProperty('--ac', look.ta);
     el.innerHTML = '<canvas class="d3c" aria-label="Steal or Stay. You are on base, looking at the pitcher."></canvas><div class="d3h"></div><div class="d3m"><div class="d3load"><b>Turning on the lights</b><i></i></div></div>';
     document.body.appendChild(el); document.body.classList.add('d3on'); if (/Test copy/.test(document.body.textContent)) el.style.setProperty('--dn', '16px');
@@ -82,7 +84,7 @@
     function cast(o) {
       var men = [], n = 0;
       for (var i = 0; i < 12; i++) {
-        var q = 3520 + i * 8; if (!o[q]) continue; var our = i > 8, near = o[q + 5] < 11 || H[K.phase] === 1 && i === 10, far = o[q + 1] === 1 ? kit.farGlove : kit.farBat, p = our ? null : crew[i], sk = i === 10 ? 2 : i === 9 ? 1 : i === 11 ? skin : p.skin;
+        var q = 3520 + i * 8; if (!o[q]) continue; var our = i > 8, near = o[q + 5] < 11 || !i || H[K.phase] === 1 && i === 10, far = o[q + 1] === 1 ? kit.farGlove : kit.farBat, p = our ? null : crew[i], sk = i === 10 ? 2 : i === 9 ? 1 : i === 11 ? skin : p.skin;
         men.push({ at: 64 + i * 288, flip: o[q + 2], near: near, lit: o[q + 5] < 45, jersey: i === 11 ? 'me' : our ? i === 10 ? 'coach' : 'bat' : 'man' + Math.min(i, 5), logo: our ? 'logo' : 'them', team: our ? mine.team : them.team, gold: our ? mine.gold : them.gold, skin: B.tint[sk], dark: sk > 2, bare: i === 10, gear: i === 1, mesh: o[q + 1] === 1 ? kit.mesh.pitcher : kit.mesh.batter, far: far });
         feet[n * 3] = o[q + 3]; feet[n * 3 + 1] = o[q + 4]; feet[n * 3 + 2] = 1; n++;
       }
@@ -94,19 +96,19 @@
     }
     function advance(dt) {
       var a = kit.a; E().s_frame(kit.game, dt, cv.clientWidth / Math.max(1, cv.clientHeight), a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], kit.out, N);
-      var o = new Float32Array(E().memory.buffer, kit.out, N); H = o.subarray(HUD, HUD + 64); state.flying = o[55] > 0 ? 1 : 0; state.flash *= Math.exp(-dt * 2.2); cast(o); words(); snd.crowd(playing ? .25 : .1); draw.play(o, kit.none, state);
+      var o = new Float32Array(E().memory.buffer, kit.out, N); H = o.subarray(HUD, HUD + 72); state.flying = o[55] > 0 ? 1 : 0; state.flash *= Math.exp(-dt * 2.2); cast(o); words(); snd.crowd(playing ? .25 : .1); draw.play(o, kit.none, state);
     }
 
     /* ---------- words and thumbs ---------- */
     var X = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>', BACK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
     function buildHud(title) {
       hud.innerHTML = '<div class="d3top"><button class="d3x" data-d="stop" aria-label="Stop and go back">' + X + '</button><div class="d3bug"><span class="d3hr"><b>0</b><small>good</small></span><span class="d3who"><b></b><small>' + esc(title) + '</small></span></div><button class="d3x" data-d="mute" aria-label="Sound"></button></div><div class="d3foe" aria-live="polite"></div>' +
-        '<div class="s3sign"><p class="s3book"></p><b class="s3touch" aria-live="polite"></b></div><i class="s3foot"></i><div class="d3call" role="status" aria-live="assertive"></div><p class="s3tip"></p>' +
+        '<div class="s3sign"><p class="s3book"></p><b class="s3touch" aria-live="polite"></b></div><i class="s3foot s3fore"></i><i class="s3foot s3rear"></i><div class="d3call" role="status" aria-live="assertive"></div><p class="s3tip"></p>' +
         '<div class="s3lead"><div class="s3bar"><i class="z"></i><i class="m"></i></div><p><b></b> foot lead</p></div>' +
         '<div class="s3pad"><button type="button" class="s3b back" data-k="back">Back</button><div class="s3mid"><button type="button" class="s3b out" data-k="out">Step out</button><button type="button" class="s3b in" data-k="in">Step in</button><button type="button" class="s3b shuf" data-k="shuffle">Shuffle</button></div><button type="button" class="s3b go" data-k="go">Go</button><button type="button" class="s3b slide" data-k="slide">Slide</button></div>' +
         '<div class="s3two"><button type="button" class="d3b2" data-d="again">See it again</button><button type="button" class="d3go" data-d="ready">Take your lead</button></div><div class="s3card"></div>';
       function q(s) { return hud.querySelector(s); }
-      ui = { good: q('.d3hr b'), rep: q('.d3who b'), foe: q('.d3foe'), sign: q('.s3sign'), book: q('.s3book'), touch: q('.s3touch'), foot: q('.s3foot'), call: q('.d3call'), tip: q('.s3tip'), lead: q('.s3lead'), zone: q('.s3bar .z'), mark: q('.s3bar .m'), feet: q('.s3lead b'), pad: q('.s3pad'), back: q('.back'), out: q('.out'), inn: q('.in'), shuf: q('.shuf'), go: q('.go'), slide: q('.slide'), two: q('.s3two'), again: q('[data-d=again]'), card: q('.s3card') };
+      ui = { good: q('.d3hr b'), rep: q('.d3who b'), foe: q('.d3foe'), sign: q('.s3sign'), book: q('.s3book'), touch: q('.s3touch'), foot: q(".s3fore"), post: q(".s3rear"), sub: q('.d3who small'), call: q('.d3call'), tip: q('.s3tip'), lead: q('.s3lead'), zone: q('.s3bar .z'), mark: q('.s3bar .m'), feet: q('.s3lead b'), pad: q('.s3pad'), back: q('.back'), out: q('.out'), inn: q('.in'), shuf: q('.shuf'), go: q('.go'), slide: q('.slide'), two: q('.s3two'), again: q('[data-d=again]'), card: q('.s3card') };
       ui.book.innerHTML = book(); ui.pad.addEventListener('pointerdown', function (ev) { var b = ev.target.closest('[data-k]'); if (!b) return; ev.preventDefault(); press(b.dataset.k, ev); }); mute();
       // a click with no finger behind it is a keyboard or a screen reader
       ui.pad.addEventListener('click', function (ev) { var b = ev.target.closest('[data-k]'); if (b && !ev.detail) press(b.dataset.k); });
@@ -138,21 +140,29 @@
       show(ui.back, !!H[K.cBack]); show(ui.go, !!H[K.cGo] && !run); show(ui.slide, run && !quick && lv > 0 && !H[K.slid]); ui.slide.classList.toggle('now', !!H[K.cSlide] && H[K.left] < 11 && H[K.left] > 6.5 && lv < 3); ui.slide.disabled = !H[K.cSlide];
       show(ui.out, !!H[K.cStep]); show(ui.inn, !!H[K.cStep]); show(ui.shuf, !!H[K.cShuf]);
       show(ui.lead, !quick && ph === 2 && act === 0); var ft = H[K.x], top = 22; set(ui.feet, String(Math.round(ft))); ui.mark.style.left = Math.min(100, ft / top * 100) + '%'; ui.zone.style.width = lv < 2 ? Math.min(100, H[K.limit] / top * 100) + '%' : '100%'; ui.lead.classList.toggle('far', lv < 2 && ft > H[K.limit] + .4); ui.lead.classList.toggle('blind', lv > 1);
-      // Easy: a ring on the foot that tells you everything
-      var ring = lv === 0 && (ph === 2 && H[K.arm] === 1 || ph === 3) && act === 0 && H[K.fx] > 0; show(ui.foot, ring); if (ring) ui.foot.style.transform = 'translate(' + H[K.fx] * w + 'px,' + H[K.fy] * h + 'px)';
+      // Easy: a ring on each foot, gold for the front one and white for the back; the one that gave him away lights up
+      var ring = lv === 0 && (ph === 2 && H[K.arm] === 1 || ph === 3) && act === 0 && H[K.fx] > 0; show(ui.foot, ring); show(ui.post, ring);
+      if (ring) { ui.foot.style.transform = 'translate(' + H[K.fx] * w + 'px,' + H[K.fy] * h + 'px)'; ui.post.style.transform = 'translate(' + H[K.hx] * w + 'px,' + H[K.hy] * h + 'px)'; var back = H[K.arm] === 3 && backFirst(); ui.foot.classList.toggle('hot', ph === 3 && !back); ui.post.classList.toggle('hot', ph === 3 && back); }
+      set(ui.sub, esc(mode.title) + (sign ? '' : H[K.lefty] ? ', lefty pitching' : ', righty pitching'));
       set(ui.tip, tip(ph, b, quick, act));
     }
+    function facing() { var b = H[K.base]; return b === 1 && !!H[K.lefty] || b === 3 && !H[K.lefty]; }
+    function backFirst() { var k = H[K.style]; return k === JUMP || k === STEP || k === SNAP || k === SPIN; }
+    function watchFor() { // what to look for before he moves
+      var b = H[K.base]; if (b === 2) return 'Knee up and straight home: <b>Go</b>. Any turn to second: <b>Back</b>.';
+      return facing() ? 'Front foot swings back past the rubber: <b>home</b>. Stays in front: <b>pickoff</b>.' : 'Front heel first: <b>home</b>. Back foot first: <b>pickoff</b>.';
+    }
     function tip(ph, b, quick, act) {
-      if (me.reps > 14 || lv > 1) return ''; if (quick) return ph === 2 && H[K.rep] < 4 ? b === 3 ? 'Pickoff or ball caught: <b>Back</b>. Ball gets away: <b>Go</b>.' : 'Going home: <b>Go</b>. Coming to you: <b>Back</b>.' : '';
+      if (me.reps > 14 || lv > 1) return ''; if (quick) return ph === 2 && H[K.rep] < 4 ? b === 3 ? 'Pickoff or ball caught: <b>Back</b>. Ball gets away: <b>Go</b>.' : watchFor() : '';
       if (ph === 1) return b === 3 ? '' : 'The touch right after <b>' + TOUCH[me.signs[0]] + '</b> is the sign.'; if (act) return '';
-      if (ph === 2 && H[K.x] < 5) return 'Step out to your lead.'; if (ph === 2 && H[K.arm] === 1) return b === 3 ? 'Watch his front foot, then the ball.' : 'Watch his ' + (H[K.lefty] ? 'front knee.' : 'feet.');
+      if (ph === 2 && H[K.x] < 5) return 'Step out to your lead.'; if (ph === 2 && H[K.arm] === 1) return watchFor();
       if (ph === 4 && !H[K.on]) return H[K.plate] > 0 ? 'Caught: <b>Back</b>. Got away: <b>Go</b>.' : 'Eyes on the plate.'; return '';
     }
     function event(k) {
       if (k === 16) { ui.card.className = 's3card'; ui.card.innerHTML = ''; ui.call.className = 'd3call'; }
       if (k === 4) snd.throwIt(); if (k === 5) snd.pop(); if (k === 6) snd.step(1.2); if (k === 11) snd.step(.7); if (k === 15) snd.step(1); if (k === 12 || k === 13) snd.slide();
       if (k === 7) { call('Safe', 'pp'); snd.roar(.8); state.flash = .6; } if (k === 8) { call('Out', 'bad'); snd.groan(); }
-      if (k === 9 || k === 10) { var ok = k === 9, w = H[K.why]; if (H[K.quick]) { call(ok ? w === RIGHT && H[K.jump] ? sec(H[K.jump]) : 'Good read' : w === SLOW ? 'Too late' : w === EARLY ? 'Too soon' : H[K.arm] === 3 ? 'Pickoff' : 'Going home', ok ? 'pp' : 'bad'); if (ok) snd.step(1); else snd.groan(); } else if (w === HELD || w === STAYED) call('Good read', 'pp'); else if (w === MISSED) { call('Missed sign', 'bad'); snd.groan(); } else if (w === CAREFUL || w === DREAM) { call(w === DREAM ? 'Get back' : 'You could go', 'bad'); snd.groan(); } count(ok); if (mode && mode.each) mode.each(ok); if (!H[K.quick]) debrief(); }
+      if (k === 9 || k === 10) { var ok = k === 9, w = H[K.why]; if (H[K.quick]) { call(ok ? w === RIGHT && H[K.guess] ? 'Good guess' : w === RIGHT && H[K.jump] ? sec(H[K.jump]) : 'Good read' : w === SLOW ? 'Too late' : w === EARLY ? 'Too soon' : H[K.arm] === 3 ? 'Pickoff' : 'Going home', ok ? 'pp' : 'bad'); if (ok) snd.step(1); else snd.groan(); } else if (w === HELD || w === STAYED) call('Good read', 'pp'); else if (w === MISSED) { call('Missed sign', 'bad'); snd.groan(); } else if (w === CAREFUL || w === DREAM) { call(w === DREAM ? 'Get back' : 'You could go', 'bad'); snd.groan(); } count(ok); if (mode && mode.each) mode.each(ok); if (!H[K.quick]) debrief(); }
       if (k === 14) { var m = mode; mode = null; playing = false; setTimeout(function () { if (!gone && m) m.done(H[K.good], H[K.jn] ? H[K.avg] : 0); }, 60); }
     }
     function sec(ms) { return (ms / 1000).toFixed(2) + ' s'; }
@@ -160,12 +170,13 @@
 
     /* ---------- what a good first-base coach would tell you ---------- */
     function tell() { // what the pitcher showed
-      var b = H[K.base], l = H[K.lefty], pick = H[K.arm] === 3;
-      if (pick) return b === 2 ? 'He spun off the rubber and never moved toward the plate.' : b === 1 && l ? 'Lefty. His knee came up, then his foot stepped at first, not home.' : b === 3 && !l ? 'His knee came up, then his foot stepped at third, not home.' : 'His back heel moved first and his shoulders turned to you.';
-      return H[K.plan] === 1 ? 'Slide step. His front foot barely left the ground, but it went home.' : b === 1 && l ? 'His front foot crossed back over the rubber. Now he has to go home.' : 'His front foot came up and his back foot stayed on the rubber. That’s home.';
+      var b = H[K.base], k = H[K.style];
+      if (H[K.arm] === 3) return k === JUMP ? 'Back foot first. Both feet hopped and turned, and that’s never a pitch.' : k === STEP ? 'His back foot stepped off behind the rubber. That’s never a pitch.' : k === SNAP ? 'His back foot hopped off the rubber and he flipped it sidearm.' : k === LIFT ? 'His knee came up, but his front foot stayed in front of the rubber and stepped at you.' : k === SPIN ? 'His back foot popped up and he spun all the way to second.' : 'Inside move. His knee came up like a pitch, then he kept turning to second.';
+      if (H[K.plan] === 1) return 'Slide step. His front foot went low and straight home, and his back foot stayed down.';
+      return b === 2 ? 'His knee came up and he never turned. Back foot down, front foot home.' : facing() ? 'His front foot swung back past the rubber. Once it does that, he has to go home.' : 'His front heel came up first and his back foot stayed down. That’s home.';
     }
     function advice() {
-      var w = H[K.why], b = H[K.base], j = H[K.jump], m = H[K.margin], ld = H[K.lead], lim = H[K.limit], sl = H[K.slide];
+      var w = H[K.why], b = H[K.base], j = H[K.jump], m = H[K.margin], ld = H[K.lead], lim = H[K.limit], sl = H[K.slide], pick = H[K.arm] === 3;
       if (w === MISSED) return 'The steal was on. Find the indicator, then read only the next touch.';
       if (w === NOSIGN) return b === 3 ? 'Wait for the ball. From third you only go when it gets past the catcher.' : 'There was no steal sign. Shuffle, watch the ball, and wait for one that gets away.';
       if (w === EARLY) return 'He still had the ball. Hold your lead until his front foot goes home.';
@@ -180,6 +191,7 @@
       if (w === OUTDIRT) return H[K.kick] < 8 ? 'It never got far enough away. Make sure it’s past the catcher.' : H[K.shuf] ? 'Right idea, slow start. Break as soon as it bounces past him.' : 'Right idea. A shuffle on the pitch gets you 7 feet closer.';
       if (H[K.slid] && sl < 6.3) return 'Slide a little sooner, about 8 feet out.' + (w === STOLE ? ' You had room to spare.' : ''); if (sl > 11.5) return 'You slid too soon and lost speed. Go down about 8 feet out.';
       if (w === CAUGHT) return j > 450 ? tell() + ' Go the moment you see it.' : ld < lim - 3 ? 'Good jump. A lead of ' + Math.floor(lim) + ' feet would have beaten that throw.' : 'Good jump and good lead. That was a great throw.';
+      if (H[K.guess] && w === STOLE) return pick ? 'He threw over and you beat the relay. Next time wait for his foot, because a quick first baseman gets you.' : 'You went on his first move and guessed right. Wait for his foot and you’ll know.';
       return j < 330 ? 'Great jump. ' + tell() : tell() + ' Going sooner makes it easy.';
     }
     function row(t, v, ok) { return '<div class="' + (ok === true ? 'y' : ok === false ? 'n' : '') + '"><dt>' + t + '</dt><dd>' + v + '</dd></div>'; }
@@ -188,7 +200,7 @@
       if (n) { for (var i = 0, key = -1; i < n; i++) { var t = H[K.s0 + i], hot = t === me.signs[0] || i > 0 && H[K.s0 + i - 1] === me.signs[0] || t === me.signs[2]; s += (i ? ' ' : '') + (hot ? '<b>' + TOUCH[t] + '</b>' : '<span>' + TOUCH[t] + '</span>'); } }
       if (n) L.push(row('Sign', H[K.on] ? 'Steal' : 'No steal', w === MISSED || w === NOSIGN ? false : true));
       L.push(row('Lead', Math.round(ld) + ' ft', ld > lim + .5 || ld < 5 ? false : true));
-      if (j && w !== EARLY && (H[K.on] || pick)) L.push(row(pick ? 'Got back in' : 'Jump', sec(j), j < 480)); if (!pick && !H[K.on] && w !== EARLY) L.push(row('Shuffle', H[K.shuf] ? 'Yes' : 'No', !!H[K.shuf]));
+      if (H[K.guess] && H[K.on]) L.push(row('Jump', 'First move')); else if (j && w !== EARLY && (H[K.on] || pick)) L.push(row(pick ? 'Got back in' : 'Jump', sec(j), j < 480)); if (!pick && !H[K.on] && w !== EARLY) L.push(row('Shuffle', H[K.shuf] ? 'Yes' : 'No', !!H[K.shuf]));
       if (H[K.slid] === 1 && lv) L.push(row('Slide', Math.round(H[K.slide]) + ' ft out', H[K.slide] > 6.2 && H[K.slide] < 11.6));
       if ([STOLE, CAUGHT, PICKED, BACKOK, TOOK, OUTDIRT].indexOf(w) >= 0) { var m = Math.abs(H[K.margin]); L.push(row(H[K.safe] ? 'Beat the tag by' : 'Out by', m > 1.2 ? 'A mile' : sec(m * 1000))); }
       ui.card.innerHTML = '<dl>' + L.join('') + '</dl><p>' + advice() + '</p>' + (n && (w === MISSED || w === NOSIGN) ? '<p class="s3seq">' + s + '</p>' : '') + '<button type="button" class="d3go" data-d="nextrep">' + (H[K.rep] + 1 >= H[K.reps] ? 'See how you did' : 'Next rep') + '</button>';
@@ -199,14 +211,14 @@
     /* ---------- sessions ---------- */
     function club(id) { field9(id); battery(); }
     function begin(o) { // { base, n, quick, seed, title, each, done }
-      mode = o; menu.className = 'd3m off'; buildHud(o.title); E().s_book(kit.game, me.signs[0], me.signs[1], me.signs[2]); battery(); seen = H ? H[K.events] : 0; playing = true; E().s_start(kit.game, lv, o.base, o.n, o.quick ? 1 : 0, o.seed || 1 + Math.floor(Math.random() * 50000));
+      mode = o; menu.className = 'd3m off'; buildHud(o.title); E().s_book(kit.game, me.signs[0], me.signs[1], me.signs[2]); battery(); E().s_hand(kit.game, o.hand || 0); seen = H ? H[K.events] : 0; playing = true; E().s_start(kit.game, lv, o.base, o.n, o.quick ? 1 : 0, o.seed || 1 + Math.floor(Math.random() * 50000));
     }
     function sheet(html) { playing = false; mode = null; hud.innerHTML = ''; E().s_menu(kit.game); menu.className = 'd3m low'; menu.innerHTML = '<div class="d3box">' + html + '</div>'; }
     function paid(raw, xp) { var g = api.tally(raw, xp); me.played = 1; store(me); return g; }
     function grade(k) { return k >= .9 ? 'Green light' : k >= .7 ? 'Good baserunning' : k >= .5 ? 'Getting there' : 'Keep reading'; }
     function practice(quick) {
       var n = quick ? READS : REPS; club(Math.random() < .5 ? 'rac' : 'gee');
-      begin({ base: me.base, n: n, quick: quick, title: quick ? 'Quick reads' : 'Full reps', done: function (good, avg) {
+      begin({ base: me.base, hand: me.hand, n: n, quick: quick, title: quick ? 'Quick reads' : 'Full reps', done: function (good, avg) {
         var g = paid(quick ? Math.round(good / 2) : good, quick ? 5 + good : 10 + good * 3); snd.organ(good / n >= .6);
         sheet('<p class="d3k">' + (quick ? 'Quick reads' : 'Full reps') + '</p><h2>' + grade(good / n) + '</h2><div class="d3vs"><span class="w"><small>' + (quick ? 'Right reads' : 'Good reps') + '</small><b>' + good + '</b><small>of ' + n + '</small></span><span><small>Average jump</small><b>' + (avg ? (avg / 1000).toFixed(2) : '–') + '</b><small>seconds</small></span></div>' + '<p class="rva">+' + g.xp + ' XP. ' + lifetime() + (g.up ? ' Level up: ' + esc(g.up) + '!' : '') + '</p><button class="d3go" data-d="' + (quick ? 'reads' : 'reps') + '">Go again</button><div class="d3two"><button data-d="' + (quick ? 'reps' : 'reads') + '">' + (quick ? 'Full reps' : 'Quick reads') + '</button><button data-d="home">Done</button></div>');
       } });
@@ -251,7 +263,7 @@
     function seg(k, opts, on) { return '<div class="d3seg s3seg">' + opts.map(function (x) { return '<button type="button" data-d="' + k + ':' + x[0] + '" aria-pressed="' + (x[0] === on) + '">' + x[1] + '</button>'; }).join('') + '</div>'; }
     function setup() {
       playing = false; mode = null; E().s_menu(kit.game); hud.innerHTML = ''; menu.className = 'd3m start';
-      menu.innerHTML = '<button class="d3x d3back" data-d="quit" aria-label="Back to levels">' + BACK + '</button><h1>Steal or Stay</h1><div class="d3box d3home"><p class="s3q">You’re on</p>' + seg('base', [[1, 'First'], [2, 'Second'], [3, 'Third'], [0, 'Mix']], me.base) + '<button class="d3go" data-d="reps">Full reps<small>' + (me.base === 3 ? 'Lead, read the pitch, break for home' : 'Sign, lead, read, jump, slide') + '</small></button><button class="d3big" data-d="reads"><b>Quick reads</b><small>20 pitcher moves, about a minute</small></button><div class="d3two"><button data-d="quick"><b>Race a rival</b><small>' + beaten() + ' of 18 beaten</small></button><button data-d="lobby"><b>Team Lobby</b><small>Play for prizes</small></button></div><button class="d3me" data-d="signs">Steal sign: ' + TOUCH[me.signs[0]] + ', then ' + TOUCH[me.signs[1]] + ' <u>Change</u></button>' + (me.reps ? '<p class="s3life">' + lifetime() + '</p>' : '') + '</div>';
+      menu.innerHTML = '<button class="d3x d3back" data-d="quit" aria-label="Back to levels">' + BACK + '</button><h1>Steal or Stay</h1><div class="d3box d3home"><p class="s3q">You’re on</p>' + seg('base', [[1, 'First'], [2, 'Second'], [3, 'Third'], [0, 'Mix']], me.base) + '<p class="s3q">Pitcher</p>' + seg('hand', [[1, 'Righty'], [2, 'Lefty'], [0, 'Mix']], me.hand) + '<button class="d3go" data-d="reps">Full reps<small>' + (me.base === 3 ? 'Lead, read the pitch, break for home' : 'Sign, lead, read, jump, slide') + '</small></button><button class="d3big" data-d="reads"><b>Quick reads</b><small>20 pitcher moves, about a minute</small></button><div class="d3two"><button data-d="quick"><b>Race a rival</b><small>' + beaten() + ' of 18 beaten</small></button><button data-d="lobby"><b>Team Lobby</b><small>Play for prizes</small></button></div><button class="d3me" data-d="signs">Steal sign: ' + TOUCH[me.signs[0]] + ', then ' + TOUCH[me.signs[1]] + ' <u>Change</u></button>' + (me.reps ? '<p class="s3life">' + lifetime() + '</p>' : '') + '</div>';
     }
     function signs() {
       function pickRow(i, t, sub) { return '<div class="s3pick"><p><b>' + t + '</b> ' + sub + '</p><div>' + TOUCH.slice(1).map(function (n, k) { return '<button type="button" data-d="sign' + i + ':' + (k + 1) + '" aria-pressed="' + (me.signs[i] === k + 1) + '"' + (me.signs.indexOf(k + 1) >= 0 && me.signs[i] !== k + 1 ? ' disabled' : '') + '>' + n + '</button>'; }).join('') + '</div></div>'; }
@@ -260,7 +272,7 @@
     el.addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-d]'); if (!b || !draw && b.dataset.d !== 'quit' && b.dataset.d !== 'retry') return; var d = b.dataset.d.split(':'), v = +d[1]; api.S.ctx();
       var does = { quit: quit, retry: function () { menu.innerHTML = '<div class="d3load"><b>Turning on the lights</b><i></i></div>'; go(); }, stop: function () { if (lob) { lob.close(); lob = null; } setup(); }, mute: function () { api.S.setMuted(!api.S.muted); mute(); }, again: function () { E().s_again(kit.game); }, ready: function () { E().s_ready(kit.game); }, nextrep: nextRep,
-        reps: function () { practice(false); }, reads: function () { practice(true); }, quick: function () { meet(RO.random({ not: foe && foe.id, by: 'spd' })); }, face: function () { meet(RO.get(d[1])); }, match: playMatch, league: league, lobby: lobby, home: setup, signs: signs, base: function () { me.base = v; store(me); setup(); },
+        reps: function () { practice(false); }, reads: function () { practice(true); }, quick: function () { meet(RO.random({ not: foe && foe.id, by: 'spd' })); }, face: function () { meet(RO.get(d[1])); }, match: playMatch, league: league, lobby: lobby, home: setup, signs: signs, base: function () { me.base = v; store(me); setup(); }, hand: function () { me.hand = v; store(me); setup(); },
         sign0: function () { me.signs[0] = v; store(me); signs(); }, sign1: function () { me.signs[1] = v; store(me); signs(); }, sign2: function () { me.signs[2] = v; store(me); signs(); } }[d[0]]; if (does) does();
     });
     cv.addEventListener('webglcontextlost', function (ev) { ev.preventDefault(); if (gone) return; cancelAnimationFrame(raf); playing = false; draw = null; sorry('lost'); });
@@ -271,7 +283,7 @@
       Promise.all([load(), B.picture(!Z.logo || Z.logo === 'TEAMLOGO' ? api.IMG + 'team-logo.png' : Z.logo), fonts].concat(art.map(function (n) { return B.picture(B.here + n + '.webp?b=' + (mb ? mb.content : '')); }))).then(function (r) {
         if (gone || !api.alive(tok)) return leave(); if (draw) return; logo = r[1]; var pic = {}; art.forEach(function (n, i) { if (!r[3 + i]) throw new Error(n); pic[n] = r[3 + i]; });
         var lc = B.canvas(256, 256); if (logo) { var k = 246 / Math.max(logo.width, logo.height); lc.getContext('2d').drawImage(logo, 128 - logo.width * k / 2, 128 - logo.height * k / 2, logo.width * k, logo.height * k); }
-        var pics = { logo: lc, them: lc, me: B.jersey(look, no, last), coach: B.jersey(look, 42, 'Coach'), bat: B.jersey(look, 12, 'Slugger'), fans: B.crowd(look, pic.fans), skin1: pic.skin1, skin2: pic.skin2, cloth: pic.cloth, bits: pic.bits, grass: pic.grass, wall: B.wall(look, logo, ['READ HIS FEET', 'GET DIRTY']), led: B.ribbon(look, ['STEAL OR STAY', look.name.toUpperCase(), 'WATCH HIS FEET', 'MAKE SOME NOISE']), sign: B.sign(), screen: B.board(look, logo, { big: 'STEAL OR STAY', sub: look.name.toUpperCase() }) }, tiny = B.canvas(4, 4); for (var i = 0; i < 6; i++) pics['man' + i] = tiny;
+        var pics = { logo: lc, them: lc, me: B.jersey(look, no, last), coach: B.jersey(look, 42, 'Coach'), bat: B.jersey(look, 12, 'Slugger'), fans: B.crowd(look, pic.fans), skin1: pic.skin1, skin2: pic.skin2, cloth: pic.cloth, bits: pic.bits, grass: pic.grass, wall: B.wall(look, logo, ['READ HIS FEET', 'GET DIRTY']), led: B.ribbon(look, ['STEAL OR STAY', look.name.toUpperCase(), 'WATCH HIS FEET', 'MAKE SOME NOISE']), sign: B.sign(look, logo), screen: B.board(look, logo, { big: 'STEAL OR STAY', sub: look.name.toUpperCase() }) }, tiny = B.canvas(4, 4); for (var i = 0; i < 6; i++) pics['man' + i] = tiny;
         draw = new window.Derby3DDraw(cv, { assets: kit.mesh, ground: ground, keep: !!window.__keep, pics: pics }); size(); field9(Math.random() < .5 ? 'rac' : 'gee'); setup(); prev = performance.now(); raf = requestAnimationFrame(tick);
         window.__s3 = { kit: kit, draw: draw, state: state, K: K, advance: advance, hold: function () { cancelAnimationFrame(raf); el.dataset.fixed = 1; }, auto: function (ms) { E().s_auto(kit.game, ms); }, press: press, begin: begin, get H() { return H; } };
       }).catch(sorry);
