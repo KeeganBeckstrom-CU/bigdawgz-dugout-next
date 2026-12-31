@@ -193,8 +193,18 @@ pub struct Game {
     pub fov: f32,
     pub cut: u32,
     pub dust: f32,
+    /// 1 while his move plays again in slow motion, and 1 while it stands still at the tell.
+    pub replay: u32,
+    pub frozen: u32,
+    pub replay_t: f32,
+    /// What this runner misses most: a base, a hand, a plan and a style that come up more often. Base 0 is off.
+    pub focus: Focus,
     pub men: [Man; 12],
 }
+
+@repr(C)
+@derive(Copy)
+pub struct Focus { pub base: u32, pub lefty: u32, pub plan: u32, pub style: u32 }
 
 @derive(Copy)
 struct Level { pitch: f32, transfer: f32, throw: f32, pick: f32, hurry: f32, picks: f32, offs: f32, quicks: f32, lefties: f32 }
@@ -269,6 +279,14 @@ pub fn begin(mut g: Game) {
     let _warm2 = roll(mut r2)
     let good_ = roll(mut r2) < (if g.level == 0 { 0.20 } else { 0.25 + 0.08 * g.level.to_f32() })
     g.slick = if g.lefty != 0 && g.base == 1 && good_ { 1 } else { 0 }
+    // extra turns at the move this runner misses most, when it fits what he asked to practice
+    let f = g.focus
+    let extra = f.base != 0 && roll(mut r2) < 0.40 && (g.pick_base == 0 || g.pick_base == f.base) && (g.hand == 0 || g.hand == f.lefty + 1)
+    if extra {
+        g.base = f.base
+        g.lefty = f.lefty
+        g.slick = if f.style == GOOD_MOVE { 1 } else { 0 }
+    }
     let on = roll(mut r) < 0.56
     g.steal_on = if (on || g.quick != 0) && g.base != 3 { 1 } else { 0 }
     for i in 0..3 {
@@ -281,6 +299,10 @@ pub fn begin(mut g: Game) {
         let w = roll(mut r)
         // no rhythm to time: he may hold it a beat, or a long while
         g.waits[i] = if g.quick != 0 { 0.7 + 1.5 * w } else { 2.3 + (if g.level == 0 { 1.4 } else { 2.6 }) * w }
+    }
+    if extra {
+        g.plans[0] = f.plan
+        if f.plan == P_PICK { g.styles[0] = f.style }
     }
     let d = roll(mut r)
     let k = roll(mut r)
@@ -331,6 +353,8 @@ pub fn begin(mut g: Game) {
     g.rel_at = 0.0
     g.chase = 0
     g.dust = 0.0
+    g.replay = 0
+    g.frozen = 0
     g.cut = 1
     place_men(mut g)
     if g.quick != 0 {
@@ -565,13 +589,12 @@ fn pitcher_moves(mut g: Game) {
     g.tell_after = tell_time(g) / l.hurry
     if going_home {
         g.arm = A_HOME
-        let quick_ = g.plan == P_QUICK
-        let (clip_, n, rel) = if quick_ { (M_SLIDE, M_SLIDE_N, M_SLIDE_REL) } else if g.slick != 0 { (M_HUNG, M_HUNG_N, M_HUNG_REL) } else { (M_HOME, M_HOME_N, M_HOME_REL) }
+        let (clip_, n, rel) = his_clip(g)
         act_out(mut g, clip_, n, l.hurry)
         throw_from(mut g, PITCHER, CATCHER, rel / l.hurry, l.pitch)
     } else if g.plan == P_PICK {
         g.arm = A_PICK
-        let (clip_, n, rel) = pick_clip(g.style)
+        let (clip_, n, rel) = his_clip(g)
         act_out(mut g, clip_, n, l.hurry)
         throw_from(mut g, PITCHER, cover_behind(g.base), rel / l.hurry, l.pick)
         if g.base == 2 {
@@ -585,6 +608,58 @@ fn pitcher_moves(mut g: Game) {
         g.phase = SET
     }
     tell(mut g, E_MOVE)
+}
+
+/// The recording for what he has in mind: where it starts, how long it is, and when the ball leaves his hand.
+fn his_clip(g: Game) -> (u64, u64, f32) {
+    if g.plan == P_PICK { return pick_clip(g.style) }
+    if g.plan == P_QUICK { return (M_SLIDE, M_SLIDE_N, M_SLIDE_REL) }
+    if g.slick != 0 { (M_HUNG, M_HUNG_N, M_HUNG_REL) } else { (M_HOME, M_HOME_N, M_HOME_REL) }
+}
+
+/// Whether there is a move worth watching again.
+pub fn can_replay(g: Game) -> bool { g.phase == CALL && g.moved_at >= 0.0 && g.why != LEFT_EARLY && g.plan != P_STEPOFF && g.replay == 0 }
+
+const SLOW: f32 = 0.34
+const COME_SET: f32 = 0.6
+const FREEZE: f32 = 1.7
+
+/// His move again, slowly, from where the runner stood. It stops at the moment a runner can be sure.
+pub fn replay(mut g: Game) {
+    if !can_replay(g) { return }
+    g.replay = 1
+    g.frozen = 0
+    g.replay_t = 0.0
+    g.flying = 0
+    g.cut = 1
+    g.men[PITCHER] = stand(v3(0.0, 0.0, SPOT), 0.0, P_SET)
+    g.men[PITCHER].lefty = g.lefty
+}
+
+pub fn end_replay(mut g: Game) {
+    if g.replay == 0 { return }
+    g.replay = 0
+    g.frozen = 0
+    g.cut = 1
+}
+
+fn run_replay(mut g: Game, dt: f32) {
+    let (clip_, n, rel) = his_clip(g)
+    let was = g.replay_t
+    g.replay_t += dt
+    // a back foot that moves first gives it away at once: stop when it has moved far enough to see
+    let sure = std.f32.max(tell_time(g), 0.34)
+    let stop_ = COME_SET + sure / SLOW
+    if was < COME_SET && g.replay_t >= COME_SET { act_out(mut g, clip_, n, SLOW) }
+    g.frozen = if g.replay_t >= stop_ && g.replay_t < stop_ + FREEZE { 1 } else { 0 }
+    let gone = COME_SET + rel / SLOW + FREEZE
+    if g.frozen == 0 { move_man(mut g.men[PITCHER], if g.replay_t < COME_SET { dt } else { dt * 1.0 }) }
+    if g.replay_t < gone { g.ball_a = g.men[PITCHER].hand; g.ball = g.ball_a }
+    else {
+        let to = if g.plan == P_PICK { add(bag(g.base), v3(0.0, 0.7, 0.0)) } else { v3(0.0, 0.6, 0.6) }
+        g.ball = mix(g.ball_a, to, clamp((g.replay_t - gone) * SLOW * 20.0 / size(less(to, g.ball_a)), 0.0, 1.0))
+    }
+    if g.replay_t > gone + 1.1 { end_replay(mut g) }
 }
 
 /// Plays one of the pitcher's moves. His feet are planted in the recording, so he never turns on the spot.
@@ -967,7 +1042,7 @@ pub fn take_lead(mut g: Game) {
 }
 
 pub fn next(mut g: Game) {
-    if g.phase != CALL { return }
+    if g.phase != CALL || g.replay != 0 { return }
     if g.rep + 1 >= g.reps {
         g.phase = OVER
         tell(mut g, E_DONE)
@@ -994,6 +1069,7 @@ pub fn step(mut g: Game, dt: f32) {
 }
 
 fn tick(mut g: Game, dt: f32) {
+    if g.replay != 0 { return run_replay(mut g, dt) }
     g.t += dt
     g.dust = std.f32.max(0.0, g.dust - dt)
     if g.auto != 0 {
@@ -1007,7 +1083,7 @@ fn tick(mut g: Game, dt: f32) {
     run_runner(mut g, dt)
     judge(mut g)
     for i in 0..MEN { move_man(mut g.men[i], dt) }
-    if g.quick != 0 && g.phase == CALL && g.t > g.called_at + (if g.ok != 0 { 0.95 } else { 1.7 }) { next(mut g) }
+    if g.quick != 0 && g.phase == CALL && g.t > g.called_at + (if g.ok != 0 { 0.95 } else { 2.2 }) { next(mut g) }
 }
 
 /// Behind the menu: the pitcher works, the runner's eyes stay on him.

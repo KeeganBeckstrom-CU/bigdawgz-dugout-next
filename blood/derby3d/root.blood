@@ -64,6 +64,12 @@ pub fn d_swing(mut g: Game, ago: f32) { swing_since(mut g, ago) }
 @export("d_plain")
 pub fn d_plain(mut g: Game, on: u32) { g.plain = on }
 
+/// Real at-bats with a count and a job, instead of a derby. Set it before `d_start`, and turn it off after.
+@export("d_real")
+pub fn d_real(mut g: Game, on: u32) { g.real = on }
+/// On from the situation, or from how the at-bat went.
+@export("d_go")
+pub fn d_go(mut g: Game) { go_on(mut g) }
 @export("d_duel")
 pub fn d_duel(level: u32, power: f32, contact: f32, seed: u32) -> f32 { duel_swing(level, power, contact, seed) }
 
@@ -176,7 +182,7 @@ fn write_hud(g: Game, mut out: [f32]) {
     let l = level_of(g.level)
     let ring: f32 = if g.phase == PITCH { (g.due - SWING_TIME - g.t) / std.f32.max(g.due - SWING_TIME, 0.1) } else { -9.0 }
     let away = std.f32.sqrt(g.ball.x * g.ball.x + g.ball.z * g.ball.z) * FEET
-    let hud: [f32; 46] = [
+    let hud: [f32; 52] = [
         g.phase.to_f32(), g.swings.to_f32(), g.homers.to_f32(), g.hit.ev, g.hit.la, g.feet, g.hit.spray, g.hit.aim,
         g.hit.timing, g.late * 1000.0, ax, ay, l.bat.reach / tall, tx, ty, ring,
         g.streak.to_f32(), g.gold.to_f32(), away, g.ball.y * FEET, g.best, zx0, zy0, zx1,
@@ -184,8 +190,9 @@ fn write_hud(g: Game, mut out: [f32]) {
         g.log[0].to_f32(), g.log[1].to_f32(), g.log[2].to_f32(), g.log[3].to_f32(), g.log[4].to_f32(), g.log[5].to_f32(),
         g.log[6].to_f32(), g.log[7].to_f32(), g.top, g.t,
         g.clear, g.bounced.to_f32(), g.fast.to_f32(), g.swung.to_f32(), g.due - SWING_TIME - g.t, g.held.to_f32(),
+        if g.real != 0 { g.job.to_f32() + 1.0 } else { 0.0 }, (g.balls * 10 + g.strikes).to_f32(), g.change.to_f32(), g.zone.to_f32(), g.result.to_f32(), g.good.to_f32(),
     ]
-    for i in 0..46 { out[O_HUD + i] = hud[i] }
+    for i in 0..52 { out[O_HUD + i] = hud[i] }
 }
 
 /// Keeps every export in the build.

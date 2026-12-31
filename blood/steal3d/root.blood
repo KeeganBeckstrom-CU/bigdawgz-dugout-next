@@ -62,6 +62,14 @@ pub fn s_ready(mut g: Game) { take_lead(mut g) }
 @export("s_next")
 pub fn s_next(mut g: Game) { next(mut g) }
 
+/// The move this runner misses most, so it comes up more. `base` 0 turns it off. Set it before `s_start`.
+@export("s_focus")
+pub fn s_focus(mut g: Game, base: u32, lefty: u32, plan: u32, style: u32) { g.focus = Focus { base, lefty, plan, style } }
+
+/// 1 plays the pitcher's last move again in slow motion, 0 goes back.
+@export("s_replay")
+pub fn s_replay(mut g: Game, on: u32) { if on != 0 { replay(mut g) } else { end_replay(mut g) } }
+
 @export("s_rival")
 pub fn s_rival(seed: u32, level: u32, speed: f32) -> u32 { if rival_rep(seed, level, speed) { 1 } else { 0 } }
 
@@ -79,7 +87,7 @@ pub fn s_frame(mut g: Game, dt: f32, aspect: f32, joints: [f32], roots: [f32], t
     fidget(mut g, dt)
     aim_eyes(mut g, dt, aspect)
     look_through(g.eye, g.look, g.fov, aspect, mut out, 0)
-    let lying = g.slid != 0
+    let lying = g.slid != 0 && g.replay == 0
     for i in 0..MEN {
         let m = g.men[i]
         let show = if i == ME { lying } else { m.on != 0 && in_view(g, aspect, m.at) }
@@ -99,7 +107,7 @@ pub fn s_frame(mut g: Game, dt: f32, aspect: f32, joints: [f32], roots: [f32], t
     look_flat(add(c, times(unit(v3(0.66, 0.70, -0.20)), 9.0)), c, 2.9, 18.0, mut out, 36)
     let far = size(less(g.ball, g.eye))
     let head: [f32; 12] = [
-        g.ball.x, g.ball.y, g.ball.z, if g.flying != 0 || g.rel_at > 0.0 { std.f32.max(0.0366, far * 0.0042 * g.fov) } else { 0.0 },
+        g.ball.x, g.ball.y, g.ball.z, if g.flying != 0 || g.rel_at > 0.0 || g.replay != 0 { std.f32.max(0.0366, far * 0.0042 * g.fov) } else { 0.0 },
         g.clock * 40.0, 0.0, 0.25, 0.0, 0.0, 0.0, 99.0, 1.0,
     ]
     for i in 0..12 { out[52 + i] = head[i] }
@@ -177,7 +185,7 @@ fn write_hud(g: Game, mut out: [f32], joints: [f32]) {
         g.events.to_f32(), g.t, fx, fy, hx, hy, bx, by,
         g.shuffled.to_f32(), g.slid.to_f32(), if g.jump_n > 0 { g.jump_sum / g.jump_n.to_f32() * 1000.0 } else { 0.0 }, g.best_jump * 1000.0, g.plate_at, g.quick.to_f32(), g.jump_n.to_f32(), g.v * FEET,
         g.signs[0].to_f32(), g.signs[1].to_f32(), g.signs[2].to_f32(), g.signs[3].to_f32(), g.signs[4].to_f32(), g.signs[5].to_f32(), g.signs[6].to_f32(), g.snap.to_f32(),
-        g.style.to_f32(), g.guess.to_f32(), g.hand.to_f32(), g.tell_after * 1000.0, g.slick.to_f32(), 0.0, 0.0, 0.0,
+        g.style.to_f32(), g.guess.to_f32(), g.hand.to_f32(), g.tell_after * 1000.0, g.slick.to_f32(), g.replay.to_f32(), g.frozen.to_f32(), flag(can_replay(g)),
     ]
     for i in 0..72 { out[O_HUD + i] = hud[i] }
 }
