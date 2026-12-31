@@ -234,7 +234,7 @@ pub fn on_path(base: u32, x: f32) -> V3 {
 
 /// Who takes the throw at the bag the runner is going to, and at the one he left.
 fn cover_ahead(base: u32) -> u64 { if base == 1 { SHORT } else if base == 2 { THIRD } else { PITCHER } }
-fn cover_behind(base: u32) -> u64 { if base == 1 { FIRST } else if base == 2 { SHORT } else { THIRD } }
+pub fn cover_behind(base: u32) -> u64 { if base == 1 { FIRST } else if base == 2 { SHORT } else { THIRD } }
 
 pub fn start(mut g: Game, level: u32, base: u32, reps: u32, quick: u32, seed: u32) {
     g.level = std.num.min(level, 3)
@@ -815,7 +815,10 @@ fn run_runner(mut g: Game, dt: f32) {
     let m = on_path(g.base, g.x)
     g.men[ME].at = m
     let d = ahead(g.base)
-    g.men[ME].yaw = std.f32.atan2(d.x, d.z) + (if g.act == R_BACK || g.slid == 2 { std.f32.PI } else { 0.0 })
+    // leading off he squares up to the pitcher, the next base on his right
+    let squared = g.act == R_LEAD && g.phase != SIGN
+    g.men[ME].yaw = (if squared { std.f32.atan2(d.z, 0.0 - d.x) } else { std.f32.atan2(d.x, d.z) }) + (if g.act == R_BACK || g.slid == 2 { std.f32.PI } else { 0.0 })
+    if squared && std.f32.abs(g.v) > 0.3 && g.men[ME].fade >= 1.0 { strike(mut g.men[ME], if g.men[ME].now == F_READY.to_f32() { F_READY2.to_f32() } else { F_READY.to_f32() }, 0.16) }
     g.men[ME].yaw_to = g.men[ME].yaw
 }
 
@@ -946,6 +949,7 @@ pub fn take_lead(mut g: Game) {
     g.t = 0.0
     g.cut = 1
     strike(mut g.men[COACH], C_IDLE.to_f32(), 0.3)
+    strike(mut g.men[ME], F_READY.to_f32(), 0.35)
 }
 
 pub fn next(mut g: Game) {

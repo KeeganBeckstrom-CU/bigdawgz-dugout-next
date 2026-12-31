@@ -29,13 +29,7 @@
 .s3mid .out{min-height:62px;background:var(--tm)}.s3mid .shuf{position:absolute;inset:0;background:var(--tm);font-size:24px!important}
 .s3pad.quick .s3mid{display:none}.s3pad.quick .back,.s3pad.quick .go{width:calc(50% - 5px);height:128px;border-radius:24px;font-size:42px!important}
 /* the lead */
-.s3lead{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 164px);width:min(300px,76vw);transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .15s}
-.s3lead.on{opacity:1}
-.s3lead p{margin:6px 0 0;font-size:19px;text-shadow:0 2px 6px #000}.s3lead p b{font-weight:800;font-size:30px;font-variant-numeric:tabular-nums}
-.s3bar{position:relative;height:12px;border-radius:6px;background:#d9573f}.s3bar .z{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:#5dff9b}
-.s3bar .m{position:absolute;top:-5px;width:6px;height:22px;margin-left:-3px;border-radius:3px;background:#fff;box-shadow:0 0 0 2px #0c0a1c}
-.s3lead.blind .z{background:rgba(255,255,255,.3)}.s3lead.far p b{color:#ff9b85}
-.s3tip{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 238px);margin:0;text-align:center;font-size:22px;line-height:1.15;text-shadow:0 2px 6px #000,0 0 14px rgba(0,0,0,.6)}
+.s3tip{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 158px);margin:0;text-align:center;font-size:22px;line-height:1.15;text-shadow:0 2px 6px #000,0 0 14px rgba(0,0,0,.6)}
 .s3tip b{color:var(--ac)}
 /* after the rep */
 .s3card{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 10px);max-width:460px;margin:0 auto;padding:14px;border-radius:18px;background:rgba(14,11,32,.94);opacity:0;visibility:hidden;transform:translateY(14px);transition:opacity .2s,transform .2s}
@@ -54,7 +48,7 @@
 .s3rv .rvf.rvf.rvf{width:128px;height:128px}
 .s3three{grid-template-columns:2fr 1fr 1fr}
 @media (orientation:landscape) and (max-height:560px){
-  .s3pad{left:24px;right:24px}.s3lead{bottom:calc(env(safe-area-inset-bottom) + 12px);left:50%;width:220px}.s3mid{position:absolute;right:150px;bottom:0;width:130px}.s3tip{bottom:auto;top:78px}
+  .s3pad{left:24px;right:24px}.s3mid{position:absolute;right:150px;bottom:0;width:130px}.s3tip{bottom:auto;top:78px}
   .s3card{left:auto;right:12px;width:380px}.s3 .d3call.sm{right:400px}.s3sign{top:62px}.s3pad.quick .back,.s3pad.quick .go{width:190px;height:112px}
   .s3 .d3m h1{font-size:64px}.s3 .d3home .d3go{height:60px}.s3life,.d3box .s3q{display:none}
 }
@@ -99,14 +93,22 @@
 .s3 .s3mid .s3b{border-radius:8px;font-size:17px!important;background:rgba(18,16,23,.86)}.s3 .s3mid .out,.s3 .s3mid .shuf{background:var(--tm);color:var(--ot)}.s3 .s3mid .shuf{font-size:21px!important}
 .s3 .s3pad.quick .back,.s3 .s3pad.quick .go{border-radius:10px;font-size:32px!important;height:116px}
 .s3 .d3b2{border-radius:6px;font-size:17px;background:rgba(18,16,23,.88)}.s3 .s3two .d3go{font-size:19px!important;height:56px}
-.s3 .s3lead p{font-size:16px}.s3 .s3lead p b{font-size:25px;font-weight:750}
 .s3 .d3call b{font-weight:820;font-stretch:84%}
 .s3 .s3card{left:0;right:0;bottom:0;max-width:480px;padding:18px 20px calc(env(safe-area-inset-bottom) + 18px);border-radius:0;background:var(--ink);border-top:4px solid var(--ac)}
 .s3 .s3card dl{gap:10px 22px}.s3 .s3card dt{font-size:14.5px;font-weight:500;color:var(--dim)}.s3 .s3card dd{font-size:21px;font-weight:700;line-height:1.2}.s3 .s3card p{margin-top:14px;font-size:17.5px;line-height:1.38;font-weight:550}.s3 .s3card .s3seq{font-size:16px}
+/* your lead, seen from behind you */
+.s3peek{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top) + var(--dn,0px) + 66px);max-width:460px;margin:0 auto;border-radius:6px;overflow:hidden;box-shadow:0 0 0 2px var(--ink);visibility:hidden}
+.s3peek.on{visibility:visible}.s3peek .pic{aspect-ratio:3.5}
+.s3peek p{position:absolute;right:0;top:0;margin:0;padding:2px 9px 3px;border-radius:0 0 0 6px;background:rgba(18,16,23,.9);font-size:14px;line-height:1.1;font-weight:650}.s3peek p b{font-size:22px;font-weight:780;font-variant-numeric:tabular-nums}.s3peek p small{margin-left:5px;font-size:14px;font-weight:500;color:var(--dim)}
+.s3peek.far p b{color:#ff9b85}
+.s3rule{position:relative;height:28px;background:var(--ink);overflow:hidden}.s3rule i{position:absolute;top:0}.s3rule .z{height:5px;background:#4fd68a}.s3rule .m{width:4px;height:9px;margin-left:-2px;background:#fff}
+.s3rule::before{content:"";position:absolute;left:var(--lim,0);right:0;top:0;height:5px;background:#c9523c}.s3peek.blind .s3rule::before{left:0;background:rgba(255,255,255,.2)}.s3peek.blind .z{background:var(--ac)}
+.s3rule span{position:absolute;top:8px;transform:translateX(-50%);font-size:14px;line-height:18px;font-weight:600;color:#dedae6;font-variant-numeric:tabular-nums}
 @media (orientation:landscape) and (max-height:560px){
+  .s3peek{right:auto;width:236px;margin:0}.s3 .s3tip{left:264px;right:70px}
   .s3 .d3m.start,.s3 .d3m.low{display:block;padding:0}.s3 .d3m.start .d3box,.s3 .d3m.low .d3box{max-width:430px;margin:0 0 0 auto;min-height:100%;padding:calc(var(--dn,0px) + 14px) 18px 14px;border-top:0;border-left:4px solid var(--ac)}
   .s3 .d3m .d3home h1{font-size:24px;margin-bottom:10px}.s3set{margin-bottom:10px;gap:6px 12px}.s3 .s3set .s3q{display:block}.s3 .s3seg.s3seg button{height:44px}.s3 .d3home .d3go{height:48px}.s3ways button{min-height:44px}
   .s3 .s3card{left:auto;right:0;width:390px;border-top:0;border-left:4px solid var(--ac)}
 }
 @media (max-height:600px) and (orientation:portrait){.s3 .d3box{padding-top:16px}.s3 .d3m .d3home h1{font-size:30px;margin-bottom:14px}.s3set{margin-bottom:14px}.s3ways button{min-height:48px}}
-@media (max-width:360px){.s3set{grid-template-columns:54px 1fr;gap:8px 8px}.s3 .s3set .s3q,.s3 .s3seg.s3seg button{font-size:15px;font-stretch:80%}.s3 .d3hr{padding:0 9px}.s3 .d3who{padding:6px 8px 0}.s3 .d3who b{font-size:14.5px}.s3 .d3who small{font-size:13px;font-stretch:80%}}
+@media (max-width:360px){.s3 .s3mid .s3b{font-size:16px!important;line-height:1.05;white-space:normal;padding:0 6px}.s3 .s3mid .shuf{font-size:15px!important}.s3set{grid-template-columns:54px 1fr;gap:8px 8px}.s3 .s3set .s3q,.s3 .s3seg.s3seg button{font-size:15px;font-stretch:80%}.s3 .d3hr{padding:0 9px}.s3 .d3who{padding:6px 8px 0}.s3 .d3who b{font-size:14.5px}.s3 .d3who small{font-size:13px;font-stretch:80%}}
