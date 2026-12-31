@@ -1,5 +1,6 @@
 """Pitching drills. He throws toward +z; a right-hander's belt faces -x on the rubber."""
 from fam import *
+SHOW=dict(hR=(-.12,1.0,.42),oR=((.25,.12,1),(.2,-1,.15)),eR=(-1,-.5,-.1),look=(-.15,-.8,1))
 PT0=dict(no=12,skin=2)
 LIFT=.98      # knee at its highest in the recorded pitch
 def pw(ts):return warp(pitchact(),ts)
@@ -17,7 +18,7 @@ def deliver(a,say,z=12.2,fl=.52,target=(0,.62),shots=None,skin=0,tags=(SLOW,SLOW
     if rubber:th.append(at('rubber',-.02,-.012,.16) if 0 else at('rubber',0,-.014,-.02))
     if not dry:
         B=Thing('ball',a.n);B.held(0,r-.012,a)
-        if catch:p=mitt_man(c,a.T,z,target[1],target[0]);men.append(dict(a=p,hand='mitt',hat='helmet',gear=GEAR,**PT0));B.held(c,a.T,p,'L',off=MPOCKET);B.fly(r-.012,c,rps=16,spin=(-1,0,0))
+        if catch:p=mitt_man(c,a.T,z,target[1],target[0]);men.append(dict(a=p,hand='mitt',hat='none',gear=GEAR,**PT0));B.held(c,a.T,p,'L',off=MPOCKET);B.fly(r-.012,c,rps=16,spin=(-1,0,0))
         else:B.fly(r-.012,c,(target[0],target[1],z),rps=16,spin=(-1,0,0))
         th.insert(0,B)
     sp=split or r-.75;q=[S(0,sp,secs[0],az[0],say[0],tags[0],who=[0]),S(sp,min(a.T,r+.55),secs[1],az[1],say[1],tags[1],who=[0],**({} if dry else dict(trail=arc_(a,r-.24,r+.2))))]
@@ -27,7 +28,7 @@ def deliver(a,say,z=12.2,fl=.52,target=(0,.62),shots=None,skin=0,tags=(SLOW,SLOW
 GEAR=['mask','chest','shins']
 @clip('p1','Leg Lift Balance Holds')
 def p1():
-    a=pa((.42,LIFT,1.1),(LIFT,LIFT+.0001,3.0),(LIFT,.42,1.2));P_,M=a.fk();n=a.n;t=np.arange(n)/FPS
+    L_=.84;a=pa((.42,L_,1.1),(L_,L_+.0001,3.0),(L_,.42,1.2));P_,M=a.fk();n=a.n;t=np.arange(n)/FPS
     # foot hangs under the knee, like a real balance point
     w=ss(np.clip(np.minimum(t/1.1,(a.T-t)/1.2),0,1));k=P_[:,BI('footL')].copy();kn=P_[:,BI('shinL')];tgt=kn+np.array([.02,-.36,.02]);s=np.sin(t*5)*.004;a=refit(a,feet={'L':k*(1-w[:,None])+tgt*w[:,None]+np.c_[s,s*0,s]})
     return dict(men=[MAN(a,skin=1)],things=[],set='room',shots=[S(0,1.1,3.5,-84,'From the stretch, lift your front knee to your belt.',SLOW),S(1.1,4.1,4.6,-84,'Hold for 3 seconds. Stand tall, hands in the middle.','Hold'),S(1.4,4.1,3.4,-10,'Don’t lean. Eyes on the target.','Hold'),S(0,a.T-.05,None,-60,'10 times. Then 5 with your eyes closed.',FULL)])
@@ -48,8 +49,8 @@ def p5():
 @clip('p7','Changeup Grip Catch')
 def p7():
     a=throw(keys(*[K(0,STAND,sR='change',look=('w',0,1.1,8)),K(.25,STAND,sR='change',look=('w',0,1.1,8)),*[(t,{**d,'sR':'change' if d['sR']=='ball' else d['sR']}) for t,d in stepthrow(.83,1.55)]],off=GO),1.55,grip='change')
-    g=P(STAND,sL='relax',hL=(.20,.84,.10),sR='change',hR=(-.10,1.16,.36),oR=((.35,.75,.25),(.35,-.1,.95)),eR=(-1,-.5,-.1),look=(-.3,-.35,1));g2=dict(g,oR=((.55,.75,-.2),(-.7,.35,-.6)),hR=(-.08,1.16,.36));k=keys(K(0,g),K(1.1,g),K(2.2,g2),K(3.2,g2),off=GO);A=join(k,a,mix=.4);r=A.T-(a.T-1.55);d=catchplay(None,r,('','Throw it with the same arm speed as your fastball.','Can your partner guess which one is coming?'),act=A,z=8,fl=.52,skin=1,pt=dict(skin=0),grip='change');s=A.hand('R',FBALL['R'])[int(.5*FPS)]
-    d['shots']=[S(0,1.1,3.8,8,'Two middle fingers on top between the seams, squeezed together. Thumb underneath.','The grip',el=2,at=tuple(s),dist=.95,fov=17,drift=2),S(1.1,3.1,3.6,8,'Ball sits a little deeper in your hand than a fastball.','The grip',el=2,at=tuple(s),dist=.95,fov=17,drift=2)]+[S(r-.6,r+.62,5,-80,d['shots'][1].say,SLOW,who=[0],trail=arc_(A,r-.26,r+.22)),S(r-1.2,min(A.T,r+1.1),None,-24,d['shots'][2].say,FULL,el=9,balls=True),S(r-1.2,min(A.T,r+1.1),None,-158,d['shots'][2].say,FULL,el=9,balls=True)];d['men'][0]['hand']='glove';return d
+    g=P(STAND,sL='relax',hL=(.20,.84,.10),sR='change',**SHOW);g2=dict(g,oR=((.75,.25,.55),(.45,-.75,-.3)));k=keys(K(0,g),K(1.1,g),K(2.2,g2),K(3.2,g2),off=GO);A=join(k,a,mix=.4);r=A.T-(a.T-1.55);d=catchplay(None,r,('','Throw it with the same arm speed as your fastball.','Can your partner guess which one is coming?'),act=A,z=8,fl=.52,skin=1,pt=dict(skin=0),grip='change');s=A.hand('R',FBALL['R'])[int(.5*FPS)]
+    d['shots']=[S(0,1.1,3.8,-30,'Two middle fingers on top between the seams, squeezed together. Thumb underneath.','The grip',el=34,at=tuple(s),dist=.95,fov=17,drift=8),S(1.1,3.1,3.6,-30,'Ball sits a little deeper in your hand than a fastball.','The grip',el=34,at=tuple(s),dist=.95,fov=17,drift=8)]+[S(r-.6,r+.62,5,-80,d['shots'][1].say,SLOW,who=[0],trail=arc_(A,r-.26,r+.22)),S(r-1.2,min(A.T,r+1.1),None,-24,d['shots'][2].say,FULL,el=9,balls=True),S(r-1.2,min(A.T,r+1.1),None,-158,d['shots'][2].say,FULL,el=9,balls=True)];d['men'][0]['hand']='glove';return d
 @clip('p8','Short Bullpen: 20 Pitches')
 def p8():
     a=pa((.0,2.33,2.33));a.root=a.root+[0,.155,0];a._P=None;n=a.n;t=np.arange(n)/FPS;f=P1=a.fk()[0];l=ss((t-1.35)/.25)*.12;a.root[:,1]-=l;a._P=None
@@ -58,19 +59,19 @@ def p8():
 def p9():
     from d_run import runpath
     # mound at 0,0; first base up and to his right... laid out so first is toward +z and the line runs along x
-    T=3.4;c=2.35;bag=(0,0,8.2);R_=runpath([(0,-1.6,0),(0,-.4,5.6),(0,-.10,8.35),(0,-1.4,9.6)],[0,1.75,2.55,3.4]);n=R_.n
+    T=3.4;c=2.35;bag=(0,0,8.2);R_=runpath([(-1.6,0),(-.62,5.0),(-.14,8.2),(-1.2,10.2)],[0,1.75,2.55,3.4]);n=R_.n
     fb=keys(K(0,P(GDN,sL='g_mid',sR='ball')),K(.7,P(UPB,sR='ball')),K(1.3,P(STAND,hR=(-.18,.9,.24),sR='ball',yaw=30)),K(1.75,P(STAND,hR=(-.24,.66,-.1),sR='ball',yaw=20,fL=(.12,0,.26))),K(2.0,P(STAND,hR=(-.05,.92,.44),oR=((0,-.1,1),(0,1,.2)),sR='ball',yaw=14,fL=(.12,0,.26))),K(2.15,P(STAND,hR=(-.04,1.2,.44),sR='open',yaw=14,fL=(.12,0,.26))),K(3.4,P(STAND,yaw=14,fL=(.12,0,.26))),off=GO).move(x=2.4,z=5.2,deg=-32)
     P_,M=R_.fk();t=np.arange(n)/FPS;w=ss((t-1.6)/.35)*ss((3.1-t)/.3);g=P_[:,3]+np.array([.38,.12,.10]);gc=R_.hand('L',POCKET);a=refit(R_,hL=(g,None,w),off=GO);a.shape=shapes(n,[(0,'g_mid'),(1.8,'g_open'),(c+.06,'g_mid')],[(0,'relax')]);B=Thing('ball',n);B.held(0,2.0,fb,'R');B.held(c,a.T,a,'L',pocket=True);B.fly(2.0,c,rps=1)
-    return dict(men=[MAN(a,skin=2),MAN(fb,no=3,skin=0)],things=[B,at('base',0,0,8.2)],floor='dirt',chalk=[[.24,-3,.24,8.0]],shots=[S(0,1.5,5,-66,'Ball to the right side? Sprint on a direct angle toward first.',SLOW,el=10,who=[0]),S(1.4,2.55,6,-60,'Show your glove. Take the throw early and touch the inside of the bag.',SLOW,el=10,balls=True),S(2.4,3.3,2.6,-60,'Get out of the runner’s way, ready to throw.',SLOW,el=10,who=[0]),S(0,3.3,None,-155,'Direct angle, full sprint.',FULL,el=16,balls=True)])
+    return dict(men=[MAN(a,skin=2),MAN(fb,no=3,skin=0)],things=[B,at('base',0,0,8.2)],floor='dirt',chalk=[[.24,-3,.24,8.0]],shots=[S(0,1.5,5,-66,'Ball to the right side? Sprint on a direct angle toward first.',SLOW,el=10,who=[0],follow=(0,0,.4),room=1.1),S(1.4,2.55,6,-60,'Show your glove. Take the throw early and touch the inside of the bag.',SLOW,el=10,who=[0],follow=(.3,.05,.3),room=1.35),S(2.4,3.3,2.6,-60,'Get out of the runner’s way, ready to throw.',SLOW,el=10,who=[0],follow=True,room=1.15),S(0,3.3,None,-155,'Direct angle, full sprint.',FULL,el=14,who=[0],follow=(.5,.1,1.4),room=1.7)])
 @clip('p11','Pitch Grips and Backspin Flips')
 def p11():
-    g=lambda s:P(STAND,sL='relax',hL=(.20,.84,.10),sR=s,hR=(-.10,1.16,.36),oR=((.35,.75,.25),(.35,-.1,.95)),eR=(-1,-.5,-.1),look=(-.3,-.35,1));k=keys(K(0,g('ball')),K(1.4,g('ball')),K(1.7,g('two')),K(3.0,g('two')),K(3.3,g('change')),K(4.6,g('change')));n1=k.T
+    g=lambda s:P(STAND,sL='relax',hL=(.20,.84,.10),sR=s,**SHOW);k=keys(K(0,g('ball')),K(1.4,g('ball')),K(1.7,g('two')),K(3.0,g('two')),K(3.3,g('change')),K(4.6,g('change')));n1=k.T
     LY=BOX(hip=(0,.125,0),pitch=-88,bend=2,fL=(.12,0,.48),fR=(-.12,0,.48),tL=4,tR=-4,kL=(.1,1,.2),kR=(-.1,1,.2),hL=('w',.30,.05,-.10),hR=('w',-.13,.52,-.36),oR=(('w',0,1,.1),('w',0,-.1,1)),eR=('w',-.6,0,.8),sL='relax',sR='ball',look='ball')
     r=.7;ks=[K(0,LY)]
     for i in range(2):t=i*1.5;ks+=[K(t+.45,LY,hR=('w',-.13,.46,-.36)),K(t+r,LY,hR=('w',-.13,.62,-.35)),K(t+r+.10,LY,hR=('w',-.13,.64,-.34),oR=(('w',0,.75,.65),('w',0,-.65,.75)),sR='open'),K(t+1.33,LY,hR=('w',-.13,.52,-.36),sR='open',oR=(('w',0,.8,-.5),('w',0,.5,.8))),K(t+1.5,LY,hR=('w',-.13,.47,-.36),sR='ball')]
-    f=lambda lk:keys(*ks,look=lk);B0=np.repeat([[-.13,1.0,-.36]],10,0);l=f(B0);A=join(k,l,mix=.02);B=Thing('ball',A.n);d=A.T-l.T;B.held(0,d+r,A)
+    f=lambda lk:keys(*ks,look=lk);B0=np.repeat([[-.13,1.0,-.36]],10,0);l=f(B0);A=join(k,l,mix=.02);B=Thing('ball',A.n);d=A.T-l.T;B.held(0,d+r,A);T2=Thing('ball',A.n).held(1.55,3.05,A,q=R.from_rotvec(HF['R'][3]*np.pi/2).as_quat());m_=slice(int(1.55*FPS),int(3.05*FPS));B.q[m_]=T2.q[m_]
     for i in range(2):t=d+i*1.5;B.held(t+1.36,min(A.T,t+1.5+r),A);B.fly(t+r,t+1.36,rps=9,spin=(1,0,0))
-    s=A.hand('R',FBALL['R'])[60];kw=dict(el=2,at=tuple(s),dist=.95,fov=17,drift=2)
+    s=A.hand('R',FBALL['R'])[60];kw=dict(el=34,at=tuple(s),dist=.95,fov=17,drift=8)
     return dict(men=[dict(a=A,hat='none',skin=0)],things=[B],set='room',shots=[S(0,1.4,3,8,'Four-seam: two fingers across the horseshoe seam.','Four-seam',**kw),S(1.6,3.0,3,8,'Two-seam: fingers along the narrow seams.','Two-seam',**kw),S(3.2,4.5,3,8,'Changeup: middle fingers on top, deeper in the hand.','Changeup',**kw),S(d+.1,d+1.45,4,-70,'Lie on your back and flick it straight up. Watch for clean backspin.',SLOW,el=10,balls=True),S(d+.05,d+2.9,None,-40,'20 flips.',FULL,el=14,balls=True)])
 @clip('v19','Downhill Stride: Land in a Line')
 def v19():
@@ -100,7 +101,7 @@ def split_hold(id,name,say,mk,skin=0,**kw):
 T_ARMS=dict(hL=(.50,1.10,.12),hR=(-.36,1.22,-.10),oR=((.2,1,.2),(0,.1,-1)),eR=(-1,.05,-.1),oL=None)
 SP=lambda **k:sideways(**{**dict(fR=(0,0,-.40),fL=(.02,0,.42),tL=-6,tR=-80,hip=(0,.665,.02),yaw=-76),**k})
 def _v22():
-    r=2.2;b=SP(yaw=-34,**T_ARMS,pR=20);return [K(0,b),K(1.4,b),K(r-.15,b,hip=(0,.67,.10),yaw=-26,pR=28),K(r,b,yaw=-2,pitch=6,hip=(0,.675,.17),pR=44,tR=-42),K(r+.25,b,yaw=14,pitch=16,hip=(0,.68,.24),pR=54,tR=-26),K(r+1.8,b,yaw=14,pitch=16,hip=(0,.68,.25),pR=54,tR=-26,hR=(.18,.60,.42),hL=(.24,.86,.12),sR='relax')],r,.5
+    r=2.2;b=SP(yaw=-34,**T_ARMS,pR=20);return [K(0,b),K(1.4,b),K(r-.15,b,hip=(0,.67,.10),yaw=-26,pR=28),K(r,b,yaw=-2,pitch=6,hip=(0,.675,.17),pR=44,tR=-42),K(r+.25,b,yaw=14,pitch=16,hip=(0,.68,.24),pR=54,tR=-26),K(r+1.8,b,yaw=14,pitch=16,hip=(0,.68,.25),pR=54,tR=-26,hR=(.02,.56,.40),hL=(.24,.86,.12),sR='relax')],r,.5
 split_hold('v22','Finish Drill',('Start in your split stance, hips turned, arm up and ready.','Bring your arm through nice and slow, and finish the pitch.','Hold your finish. Head still.'),_v22,skin=0,z=5,fl=.34,end=1.6)
 def _v23():
     b=SP(**T_ARMS);ks=[K(0,b),K(.5,b)];t=.5

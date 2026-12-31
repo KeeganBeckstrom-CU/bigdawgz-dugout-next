@@ -42,8 +42,8 @@ def grassmat(n,c1,c2):
     def f(t,b):
         g=t.nodes.new('ShaderNodeNewGeometry');s=t.nodes.new('ShaderNodeTexNoise');s.inputs['Scale'].default_value=1.4;t.links.new(g.outputs['Position'],s.inputs['Vector']);r=t.nodes.new('ShaderNodeValToRGB');r.color_ramp.elements[0].color=(*c1,1);r.color_ramp.elements[1].color=(*c2,1);r.color_ramp.elements[0].position=.3;r.color_ramp.elements[1].position=.7;mx=t.nodes.new('ShaderNodeMath');mx.operation='MULTIPLY_ADD';mx.inputs[1].default_value=.5;t.links.new(g.outputs['Random Per Island'],mx.inputs[0]);h=t.nodes.new('ShaderNodeMath');h.operation='MULTIPLY';h.inputs[1].default_value=.5;t.links.new(s.outputs[0],h.inputs[0]);t.links.new(h.outputs[0],mx.inputs[2]);t.links.new(mx.outputs[0],r.inputs[0]);t.links.new(r.outputs[0],b.inputs['Base Color'])
     return mat(n,c1,.55,f,**{'Transmission Weight':0.0,'Subsurface Weight':0.0})
-def pano(sc,out,h=1.35,spp=40,w=3072,exr=True):
-    c=bpy.data.cameras.new('p');c.type='PANO';c.panorama_type='EQUIRECTANGULAR';o=bpy.data.objects.new('p',c);o.location=(0,0,h);o.rotation_euler=(math.pi/2,0,0);sc.collection.objects.link(o);sc.camera=o;w=w//4 if Q else w;sc.render.resolution_x=w;sc.render.resolution_y=w//2;sc.cycles.samples=24;sc.render.image_settings.file_format='OPEN_EXR';sc.render.image_settings.color_depth='16';sc.render.filepath=out;bpy.ops.render.render(write_still=True)
+def pano(sc,out,h=1.35,spp=40,w=5120,exr=True):
+    c=bpy.data.cameras.new('p');c.type='PANO';c.panorama_type='EQUIRECTANGULAR';o=bpy.data.objects.new('p',c);o.location=(0,0,h);o.rotation_euler=(math.pi/2,0,0);sc.collection.objects.link(o);sc.camera=o;w=w//4 if Q else w;sc.render.resolution_x=w;sc.render.resolution_y=w//2;sc.cycles.samples=spp;sc.render.image_settings.file_format='OPEN_EXR';sc.render.image_settings.color_depth='16';sc.render.filepath=out;bpy.ops.render.render(write_still=True)
 def top(sc,out,size=8,spp=24,px=1536):
     c=bpy.data.cameras.new('t');c.type='ORTHO';c.ortho_scale=size;o=bpy.data.objects.new('t',c);o.location=(0,0,2.3);sc.collection.objects.link(o);sc.camera=o;px=px//4 if Q else px;sc.render.resolution_x=sc.render.resolution_y=px;sc.cycles.samples=16 if Q else spp;sc.render.image_settings.file_format='OPEN_EXR';sc.render.image_settings.color_depth='16';sc.render.filepath=out;bpy.ops.render.render(write_still=True)
 SUN=(math.radians(43),math.radians(-128))   # height, bearing in Blender's x-y
@@ -54,11 +54,25 @@ def sunny(sc,strength=1):
         except Exception as e:print('sky',a,e)
     t.links.new(s.outputs[0],bg.inputs[0]);bg.inputs[1].default_value=.055*strength
     l=bpy.data.lights.new('sun','SUN');l.energy=2.9*strength;l.angle=.02;l.color=(1,.93,.82);o=bpy.data.objects.new('sun',l);d=Vector((math.cos(SUN[0])*math.cos(SUN[1]),math.cos(SUN[0])*math.sin(SUN[1]),math.sin(SUN[0])));o.rotation_euler=d.to_track_quat('Z','Y').to_euler();sc.collection.objects.link(o)
-GR=((.040,.085,.014),(.115,.200,.036));DIRT=((.20,.105,.058),(.33,.19,.11))
+GR=((.060,.130,.020),(.170,.290,.050));DIRT=((.20,.105,.058),(.33,.19,.11))
+def leafmat(n,c):
+    m=mat(n,c,.55,noisy(tuple(np.array(c)*.65),tuple(np.array(c)*1.4),.9));t=m.node_tree;b=t.nodes['Principled BSDF'];out=t.nodes['Material Output'];tr=t.nodes.new('ShaderNodeBsdfTranslucent');tr.inputs[0].default_value=(c[0]*2.1,c[1]*2.0,c[2]*1.2,1);mx=t.nodes.new('ShaderNodeMixShader');mx.inputs[0].default_value=.45;t.links.new(b.outputs[0],mx.inputs[1]);t.links.new(tr.outputs[0],mx.inputs[2]);t.links.new(mx.outputs[0],out.inputs[0]);return m
+def clouds(sc):
+    """soft fair-weather clouds mixed into the sky"""
+    t=sc.world.node_tree;bg=t.nodes['Background'];src=bg.inputs[0].links[0].from_socket;tc=t.nodes.new('ShaderNodeTexCoord');sp=t.nodes.new('ShaderNodeSeparateXYZ');t.links.new(tc.outputs['Generated'],sp.inputs[0])
+    def M(op,a,b=None,c=None):
+        n=t.nodes.new('ShaderNodeMath');n.operation=op
+        for i,v in enumerate((a,b,c)):
+            if v is None:continue
+            if hasattr(v,'node'):t.links.new(v,n.inputs[i])
+            else:n.inputs[i].default_value=v
+        return n.outputs[0]
+    z=M('ADD',M('MAXIMUM',sp.outputs[2],0),.16);cb=t.nodes.new('ShaderNodeCombineXYZ');t.links.new(M('DIVIDE',sp.outputs[0],z),cb.inputs[0]);t.links.new(M('DIVIDE',sp.outputs[1],z),cb.inputs[1]);n=t.nodes.new('ShaderNodeTexNoise');n.inputs['Scale'].default_value=.85;n.inputs['Detail'].default_value=9;n.inputs['Roughness'].default_value=.56;n.inputs['Distortion'].default_value=.25;t.links.new(cb.outputs[0],n.inputs['Vector'])
+    k=M('MULTIPLY',M('SMOOTH_MIN',M('MAXIMUM',M('MULTIPLY',M('SUBTRACT',n.outputs[0],.50),6.5),0),1,.35),.80);mx=t.nodes.new('ShaderNodeMix');mx.data_type='RGBA';t.links.new(k,mx.inputs[0]);t.links.new(src,mx.inputs[6]);mx.inputs[7].default_value=(13.5,13.2,12.9,1);t.links.new(mx.outputs[2],bg.inputs[0])
 def field():
-    sc=fresh();sunny(sc);soil=mat('soil',(.05,.06,.02),.9,noisy((.055,.090,.018),(.085,.135,.028),.12));gm=grassmat('grass',*GR)
+    sc=fresh();sunny(sc);clouds(sc);soil=mat('soil',(.05,.06,.02),.9,noisy((.085,.150,.028),(.125,.205,.042),.12));gm=grassmat('grass',*GR)
     mesh('ground',[(-300,-300,0),(300,-300,0),(300,300,0),(-300,300,0)],[(0,1,2,3)],soil)
-    blades(16,1500000 if not Q else 200000,gm)
+    blades(22,2900000 if not Q else 200000,gm,mask=lambda x,y:np.random.RandomState(5).uniform(0,1,len(x))<np.clip((10.8-np.hypot(x,y))/5.5,0,1)**.8)
     far=mat('mown',(.05,.09,.02),.9,noisy((.045,.082,.018),(.075,.125,.028),.35));
     # outfield fence, chain link with a yellow cap, and a warning track
     pole=mat('pole',(.25,.26,.27),.45,**{'Metallic':.8});cap=mat('cap',(.75,.48,.03),.5)
@@ -82,10 +96,15 @@ def field():
                 if x1>L:z1=z0+(z1-z0)*(L-x0)/(x1-x0);x1=L
                 e=p+(q-p)*x0/L;f=p+(q-p)*x1/L;n=len(V);w=.0045;V+=[(*e,z0-w),(*f,z1-w),(*f,z1+w),(*e,z0+w)];F.append((n,n+1,n+2,n+3))
     mesh('link',V,F,link)
-    leafs=[mat('leaf%d'%i,c,.6,noisy(tuple(np.array(c)*.6),tuple(np.array(c)*1.35),.9)) for i,c in enumerate(((.045,.085,.018),(.06,.10,.02),(.035,.075,.022)))];bark=mat('bark',(.08,.055,.04),.9)
+    leafs=[leafmat('leaf%d'%i,c) for i,c in enumerate(((.085,.165,.030),(.115,.190,.034),(.065,.145,.036)))];bark=mat('bark',(.08,.055,.04),.9)
     T=[tree(i,leafs[i%3],bark) for i in range(5)]
     for o in T:o.location=(0,0,-60)
-    for i in range(300):
+    hl=mat('hill',(.10,.15,.09),1);V=[];F=[]
+    for i in range(181):a=i/180*6.2832;V+=[(230*math.cos(a),230*math.sin(a),-1),(260*math.cos(a),260*math.sin(a),13+5*math.sin(a*3+1)+3*math.sin(a*7)+1.5*math.sin(a*17))]
+    mesh('hills',V,[(2*i,2*i+2,2*i+3,2*i+1) for i in range(180)],hl,True)
+    for i in range(230):   # a hedge behind the fence
+        a=i/230*6.2832+random.uniform(-.01,.01);d=random.uniform(37.5,40);inst(T[i%5],(d*math.cos(a),d*math.sin(a),-1.45*1.0),random.uniform(0,6.28),(.42,.42,.30))
+    for i in range(230):
         a=random.uniform(0,6.283);d=random.choice([random.uniform(41,50),random.uniform(48,72)]);o=T[i%5];s=random.uniform(.75,1.35);c=inst(o,(d*math.cos(a),d*math.sin(a),0),random.uniform(0,6.28),s)
         for ch in o.children:
             k=inst(ch,(0,0,0));k.parent=c
@@ -125,7 +144,7 @@ def blocks(c1,c2,mortar,bw=.40,bh=.20,bump=.35,sz=.012):
     return f
 def cage():
     """an indoor hitting and fielding room: turf, painted block walls, nets, long lights. x -6..6, y -5..4 (Blender y is into the wall behind the player)"""
-    sc=fresh();dark(sc);turf=grassmat('turf',(.020,.075,.022),(.045,.135,.040));under=mat('under',(.02,.05,.018),.95)
+    sc=fresh();dark(sc);turf=grassmat('turf',(.040,.135,.045),(.085,.225,.075));under=mat('under',(.02,.05,.018),.95)
     wall=mat('wall',(.62,.62,.60),.6,blocks((.60,.60,.585),(.65,.65,.635),(.50,.50,.49)));ce=mat('ce',(.12,.12,.13),.9);low=mat('low',(.055,.065,.085),.55)
     shell(6,(-6.5,4),4.2,[under,ce,wall,wall,wall,wall])
     blades(13,1400000 if not Q else 200000,turf,h=(.012,.020),w=.0016)

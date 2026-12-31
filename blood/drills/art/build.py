@@ -32,7 +32,7 @@ for k in('glove','mitt'):parts[k]['ao']=ao(parts[k]['P'],parts[k]['N'],parts[k][
 parts['hair']['ao']=.45+.55*parts['hair']['uv'][:,0]
 try:
     import catcher;parts.update(catcher.make(parts,ao))
-except ImportError:pass
+except ImportError as e:print(e)
 names=list(parts);V=merge([parts[k] for k in names]);aov=np.concatenate([parts[k]['ao'] for k in names]);n=len(V['P']);assert n<65536,n
 w=V['W'];o4=np.argsort(-w,1)[:,:4];w4=np.take_along_axis(w,o4,1);w4/=w4.sum(1)[:,None];wi=np.round(w4*255).astype(int);wi[:,0]+=255-wi.sum(1)
 vb=np.zeros(n,dtype=[('p','<i2',4),('r','<i2',4),('n','i1',4),('uv','<i2',2),('b','u1',4),('w','u1',4)])

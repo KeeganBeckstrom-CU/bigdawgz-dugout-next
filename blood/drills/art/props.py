@@ -136,6 +136,16 @@ done('mirror')
 def mound():
     lathe([(0,.14),(.35,.14),(.7,.125),(1.2,.075),(1.8,.02),(2.1,.0)],40,col=(.42,.26,.16),rough=.95,kind='cloth')
 mound();box((0,.155,0),(.61,.03,.152),col=(.82,.82,.80),rough=.7);done('mound')
+def towel():
+    n,m=9,14;P=[];N=[];F=[]
+    for j in range(m+1):
+        v=j/m;w=.018+.075*min(1,v*2.2)**.7
+        for i in range(n+1):
+            u=i/n*2-1;P.append((u*w,-.40*v+.02,.012*np.sin(u*7)*(1-v*.5)));N.append((-.5*np.cos(u*7),0,1))
+    for j in range(m):
+        for i in range(n):a=j*(n+1)+i;F+=[(a,a+n+1,a+1),(a+1,a+n+1,a+n+2)]
+    P=np.array(P);N=np.array(N);F=np.array(F);add(P,N,F,col=(.80,.80,.82),rough=.95,kind='cloth');add(P-[0,0,.004],-N,F[:,::-1],col=(.80,.80,.82),rough=.95,kind='cloth')
+towel();done('towel')
 def cap():
     for k in(1,):pass
 v=np.concatenate(V);t=np.concatenate(T);assert len(v)<65536,len(v);open(W+'/props.bin','wb').write(v.tobytes()+t.astype('<u2').tobytes());json.dump(dict(nv=len(v),nt=int(t.size),things=IX),open(W+'/props.json','w'));print(len(v),len(t),len(IX))

@@ -24,6 +24,9 @@ class Thing:
         if hop:P[:,1]+=np.abs(np.sin(u*np.pi*3))*hop*(1-u)
         s.p[a:b+1]=P;d=p1-p0;s.spin(a,b,np.cross([0,1,0],d),np.linalg.norm(d)/max((b-a)/FPS,.01)/(2*np.pi*.037));s.on[a:b+1]=1;s.air[a:b+1]=True;return s
     def rest(s,t0,t1=None):a=int(round(t0*FPS));b=s.n if t1 is None else int(round(t1*FPS))+1;s.p[a:b]=s.p[a];s.q[a:b]=s.q[a];s.on[a:b]=1;return s
+    def swap(s,t0,t1,a,sa,b,sb,oa=None,ob=None):
+        """from one hand to the other, smoothly"""
+        i,j=int(round(t0*FPS)),min(s.n-1,int(round(t1*FPS)));A=a.hand(sa,(POCKET if sa=='L' else FBALL['R']) if oa is None else oa);B=b.hand(sb,FBALL[sb] if ob is None else ob);u=ss(np.linspace(0,1,j-i+1))[:,None];s.p[i:j+1]=A[i:j+1]*(1-u)+B[i:j+1]*u;s.on[i:j+1]=1;return s
     def off_(s,t0,t1=None):a=int(round(t0*FPS));b=s.n if t1 is None else int(round(t1*FPS))+1;s.on[a:b]=0;return s
     def path(s,P,q=None):s.p[:]=P;s.on[:]=1;s.q=s.q if q is None else np.asarray(q);return s
 GRIPQ={'R':[0,0,0,1.],'L':[0,0,0,1.]}
@@ -31,9 +34,13 @@ def bounce(b,t0,tb,t1,pb,p1=None,p0=None):b.fly(t0,tb,pb,p0);return b.fly(tb,t1,
 def held_bat(a,kind='bat'):
     b=Thing(kind,a.n);b.p=a.bat[0].copy();b.q=a.bat[1].copy();b.on[:]=1;return b
 class Shot:
-    def __init__(s,t0,t1,speed=1.,az=20,el=6,say=None,tag=None,fit=None,dist=None,at=None,fov=27,drift=4,pad=1.0,who=None,balls=False,hold=0,hold0=0,trail=None,sec=None):
+    def __init__(s,t0,t1,speed=1.,az=20,el=6,say=None,tag=None,fit=None,dist=None,at=None,fov=27,drift=4,pad=1.0,who=None,balls=False,hold=0,hold0=0,trail=None,sec=None,follow=None,room=1.0):
         s.__dict__.update(locals());del s.__dict__['s']
         if sec:s.speed=(t1-t0)/(sec-hold-hold0)
+def drape(id,j,a,ts):
+    """runs the cloth over the whole move and keeps the frames the clip shows"""
+    if os.environ.get('NOCLOTH'):return
+    import fabric;P,M=a.fk();U=fabric.run(M,P);f=np.clip(ts*FPS,0,a.n-1);i=f.astype(int);k=np.minimum(i+1,a.n-1);u=(f-i)[:,None,None].astype('f4');os.makedirs(W+'/sim',exist_ok=True);np.save(W+'/sim/%s_%d.npy'%(id,j),((U[i]*(1-u)+U[k]*u)*10000).round().astype('i2'))
 def pack(*x):return np.asarray(x)
 def make(id,name,men,shots,things=(),set='field',floor=None,dirt=(),chalk=(),lines=(),marks=(),trails=(),fps=30,wide=None,drill=None,note=None,extra=None):
     """men: [dict(a=Act, hand='glove', hat='cap', no=7, skin=0)]"""
@@ -60,7 +67,10 @@ def make(id,name,men,shots,things=(),set='field',floor=None,dirt=(),chalk=(),lin
         if box:   # the camera stays in the room; a shorter lens makes up for it
             lim=min([((box[0] if d[0]<0 else box[1])-mid[0])/d[0] if abs(d[0])>.01 else 99,((box[2] if d[2]<0 else box[3])-mid[2])/d[2] if abs(d[2])>.01 else 99])*.97
             if D>lim>.8:fov=np.degrees(2*np.arctan(np.tan(np.radians(fov)/2)*D/lim));D=lim
-        for i in range(k):a=az+np.radians(s.drift)*(i/max(k-1,1)-.5);dd=np.array([np.sin(a)*np.cos(el),np.sin(el),np.cos(a)*np.cos(el)]);e=mid+dd*D;e[1]=max(e[1],.18);cam.append([*(e*1000),*(mid*1000),np.radians(fov)*10000])
+        go_=None
+        if s.follow is not None:   # the camera travels with him
+            fo=s.follow if isinstance(s.follow,tuple) else (0,0,0);m=men[(s.who or [0])[0]];from_=m['a'].root*([-1,1,1] if m.get('flip') else [1,1,1]);from scipy.ndimage import gaussian_filter1d as g1;c=g1(from_,22,axis=0,mode='nearest')*[1,0,1];c=sample(c,np.clip(x*FPS,0,n-1));h=1.62;D=s.dist or h/2/tn*1.12*s.room;go_=c+np.array([fo[0],.74+fo[1],fo[2]])
+        for i in range(k):a=az+np.radians(s.drift)*(i/max(k-1,1)-.5);dd=np.array([np.sin(a)*np.cos(el),np.sin(el),np.cos(a)*np.cos(el)]);mid=mid if go_ is None else go_[i];e=mid+dd*D;e[1]=max(e[1],.18);cam.append([*(e*1000),*(mid*1000),np.radians(fov)*10000])
         a,b=f0/fps,len(ts)/fps
         if s.say or s.tag:
             if steps and s.say==steps[-1][2] and s.tag==steps[-1][3] :steps[-1][1]=b
@@ -76,13 +86,13 @@ def make(id,name,men,shots,things=(),set='field',floor=None,dirt=(),chalk=(),lin
         w=warp(m['a'],ts);Q=w.Q/np.linalg.norm(w.Q,axis=-1,keepdims=True)
         for i in range(1,F):f=(Q[i]*Q[i-1]).sum(-1)<0;Q[i][f]*=-1
         sh=w.shape.copy();sh[:,[2,5]]*=1000
-        out+=[np.array([0,int(m.get('size',1)*1000)]+[0]*6),track(np.hstack([w.root*2000,Q.reshape(F,96)*32000,sh]))]
+        out+=[np.array([0,int(m.get('size',1)*1000)]+[0]*6),track(np.hstack([w.root*2000,Q.reshape(F,96)*32000,sh]))];drape(id,men.index(m),m['a'],ts)
     for q in things:
         f=np.clip(ts*FPS,0,q.n-1) if q.n>1 else np.zeros(F);p=sample(q.p,f);qq=sample(q.q,f,True);on=q.on[np.round(f).astype(int)]
         for i in range(1,F):
             if qq[i]@qq[i-1]<0:qq[i]*=-1
         out+=[np.zeros(8,int),track(np.hstack([p*1000,qq*32000,on[:,None]*1000]))]
-    out.append(track(np.array(cam)));raw=np.concatenate(out).astype('<i2').tobytes();z=gzip.compress(raw,9);os.makedirs(OUT+'clips',exist_ok=True);open(OUT+'clips/%s.bin'%id,'wb').write(z)
+    out.append(track(np.array(cam)));RAW=W+'/raw/';os.makedirs(RAW,exist_ok=True);np.savez(RAW+id+'.npz',parts=np.array([len(o) for o in out]),raw=np.concatenate(out).astype('<i2'),F=F,men=len(men));raw=np.concatenate(out).astype('<i2').tobytes();z=gzip.compress(raw,9);os.makedirs(OUT+'clips',exist_ok=True);open(OUT+'clips/%s.bin'%id,'wb').write(z)
     mi=[{k:v for k,v in m.items() if k!='a'} for m in men];span=np.ptp(np.vstack([m['a'].root*([-1,1,1] if m.get('flip') else [1,1,1]) for m in men]),0);wide=wide or float(max(2.2,span[0],span[2])/2+1.5)
     info=dict(id=id,name=name,drill=drill or id,set=set,floor=floor,len=round(F/fps-1/fps,3),men=mi,things=[q.kind for q in things],steps=steps,dirt=[list(x) for x in dirt],chalk=[list(x) for x in chalk],lines=list(lines),marks=list(marks),trails=TR+list(trails),wide=round(wide,2),note=note)
     if span[0]>1.5 or span[2]>1.5:c=np.vstack([m['a'].root*([-1,1,1] if m.get('flip') else [1,1,1]) for m in men]);c=(c.min(0)+c.max(0))/2;info['mid']=[round(c[0],2),.7,round(c[2],2)]
@@ -102,7 +112,7 @@ def clip(id,name,drill=None):
     return f
 def build(ids):
     from concurrent.futures import ProcessPoolExecutor as PE
-    ids=[i for i in ALL if not ids or i in ids]
+    ids=[i for i in ALL if (i in ids if ids else ALL[i][2].__module__=='__main__')]
     if len(ids)<2:[one(i) for i in ids];return
     import multiprocessing as mp
     with PE(4,mp_context=mp.get_context('fork')) as ex:list(ex.map(one,ids))

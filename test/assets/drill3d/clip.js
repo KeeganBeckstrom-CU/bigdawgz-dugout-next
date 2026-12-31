@@ -12,11 +12,14 @@
   function wasm() { return load('wasm', function () { return get('drill.wasm').then(function (b) { return WebAssembly.instantiate(b, {}); }).then(function (r) { var x = r.instance.exports, e = {}; Object.keys(x).forEach(function (k) { e[k] = x[k]; }); if (e.__wasm_call_ctors) e.__wasm_call_ctors(); e.room = function (n) { var p = e.blood_alloc(n, 16) >>> 0; if (!p) throw new Error('memory'); return p; }; return e; }); }); }
   function kit() {
     return load('kit', function () {
-      return Promise.all([get('kid.json', 'json'), get('kid.bin'), get('props.json', 'json'), get('props.bin'), get('set.json', 'json'), wasm()]).then(function (r) {
-        return Promise.all([unzip(r[5], r[1]), unzip(r[5], r[3])]).then(function (z) {
+      return Promise.all([get('kid.json', 'json'), get('kid.bin'), get('props.json', 'json'), get('props.bin'), get('set.json', 'json'), wasm(), get('cloth.bin')]).then(function (r) {
+        return Promise.all([unzip(r[5], r[1]), unzip(r[5], r[3]), unzip(r[5], r[6])]).then(function (z) {
           var h = new Uint32Array(z[0], 0, 4), nv = h[1], ni = h[2], p = r[2]; var jo = new Float32Array(r[0].joints), sh = new Float32Array(r[0].shapes), e = r[5];
           var jp = e.room(jo.byteLength), sp = e.room(sh.byteLength); new Float32Array(e.memory.buffer, jp, jo.length).set(jo); new Float32Array(e.memory.buffer, sp, sh.length).set(sh);
-          return { e: e, rig: r[0], j: [jp, jo.length], s: [sp, sh.length], sets: r[4], things: p.things, mesh: { verts: new Uint8Array(z[0], 16, nv * 32), tris: new Uint16Array(z[0].slice(16 + nv * 32, 16 + nv * 32 + ni * 2)), propV: new Uint8Array(z[1], 0, p.nv * 24), propI: new Uint16Array(z[1].slice(p.nv * 24, p.nv * 24 + p.nt * 2)) } };
+          /* the cloth: resting points, sizes, triangles and fold shapes live in Blood's memory; how the drawn points hang on it goes to the painter */
+          var cz = z[2], ch = new Uint32Array(cz, 0, 8), nc = ch[0], q = 32; function put(bytes, pad) { var a = e.room(bytes), v = new Uint8Array(cz, q, bytes); new Uint8Array(e.memory.buffer, a, bytes).set(v); q += bytes; return a; }
+          var cl = { n: nc, split: ch[1], shirt: ch[4], folds: ch[4] + ch[5], tris: ch[2] * 3 }; cl.rest = put(nc * 24); cl.size = put(cl.folds * 4); cl.tri = put(cl.tris * 2); var hang = new Uint8Array(cz.slice(q, q + ch[3] * 12)); q += ch[3] * 12; cl.shapesN = cl.split * 3 * ch[4] + (nc - cl.split) * 3 * ch[5]; cl.shapes = put(cl.shapesN); cl.out = []; cl.outN = Math.ceil(nc / 128) * 1024;
+          return { e: e, cloth: cl, rig: r[0], j: [jp, jo.length], s: [sp, sh.length], sets: r[4], things: p.things, mesh: { hang: hang, verts: new Uint8Array(z[0], 16, nv * 32), tris: new Uint16Array(z[0].slice(16 + nv * 32, 16 + nv * 32 + ni * 2)), propV: new Uint8Array(z[1], 0, p.nv * 24), propI: new Uint16Array(z[1].slice(p.nv * 24, p.nv * 24 + p.nt * 2)) } };
         });
       });
     });
@@ -54,11 +57,12 @@
       });
     };
     function parts(m) { var P = K.rig.parts, n = ['head', 'arms', 'handR', 'jersey', 'pants', 'belt', 'shoes', 'eyes', 'brows'], o = []; if (m.hand !== 'mitt' && m.hand !== 'glove') n.push('handL'); else n.push(m.hand); (m.hat === 'none' ? ['hair'] : [m.hat || 'cap']).forEach(function (h) { n.push(h); }); if (m.gear) m.gear.forEach(function (g) { n.push(g); }); n.forEach(function (k) { if (P[k]) o.push({ r: P[k], shade: k !== 'eyes' && k !== 'brows' }); }); return o; }
+    function cloth(j) { var c = K.cloth, e = K.e; if (self.stiff) return null; if (!c.out[j]) c.out[j] = e.room(c.outN * 4); return e.c_cloth(C.p, C.n, j, t, c.rest, c.n * 6, c.size, c.folds, c.tri, c.tris, c.shapes, c.shapesN, c.split, c.shirt, c.out[j], c.outN) ? floats(c.out[j], c.outN) : null; }
     function draw() {
       if (!C || dead) return; var e = K.e, i = C.info, w = cv.clientWidth || 360, h = cv.clientHeight || 360; stage.size(w * scale, h * scale);
       e.c_frame(C.p, C.n, K.j[0], K.j[1], K.s[0], K.s[1], t, w / h, yaw, up, near, out, 4400); var o = floats(out, 4400), s = C.set, half = i.wide || 3.2, m = i.mid || [o[56], .7, o[58]]; if (!i.mid) m = [o[56], .7, o[58]];
       e.c_light(m[0], m[1], m[2], s.sun[0], s.sun[1], s.sun[2], half, out + 80, 16); o = floats(out, 4400);
-      var men = i.men.map(function (q, j) { var k = SKIN[q.skin || 0]; return { at: 384 + j * 648, flip: q.flip ? -1 : 1, parts: q.p || (q.p = parts(q)), jersey: shirt(q.no || 7), team: rgb(q.team || look.tp), gold: rgb(look.ta), skin: k.slice(0, 3), dark: k[3], hair: HAIR[q.hair == null ? q.skin || 0 : q.hair], hide: q.hide || [.42, .17, .05], away: q.away }; });
+      var men = i.men.map(function (q, j) { var k = SKIN[q.skin || 0]; return { at: 384 + j * 648, flip: q.flip ? -1 : 1, parts: q.p || (q.p = parts(q)), jersey: shirt(q.no || 7), team: rgb(q.team || look.tp), gold: rgb(look.ta), skin: k.slice(0, 3), dark: k[3], hair: HAIR[q.hair == null ? q.skin || 0 : q.hair], hide: q.hide || [.42, .17, .05], away: q.away, cloth: cloth(j) }; }); o = floats(out, 4400);
       var th = i.things.map(function (n, j) { return { at: 64 + j * 12, mesh: K.things[n], n: n }; }), bl = [], ln = [], tr = [], mk = [], mc = [];
       men.forEach(function (q) { [15 + 0, 18, 22, 0, 10, 15].forEach(function (b, z) { if (!z) return; var B = K.rig.joints, a = q.at + b * 12, x = B[b * 3], y = B[b * 3 + 1], c = B[b * 3 + 2]; bl.push((o[a] * x + o[a + 1] * y + o[a + 2] * c + o[a + 3]) * q.flip, o[a + 8] * x + o[a + 9] * y + o[a + 10] * c + o[a + 11], Math.max(0, o[a + 4] * x + o[a + 5] * y + o[a + 6] * c + o[a + 7] - (z < 3 ? .06 : .05)), z === 3 ? 1 : z < 3 ? .9 : .45); }); });
       th.forEach(function (q) { if (/ball|tennis|sock|wiffle/.test(q.n) && o[q.at] && bl.length < 92) bl.push(o[q.at + 3], o[q.at + 11], Math.max(0, o[q.at + 7] - .035), .35); });

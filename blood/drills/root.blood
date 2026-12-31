@@ -2,7 +2,7 @@
 ///
 /// A clip, after `c_unpack`, is whole numbers of 2 bytes each, in this order:
 ///   head: 16 numbers. frames, frames a second, players, things, then zeros.
-///   for every player: 8 numbers of his own (first is 1 for a left-hander), then his track.
+///   for every player: 8 numbers of his own, then his track, then how much of each cloth fold (head 4 says how many).
 ///   for every thing (ball, bat, bucket...): 8 numbers of its own, then its track.
 ///   the camera's track.
 /// A track is stored channel by channel, each number the change from the frame before, so it packs small.
@@ -34,8 +34,9 @@ pub fn c_unpack(packed: [u8], mut raw: [u8], mut out: [i16]) -> u32 {
     let frames = out[0].to_u64()
     let men = out[2].to_u64()
     let things = out[3].to_u64()
+    let folds = out[4].to_u64()
     let at = HEAD
-    for _ in 0..men { at = add_up(mut out, at + OWN, frames, MAN) }
+    for _ in 0..men { at = add_up(mut out, at + OWN, frames, MAN + folds) }
     for _ in 0..things { at = add_up(mut out, at + OWN, frames, THING) }
     at = add_up(mut out, at, frames, CAMERA)
     if at > n { return 0 }
@@ -104,6 +105,72 @@ pub const O_THING: u64 = 64
 pub const O_MEN: u64 = 384
 pub const MAN_OUT: u64 = 648
 
+/// The two frames around a moment. Shots cut from one to the next, so nothing is ever mixed across a cut.
+fn moment(clip: [i16], f: u64, t: f32) -> When {
+    let n = clip[0].to_u64()
+    let at = HEAD + clip[2].to_u64() * (OWN + n * (MAN + clip[4].to_u64())) + clip[3].to_u64() * (OWN + n * THING)
+    let g = if f + 1 < n { f + 1 } else { f }
+    let jump = std.f32.abs(clip[at + f].to_f32() - clip[at + g].to_f32()) + std.f32.abs(clip[at + 2 * n + f].to_f32() - clip[at + 2 * n + g].to_f32())
+    if jump > 400.0 { When { f, g: f, t: 0.0, n } } else { When { f, g, t, n } }
+}
+
+/// One player's shirt and pants at `time`: where every cloth point has moved to and which way it faces, 8 numbers a point.
+/// `rest` is the resting points then the mean push (3 numbers each), `amount` how big each fold shape is, `tris` the triangles,
+/// `shapes` the fold shapes themselves. The first `split` points are the shirt with its own `shirt` folds, the rest are the pants.
+@export("c_cloth")
+pub fn c_cloth(clip: [i16], man: u32, time: f32, rest: [f32], amount: [f32], tris: [u16], shapes: [i8], split: u32, shirt: u32, mut out: [f32]) -> u32 {
+    if clip.len() < HEAD || clip[4] == 0 { return 0 }
+    let n = clip[0].to_u64()
+    let folds = clip[4].to_u64()
+    let points = rest.len() / 6
+    if out.len() < points * 8 || amount.len() < folds { return 0 }
+    let at_ = clamp(time * clip[1].to_f32(), 0.0, n.to_f32() - 1.0)
+    let f = at_.to_u64()
+    let w = moment(clip, f, at_ - f.to_f32())
+    let at = HEAD + man.to_u64() * (OWN + n * (MAN + folds)) + OWN + n * MAN
+    let first = split.to_u64()
+    for i in 0..points {
+        for k in 0..3 { out[i * 8 + k] = rest[i * 3 + k] + rest[(points + i) * 3 + k] }
+        for k in 3..8 { out[i * 8 + k] = 0.0 }
+    }
+    let base: u64 = 0
+    for c in 0..folds {
+        let top = c < shirt.to_u64()
+        let from: u64 = if top { 0 } else { first }
+        let to = if top { first } else { points }
+        let a = one(clip, at, w, c) * amount[c] * 0.000125
+        for i in from..to {
+            let p = base + (i - from) * 3
+            out[i * 8] += a * shapes[p].to_f32()
+            out[i * 8 + 1] += a * shapes[p + 1].to_f32()
+            out[i * 8 + 2] += a * shapes[p + 2].to_f32()
+        }
+        base += (to - from) * 3
+    }
+    for t in 0..(tris.len() / 3) {
+        let a = tris[t * 3].to_u64() * 8
+        let b = tris[t * 3 + 1].to_u64() * 8
+        let c = tris[t * 3 + 2].to_u64() * 8
+        let p = v3(out[a], out[a + 1], out[a + 2])
+        let q = cross(less(v3(out[b], out[b + 1], out[b + 2]), p), less(v3(out[c], out[c + 1], out[c + 2]), p))
+        for v in [a, b, c] {
+            out[v + 4] += q.x
+            out[v + 5] += q.y
+            out[v + 6] += q.z
+        }
+    }
+    for i in 0..points {
+        let q = unit(v3(out[i * 8 + 4], out[i * 8 + 5], out[i * 8 + 6]))
+        out[i * 8] -= rest[i * 3]
+        out[i * 8 + 1] -= rest[i * 3 + 1]
+        out[i * 8 + 2] -= rest[i * 3 + 2]
+        out[i * 8 + 4] = q.x
+        out[i * 8 + 5] = q.y
+        out[i * 8 + 6] = q.z
+    }
+    points.to_u32()
+}
+
 /// The picture at `time` seconds. `yaw`, `up` and `near` are the viewer walking around the player:
 /// radians around, radians up, and how much closer (1 is where the clip puts the camera).
 /// out: 0 view, 16 eye, 19 time, 20 and 36 the two lamps, 52 what the camera looks at;
@@ -115,9 +182,10 @@ pub fn c_frame(clip: [i16], joints: [f32], shapes: [f32], time: f32, aspect: f32
     if frames < 1 { return 0 }
     let at_ = clamp(time * clip[1].to_f32(), 0.0, frames.to_f32() - 1.0)
     let f = at_.to_u64()
-    let w = When { f, g: if f + 1 < frames { f + 1 } else { f }, t: at_ - f.to_f32(), n: frames }
+    let w = moment(clip, f, at_ - f.to_f32())
     let men = clip[2].to_u64()
     let things = clip[3].to_u64()
+    let folds = clip[4].to_u64()
     let at = HEAD
     let mid = v3(0.0, 0.0, 0.0)
     for m in 0..men {
@@ -127,7 +195,7 @@ pub fn c_frame(clip: [i16], joints: [f32], shapes: [f32], time: f32, aspect: f32
             let hips = pose(clip, at, w, big, joints, shapes, mut out, O_MEN + m * MAN_OUT)
             mid = add(mid, times(hips, 1.0 / men.to_f32()))
         }
-        at += frames * MAN
+        at += frames * (MAN + folds)
     }
     for i in 0..things {
         at += OWN
@@ -138,9 +206,7 @@ pub fn c_frame(clip: [i16], joints: [f32], shapes: [f32], time: f32, aspect: f32
         write_bone(q, p, here, mut out, O_THING + i * 12)
         at += frames * THING
     }
-    // the camera cuts between shots, so it is never mixed across a jump
-    let jump = std.f32.abs(clip[at + w.f].to_f32() - clip[at + w.g].to_f32()) + std.f32.abs(clip[at + 2 * frames + w.f].to_f32() - clip[at + 2 * frames + w.g].to_f32())
-    let c = if jump > 400.0 { When { f: w.f, g: w.f, t: 0.0, n: w.n } } else { w }
+    let c = w
     let eye = times(v3(one(clip, at, c, 0), one(clip, at, c, 1), one(clip, at, c, 2)), 0.001)
     let look = times(v3(one(clip, at, c, 3), one(clip, at, c, 4), one(clip, at, c, 5)), 0.001)
     let fov = one(clip, at, c, 6) * 0.0001
