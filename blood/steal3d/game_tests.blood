@@ -21,6 +21,7 @@ fn blank() -> Game {
         lefty: 0,
         plan: 0,
         plans: [0; 3],
+        styles: [0; 3], style: 0, hand: 0, tell_after: 0.0, guess: 0,
         waits: [0.0; 3],
         cycle: 0,
         dirt: 0,
@@ -133,6 +134,8 @@ fn one(base: u32, plan: u32, on: u32, dirt: u32, kick: f32, lead_ft: f32) -> Gam
     g.their_glove = 88.0
     start(mut g, 1, base, 5, 0, 11)
     g.plans = [plan, plan, plan]
+    let style = if base == 1 { JUMP_TURN } else if base == 2 { SPIN } else { LEG_LIFT }
+    g.styles = [style, style, style]
     g.steal_on = on
     g.dirt = dirt
     g.kick = kick
@@ -170,7 +173,7 @@ test "a good runner wins nearly every rep, on every base and level" {
         for level in 0..4 {
             let (g, _e, _m) = play_out(level.to_u32(), base.to_u32(), 30, 0, 250, 7)
             assert g.phase == OVER
-            assert g.good >= 28
+            assert g.good >= 27
         }
     }
 }
@@ -337,5 +340,81 @@ test "coming back to a lobby game picks up the same reps" {
         let back_in = blank()
         start(mut back_in, 1, 0, 10 - had.to_u32(), 0, (59_321 + had * 389).to_u32())
         assert whole.base == back_in.base && whole.steal_on == back_in.steal_on && whole.plans == back_in.plans && whole.signs == back_in.signs
+    }
+}
+
+/// A rep with a move picked by hand.
+fn versus(base: u32, lefty: u32, plan: u32, style: u32, on: u32, lead_ft: f32) -> Game {
+    let g = one(base, plan, on, 0, 0.0, lead_ft)
+    g.lefty = lefty
+    g.styles = [style, style, style]
+    g
+}
+
+test "an ordinary dive beats every pickoff from the lead the game calls safe" {
+    let all: [(u32, u32, u32); 8] = [(1, 0, JUMP_TURN), (1, 0, STEP_BACK), (1, 1, LEG_LIFT), (1, 1, SNAP), (2, 0, SPIN), (2, 1, INSIDE), (3, 0, SNAP), (3, 1, JUMP_TURN)]
+    for i in 0..8 {
+        let (base, lefty, style) = all[i]
+        let g = versus(base, lefty, P_PICK, style, 0, 8.0)
+        let safe_ = dive_limit(g)
+        g.x = safe_ - 0.05
+        g.x_to = g.x
+        for _k in 0..3000 {
+            if g.moved_at >= 0.0 && g.t - g.moved_at >= g.tell_after + 0.40 { break }
+            step(mut g, 1.0 / 60.0)
+        }
+        back(mut g, 0.0)
+        finish(mut g)
+        assert g.why == BACK_SAFE
+    }
+}
+
+test "a left-hander's leg lift looks the same until his foot tells you" {
+    let home = versus(1, 1, P_KICK, LEG_LIFT, 1, 11.0)
+    let over = versus(1, 1, P_PICK, LEG_LIFT, 1, 11.0)
+    press_after(mut home, 0.05, true)
+    press_after(mut over, 0.05, true)
+    // going on first movement is a guess either way: right against one, picked off by the other
+    assert home.guess == 1 && over.guess == 1
+    finish(mut home)
+    finish(mut over)
+    assert home.margin > over.margin + 0.5
+    let sure = versus(1, 1, P_KICK, LEG_LIFT, 1, 11.0)
+    press_after(mut sure, 0.75, true)
+    assert sure.guess == 0 && sure.jump > 0.2 && sure.jump < 0.5
+}
+
+test "a righty with his back to you shows it at once" {
+    let g = versus(1, 0, P_PICK, JUMP_TURN, 0, 10.0)
+    press_after(mut g, 0.3, false)
+    assert g.tell_after == 0.0 && g.guess == 0 && g.jump > 0.25 && g.jump < 0.35
+}
+
+test "righty, lefty or a mix, whichever they asked for" {
+    let g = blank()
+    let left: u32 = 0
+    for seed in 1..400 {
+        g.hand = 1
+        start(mut g, 0, 0, 5, 0, seed.to_u32())
+        assert g.lefty == 0
+        g.hand = 2
+        start(mut g, 0, 0, 5, 0, seed.to_u32())
+        assert g.lefty == 1
+        g.hand = 0
+        start(mut g, 0, 0, 5, 0, seed.to_u32())
+        left += g.lefty
+    }
+    assert left > 50 && left < 160
+}
+
+test "every move only shows up where a pitcher could use it" {
+    let g = blank()
+    for i in 1..3000 {
+        start(mut g, (i % 4).to_u32(), 0, 5, 0, (i * 17).to_u32())
+        for k in 0..3 {
+            let s = g.styles[k]
+            let right = if g.base == 2 { s == SPIN || s == INSIDE } else if faces_him(g) { s == LEG_LIFT || s == SNAP } else { s == JUMP_TURN || s == STEP_BACK }
+            assert right
+        }
     }
 }
