@@ -103,7 +103,7 @@ with sync_playwright() as p:
         g.locator('[data-d=quick]').click(); W(g,300); g.locator('[data-d=match]').click(); g.evaluate("__s3.auto(400);s3run()"); W(g,900); T('Steal or Stay races a rival and saves it',g.evaluate("Object.values(ROSTER.players.map(p=>ROSTER.rec('steal3',p.id))).reduce((a,r)=>a+(r?r.w+r.l:0),0)")==1); g.locator('[data-d=home]').click()
         g.locator('[data-d=lobby]').click(); W(g,900); T('Steal or Stay has a team lobby',g.locator('.lbc').count()==1)
         g.evaluate("(()=>{const s=__s3,K=s.K;s.auto(0);for(let d=1;d<500;d++){s.begin({base:1,n:1,seed:d*7,title:'x',done(){}});s.advance(1/60);if(s.H[K.on]===2&&s.H[K.plan]===0)break}window.dly=document.querySelector('.s3touch').textContent;s.auto(150);for(let i=0;i<3600&&s.H[K.phase]!=5;i++)s.advance(1/60);s.auto(0)})()"); W(g,900); T('Steal or Stay deals a delayed steal and coaches it','Delayed' in g.evaluate('dly') and ('Delayed steal' in g.inner_text('.s3card') or 'Caught' in g.inner_text('.s3card')));
-    for k3,name,picks in [('glove3','Gold Glove',[5,4,3,2]),('bases3','Run the Bases',[0,1,2,3])]:
+    for k3,name,picks in [('glove3','Gold Glove',[0,5,4,3,2]),('bases3','Run the Bases',[0,1,2,3])]:
         g.goto(B+'play/fx.html?g='+k3); W(g,500); g.locator('[data-a="lv:1"]').click()
         try: g.wait_for_function('!!window.__dm||!!document.querySelector(".d3 [data-d=retry]")',timeout=40000)
         except Exception: pass
@@ -126,6 +126,7 @@ with sync_playwright() as p:
                 r=g.evaluate("(([ls,pk])=>{const s=__dm,K=s.K;s.auto(120);for(let d=1;d<900;d++){s.begin({pick:pk,n:1,seed:d*7,title:'x',done(){}});s.advance(1/60);if(s.H[K.lesson]===ls)break}const on=s.H[K.lesson]===ls;document.querySelector('[data-d=ready]').click();for(let i=0;i<60*40&&s.H[0]!=4;i++)s.advance(1/60);s.auto(0);return [on,s.H[0]===4,s.H[K.ok]]})(%s)" % [ls,pk]); g.wait_for_timeout(400); T('Run the Bases plays '+w+' by the rule',r==[True,True,1] and len(g.evaluate("(document.querySelector('.s3card')||{innerText:''}).innerText"))>40)
         if k3=='glove3':
             r=g.evaluate("""(()=>{const s=__dm,K=s.K;s.begin({pick:7,n:6,seed:42,title:'x',done(){}});s.auto(120);let seen=0,top=0;for(let i=0;i<60*150&&s.H[K.phase]<5;i++){s.advance(1/60);if(s.H[K.spot]===7)seen=1;top=Math.max(top,s.H[K.lift]);if(s.H[K.rep]===5&&s.H[K.phase]===4)break}s.auto(0);return [seen,top,s.H[K.rep],s.H[K.good]]})()"""); T(name+' plays center field, looks up at a fly ball, and a good player gets most of them',r[0]==1 and r[1]>.6 and r[2]==5 and r[3]>=4)
+            r=g.evaluate("(()=>{const s=__dm,K=s.K;s.begin({pick:0,n:20,seed:42,title:'x',done(){}});s.auto(120);const L={};for(let i=0;i<60*600&&s.H[K.phase]<5;i++){s.advance(1/60);L[s.H[K.lesson]]=1}s.auto(0);return [Object.keys(L),s.H[K.good]]})()"); T(name+' plays the pitcher, who covers home and backs up bases',{'11','20','29'}<=set(r[0]) and r[1]>=15)
     for nk in ['ace2','glove2']:
         g.goto(B+'play/fx.html?g='+nk); W(g,500); g.locator('[data-a="lv:0"]').click(); W(g,900); T('new '+nk+' starts',g.evaluate('!!window.__nx') and g.locator('.stage .ctrl button').count()>0)
     g.goto(B+'bullpen/'); W(g,900); T('throwing hidden',g.evaluate("DRL.D.filter(d=>d.c=='throw').length")==0); g.goto(B+'bullpen/?1#program'); W(g,900); T('program link blocked',g.evaluate("location.hash")!='#program')
