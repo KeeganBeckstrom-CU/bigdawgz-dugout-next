@@ -19,6 +19,7 @@ A safe place to try the simplified design. Copied from the live app on Dec 17, 2
 - `parents-chat/` (`chat.js`, `chat.css`): a Messages list, then one chat. Replies, reactions, polls, photos, "Seen by".
 - `assets/bell.js`, `assets/bell.css`: "Needs you" first, clear one or all, quiet hours for chat.
 - `assets/join.js`: families type their player's name when they ask to join; one Approve lets them in and connects them. Load it before `push.js`.
+- Phone alerts: `supabase/functions/push` writes the banner wording, `app/sw.js` keeps one alert per chat and the number on the app icon. Reading a chat, or opening the bell, clears them off the lock screen.
 - Database: run `supabase/basepaths-chat-joining.sql` after `basepaths-announcements.sql`. Until then the app falls back to the older chat calls, and clearing works on one phone only.
 - Chats people start (rooms named `g...`), PDFs/GIFs/videos, editing and search are in the same `chat.js` and the same SQL file. Files also need the `supabase/functions/chat-files` Edge Function, deployed like `push`. Limits: PDF 20 MB, GIF 10 MB, video 50 MB, 900 MB in all.
 - Mute, pins, sign-up lists, @mentions, send later, voice messages, translate and a photos and files page are in the same files. A chat for each game (coaches and parents) shows up the day before and leaves the list two days after.
