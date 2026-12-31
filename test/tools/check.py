@@ -76,7 +76,7 @@ with sync_playwright() as p:
         g.evaluate("__d3.auto(1);(()=>{for(let i=0;i<40000&&__d3.H[0]!=6;i++)__d3.advance(1/60)})()"); T('3D derby plays a round',g.evaluate('__d3.H[0]')==6 and g.evaluate('__d3.H[2]')>0)
         W(g,1300); T('3D derby shows the standings',g.locator('.d3tab li').count()==8)
         T('two clubs, 18 rivals',g.evaluate('ROSTER.players.length==18&&ROSTER.teams.every(t=>ROSTER.players.filter(p=>p.team==t.id).length==9)&&new Set(ROSTER.players.map(p=>p.id)).size==18'))
-        g.evaluate("__d3.meet('moose')"); T('a rival shows five ratings',g.locator('.rvb div').count()==5); g.locator('[data-d=match]').click()
+        g.evaluate("__d3.meet('moose')"); T('every rival has their own picture',g.evaluate("Promise.all(ROSTER.players.map(p=>ROSTER.photo(p.id).then(m=>m.width>200))).then(a=>a.length==18&&a.every(Boolean)&&new Set(ROSTER.players.map(p=>ROSTER.face(p.id))).size==18)")); T('a rival shows five ratings',g.locator('.rvb div').count()==5); g.locator('[data-d=match]').click()
         g.evaluate("__d3.auto(1);__d3.advance(1/60);(()=>{for(let i=0;i<30000&&__d3.H[0]!=6;i++)__d3.advance(1/60)})();0"); T('a quick match is five swings with no gold ball',g.evaluate('__d3.H[2]')<=5); W(g,1700)
         T('quick match has a result and is saved',g.locator('.d3vs').count()==1 and g.evaluate("(r=>r.w+r.l)(ROSTER.rec('derby3','moose'))")==1)
         g.locator('[data-d=home]').click(); g.locator('[data-d=lobby]').click(); W(g,900); T('the team lobby opens',g.locator('.lbc').count()==1 and g.locator('[data-l^="join:"]').count()>=1)

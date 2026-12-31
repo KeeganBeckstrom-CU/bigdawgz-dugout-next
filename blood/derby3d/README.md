@@ -30,3 +30,5 @@ Nothing is fetched from the team database or sent anywhere.
 
 ## The rivals
 `test/assets/arcade/roster.js`: two clubs, 18 made-up players, five ratings each. Use the same file in every new game, and never change an `id`, because wins and losses are saved under it.
+Their pictures are in `test/assets/arcade/rivals/`, made from MakeHuman people (CC0) and photographed in this game. To change one, edit its line in
+`art/rivals.py`, then from the art folder run `rivals.py`, `node rivals_shoot.js <local site>/` (Playwright) and `rivals_pack.py <site>/assets/arcade/rivals`. None of them is a real person.

@@ -2,6 +2,37 @@ from mh import *;from scipy.spatial.transform import Rotation as R
 V,T,F,FT,G=base()
 target(V,'caucasian-male-young',.5);target(V,'african-male-young',.5)
 target(V,'universal-male-young-maxmuscle-averageweight',.55);target(V,'universal-male-young-averagemuscle-averageweight',.45)
+import os
+RV=json.loads(os.environ.get('RIVAL','null'))   # one of the rivals: their own head on the same uniform (see rivals.py)
+if RV:
+    Z=np.load('assets/makehuman-data/targets.npz')
+    def face(V,n,w):
+        i=Z['targets/%s.index'%n];v=Z['targets/%s.vector'%n].astype(float);V[i]+=w*v*.001
+    b_=json.load(open(D+'rigs/default.mhskel'));w_=json.load(open(D+'rigs/default_weights.mhw'))['weights'];hw=np.zeros(len(V));tot=np.zeros(len(V))
+    def under(b):
+        while b:
+            if b=='head':return 1
+            if b[:4]=='neck':return {'1':.0,'2':.35,'3':.75}[b[5]]
+            b=b_['bones'][b]['parent']
+        return 0
+    for b,l in w_.items():
+        k=under(b)
+        for i,w in l:hw[i]+=k*w;tot[i]+=w
+    hw/=np.maximum(tot,1e-9)
+    if RV['fat']:target(V,'universal-male-young-averagemuscle-%sweight'%('max' if RV['fat']>0 else 'min'),abs(RV['fat']));target(V,'universal-male-young-averagemuscle-averageweight',-abs(RV['fat']))
+    H=base()[0];sx=RV['sex'];a=RV['age']
+    for r_,w in RV['race']:target(H,r_+'-'+sx+'-young',w*(1-a));target(H,r_+'-'+sx+'-child',w*a)
+    f_=max(-1,min(1,RV['fat']*1.2));m_='averagemuscle-'
+    for ag,k in(('young',1-a),('child',a)):
+        target(H,'universal-%s-%s-averagemuscle-averageweight'%(sx,ag),k*(1-abs(f_)))
+        if f_:target(H,'universal-%s-%s-averagemuscle-%sweight'%(sx,ag,'max' if f_>0 else 'min'),k*abs(f_))
+    for n,w in RV['face']:
+        if n[:2]=='*/':
+            for s_ in'lr':face(H,n[2:].replace('$',s_),w)
+        else:face(H,n,w)
+    nk=lambda V:V[b_['joints'][b_['bones']['head']['head']]].mean(0)
+    n0,n1=nk(V),nk(H);t0=V[:13380,1].max()-n0[1];t1=H[:13380,1].max()-n1[1];H=(H-n1)*(t0/t1)+n0
+    V=V*(1-hw[:,None])+H*hw[:,None]
 sk=json.load(open(D+'rigs/default.mhskel'));wt=json.load(open(D+'rigs/default_weights.mhw'))['weights'];SB=sk['bones']
 jp=lambda n:V[sk['joints'][n]].mean(0)
 head={b:jp(SB[b]['head']) for b in SB};tail={b:jp(SB[b]['tail']) for b in SB}
