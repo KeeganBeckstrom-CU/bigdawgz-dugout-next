@@ -66,7 +66,7 @@ with sync_playwright() as p:
     T('golden game pays double',g.locator('.endp .xpwon.gold em').count()==1 and g.evaluate("Profile.data.xp")-x0==20)
     g.locator('[data-a="levels"]').click(); W(g,400); g.locator('[data-a="mode:rundown"]').click(); W(g,400); g.locator('[data-a="lv:0"]').click(); W(g,600); g.locator('#nx').click(); W(g,1500); T('fielder side runs',g.evaluate("__pk.mode")=='field' and g.locator('#pkt').is_visible())
     # throwing lock
-    g.goto(B+'play/'); W(g,700); T('new versions strip has 4 games',g.locator('.nxcard').count()==4)
+    g.goto(B+'play/'); W(g,700); T('the two 3D games are first in the Arcade, the other new versions keep their strip',g.locator('.top3d .t3d').count()==2 and g.locator('.nxcard').count()==2 and g.evaluate("document.querySelector('.top3d').compareDocumentPosition(document.querySelector('.goldcard'))==4"))
     g.route('**/version.json*',lambda r:r.fulfill(body='{"build":"20991231000000"}'))
     g.goto(B+'play/fx.html?g=derby3&tn=BigDawgz'); g.locator('[data-a="lv:0"]').click(); W(g,4500); T('an update never throws you out of a game',g.locator('.d3').count()==1 and 'g=derby3' in g.url)
     g.evaluate("sessionStorage.clear()"); g.goto(B+'play/fx.html?g=derby3&tn=BigDawgz'); W(g,6000); T('after an update the same game is still open',g.locator('[data-a="lv:0"]').count()==1 and 'g=derby3' in g.url and 'tn=BigDawgz' in g.url)
