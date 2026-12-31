@@ -233,7 +233,7 @@ pub fn hit_it(mut h: Hit, speed: f32, az: f32, up: f32, bad: u32, luck: f32) {
             at.y = 0.037
             n += 1
             if h.first <= 0.0 { h.first = t + dt }
-            let e: f32 = if size(at) < 31.0 { 0.53 } else { 0.38 }
+            let e: f32 = if size(at) < 31.0 { 0.57 } else { 0.38 }
             let keep: f32 = if n == 1 { 0.80 } else { 0.87 }
             v = v3(v.x * keep, 0.0 - v.y * e, v.z * keep)
             if n == bad {
@@ -486,7 +486,8 @@ pub fn ball_due(p: Play, base: u32) -> f32 {
     if p.state == B_HELD && p.holder != NOBODY {
         let m = p.holder.to_u64()
         if gap(p.men[m].at, b) < 1.3 { return p.t + TAG }
-        if p.rel_t > 0.0 {
+        // where it is going is anybody's guess until his arm comes through
+        if p.rel_t > 0.0 && (p.rel_t - p.t < 0.12 || p.rel_base == base) {
             if p.rel_base == base { return p.rel_t + throw_time(p, m, base) + TAG }
             return p.rel_t + gap(p.men[m].at, bag(p.rel_base)) / arm_of(p, m) + 0.72 + gap(bag(p.rel_base), b) / p.arm + TAG
         }
@@ -543,7 +544,9 @@ pub fn worth(p: Play, man: u64, ready: f32, mut out: [f32; 5]) {
             out[b] = c * (3.0 - far * 0.008)
             continue
         }
-        if b == 4 { out[b] = 3.0 * c }
+        // playing back means trading a run for an out, unless he is out by a mile
+        let back_ = p.infield_in == 0 && (man == SHORT || man == SECOND) && far > 20.0 && m[b] < 0.8 && p.state != B_AIR && p.throws == 0
+        if b == 4 { out[b] = if back_ && !forced(p, 3) { 1.0 * c } else { 3.0 * c } }
         else if b == 3 { out[b] = 1.75 * c }
         else if b == 2 {
             let there = ready + throw_time(p, man, 2)
@@ -638,7 +641,8 @@ pub fn put_out(mut p: Play, i: u64, how: u32) {
     p.run[i].how = how
     p.run[i].out_t = p.t
     p.made += 1
-    if p.outs + p.made == 3 { p.third = how }
+    // no run counts when the third out is a catch or a force
+    if p.outs + p.made == 3 { p.third = how; if how == BY_FLY || how == BY_FORCE { p.runs = 0 } }
     tell(mut p, E_OUT)
 }
 
@@ -955,7 +959,11 @@ pub fn run_smart(mut p: Play, h: Hit, i: u64) {
     if p.caught != 0 { if r.act != H_ON && to_spare(p, i, next) < 0.5 { set_act(mut p, i, H_BACK, r.base) }; return }
     if forced(p, i) { set_act(mut p, i, H_GO, next); return }
     // nobody pushing him: go only when the ball can't get there first
-    if clear_ahead(p, i, next) && to_spare(p, i, next) > 0.22 { set_act(mut p, i, H_GO, next); return }
+    // Behind him, or at a man playing back, the easy out is at first: nobody turns and makes the long throw in time.
+    let c = p.chaser.to_u64()
+    let behind = p.state == B_BAT && c < LEFT && (i == 2 && p.chase_p.x > 2.5 || i == 3 && p.infield_in == 0 && size(flat(p.chase_p)) > 21.0 && c != THIRD)
+    let lean: f32 = if behind { 0.75 } else { 0.0 }
+    if clear_ahead(p, i, next) && to_spare(p, i, next) + lean > 0.22 { set_act(mut p, i, H_GO, next); return }
     if p.state == B_HELD && p.holder.to_u64() < LEFT && p.rel_t <= 0.0 && r.act != H_ON { set_act(mut p, i, H_BACK, r.base); return }
     // he can see it will be played in front of him, so he is already leaning back
     if p.state == B_BAT && p.chaser.to_u64() < LEFT && p.t > p.chase_t - 0.40 && r.act != H_ON { set_act(mut p, i, H_BACK, r.base); return }

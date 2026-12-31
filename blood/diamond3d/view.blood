@@ -28,18 +28,20 @@ fn shoulder(mut g: Game, dt: f32) {
     // on the ground he is a body length to one side
     let lie = if g.dive_t >= 0.0 { times(right, -1.1 * g.dive_side * ease(0.0, 0.35, g.dive_t)) } else { v3(0.0, 0.0, 0.0) }
     let spot_ = add(at, lie)
-    let old = if g.cut != 0 { spot_ } else { less(add(g.eye, times(now, 3.5)), add(times(v3(0.0 - now.z, 0.0, now.x), 0.42), v3(0.0, 2.25, 0.0))) }
-    let c = mix(old, spot_, 1.0 - std.f32.exp(0.0 - dt * 9.0))
-    g.eye = add(add(less(flat(c), times(d, 3.5)), times(right, 0.42)), v3(0.0, 2.25, 0.0))
-    g.look = add(add(flat(c), times(d, 9.0)), v3(0.0, 0.10, 0.0))
+    let old = if g.cut != 0 { spot_ } else { less(add(g.eye, times(now, 3.5)), add(times(v3(0.0 - now.z, 0.0, now.x), 0.50), v3(0.0, 2.25, 0.0))) }
+    let c = mix(old, spot_, 1.0 - std.f32.exp(0.0 - dt * 16.0))
+    g.eye = add(add(less(flat(c), times(d, 3.5)), times(right, 0.50)), v3(0.0, 2.25, 0.0))
+    // straight ahead of the camera, so he stays left of the thumb pad and clear of it
+    g.look = add(add(add(flat(c), times(d, 9.0)), times(right, 0.50)), v3(0.0, -0.95, 0.0))
     g.cut = 0
 }
 
 fn eyes_on(g: Game) -> V3 {
     let r = g.p.run[g.spot.to_u64()]
     let plate = v3(0.0, 0.75, -1.5)
-    if g.phase == SCENE || g.phase == WIND || g.phase == MENU { return if g.spot == 0 { v3(0.0, 1.0, RUBBER) } else if g.spot == 3 { mix(plate, v3(0.0, 1.0, RUBBER), 0.12) } else { mix(plate, v3(0.0, 1.0, RUBBER), 0.30) } }
-    let b = v3(g.p.ball.x, std.f32.min(g.p.ball.y, 9.0), g.p.ball.z)
+    if g.phase == SCENE || g.phase == WIND || g.phase == MENU { return if g.spot == 0 { v3(0.0, 1.0, RUBBER) } else if g.spot == 3 { mix(plate, v3(0.0, 1.0, RUBBER), 0.10) } else { mix(plate, v3(0.0, 1.0, RUBBER), 0.08) } }
+    // he follows it with his eyes, not by staring straight up
+    let b = v3(g.p.ball.x, std.f32.min(g.p.ball.y, 1.3 + gap(g.p.ball, g.eye) * 0.30), g.p.ball.z)
     if r.on != 1 { return if r.on == 3 { v3(0.0, 1.0, RUBBER) } else { b } }
     if r.act == H_GO || r.act == H_SLIDE {
         if g.p.t < 0.55 && g.spot != 0 { return b }
@@ -51,7 +53,7 @@ fn eyes_on(g: Game) -> V3 {
         let c = add(add(bag(to), v3(0.0, 0.75, 0.0)), times(d, clamp(5.0 - left, 0.0, 4.0)))
         return if to == 3 { mix(c, g.p.men[COACH].at, 0.35) } else if to == 1 { mix(c, g.p.men[COACH1].at, 0.25) } else { c }
     }
-    if r.act == H_BACK { return add(bag(r.base), v3(0.0, 0.5, 0.0)) }
+    if r.act == H_BACK && r.s - r.base.to_f32() * PATH > 2.4 { return add(bag(r.base), v3(0.0, 0.9, 0.0)) }
     b
 }
 
@@ -59,6 +61,8 @@ fn own_eyes(mut g: Game, dt: f32) {
     let i = g.spot.to_u64()
     let r = g.p.run[i]
     let at = if g.spot == 0 && r.s < 0.2 { v3(BOX_X * KID, 0.0, BOX_Z * KID) } else { on_line(r) }
+    // on the bag, with room for whoever is covering it
+    if r.act == H_ON && r.over <= 0.0 && r.base > 0 && r.base < 4 { at = way(r.s - 1.5 * ease(0.0, 0.6, r.act_t)) }
     let bob = clamp(std.f32.abs(r.v) / 6.0, 0.0, 1.0)
     let step_ = g.clock * (6.0 + 13.0 * bob)
     let eye = v3(at.x, (if r.act == H_GO || r.act == H_ON || g.spot == 0 { 1.40 } else { 1.24 }) + std.f32.abs(std.f32.sin(step_)) * 0.055 * bob, at.z)

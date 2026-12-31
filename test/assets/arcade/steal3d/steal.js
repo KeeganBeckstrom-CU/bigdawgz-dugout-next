@@ -31,6 +31,7 @@
   function ground(src) { // same grass and dirt, 12U distances
     return [['vec2(0,-18.44)', 'vec2(0,-15.24)'], ['dm+edge,29.)', 'dm+edge,21.8)'], ['25.4+edge', '19.7+edge'], [/27\.4/g, '21.3'], [/3\.9\)/g, '3.3)'], [/,29\.\)/g, ',22.5)'], ['dm+edge,2.75', 'dm+edge,2.3'], ['1.-.35*smoothstep(1.,.0', '1.-.0*smoothstep(1.,.0']].reduce(function (s, r) { return s.replace(r[0], r[1]); }, src);
   }
+  window.S3Field = { field: field, ground: ground, book: 'bp-steal3d' }; // Gold Glove and Run the Bases play in the same park
   function load() {
     if (loading) return loading;
     var m = document.querySelector('meta[name="bp-build"]'), tag = '?b=' + (m ? m.content : '');

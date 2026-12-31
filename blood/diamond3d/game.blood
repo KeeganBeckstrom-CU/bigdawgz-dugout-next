@@ -139,14 +139,14 @@ pub struct Game {
 }
 
 @derive(Copy)
-struct Level { speed: f32, bad: f32, arm: f32, legs: f32, hands: f32, wait: f32 }
+struct Level { speed: f32, bad: f32, arm: f32, legs: f32, hands: f32, reach: f32 }
 
 fn level_of(n: u32) -> Level {
     match n {
-        0 => Level { speed: 0.80, bad: 0.0, arm: 17.0, legs: 5.45, hands: 1.25, wait: 9.0 }
-        1 => Level { speed: 0.90, bad: 0.12, arm: 18.0, legs: 5.75, hands: 1.00, wait: 9.0 }
-        2 => Level { speed: 1.0, bad: 0.25, arm: 19.0, legs: 6.05, hands: 0.90, wait: 5.0 }
-        _ => Level { speed: 1.08, bad: 0.35, arm: 20.0, legs: 6.30, hands: 0.82, wait: 3.2 }
+        0 => Level { speed: 0.84, bad: 0.0, arm: 17.0, legs: 5.45, hands: 1.20, reach: 1.05 }
+        1 => Level { speed: 0.98, bad: 0.12, arm: 18.0, legs: 5.85, hands: 0.94, reach: 0.90 }
+        2 => Level { speed: 1.12, bad: 0.25, arm: 18.6, legs: 6.55, hands: 0.80, reach: 0.78 }
+        _ => Level { speed: 1.24, bad: 0.35, arm: 19.2, legs: 7.05, hands: 0.72, reach: 0.68 }
     }
 }
 
@@ -435,7 +435,7 @@ fn glove_scene(mut g: Game, mut r: u32) {
         let luck = roll(mut r)
         let speed = between(mut r, 24.5, 29.5) * l.speed
         // some skip along the dirt, some are choppers
-        let up = if roll(mut r) < 0.38 { between(mut r, -0.36, -0.17) } else { between(mut r, -0.15, 0.01) }
+        let up = if roll(mut r) < 0.52 { between(mut r, -0.40, -0.17) } else { between(mut r, -0.15, 0.01) }
         let side = between(mut r, -2.6, 2.6)
         // throws from the hole take longer, so third base sees fewer wide ones
         let az = aim(at, side)
@@ -706,7 +706,7 @@ fn field_it(mut g: Game) {
     let at = g.p.men[me].at
     let f = front_of(g)
     let diving = g.dive_t >= 0.0
-    let reach: f32 = if diving { 1.05 } else { 1.05 }
+    let reach: f32 = if diving { 1.05 } else { level_of(g.level).reach }
     if diving && g.dive_t > 0.75 { return }
     let slide_ = if diving { times(v3(f.z, 0.0, 0.0 - f.x), g.dive_side * 1.75 * ease(0.0, 0.30, g.dive_t)) } else { v3(0.0, 0.0, 0.0) }
     let body = add(add(at, slide_), times(f, 0.35))
@@ -881,6 +881,8 @@ fn answer(mut g: Game, what: u32) {
 
 /// Whether the read off the bat is go.
 pub fn wants_go(g: Game) -> bool {
+    // from home the question is second base
+    if g.spot == 0 { return g.par_base >= 2 }
     if g.p.outs == 2 { return true }
     if g.par_caught != 0 { return false }
     g.par_go != 0 && g.par_t < 1.9
@@ -976,7 +978,8 @@ fn judge_glove(mut g: Game) {
     if made >= 2 { return verdict(mut g, F_TWO, true) }
     let right = fine_choice(g, g.threw)
     if made >= 1 {
-        if right { return verdict(mut g, if g.threw == 2 && g.par_made >= 2 { F_ONE } else { F_OUT }, true) }
+        // leaving a double play out there is fine while he is learning, not on Hard
+        if right { let left_one = g.threw == 2 && g.par_made >= 2; return verdict(mut g, if left_one { F_ONE } else { F_OUT }, !left_one || g.level < 2) }
         return verdict(mut g, F_WRONG, false)
     }
     if g.bobbled != 0 { return verdict(mut g, F_BOBBLE, false) }
@@ -986,7 +989,7 @@ fn judge_glove(mut g: Game) {
 fn judge_bases(mut g: Game) {
     let p = g.p
     if g.quick != 0 {
-        if g.answer == 0 && p.t > (if g.level == 0 { 3.2 } else if g.level == 1 { 2.5 } else { 2.0 }) { g.answer = 9; verdict(mut g, R_SLOW, false) }
+        if g.answer == 0 && p.t > (if g.spot == 0 { 4.6 } else if g.level == 0 { 3.2 } else if g.level == 1 { 2.5 } else { 2.0 }) { g.answer = 9; verdict(mut g, R_SLOW, false) }
         return
     }
     let r = mine(g)
@@ -995,7 +998,7 @@ fn judge_bases(mut g: Game) {
         if r.how == BY_DOUBLED { return verdict(mut g, R_DOUBLED, false) }
         if r.how == BY_FLY { return verdict(mut g, R_RIGHT, true) }
         // running hard into a play you have to make is good baserunning
-        if g.par_base == 0 && (r.how == BY_FORCE || g.par_go != 0) { return verdict(mut g, R_FORCED, g.go_t < 0.95 || g.spot == 0) }
+        if g.par_base == 0 && (r.how == BY_FORCE || g.par_go != 0) || g.spot == 0 && r.how == BY_FORCE { return verdict(mut g, R_FORCED, g.go_t < 0.95 || g.spot == 0) }
         return verdict(mut g, R_RAN_INTO, false)
     }
     let settled = r.on == 3 && p.t > r.touch + 0.6 || p.over != 0 && p.over_t > 0.5 || r.act == H_ON && r.over <= 0.0 && p.t > r.touch + 1.4 && p.state == B_HELD && p.holder.to_u64() < LEFT && p.rel_t <= 0.0
@@ -1125,6 +1128,6 @@ fn bot(mut g: Game) {
 pub fn rival_rep(seed: u32, level: u32, skill: f32) -> bool {
     let s = (seed % 9_973 * 6_311 + seed / 7) % 60_000 + 11
     for _i in 0..4 { let _w = roll(mut s) }
-    let chance_ = 0.34 + (skill - 50.0) * 0.0082 - level.to_f32() * 0.02
-    roll(mut s) < clamp(chance_, 0.25, 0.84)
+    let chance_ = 0.46 + (skill - 50.0) * 0.0080 - level.to_f32() * 0.02
+    roll(mut s) < clamp(chance_, 0.35, 0.88)
 }

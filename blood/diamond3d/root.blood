@@ -86,7 +86,9 @@ pub fn d_frame(mut g: Game, dt: f32, aspect: f32, joints: [f32], roots: [f32], t
         let m = g.p.men[i]
         // your own body only shows from behind, or stretched out in a slide
         let hidden = i == me && me >= HITTER && g.p.run[g.spot.to_u64()].slid == 0
-        let here = m.on != 0 && !hidden
+        // nobody stands so close that he is all you can see
+        let crowding = g.mode == BASES && g.phase != MENU && i < 9 && gap(m.at, g.eye) < 1.25
+        let here = m.on != 0 && !hidden && !crowding
         let show = here && in_view(g, aspect, m.at)
         // hands are needed even out of sight: a throw starts at one and ends at another
         if show || i < 9 { write_man(mut g.p.men[i], joints, roots, turns, mut out, O_MEN + i * 288) }
@@ -151,7 +153,7 @@ fn write_hud(g: Game, mut out: [f32]) {
     let (bx, by) = on_screen(out, p.ball)
     let (rx, ry) = on_screen(out, v3(g.spot_x, 0.02, g.spot_z))
     let (rx2, _ry2) = on_screen(out, v3(g.spot_x + 0.55 * unit(flat(less(g.look, g.eye))).z * -1.0, 0.02, g.spot_z + 0.55 * unit(flat(less(g.look, g.eye))).x))
-    let r = if g.mode == BASES { p.run[g.spot.to_u64()] } else { p.run[0] }
+    let r = if g.mode == BASES && g.phase != MENU { p.run[g.spot.to_u64()] } else { p.run[0] }
     let d = unit(flat(less(g.look, g.eye)))
     let live = g.mode == BASES && g.phase == LIVE && r.on == 1 && p.over == 0 && r.act != H_SLIDE
     let holds = p.state == B_HELD && p.holder == g.spot
