@@ -20,3 +20,5 @@ A safe place to try the simplified design. Copied from the live app on Dec 17, 2
 - `assets/bell.js`, `assets/bell.css`: "Needs you" first, clear one or all, quiet hours for chat.
 - `assets/join.js`: families type their player's name when they ask to join; one Approve lets them in and connects them. Load it before `push.js`.
 - Database: run `supabase/basepaths-chat-joining.sql` after `basepaths-announcements.sql`. Until then the app falls back to the older chat calls, and clearing works on one phone only.
+- Chats people start (rooms named `g...`), PDFs/GIFs/videos, editing and search are in the same `chat.js` and the same SQL file. Files also need the `supabase/functions/chat-files` Edge Function, deployed like `push`. Limits: PDF 20 MB, GIF 10 MB, video 50 MB, 900 MB in all.
+- Safety rule, kept by the database: a player is only in a started chat while one of their parents is in it. Coaches can't read chats they aren't in; a reported message still goes to them.

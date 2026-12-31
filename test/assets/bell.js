@@ -113,10 +113,10 @@
       var n = x.id > s, t = String(x.title || '').replace(/^[^A-Za-z0-9]+/, '');
       if (x.kind === 'join' && all.some(function (y) { return y.who && String(x.body).indexOf(y.who + ' ') === 0; })) return;   /* already up top, still waiting */
       if (x.kind === 'chat') {
-        var rm = /Everyone$/.test(t) ? 'Everyone' : 'Coaches & parents', by = first(t), g = chat[rm];
-        if (!g) { g = chat[rm] = { ic: 'chat', room: rm === 'Everyone' ? 'all' : 'cp', rm: rm, ids: [], by: [], at: x.at, s: x.body, path: x.path }; out.push(g); }
+        var key1 = (String(x.path || '').match(/#(\w+)$/) || [])[1] || (/ \u00B7 Everyone$/.test(t) ? 'all' : 'cp'), rm = (t.match(/ \u00B7 (.+)$/) || [])[1] || '', by = first(t), g = chat[key1];   /* a chat with one person has no name after the dot */
+        if (!g) { g = chat[key1] = { ic: 'chat', room: key1, rm: rm, ids: [], by: [], at: x.at, s: x.body, path: x.path }; out.push(g); }
         g.ids.push(x.id); if (g.by.indexOf(by) < 0) g.by.push(by); g.new = g.new || n;
-        g.t = g.ids.length > 1 ? g.ids.length + ' messages in ' + rm : by + ' in ' + rm; if (g.ids.length > 1) g.s = g.by.slice(0, 2).join(', ') + (g.by.length > 2 ? ' and ' + (g.by.length - 2) + ' more' : ''); return;
+        g.t = g.ids.length > 1 ? g.ids.length + (rm ? ' messages in ' + rm : ' messages from ' + by) : rm ? by + ' in ' + rm : by + ' sent you a message'; if (g.ids.length > 1 && !rm) g.s = x.body && !g.s ? x.body : g.s; else if (g.ids.length > 1) g.s = g.by.slice(0, 2).join(', ') + (g.by.length > 2 ? ' and ' + (g.by.length - 2) + ' more' : ''); return;
       }
       out.push({ ic: { ann: 'ann', hw: 'hw', form: 'form', sched: 'cal', join: 'req', out: 'out', arm: 'arm' }[x.kind] || 'ann', t: x.kind === 'ann' ? 'From ' + t : t, s: x.body, at: x.at, ids: [x.id], path: x.path, new: n, need: x.kind === 'form' ? 1 : 0, btn: x.kind === 'form' ? 'Open form' : '' });
     });
