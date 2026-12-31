@@ -10,6 +10,9 @@ pub const AFTER: u32 = 5
 pub const OVER: u32 = 6
 /// The hitter walking up, before the first pitch.
 pub const WALK: u32 = 7
+/// Real at-bats: how the last one went, and the situation before the next one. Both wait for the page.
+pub const REPORT: u32 = 8
+pub const BRIEF: u32 = 9
 
 /// What just happened, for sound and words.
 pub const E_READY: u32 = 1
@@ -25,6 +28,10 @@ pub const E_FOUL: u32 = 10
 pub const E_BOARD: u32 = 11
 pub const E_OVER: u32 = 12
 pub const E_BOOM: u32 = 13
+/// A pitch in an at-bat that ended without a ball in play, and the end of the at-bat.
+pub const E_COUNT: u32 = 14
+pub const E_REPORT: u32 = 15
+pub const E_BRIEF: u32 = 16
 
 const PLATE_Z: f32 = -0.42
 /// From the tap to the bat reaching the ball.
@@ -102,6 +109,16 @@ pub struct Game {
     pub hand: V3,
     pub trail: [V3; 48],
     pub trail_n: u32,
+    /// Real at-bats, with a count and a job to do. `swings` counts the at-bats left.
+    pub real: u32,
+    pub balls: u32,
+    pub strikes: u32,
+    pub job: u32,
+    /// The pitch: 1 for a changeup, and 1 when it crosses in the strike zone.
+    pub change: u32,
+    pub zone: u32,
+    pub result: u32,
+    pub good: u32,
 }
 
 /// What each level throws and forgives.
@@ -142,7 +159,9 @@ pub fn start(mut g: Game, level: u32, lefty: u32, swings: u32, seed: u32) {
     g.bat_f = 70.0
     g.fade = 1.0
     g.arm_f = 44.0
-    ready(mut g)
+    g.result = 0
+    g.good = 0
+    if g.real != 0 { step_in(mut g) } else { ready(mut g) }
 }
 
 fn ready(mut g: Game) {
@@ -156,7 +175,7 @@ fn ready(mut g: Game) {
     g.clear = 0.0
     g.trail_n = 0
     g.slow = 0.0
-    g.gold = if g.swings == 1 && g.plain == 0 { 1 } else { 0 }
+    g.gold = if g.swings == 1 && g.plain == 0 && g.real == 0 { 1 } else { 0 }
     if g.bat_f > 100.0 {
         g.old_f = g.bat_f
         g.fade = 0.0
@@ -184,8 +203,11 @@ fn guide_bat(mut g: Game, dt: f32) {
     if g.swung != 0 { return }
     let mine: f32 = if g.held != 0 { 0.4 } else { 1.0 }
     let k = 1.0 - std.f32.exp(0.0 - dt * mine * pull[(g.level % 4).to_u64()])
-    g.aim_x += (g.to.x - g.aim_x) * k
-    g.aim_y += (g.to.y - g.aim_y) * k
+    // it never reaches for a ball: that is the hitter's mistake to make
+    let tx = if g.real != 0 { clamp(g.to.x, 0.0 - ZONE_X, ZONE_X) } else { g.to.x }
+    let ty = if g.real != 0 { clamp(g.to.y, ZONE_LO, ZONE_HI) } else { g.to.y }
+    g.aim_x += (tx - g.aim_x) * k
+    g.aim_y += (ty - g.aim_y) * k
 }
 
 /// The player moved the bat, in screen heights.
@@ -221,6 +243,7 @@ fn deliver(mut g: Game) {
     let speed = l.mph * (0.96 + 0.08 * roll(mut g)) + 4.0 * std.f32.min(g.golds.to_f32(), 8.0)
     let turnr = (roll(mut g) * 2.0 - 1.0) * l.move_
     g.to = v3(x, y, PLATE_Z)
+    if g.real != 0 { speed *= real_pitch(mut g) }
     g.spin = v3(-110.0, turnr, 0.0)
     g.ball = g.hand
     g.mph = speed
@@ -243,9 +266,11 @@ fn connect(mut g: Game) {
     let tired = 1.7 * std.f32.max(g.golds.to_f32() - 2.0, 0.0)
     let bat = Bat { power: l.bat.power + fire - tired, ..l.bat }
     let h = meet(late, dx, dy, bat, if g.lefty != 0 { 1.0 } else { -1.0 })
+    // in a real at-bat the middle of the bat is a line drive, not a homer
+    if g.real != 0 && h.ev > 0.0 { h.la -= 12.0; h.ev *= 0.93 }
     g.hit = h
     g.late = late
-    if g.swings > 0 { g.swings -= 1 }
+    if g.swings > 0 && g.real == 0 { g.swings -= 1 }
     if h.ev <= 0.0 {
         g.feet = 0.0
         g.streak = 0
@@ -375,7 +400,7 @@ pub fn step(mut g: Game, real: f32) {
             guide_bat(mut g, dt)
             let n: u64 = 3
             for _i in 0..n { fly(mut g.ball, mut g.vel, g.spin, dt / 3.0) }
-            if g.auto != 0 && g.swung == 0 && g.t >= g.due - SWING_TIME {
+            if g.auto != 0 && (g.real == 0 || g.zone != 0) && g.swung == 0 && g.t >= g.due - SWING_TIME {
                 g.aim_x = g.to.x + 0.02
                 g.aim_y = g.to.y - 0.01
                 swing(mut g)
@@ -414,11 +439,12 @@ pub fn step(mut g: Game, real: f32) {
             follow_through(mut g, dt)
             if g.landed == 0 && g.ball.z < 14.0 && g.swung != 0 && g.gone == 0 && g.hit.ev <= 0.0 { fly(mut g.ball, mut g.vel, g.spin, dt) }
             let hold: f32 = if g.gone == 1 { 2.3 } else if g.swung == 0 { 0.5 } else { 1.0 }
-            if g.t > hold { next_pitch(mut g) }
+            if g.t > hold { if g.real != 0 { count_pitch(mut g) } else { next_pitch(mut g) } }
         }
         _ => {
             stand(mut g, dt)
             g.arm_f = 44.0
+            if g.auto != 0 && (g.phase == REPORT || g.phase == BRIEF) && g.t > 0.4 { go_on(mut g) }
         }
     }
     if g.phase == PITCH || g.phase == FLIGHT { leave_trail(mut g) }
@@ -440,6 +466,135 @@ fn next_pitch(mut g: Game) {
     } else {
         ready(mut g)
     }
+}
+
+// ---------- real at-bats ----------
+
+/// The strike zone the page draws, in meters.
+pub const ZONE_X: f32 = 0.25
+pub const ZONE_LO: f32 = 0.48
+pub const ZONE_HI: f32 = 1.08
+
+/// The job this time up.
+pub const J_HARD: u32 = 0
+pub const J_SCORE: u32 = 1
+pub const J_MOVE: u32 = 2
+pub const J_IN: u32 = 3
+pub const J_BATTLE: u32 = 4
+
+/// How an at-bat ended.
+pub const R_HOMER: u32 = 1
+pub const R_HIT: u32 = 2
+pub const R_GROUND: u32 = 3
+pub const R_FLY: u32 = 4
+pub const R_LINER: u32 = 5
+pub const R_POP: u32 = 6
+pub const R_WHIFF: u32 = 7
+pub const R_LOOK: u32 = 8
+pub const R_WALK: u32 = 9
+
+fn step_in(mut g: Game) {
+    g.phase = BRIEF
+    g.t = 0.0
+    g.result = 0
+    // never the same job twice in a row
+    let j = (roll(mut g) * 5.0).to_u32() % 5
+    g.job = if j == g.job { (j + 1) % 5 } else { j }
+    g.balls = if g.job == J_BATTLE { 0 } else { (roll(mut g) * 2.2).to_u32() }
+    g.strikes = if g.job == J_BATTLE { 2 } else { (roll(mut g) * 1.7).to_u32() }
+    g.old_f = g.bat_f
+    g.fade = 0.0
+    g.bat_f = 60.0
+    g.swung = 0
+    g.gone = 0
+    g.landed = 0
+    g.trail_n = 0
+    g.ball = v3(0.0, -5.0, -15.0)
+    tell(mut g, E_BRIEF)
+}
+
+/// The page is done showing the situation, or how the last at-bat went.
+pub fn go_on(mut g: Game) {
+    if g.phase == BRIEF { return ready(mut g) }
+    if g.phase != REPORT { return }
+    if g.swings > 0 { g.swings -= 1 }
+    if g.swings == 0 {
+        g.phase = OVER
+        g.t = 0.0
+        tell(mut g, E_OVER)
+    } else { step_in(mut g) }
+}
+
+/// Settles where the pitch crosses and what it is. Returns how fast it is next to a fastball.
+fn real_pitch(mut g: Game) -> f32 {
+    let miss: [f32; 4] = [0.17, 0.12, 0.09, 0.07]
+    let chance: f32 = if g.balls == 3 { 0.36 } else if g.strikes == 2 { 0.46 } else { 0.42 }
+    let off = roll(mut g) < chance
+    let side = roll(mut g)
+    let by = miss[(g.level % 4).to_u64()] + 0.14 * roll(mut g)
+    let along = roll(mut g) * 2.0 - 1.0
+    if off {
+        g.to = if side < 0.30 { v3(ZONE_X + by, 0.78 + along * 0.24, PLATE_Z) } else if side < 0.55 { v3(0.0 - ZONE_X - by, 0.78 + along * 0.24, PLATE_Z) } else if side < 0.82 { v3(along * 0.2, ZONE_LO - by, PLATE_Z) } else { v3(along * 0.2, ZONE_HI + by, PLATE_Z) }
+    } else { g.to = v3(clamp(g.to.x, 0.0 - 0.21, 0.21), clamp(g.to.y, 0.54, 1.02), PLATE_Z) }
+    g.zone = if off { 0 } else { 1 }
+    let slow: [f32; 4] = [0.15, 0.26, 0.32, 0.36]
+    let c = roll(mut g) < slow[(g.level % 4).to_u64()]
+    g.change = if c { 1 } else { 0 }
+    if c { 0.84 } else { 1.0 }
+}
+
+/// What a ball in play turns into against nine fielders standing where they should.
+pub fn outcome(h: Contact, feet: f32, gone: bool) -> u32 {
+    if gone { return R_HOMER }
+    let infield: [f32; 4] = [-33.0, -13.0, 13.0, 33.0]
+    let near: f32 = 99.0
+    for i in 0..4 { near = std.f32.min(near, std.f32.abs(h.spray - infield[i])) }
+    let of_: f32 = std.f32.min(std.f32.abs(h.spray), std.f32.min(std.f32.abs(h.spray - 27.0), std.f32.abs(h.spray + 27.0)))
+    if h.la > 48.0 { return R_POP }
+    if h.la < 8.0 { return if near > 10.5 - (h.ev - 72.0) * 0.17 { R_HIT } else { R_GROUND } }
+    if h.la < 21.0 {
+        if h.ev < 66.0 { return if near < 8.0 { R_LINER } else { R_HIT } }
+        return if h.la < 14.0 && near < 3.5 || h.la > 17.0 && of_ < 3.0 { R_LINER } else { R_HIT }
+    }
+    if feet > 150.0 && feet < 205.0 && near > 5.0 { return R_HIT }
+    if feet < 150.0 { return R_POP }
+    if feet > 325.0 && of_ > 8.5 { R_HIT } else { R_FLY }
+}
+
+/// Whether that did the job.
+pub fn did_job(job: u32, what: u32, h: Contact, feet: f32) -> bool {
+    if what == R_HOMER || what == R_HIT || what == R_WALK { return true }
+    if what == R_WHIFF || what == R_LOOK { return false }
+    if job == J_BATTLE { return true }
+    // hit hard at somebody is still a good swing
+    if job == J_HARD { return what == R_LINER && h.ev > 82.0 }
+    if job == J_SCORE { return what == R_FLY && feet > 225.0 || what == R_GROUND && std.f32.abs(h.spray) < 24.0 }
+    if job == J_IN { return what == R_FLY && feet > 225.0 }
+    what == R_GROUND && h.spray > 3.0 || what == R_FLY && feet > 250.0 && h.spray > 5.0
+}
+
+/// After every pitch: the count, or the end of the at-bat.
+fn count_pitch(mut g: Game) {
+    g.arm_f = 44.0
+    let what: u32 = 0
+    if g.swung == 0 {
+        if g.zone != 0 { g.strikes += 1 } else { g.balls += 1 }
+        if g.strikes == 3 { what = R_LOOK }
+        if g.balls == 4 { what = R_WALK }
+    } else if g.hit.ev <= 0.0 {
+        g.strikes += 1
+        if g.strikes == 3 { what = R_WHIFF }
+    } else if g.fair == 0 { g.strikes = std.num.min(g.strikes + 1, 2) }
+    else { what = outcome(g.hit, g.feet, g.gone != 0) }
+    if what == 0 {
+        tell(mut g, E_COUNT)
+        return ready(mut g)
+    }
+    g.result = what
+    if did_job(g.job, what, g.hit, g.feet) { g.good += 1 }
+    g.phase = REPORT
+    g.t = 0.0
+    tell(mut g, E_REPORT)
 }
 
 fn stand(mut g: Game, _dt: f32) {

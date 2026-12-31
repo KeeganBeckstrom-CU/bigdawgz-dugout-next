@@ -85,6 +85,7 @@ fn blank() -> Game {
         fov: 0.0,
         cut: 0,
         dust: 0.0,
+        replay: 0, frozen: 0, replay_t: 0.0, focus: Focus { base: 0, lefty: 0, plan: 0, style: 0 },
         men: [stand(v3(0.0, 0.0, 0.0), 0.0, 0); 12],
     }
 }
@@ -451,4 +452,38 @@ test "at second his best pickoff and his pitch look the same just as long" {
     assert home.arm == A_HOME && late.arm == A_PICK
     assert home.tell_after > 0.4
     assert home.tell_after == late.tell_after
+}
+
+test "the slow replay shows the same move, stops at the tell, and changes nothing about the rep" {
+    let g = versus(1, 0, P_PICK, STEP_BACK, 1, 11.0)
+    g.auto = 300
+    for _i in 0..2400 { if g.phase != CALL { step(mut g, 1.0 / 60.0) } }
+    assert g.phase == CALL && can_replay(g)
+    let (t, good_, x) = (g.t, g.good, g.x)
+    replay(mut g)
+    assert g.replay == 1
+    let still: u32 = 0
+    let n: u32 = 0
+    for _i in 0..1800 { if g.replay != 0 { step(mut g, 1.0 / 60.0); still += g.frozen; n += 1 } }
+    assert g.replay == 0 && g.phase == CALL
+    assert still > 90 && still < 110
+    assert n < 780
+    assert g.t == t && g.good == good_ && g.x == x
+}
+
+test "the move he misses most comes up more, and only where he asked to practice" {
+    let g = blank()
+    let plain_: u32 = 0
+    let more: u32 = 0
+    for seed in 1..900 {
+        g.focus = Focus { base: 0, lefty: 0, plan: 0, style: 0 }
+        start(mut g, 1, 1, 5, 1, (seed * 17).to_u32())
+        if g.lefty != 0 && g.plans[0] == P_PICK && g.styles[0] == GOOD_MOVE { plain_ += 1 }
+        g.focus = Focus { base: 1, lefty: 1, plan: P_PICK, style: GOOD_MOVE }
+        start(mut g, 1, 1, 5, 1, (seed * 17).to_u32())
+        if g.lefty != 0 && g.plans[0] == P_PICK && g.styles[0] == GOOD_MOVE { more += 1 }
+        start(mut g, 1, 2, 5, 1, (seed * 17).to_u32())
+        assert g.base == 2
+    }
+    assert more > 300 && more < 480 && plain_ < 100
 }
