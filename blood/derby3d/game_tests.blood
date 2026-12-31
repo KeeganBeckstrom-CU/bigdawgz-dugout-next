@@ -59,6 +59,7 @@ fn blank() -> Game {
         hand: v3(0.0, 0.0, 0.0),
         trail: [v3(0.0, 0.0, 0.0); 48],
         trail_n: 0,
+        real: 0, balls: 0, strikes: 0, job: 0, change: 0, zone: 0, result: 0, good: 0,
     }
 }
 
@@ -308,4 +309,54 @@ test "the camera never moves while there is a pitch to hit" {
         }
         assert g.phase == AFTER
     }
+}
+
+test "a real at-bat counts balls and strikes, and a hitter who only swings at strikes does well" {
+    let g = blank()
+    g.hand = v3(-0.5, 1.8, -14.2)
+    for level in 0..4 {
+        g.real = 1
+        g.auto = 1
+        start(mut g, level.to_u32(), 0, 40, (level * 97 + 5).to_u32())
+        let walks: u32 = 0
+        let ends: u32 = 0
+        let was: u32 = 0
+        for _i in 0..90000 {
+            if g.phase == OVER { break }
+            step(mut g, 1.0 / 60.0)
+            assert g.balls <= 4 && g.strikes <= 3
+            if g.phase == REPORT && was != REPORT { ends += 1; if g.result == R_WALK { walks += 1 } }
+            was = g.phase
+        }
+        assert g.phase == OVER && ends == 40
+        assert walks > 1 && walks < 26
+        assert g.good >= 26
+    }
+}
+
+test "taking every pitch strikes out more than it walks" {
+    let g = blank()
+    g.hand = v3(-0.5, 1.8, -14.2)
+    g.real = 1
+    start(mut g, 1, 0, 60, 77)
+    let looks: u32 = 0
+    let was: u32 = 0
+    for _i in 0..90000 {
+        if g.phase == OVER { break }
+        step(mut g, 1.0 / 60.0)
+        if g.phase == REPORT && was != REPORT { assert g.result == R_LOOK || g.result == R_WALK; if g.result == R_LOOK { looks += 1 } }
+        was = g.phase
+        if g.phase == REPORT || g.phase == BRIEF { go_on(mut g) }
+    }
+    assert g.phase == OVER && looks > 34
+}
+
+test "the job decides what a ground ball is worth" {
+    let right = Contact { ev: 70.0, la: 2.0, spray: 14.0, aim: 0.7, timing: 0.7 }
+    let left = Contact { spray: -14.0, ..right }
+    assert outcome(right, 90.0, false) == R_GROUND && outcome(left, 90.0, false) == R_GROUND
+    assert did_job(J_MOVE, R_GROUND, right, 90.0) && !did_job(J_MOVE, R_GROUND, left, 90.0)
+    assert did_job(J_SCORE, R_GROUND, left, 90.0) && !did_job(J_IN, R_GROUND, left, 90.0)
+    assert did_job(J_IN, R_FLY, left, 260.0) && !did_job(J_HARD, R_FLY, left, 260.0)
+    assert !did_job(J_BATTLE, R_LOOK, left, 0.0)
 }

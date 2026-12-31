@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../assets/test-mode.js"></script><meta name="robots" content="noindex"><meta name="bp-build" content="20261231192230">
+<head><script src="../assets/test-mode.js"></script><meta name="robots" content="noindex"><meta name="bp-build" content="20261231213123">
 <meta charset="utf-8">
 <script src="../assets/peek.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -25,6 +25,12 @@
     <span class="coins" aria-label="Your XP"><img src="../assets/img/coin.png" alt=""><b id="xp">0</b></span>
   </header>
   <div class="hubtitle"><img src="../assets/img/ball.png" alt=""><div><h1>Arcade</h1><p>Get smarter while you have fun.</p></div></div>
+  <nav class="top3d" aria-label="3D games">
+    <a class="t3d" href="fx.html?g=steal3"><img src="../assets/arcade/steal3d/cover.webp" alt=""><em>3D</em><span><b>Steal or Stay</b><small>Read the pitcher</small></span></a>
+    <a class="t3d" href="fx.html?g=glove3"><img src="../assets/arcade/diamond3d/cover-glove.webp" alt=""><em>3D</em><span><b>Gold Glove</b><small>Make the right play</small></span></a>
+    <a class="t3d" href="fx.html?g=bases3"><img src="../assets/arcade/diamond3d/cover-bases.webp" alt=""><em>3D</em><span><b>Run the Bases</b><small>Read the ball</small></span></a>
+    <a class="t3d" href="fx.html?g=derby3"><img src="../assets/arcade/derby3d/cover.webp" alt=""><em>3D</em><span><b>Home Run Derby</b><small>Beat 18 rivals</small></span></a>
+  </nav>
   <p class="legend"><span class="pips"><i class="on"></i><i class="on"></i><i></i><i></i></span> Lights show the levels you've finished: Easy, Medium, Hard, Expert.</p>
   <div id="hub"></div>
   <section class="nxtry" id="nxtry" aria-label="Try the new versions"></section>
@@ -36,7 +42,7 @@
 <script src="../assets/arcade/next.js"></script>
 <script>
 /* new versions sit in their own strip, so the game list and old scores stay as they were */
-document.getElementById('nxtry').innerHTML = '<h2 class="grp"><b>Try the new versions</b></h2><div class="cards">' + NEXT_GAMES.map(function (g) {
+document.getElementById('nxtry').innerHTML = '<h2 class="grp"><b>Try the new versions</b></h2><div class="cards">' + NEXT_GAMES.filter(function (g) { return !/3$/.test(g.key); }).map(function (g) {
   return '<a class="nxcard" href="fx.html?g=' + g.key + '"><img src="../assets/img/games/' + g.icon + '.png" alt=""><b>' + g.name + '</b><small>' + g.blurb + '</small></a>';
 }).join('') + '</div>';
 </script>
@@ -62,7 +68,7 @@ document.getElementById('nxtry').innerHTML = '<h2 class="grp"><b>Try the new ver
       return '<a class="gcard' + (GD.is(k) ? ' isgold' : '') + '" href="game.html?g=' + k + '">' + goldBadge(k) + '<img src="../assets/img/games/' + k + '.png" alt=""><b>' + esc(g[2]) + '</b><small>' + esc(g[3]) + '</small><span class="meta"><span class="pips" aria-label="Levels finished">' + pips + '</span><span class="hs">' + (hs ? hs.s + ' pts' : '') + '</span></span></a>';
     }).join('') + '</div>';
   }).join('');
-  document.querySelectorAll('.gcard,.goldcard').forEach(function (a) { a.addEventListener('click', function () { Sound.tone(660, .07, 'sine', .06); }); });
+  document.querySelectorAll('.gcard,.goldcard,.t3d').forEach(function (a) { a.addEventListener('click', function () { Sound.tone(660, .07, 'sine', .06); }); });
 })();
 </script>
 <script src="../assets/search.js"></script>
