@@ -148,4 +148,15 @@ def towel():
 towel();done('towel')
 # a cap off his head, upside down with the end of the brim at 0,0,0 and the crown out in front (+z)
 kd_=np.load(W+'/kid.npz');rg=json.load(open(W+'/rig.json'))['parts']['cap'];tt=kd_['T'][rg[0]//3:(rg[0]+rg[1])//3];uu,iv=np.unique(tt,return_inverse=True);P=kd_['P'][uu]*1.0;N=kd_['N'][uu]*1.0;tt=iv.reshape(-1,3);br=P[P[:,2].argmax()];P=(P-[0,br[1],br[2]-.02])*[-1,-1,1];N=N*[-1,-1,1];P[:,2]*=-1;P[:,0]*=-1;N[:,2]*=-1;N[:,0]*=-1;tt=tt[:,::-1];add(P,N,tt,col=(1,1,1),rough=.9,kind='team');add(P-N*.0015,-N,tt[:,::-1],col=(1,1,1),rough=.95,kind='team');done('capoff')
+# the catcher's mask on its own, with 0,0,0 where his head turns
+rg=json.load(open(W+'/rig.json'));hb=np.array(rg['head'][rg['bones'].index('head')]);rg=rg['parts']['mask'];tt=kd_['T'][rg[0]//3:(rg[0]+rg[1])//3]
+for m_,k_ in((20,dict(col=(1,1,1),rough=.45,kind='team')),(19,dict(col=(.05,.05,.055),rough=.4,kind='metal'))):
+    q=tt[kd_['mat'][tt[:,0]].round()==m_]
+    if len(q):uu,iv=np.unique(q,return_inverse=True);iv=iv.reshape(-1,3);P=kd_['P'][uu]-hb;N=kd_['N'][uu]*1.0;add(P,N,iv,**k_);add(P-N*.0015,-N,iv[:,::-1],**k_)
+done('maskoff')
+# a jump rope in full swing: hands at 0,0,0 plus and minus .43 to the sides, the loop hangs to -y
+a_=np.linspace(0,np.pi,41);tube([(-.44*np.cos(a)*(1+.10*np.sin(a)),-.90*np.sin(a)**.62,0) for a in a_],.0042,6,col=(.72,.50,.03),rough=.5)
+for x in(-.43,.43):box((x,.005,0),(.026,.13,.026),bev=.01,col=BK,rough=.6)
+done('jumprope')
+lathe(hard([(0,0),(.014,.0),(.014,.004),(.0125,.02),(.0125,.24),(.0155,.30),(.0165,.80),(.012,.81),(0,.812)]),18,col=(.85,.62,.03),rough=.45);done('wbat',len=.81)
 v=np.concatenate(V);t=np.concatenate(T);assert len(v)<65536,len(v);open(W+'/props.bin','wb').write(v.tobytes()+t.astype('<u2').tobytes());json.dump(dict(nv=len(v),nt=int(t.size),things=IX),open(W+'/props.json','w'));print(len(v),len(t),len(IX))
