@@ -29,6 +29,10 @@
 - The plan is saved in `S.cal.plans[Monday]`. Homework it sends is ordinary `player.hw` with extra fields (`pw` practice date, `sk` skill, `pd` practice drills), so there is no database change.
 - The old one-drill form is still there, under "Just send one drill instead".
 
+## Drill clips (test site only)
+- `test/drill-review/` lists our own 3D clip for every movement drill, for Keegan to approve. The app still plays the old videos until then.
+- Player code and clips: `test/assets/drill3d/`. How they're made, sources and licenses: `blood/drills/PLAN.md` at the top of the repo.
+
 ## Waiting on Keegan
 1. Put the five accidental removals back on the test site? Offered, not answered: card trades, game mute button, coach's cards screen, Families tab (live team only), a button for Drill Reels when it's turned on.
 2. Put the three bug fixes into the live app now, ahead of the new design? Offered, not answered.

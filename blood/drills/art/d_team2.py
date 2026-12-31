@@ -47,10 +47,10 @@ def rundown(runner=True,after=True):
     return A,F1,B,men,rel,c,n
 @clip('f11','Rundown Defense: One Throw for the Out')
 def f11():
-    A,F1,B,men,rel,c,n=rundown();bs=[at('base',.0,0,-.5),at('base',0,0,14.0)];return dict(men=men,things=[B]+bs,floor='dirt',shots=[S(.15,rel-.35,4.8,-62,'Run hard right at the runner with the ball up by your ear.',SLOW,el=8,who=[0],follow=(0,.05,.5),room=1.35),S(rel-.55,c+.12,5.0,-70,'Receiver steps in and calls “Now!” Give a short, firm throw.',SLOW,el=9,fit=[(-.6,0,7.4),(.6,1.75,7.4),(-.6,0,12.2),(.6,1.75,12.2)],hold=.3),S(c-.05,c+.95,4.0,-56,'Two hands, tag, done. One throw is the goal.',SLOW,el=8,fit=[(-.5,0,9.9),(.8,1.75,12.4)]),S(0,c+1.0,None,-40,'One throw for the out.',FULL,el=13,fit=[(-.6,0,2.5),(.6,1.6,2.5),(-.6,0,13.2),(.6,1.7,13.2)])])
+    A,F1,B,men,rel,c,n=rundown();bs=[at('base',.0,0,-.5),at('base',0,0,14.0)];return dict(men=men,things=[B]+bs,floor='dirt',shots=[S(.15,rel-.35,4.8,-62,'Run hard right at the runner with the ball up by your ear.',SLOW,el=8,who=[0],follow=(0,.05,.5),room=1.35),S(rel-.55,c+.12,5.0,-70,'Receiver steps in and calls “Now!” Give a short, firm throw.',SLOW,el=9,fit=[(-.6,0,7.4),(.6,1.75,7.4),(-.6,0,12.2),(.6,1.75,12.2)],hold=.3),S(c-.05,c+.95,4.0,-56,'Two hands, tag, done. One throw is the goal.',SLOW,el=8,fit=[(-.5,0,9.9),(.8,1.75,12.4)]),S(rel-1.0,c+1.0,None,-28,'One throw for the out.',FULL,el=11,fit=[(-.6,0,6.4),(.6,1.6,6.4),(-.6,0,12.8),(.6,1.7,12.8)],pad=.92)])
 @clip('v44','Rundown Footwork (No Runner)')
 def v44():
-    A,F1,B,men,rel,c,n=rundown(False);bs=[at('base',.0,0,-.5),at('base',0,0,14.0)];return dict(men=men,things=[B]+bs,floor='dirt',shots=[S(.15,rel-.3,5.0,-62,'Sprint at the other base with the ball up where everyone can see it.',SLOW,el=8,who=[0],follow=(0,.05,.5),room=1.35),S(rel-.5,rel+.25,4.6,-76,'When your partner calls “Ball!”, give a short wrist flick.',SLOW,el=8,who=[0],hold=.5,trail=dict(p=path(A),t=(rel-.14,rel+.1))),S(rel,c+1.3,3.8,-30,'Keep running, outside the lane, to the end of the line.',SLOW,el=14,fit=[(-.7,0,8.2),(1.2,1.7,13.6),(-.7,1.7,13.2)]),S(0,c+1.2,None,-150,'Next player goes the other way.',FULL,el=13,fit=[(-.6,0,1.5),(.8,1.6,1.5),(-.6,0,13.2),(1.2,1.7,13.2)])])
+    A,F1,B,men,rel,c,n=rundown(False);bs=[at('base',.0,0,-.5),at('base',0,0,14.0)];return dict(men=men,things=[B]+bs,floor='dirt',shots=[S(.15,rel-.3,5.0,-62,'Sprint at the other base with the ball up where everyone can see it.',SLOW,el=8,who=[0],follow=(0,.05,.5),room=1.35),S(rel-.5,rel+.25,4.6,-76,'When your partner calls “Ball!”, give a short wrist flick.',SLOW,el=8,who=[0],hold=.5,trail=dict(p=path(A),t=(rel-.14,rel+.1))),S(rel,c+1.3,3.8,-30,'Keep running, outside the lane, to the end of the line.',SLOW,el=14,fit=[(-.7,0,8.2),(1.2,1.7,13.6),(-.7,1.7,13.2)]),S(rel-1.1,c+1.2,None,-158,'Next player goes the other way.',FULL,el=10,fit=[(-.6,0,6.0),(.8,1.6,6.0),(-.6,0,12.8),(1.0,1.7,12.8)],pad=.92)])
 def still_ball(x,z,kind='ball'):return at(kind,x,.037,z)
 def around(pts,ts,field,c,say,cones=(),ball='roll',roll=None,out=None,z=5.5,skin=1,yaw=0,secs=(5,5.2),az=(46,-50),el=(14,10,18),v1=1.6,after=None,balls=(),fol=None,start=P(READYG),**kw):
     """run a path, get around the ball, field it. field: (x,z,yaw) of the fielding pose"""
@@ -70,16 +70,16 @@ def v42():
     a,c,men,th_,T=around([(.45,-3.6),(-.35,-3.05),(-.95,-2.1),(-.75,-1.05)],[0,.75,1.45,2.1],(.0,.0,28),.62,None,cones=[(.30,-2.9),(-.28,-2.1),(-.12,-1.2)],skin=1,z=5.4,after=None);return dict(men=men,things=th_,floor='dirt',shots=[S(.1,1.9,5,140,'Ready step, then round the ball. Go around the cones, not at the ball.',SLOW,el=22,who=[0]),S(1.6,c+.45,5.4,52,'Right foot, left foot, field it out front.',SLOW,el=10,who=[0],hold=.5),S(0,T-.1,None,-150,'Finish with your body moving toward first base.',FULL,el=20,balls=True),S(0,T-.1,None,36,'Finish with your body moving toward first base.',FULL,el=16,who=[0])])
 @clip('v35','Rolled Ball on the Line')
 def v35():
-    c=1.75;rel=c+1.2;ks=[K(0,P(READYG,.05,-1.5)),K(.45,P(READYG,.05,-1.5)),K(.95,P(READYG,-.62,-.95,10),first='R'),K(1.3,P(READYG,-.55,-.45,16),first='L'),K(c-.14,P(GDN,0,0,14),first='R'),K(c,P(GDN,0,0,14))]+fun_(c,14)
+    c=1.75;rel=c+1.2;ks=[K(0,P(READYG,.05,-1.5)),K(.35,P(READYG,.05,-1.5)),K(.90,P(READYG,-.62,-.95,10),first='R'),K(1.17,P(READYG,-.55,-.45,16),first='L'),K(c-.14,P(GDN,0,0,14),first='R'),K(c,P(GDN,0,0,14))]+fun_(c,14)
     return play(ks,c,rel,(-.02,.42),('Step off the line and get around the ball.','Field it, then fire your feet back through toward your target.','10 reps. Never field it flat-footed on the line.'),skin=0,chalk=[[0,-4,0,8]],az=(150,-58),el=(16,9,16),gap=.5,z=7)
 def fun_(c,yaw=0,x=0,z=0):
     p=P(GDN,x,z,yaw);g=P(GDN,x,z,yaw,sL='g_mid',hR=(.02,.13,.43));return [K(c+.12,g),K(c+.45,P(UPB,x,z,yaw,fL=GDN['fL'],fR=GDN['fR']))]
 def chain(spots,go,skin,dt=(.95,.16,.42),throwpos=False,first=.4):
     """from ball to ball: spots [(x,z,yaw)], go: [(x,z)] path point before each"""
-    ks=[K(0,P(READYG,*go[0])),K(first,P(READYG,*go[0]))];t=first;cs=[]
+    ks=[K(0,P(READYG,*go[0])),K(first,P(READYG,*go[0]))];t=first;cs=[];at_=go[0];far=lambda a,b,lo:max(lo,.40*float(np.hypot(b[0]-a[0],b[1]-a[1])))
     for i,s in enumerate(spots):
-        for w in go[1:] if i==0 else via(spots[i-1],s):t+=.42;ks.append(K(t,P(READYG,w[0],w[1],w[2] if len(w)>2 else s[2],hip=(0,.60,-.02))))
-        t+=.36;ks.append(K(t,P(GDN,*s),first='R'));t+=.14;ks.append(K(t,P(GDN,*s)));cs.append(t);t+=.14;ks.append(K(t,P(GDN,*s,sL='g_mid',hR=(.02,.13,.43))));t+=.34;ks.append(K(t,P(UPB,*s,fL=GDN['fL'],fR=GDN['fR'])))
+        for w in go[1:] if i==0 else via(spots[i-1],s):t+=far(at_,w,.42);at_=w;ks.append(K(t,P(READYG,w[0],w[1],w[2] if len(w)>2 else s[2],hip=(0,.60,-.02))))
+        t+=far(at_,s,.40);at_=s;ks.append(K(t,P(GDN,*s),first='R'));t+=.14;ks.append(K(t,P(GDN,*s)));cs.append(t);t+=.14;ks.append(K(t,P(GDN,*s,sL='g_mid',hR=(.02,.13,.43))));t+=.34;ks.append(K(t,P(UPB,*s,fL=GDN['fL'],fR=GDN['fR'])))
         if throwpos:
             x,z,y=s;r=ry(y);w=lambda a,b:(lambda v:(v[0]+x,0,v[2]+z))(r@[a,0,b]);t+=.42;h=w(0,.60);tp=dict(sideways(),hL=(.44,1.10,.14),hR=(-.40,1.14,-.06),oL=None,yaw=-82+y,tL=-62+y,tR=-88+y,fR=w(-.02,.42),fL=w(.0,.96),hip=(h[0],.71,h[2]),look=('w',*(r@np.array([0,1.2,12]))));ks.append(K(t,tp,first='R'));t+=.30;ks.append(K(t,tp))
     ks.append(K(t+.5,ks[-1][1]));return ks,cs
@@ -94,7 +94,7 @@ def v34():
         B.append(b)
     lk=np.zeros((n,3));t=np.arange(n)/FPS;lk[:]=[xs[0],.04,.4]
     for x0,x1,c in zip(xs,xs[1:],cs):w=ss((t-c-.6)/.3)[:,None];lk=lk*(1-w)+np.array([x1,.04,.4])*w
-    a=watch(a,lk);return dict(men=[MAN(a,skin=1)],things=B,floor='dirt',chalk=[[-2.5,.42,6.5,.42]],shots=[S(.2,cs[0]+.25,5,26,'Step off the line, come around the ball and field it out front.',SLOW,el=14,who=[0],hold=.4),S(cs[0]+.3,cs[1]+.3,4.8,16,'Come back through, drop back off the line and go get the next one.',SLOW,el=16,who=[0],hold=.3),S(0,T-.2,None,8,'Every ball gets its own path. Right foot, left foot.',FULL,el=20,balls=True),S(0,cs[1]+.3,None,160,'Every ball gets its own path. Right foot, left foot.',FULL,el=20,balls=True)])
+    a=watch(a,lk);return dict(men=[MAN(a,skin=1)],things=B,floor='dirt',chalk=[[-2.5,.42,6.5,.42]],shots=[S(.2,cs[0]+.25,5,26,'Step off the line, come around the ball and field it out front.',SLOW,el=14,who=[0],hold=.4),S(cs[0]+.3,cs[1]+.3,4.8,16,'Come back through, drop back off the line and go get the next one.',SLOW,el=16,who=[0],hold=.3),S(0,T-.2,None,20,'Every ball gets its own path. Right foot, left foot.',FULL,el=17,who=[0],follow=(.1,-.12,.1),room=1.45),S(0,cs[1]+.3,None,118,'Every ball gets its own path. Right foot, left foot.',FULL,el=17,who=[0],follow=(.1,-.12,.1),room=1.5)])
 @clip('v52','Zigzag Pick-Ups')
 def v52():
     sp=[(0,0,14),(1.5,1.7,-14),(.0,3.4,14)];ks,cs=chain(sp[:2],[(-.55,-1.5),(-.75,-.75)],2,throwpos=True);a=keys(*ks,off=GO);n=a.n;T=a.T;B=[]

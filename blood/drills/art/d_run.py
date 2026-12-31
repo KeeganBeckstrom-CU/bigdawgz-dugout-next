@@ -28,7 +28,7 @@ def runpath(pts,ts,still=None,end=None,v0=0,v1=0,lean=1.,phase=0,n=None,shape=('
         u=t/T;d=L[-1];m0,m1=v0*T,v1*T;s=(u**3-2*u**2+u)*m0+(3*u**2-2*u**3)*d+(u**3-u**2)*m1
     s=np.maximum.accumulate(np.clip(s,0,L[-1]));v=gf(np.gradient(s,1/FPS),5);xz=C(s);tg=C(s,1) if len(p)>2 else C(s,1);hd=np.unwrap(np.arctan2(tg[:,0],tg[:,1]));hd=gf(hd,10,mode='nearest')
     A,B=cyc('jog'),cyc('run');w=ss((v-2.2)/2.4);st=np.interp(v,[0,1,2.,2.8,4.5,6.5],[.7,1.05,1.6,2.05,B['D'],B['D']*1.18]);ph=(phase+np.cumsum(v/st)/FPS)%1;f=ph*NPH
-    q=qs(sample(A['Q'],f,True),sample(B['Q'],f,True),w);y=sample(A['y'],f)*(1-w)+sample(B['y'],f)*w;x=sample(A['x'],f)*(1-w)+sample(B['x'],f)*w;z=sample(A['z'],f)*(1-w)+sample(B['z'],f)*w
+    q=qst(sample(A['Q'],f,True),sample(B['Q'],f,True),w);y=sample(A['y'],f)*(1-w)+sample(B['y'],f)*w;x=sample(A['x'],f)*(1-w)+sample(B['x'],f)*w;z=sample(A['z'],f)*(1-w)+sample(B['z'],f)*w
     ac=gf(np.gradient(v,1/FPS),14);om=np.gradient(hd,1/FPS);bank=np.degrees(np.arctan(gf(v*om,10)/9.8))*.8;pit=np.clip(ac*1.9,-14,15)*lean
     g=ss(np.clip(v/1.5,0,1))
     def pose(b):
@@ -36,7 +36,7 @@ def runpath(pts,ts,still=None,end=None,v0=0,v1=0,lean=1.,phase=0,n=None,shape=('
     a0=pose(still or STAND);a1=pose(end or still or STAND);sw=ss((t-T*.35)/(T*.3));qs0=qs(np.repeat(a0.Q[:1],n,0),np.repeat(a1.Q[:1],n,0),sw);y0=a0.root[0,1]*(1-sw)+a1.root[0,1]*sw
     TL=R.from_euler('XZ',np.c_[pit,-bank],degrees=True);Q=np.zeros((n,24,4))
     for i in range(24):Q[:,i]=(TL*R.from_quat(q[:,i])).as_quat() if i not in(BI('footL'),BI('footR'),BI('toeL'),BI('toeR')) else q[:,i]
-    Q=qs(qs0,Q,g);Y=R.from_euler('y',hd[:,None]);
+    Q=qst(qs0,Q,g);Y=R.from_euler('y',hd[:,None]);
     for i in range(24):Q[:,i]=(Y*R.from_quat(Q[:,i])).as_quat()
     off=Y.apply(np.c_[x*g,np.zeros(n),z*g]);rt=np.c_[xz[:,0],y*g+y0*(1-g),xz[:,1]]+off;h=np.zeros((n,6));h[:,[0,1]]=X(shape[0]);h[:,[3,4]]=X(shape[1]);a=Act(Q,rt,h,None,GO);lo=lowest(a);lo=gf(lo,3);a.root[:,1]-=np.where(lo<0,lo,lo*np.clip(1-v/2.2,0,1));a._P=None
     # feet that are down stay put
