@@ -243,7 +243,7 @@
         play: function (r, from, report) {
           lv = api.G.lv = r.lv; var had = from ? from.used : 0, sc = from ? from.score : 0, t0 = from ? from.tie : 0, used = 0, n = r.turns - had; club(r.seed % 2 ? 'rac' : 'gee'); report(sc, t0, had, false);
           function tie() { return Math.max(t0, H[K.jn] ? Math.max(0, Math.min(560, Math.round(560 - H[K.avg] / 2))) : 0); }
-          begin({ base: 0, n: n, seed: r.seed + had * 7, title: r.kind === 'week' ? 'Team Cup' : 'Team game', each: function () { used++; if (used < n) report(sc + H[K.good], tie(), had + used, false); }, done: function (good) { playing = false; paid(good * 10 / Math.max(5, n) | 0, 10 + good * 2); report(sc + good, tie(), r.turns, true); } });
+          begin({ base: 0, n: n, seed: r.seed + had * 389, title: r.kind === 'week' ? 'Team Cup' : 'Team game', each: function () { used++; if (used < n) report(sc + H[K.good], tie(), had + used, false); }, done: function (good) { playing = false; paid(good * 10 / Math.max(5, n) | 0, 10 + good * 2); report(sc + good, tie(), r.turns, true); } });
         } });
     }
 

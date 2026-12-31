@@ -312,3 +312,30 @@ test "fast rivals win more reps" {
     }
     assert slow > 500 && slow < 850 && fast > 1150 && fast < 1500
 }
+
+test "the sign never gives away what the pitcher will do" {
+    let g = blank()
+    let on: i32 = 0
+    let on_pick: i32 = 0
+    let off_pick: i32 = 0
+    for seed in 1..4000 {
+        start(mut g, 1, 1, 5, 0, (seed * 7919).to_u32())
+        let pick: i32 = if g.plans[0] == P_PICK { 1 } else { 0 }
+        if g.steal_on != 0 { on += 1; on_pick += pick } else { off_pick += pick }
+    }
+    let a = on_pick.to_f32() / on.to_f32()
+    let b = off_pick.to_f32() / (3999 - on).to_f32()
+    assert std.f32.abs(a - b) < 0.05 && a > 0.24 && a < 0.36
+}
+
+test "coming back to a lobby game picks up the same reps" {
+    let whole = blank()
+    start(mut whole, 1, 0, 10, 0, 59_321)
+    for had in 1..10 {
+        whole.phase = CALL
+        next(mut whole)
+        let back_in = blank()
+        start(mut back_in, 1, 0, 10 - had.to_u32(), 0, (59_321 + had * 389).to_u32())
+        assert whole.base == back_in.base && whole.steal_on == back_in.steal_on && whole.plans == back_in.plans && whole.signs == back_in.signs
+    }
+}
