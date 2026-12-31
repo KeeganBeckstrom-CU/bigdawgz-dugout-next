@@ -12,7 +12,7 @@ fn blank() -> Game {
         goal: 0, act: 0, slid: 0, must_tag: 0, how: 0, s: 0.0, v: 0.0, lead: 0.0, act_t: 0.0, touch: 0.0, over: 0.0, top: 0.0, react: 0.0, out_t: 0.0, slide_from: 0.0, 
         slide_v: 0.0, margin: 0.0 }; 4], job: [0; 9], me_man: 0, mind: 0, me_run: 0, state: 0, ball: V3 { x: 0.0, y: 0.0, z: 0.0 }, holder: 0, held_t: 0.0, chaser: 0, 
         chase_t: 0.0, chase_p: V3 { x: 0.0, y: 0.0, z: 0.0 }, chase_air: 0, caught: 0, posed: 0, rel_t: 0.0, rel_base: 0, rel_to: 0, rel_v: 0.0, ta: V3 { x: 0.0, 
-        y: 0.0, z: 0.0 }, tb: V3 { x: 0.0, y: 0.0, z: 0.0 }, t0: 0.0, t1: 0.0, to_base: 0, boot: 0, infly: 0, k3: 0, arm: 0.0, think: 0.0, transfer: 0.0, over: 0, over_t: 0.0, thrown: [0; 4], 
+        y: 0.0, z: 0.0 }, tb: V3 { x: 0.0, y: 0.0, z: 0.0 }, t0: 0.0, t1: 0.0, to_base: 0, boot: 0, infly: 0, k3: 0, wild: 0, away: 0, arm: 0.0, think: 0.0, transfer: 0.0, over: 0, over_t: 0.0, thrown: [0; 4], 
         throws: 0, cut_to: 0, relay: 0, cut_man: 0, cut_plan: 0, cut_done: 0, cut_off: 0.0, loft: 0.0, nerve: 0.0, aim_to: 0, bold: 0, call_who: 0, call_at: 0, bunt: 0, steal: 0, jump: 0.0, cut_far: 0.0, cut_t: 0.0, pickle: 0, pk_men: [0; 2], pk_early: 0.0, pk_dir: 0.0, pk_seen: 0.0, pk_gap: 0.0, pk_right: 0.0, pk_drop: 0.0, pk_luck: 0, events: 0, log: [0; 8], quiet: 0, men: [Man { on: 0, lefty: 0, at: V3 { x: 0.0, y: 0.0, z: 0.0 }, yaw: 0.0, yaw_to: 0.0, spin: 0.0, big: 0.0, 
         now: 0.0, was: 0.0, fade: 0.0, fade_time: 0.0, rate: 0.0, stop: 0.0, to: V3 { x: 0.0, y: 0.0, z: 0.0 }, pace: 0.0, wait: 0.0, then: 0.0, then_yaw: 0.0, 
         head: 0.0, head_to: 0.0, hand: V3 { x: 0.0, y: 0.0, z: 0.0 }, glove: V3 { x: 0.0, y: 0.0, z: 0.0 }, eyes: V3 { x: 0.0, y: 0.0, z: 0.0 } }; 15] } }
@@ -513,4 +513,48 @@ test "the infield fly rule: the batter is out, and nobody has to run when it dro
     }
     assert(caught_ >= 5)
     assert(fell >= 4)
+}
+
+test "the pitcher fields his spot, covers first and home, and backs up the throw" {
+    for l in 0..4 {
+        let g = blank()
+        g.auto = 120
+        g.their_spd = 70.0
+        g.their_arm = 70.0
+        start(mut g, GLOVE, l.to_u32(), 0, 40, 0, (l * 131 + 7).to_u32())
+        let (cover, wild, back_, ball): (u32, u32, u32, u32) = (0, 0, 0, 0)
+        let seen: u32 = 99
+        for _i in 0..70_000 {
+            if g.phase == OVER { break }
+            step(mut g, 1.0 / 60.0)
+            if g.phase == LIVE && g.rep != seen {
+                seen = g.rep
+                if g.lesson == L_COVER { cover += 1; assert g.my_job == 1 }
+                if g.lesson == L_WILD { wild += 1; assert g.my_job == 4 }
+                if g.lesson == L_BACKUP { back_ += 1; assert g.my_job == J_BACKUP }
+                if g.my_job == J_BALL { ball += 1 }
+            }
+        }
+        assert g.phase == OVER
+        assert cover > 2 && wild > 2 && back_ > 2 && ball > 12
+        assert g.good >= 30
+    }
+}
+
+test "a pitcher who stands and watches gets nobody" {
+    let g = blank()
+    g.their_spd = 70.0
+    g.their_arm = 70.0
+    start(mut g, GLOVE, 1, 0, 40, 0, 9)
+    let jobs: u32 = 0
+    for _i in 0..90_000 {
+        if g.phase == OVER { break }
+        if g.phase == SCENE { ready(mut g) }
+        if g.phase == CALL {
+            if g.my_job != J_BALL { jobs += 1; assert g.ok == 0 }
+            next(mut g)
+        }
+        step(mut g, 1.0 / 60.0)
+    }
+    assert g.phase == OVER && jobs > 8
 }
