@@ -12,6 +12,16 @@ pub fn plate_view(aspect: f32, side: f32) -> (V3, V3, f32) {
     (v3(-0.20 * side, 1.72, away + PLATE_Z), v3(-0.20 * side, 1.05 + rise * 0.55, PLATE_Z), fov)
 }
 
+/// Moved in for the pitch, so the zone is big enough to work with a thumb.
+pub fn zone_view(aspect: f32, side: f32) -> (V3, V3, f32) {
+    let away: f32 = 4.4
+    let tall = clamp(1.42 / aspect, 2.0, 3.1)
+    let fov = 2.0 * std.f32.atan(tall * 0.5 / away)
+    // on a wide screen there is room to keep all of him in the picture
+    let x: f32 = if aspect < 1.0 { -0.17 } else { -0.35 }
+    (v3(x * side, 1.52, away + PLATE_Z), v3(x * side, 0.86, PLATE_Z), fov)
+}
+
 pub fn aim_camera(mut g: Game, real: f32, aspect: f32) {
     let (e0, l0, f0) = plate_view(aspect, if g.lefty != 0 { -1.0 } else { 1.0 })
     let wide: f32 = if aspect < 1.0 { 1.0 } else { 0.72 }
@@ -67,10 +77,11 @@ pub fn aim_camera(mut g: Game, real: f32, aspect: f32) {
         g.fov = 0.95 * wide
         return
     }
-    let e = v3(e0.x + 0.035 * g.shake * std.f32.sin(g.clock * 71.0), e0.y + 0.035 * g.shake * std.f32.sin(g.clock * 83.0), e0.z)
-    // cut in, then creep closer as the pitcher winds up
-    let creep: f32 = if g.phase == WINDUP { ease(0.0, 1.3, g.t) } else if g.phase == READY || g.phase == AFTER { 0.0 } else { 1.0 }
-    g.eye = e
-    g.look = l0
-    g.fov = f0 * (1.05 - 0.05 * creep)
+    // move in as the pitcher winds up, and hold still while the ball is on its way
+    let creep: f32 = if g.phase == WINDUP { ease(0.0, 0.95, g.t) } else if g.phase == READY { 0.0 } else if g.phase == AFTER { if g.hit.ev > 0.0 && g.swung != 0 { 0.0 } else { 1.0 - ease(0.35, 1.0, g.t) } } else { 1.0 }
+    let (e1, l1, f1) = zone_view(aspect, if g.lefty != 0 { -1.0 } else { 1.0 })
+    let jolt = v3(std.f32.sin(g.clock * 71.0), std.f32.sin(g.clock * 83.0), 0.0)
+    g.eye = add(mix(e0, e1, creep), times(jolt, 0.03 * g.shake))
+    g.look = mix(l0, l1, creep)
+    g.fov = f0 + (f1 - f0) * creep
 }
