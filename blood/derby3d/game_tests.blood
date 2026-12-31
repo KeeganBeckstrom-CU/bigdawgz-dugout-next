@@ -329,8 +329,9 @@ test "a real at-bat counts balls and strikes, and a hitter who only swings at st
             was = g.phase
         }
         assert g.phase == OVER && ends == 40
-        assert walks > 1 && walks < 26
-        assert g.good >= 26
+        assert walks > 0 && walks < 26
+        // taking a ball on a hit and run is the wrong thing to do, and this hitter always takes it
+        assert g.good >= 20
     }
 }
 
@@ -340,15 +341,16 @@ test "taking every pitch strikes out more than it walks" {
     g.real = 1
     start(mut g, 1, 0, 60, 77)
     let looks: u32 = 0
+    let walks: u32 = 0
     let was: u32 = 0
     for _i in 0..90000 {
         if g.phase == OVER { break }
         step(mut g, 1.0 / 60.0)
-        if g.phase == REPORT && was != REPORT { assert g.result == R_LOOK || g.result == R_WALK; if g.result == R_LOOK { looks += 1 } }
+        if g.phase == REPORT && was != REPORT { assert g.result == R_LOOK || g.result == R_WALK || g.result == R_HUNG; if g.result == R_LOOK { looks += 1 }; if g.result == R_WALK { walks += 1 } }
         was = g.phase
         if g.phase == REPORT || g.phase == BRIEF { go_on(mut g) }
     }
-    assert g.phase == OVER && looks > 34
+    assert g.phase == OVER && looks > walks && walks > 0
 }
 
 test "the job decides what a ground ball is worth" {
@@ -381,4 +383,32 @@ test "swinging and moving at random still ends every round and every at-bat" {
         }
         assert g.phase == OVER
     }
+}
+
+test "ball or strike: swinging only at strikes gets every pitch right" {
+    for mode in 0..3 {
+        let g = blank()
+        g.real = 2
+        g.auto = if mode == 0 { 1 } else { 0 }
+        start(mut g, mode.to_u32(), 0, 40, 77)
+        let n: u32 = 0
+        while g.phase != OVER && n < 40_000 {
+            // always swings, on the second try
+            if mode == 1 && g.phase == PITCH && g.t > g.due - SWING_TIME { swing(mut g) }
+            step(mut g, 1.0 / 60.0)
+            assert(g.phase != FLIGHT)
+            n += 1
+        }
+        assert(g.phase == OVER)
+        if mode == 0 { assert(g.good == 40) } else { assert(g.good > 12 && g.good < 28) }
+    }
+}
+
+test "on a hit and run only the ground ball or a hit helps" {
+    let h = Contact { ev: 80.0, la: 2.0, spray: -20.0, timing: 1.0, aim: 1.0 }
+    assert(did_job(J_RUN, R_GROUND, h, 60.0))
+    assert(did_job(J_RUN, R_HIT, h, 160.0))
+    assert(!did_job(J_RUN, R_LINER, h, 160.0))
+    assert(!did_job(J_RUN, R_FLY, h, 260.0))
+    assert(!did_job(J_RUN, R_HUNG, h, 0.0))
 }
