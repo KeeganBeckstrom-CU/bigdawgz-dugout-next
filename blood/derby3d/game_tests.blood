@@ -18,6 +18,10 @@ fn blank() -> Game {
         log: [0; 8],
         auto: 0,
         mercy: 0,
+        bounced: 0,
+        fast: 0,
+        held: 0,
+        clear: 0.0,
         golds: 0,
         t: 0.0,
         clock: 0.0,
@@ -133,5 +137,93 @@ test "nothing but the pitcher's screen stands on the field" {
         let y = out[k * CORNER + 1]
         let z = out[k * CORNER + 2]
         assert !(y > 3.0 && x < 15.0 && z > -90.0 && z < 10.0)
+    }
+}
+
+test "only balls that clear the wall on the fly are homers" {
+    let homers: u32 = 0
+    let hops: u32 = 0
+    let walls: u32 = 0
+    for e in 0..14 {
+        for a in 0..12 {
+            for s in 0..7 {
+                let g = blank()
+                let spray: f32 = -44.0 + 14.6 * s.to_f32()
+                let h = Contact { ev: 72.0 + 3.0 * e.to_f32(), la: 5.0 + 3.5 * a.to_f32(), spray, aim: 1.0, timing: 1.0 }
+                let (v, spin) = launch(h)
+                g.ball = v3(0.0, 0.9, -0.5)
+                g.vel = v
+                g.spin = spin
+                g.fair = 1
+                g.phase = FLIGHT
+                g.feet = 500.0
+                let touched = false
+                for _i in 0..900 {
+                    if g.landed == 1 { break }
+                    let was_in = std.f32.sqrt(g.ball.x * g.ball.x + g.ball.z * g.ball.z) < fence(bearing(g.ball))
+                    let before = g.gone
+                    fly_ball(mut g, 1.0 / 120.0)
+                    if g.bounced == 1 && g.gone == 0 { touched = true }
+                    if g.gone == 1 && before == 0 {
+                        assert !touched
+                        assert was_in
+                        assert g.clear > 0.0
+                    }
+                }
+                if g.gone == 1 { homers += 1 }
+                if touched && g.gone == 0 && g.ball.y > WALL_H { hops += 1 }
+                if touched && g.gone == 0 { walls += 1 }
+            }
+        }
+    }
+    // the sweep really covers all three endings
+    assert homers > 50
+    assert hops > 0
+    assert walls > 50
+}
+
+test "fast forward ends the flight sooner with the same result" {
+    let seen: Vec<(u32, u32, f32)> = []
+    for fast in 0..2 {
+        let g = blank()
+        g.ball = v3(0.0, 0.9, -0.5)
+        let (v, spin) = launch(Contact { ev: 104.0, la: 28.0, spray: 10.0, aim: 1.0, timing: 1.0 })
+        g.vel = v
+        g.spin = spin
+        g.fair = 1
+        g.feet = 410.0
+        g.phase = FLIGHT
+        g.fast = fast.to_u32()
+        let n: u32 = 0
+        while g.phase == FLIGHT && n < 2000 {
+            step(mut g, 1.0 / 60.0)
+            n += 1
+        }
+        seen.push((n, g.homers, g.clear))
+    }
+    let (n0, h0, c0) = seen[0]
+    let (n1, h1, c1) = seen[1]
+    assert h0 == 1 && h1 == 1
+    assert n1 * 4 < n0
+    assert std.f32.abs(c0 - c1) < 1.0
+}
+
+test "the bat finds the pitch by itself on easy but not on hard" {
+    for level in 0..4 {
+        let g = blank()
+        start(mut g, level.to_u32(), 0, 5, 9)
+        walk_up(mut g)
+        assert g.phase == WALK
+        skip_walk(mut g)
+        assert g.phase == READY
+        let n: u32 = 0
+        while g.t < g.due || g.phase != PITCH {
+            step(mut g, 1.0 / 60.0)
+            n += 1
+            if n > 1000 { break }
+        }
+        let off = std.f32.abs(g.aim_x - g.to.x) + std.f32.abs(g.aim_y - g.to.y)
+        if level == 0 { assert off < 0.06 }
+        if level > 1 { assert g.aim_x == 0.0 && g.aim_y == 0.8 }
     }
 }

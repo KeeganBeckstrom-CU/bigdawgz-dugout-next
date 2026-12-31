@@ -43,6 +43,20 @@ pub fn d_auto(mut g: Game, on: u32) { g.auto = on }
 @export("d_slide")
 pub fn d_slide(mut g: Game, dx: f32, dy: f32) { slide(mut g, dx, dy) }
 
+/// Whether a finger or the mouse has hold of the bat.
+@export("d_hold")
+pub fn d_hold(mut g: Game, on: u32) { g.held = on }
+
+/// Hurries the ball along until the next pitch.
+@export("d_fast")
+pub fn d_fast(mut g: Game, on: u32) { g.fast = on }
+
+@export("d_walk")
+pub fn d_walk(mut g: Game) { walk_up(mut g) }
+
+@export("d_skip")
+pub fn d_skip(mut g: Game) { skip_walk(mut g) }
+
 @export("d_swing")
 pub fn d_swing(mut g: Game) { swing(mut g) }
 
@@ -54,14 +68,17 @@ pub const O_BAT: u64 = 352
 pub const O_PITCHER: u64 = 364
 pub const O_TRAIL: u64 = 652
 pub const O_HUD: u64 = 844
+/// The see-through bat the player aims with.
+pub const O_AIM: u64 = 896
+pub const O_END: u64 = 912
 
 /// Moves the game on and writes everything the page needs to draw it.
 @export("d_frame")
 pub fn d_frame(
     mut g: Game, real: f32, aspect: f32, joints: [f32], swing_at: [f32], swing_turn: [i16],
-    pitch_at: [f32], pitch_turn: [i16], mut sparks: [f32], mut out: [f32],
+    pitch_at: [f32], pitch_turn: [i16], walk_at: [f32], walk_turn: [i16], mut sparks: [f32], mut out: [f32],
 ) {
-    if out.len() < O_HUD + 48 { return }
+    if out.len() < O_END { return }
     let before = g.events
     let was = g.phase
     step(mut g, real)
@@ -72,13 +89,16 @@ pub fn d_frame(
     // the pitcher first: the ball leaves from his hand
     let arm = pitch_pose(pitch_at, pitch_turn, g.arm_f)
     g.hand = write_bones(arm, joints, v3(-0.03, 0.0, -15.45), mut out, O_PITCHER)
-    let now = swing_pose(swing_at, swing_turn, g.bat_f, g.high)
-    let body = if g.fade < 1.0 { blend_pose(swing_pose(swing_at, swing_turn, g.old_f, g.high), now, ease(0.0, 1.0, g.fade)) } else { now }
-    let _hand = write_bones(body, joints, v3(0.0, 0.0, 0.0), mut out, O_BATTER)
-    write_bone(body.turn[24], body.bat, mut out, O_BAT)
+    let walking = g.phase == WALK
+    let place = if walking { v3(-1.2, 0.0, 1.4) } else { v3(0.0, 0.0, 0.0) }
+    let now = if walking { walk_pose(walk_at, walk_turn, g.t * 38.0) } else { swing_pose(swing_at, swing_turn, g.bat_f, g.high) }
+    let body = if g.fade < 1.0 && !walking { blend_pose(swing_pose(swing_at, swing_turn, g.old_f, g.high), now, ease(0.0, 1.0, g.fade)) } else { now }
+    let _hand = write_bones(body, joints, place, mut out, O_BATTER)
+    write_bone(body.turn[24], add(body.bat, place), mut out, O_BAT)
+    aim_bat(g, mut out)
 
     look_through(g.eye, g.look, g.fov, aspect, mut out, 0)
-    let mid = v3(-0.55, 0.85, -0.25)
+    let mid = if walking { v3(body.root.x + place.x, 0.85, body.root.z + place.z) } else { v3(-0.55, 0.85, -0.25) }
     look_flat(add(mid, times(unit(v3(-0.62, 0.72, 0.42)), 6.0)), mid, 2.3, 12.0, mut out, 20)
     look_flat(add(mid, times(unit(v3(0.66, 0.70, -0.20)), 6.0)), mid, 2.3, 12.0, mut out, 36)
     let show = (g.phase == PITCH || g.phase == FLIGHT || (g.phase == AFTER && g.gone == 0 && g.swung != 0)) && !(g.landed == 1 && g.since > 0.25)
@@ -103,6 +123,35 @@ pub fn d_frame(
     write_hud(g, mut out)
 }
 
+/// The bat in the zone: its sweet spot is where the player is aiming, the handle toward the hitter.
+fn aim_bat(g: Game, mut out: [f32]) {
+    let side: f32 = if g.lefty != 0 { -1.0 } else { 1.0 }
+    let y = unit(v3(0.96 * side, 0.13 - 0.42 * clamp(1.0 - g.aim_y, 0.0, 0.6), 0.10))
+    let z = unit(cross(y, v3(0.0, 1.0, 0.0)))
+    let x = cross(y, z)
+    let at = less(v3(g.aim_x, g.aim_y, PLATE_Z + 0.1), times(y, 0.70))
+    let m: [f32; 12] = [x.x, y.x, z.x, at.x, x.y, y.y, z.y, at.y, x.z, y.z, z.z, at.z]
+    for i in 0..12 { out[O_AIM + i] = m[i] }
+}
+
+/// The hitter standing for a picture, seen from in front, with nothing casting a shadow on him.
+@export("d_portrait")
+pub fn d_portrait(joints: [f32], walk_at: [f32], walk_turn: [i16], frame: f32, mut out: [f32]) {
+    if out.len() < O_END { return }
+    let p = walk_pose(walk_at, walk_turn, frame)
+    let home = v3(0.0 - p.root.x, 0.0, 0.0 - p.root.z)
+    let _hand = write_bones(p, joints, home, mut out, O_BATTER)
+    write_bone(p.turn[24], add(p.bat, home), mut out, O_BAT)
+    let eye = v3(0.75, 1.15, -5.2)
+    look_through(eye, v3(0.0, 0.93, 0.0), 0.405, 420.0 / 760.0, mut out, 0)
+    out[16] = eye.x
+    out[17] = eye.y
+    out[18] = eye.z
+    out[32] = 5.0
+    out[48] = 5.0
+    out[63] = 1.0
+}
+
 fn on_screen(out: [f32], p: V3) -> (f32, f32) {
     let x = out[0] * p.x + out[4] * p.y + out[8] * p.z + out[12]
     let y = out[1] * p.x + out[5] * p.y + out[9] * p.z + out[13]
@@ -120,15 +169,16 @@ fn write_hud(g: Game, mut out: [f32]) {
     let l = level_of(g.level)
     let ring: f32 = if g.phase == PITCH { (g.due - SWING_TIME - g.t) / std.f32.max(g.due - SWING_TIME, 0.1) } else { -9.0 }
     let away = std.f32.sqrt(g.ball.x * g.ball.x + g.ball.z * g.ball.z) * FEET
-    let hud: [f32; 40] = [
+    let hud: [f32; 46] = [
         g.phase.to_f32(), g.swings.to_f32(), g.homers.to_f32(), g.hit.ev, g.hit.la, g.feet, g.hit.spray, g.hit.aim,
         g.hit.timing, g.late * 1000.0, ax, ay, l.bat.reach / tall, tx, ty, ring,
         g.streak.to_f32(), g.gold.to_f32(), away, g.ball.y * FEET, g.best, zx0, zy0, zx1,
         zy1, g.gone.to_f32(), g.slow, g.fair.to_f32(), g.mph, g.events.to_f32(),
         g.log[0].to_f32(), g.log[1].to_f32(), g.log[2].to_f32(), g.log[3].to_f32(), g.log[4].to_f32(), g.log[5].to_f32(),
         g.log[6].to_f32(), g.log[7].to_f32(), g.top, g.t,
+        g.clear, g.bounced.to_f32(), g.fast.to_f32(), g.swung.to_f32(), g.due - SWING_TIME - g.t, g.held.to_f32(),
     ]
-    for i in 0..40 { out[O_HUD + i] = hud[i] }
+    for i in 0..46 { out[O_HUD + i] = hud[i] }
 }
 
 /// Keeps every export in the build.

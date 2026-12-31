@@ -1,8 +1,7 @@
-import sys;sys.path.insert(0,'.')
-import outfit as O;from anim import *;import gzip,struct
-bt,pt=O.batter,O.pitcher
+import kit as K,outfit as O;from anim import *;import gzip,struct
+bt,pt=K.batter,K.pitcher
 # one shared vertex buffer: the parts both players wear are stored once
-key=lambda m:[tuple(r) for r in np.round(np.c_[m['P'],m['N'],m['mat']],5)]
+key=lambda m:[tuple(r) for r in np.round(np.c_[m['P'],m['N'],m['mat'],m['uv']],5)]
 kb={};vs=[]
 def put(m):
     ix=np.zeros(len(m['P']),int)
@@ -36,8 +35,9 @@ for k in('low','mid','high'):
     Q,r,bp,bq=sw[k];sp.append(np.c_[r,bp][:F]);sq.append(quats(Q+[bq])[:F])
 for i in(0,2):s=np.where((sq[i].astype(int)*sq[1]).sum(-1)<0,-1,1);sq[i]=(sq[i]*s[...,None]).astype('<i2')
 Q,r,REL=pitch();pq=quats(Q);pp=r;hr=fk(Q,r)[BN.index('handR')][REL]+Q[BN.index('handR')][REL].apply(GR['R']['grip']-BHm[BN.index('handR')])
+WQ,Wr,Wb,Wq=walk();wp=np.c_[Wr,Wb];wq=quats(WQ+[Wq]);print('walk',len(wp),Wr[0],Wr[-1])
 print('verts',n,'tris',len(Tb),len(Tp),'release hand',hr)
-hd=struct.pack('<16I',0x44424C44,n,(len(Tb)+len(Tp))*3,0,len(Tb)*3,len(Tb)*3,len(Tp)*3,len(BN),F,len(pp),CT,REL,0,0,0,0)
-raw=hd+BHm.astype('<f4').tobytes()+np.r_[GR['R']['grip']].astype('<f4').tobytes()+np.array(sp).astype('<f4').tobytes()+pp.astype('<f4').tobytes()+np.array(sq).tobytes()+pq.tobytes()+vb.tobytes()+np.vstack([Tb,Tp]).astype('<u2').tobytes()
+hd=struct.pack('<16I',0x44424C44,n,(len(Tb)+len(Tp))*3,0,len(Tb)*3,len(Tb)*3,len(Tp)*3,len(BN),F,len(pp),CT,REL,len(wp),0,0,0)
+raw=hd+BHm.astype('<f4').tobytes()+np.r_[GR['R']['grip']].astype('<f4').tobytes()+np.array(sp).astype('<f4').tobytes()+pp.astype('<f4').tobytes()+np.array(sq).tobytes()+pq.tobytes()+wp.astype('<f4').tobytes()+wq.tobytes()+vb.tobytes()+np.vstack([Tb,Tp]).astype('<u2').tobytes()
 assert n<65536
-open('build/players.bin','wb').write(raw);g=gzip.compress(raw,9,mtime=0);open('build/players.bin.gz','wb').write(g);print(len(raw),len(g))
+open('out/players.bin','wb').write(raw);g=gzip.compress(raw,9,mtime=0);open('out/players.bin.gz','wb').write(g);print(len(raw),len(g))

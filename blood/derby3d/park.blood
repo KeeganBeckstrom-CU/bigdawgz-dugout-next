@@ -261,9 +261,9 @@ fn city(mut out: [f32], mut idx: [u32], mut pen: Pen) {
         let a = deg * std.f32.PI / 180.0
         let w = 11.0 + 15.0 * hash(k + 900)
         let tall = hash(k + 1300)
-        let h = 26.0 + 125.0 * tall * tall * tall + 30.0 * hash(k + 77)
-        let x = far * std.f32.sin(a)
-        let z = 0.0 - far * std.f32.cos(a)
+        let h = 20.0 + 78.0 * tall * tall * tall + 20.0 * hash(k + 77)
+        let x = (far + 150.0) * std.f32.sin(a)
+        let z = 0.0 - (far + 150.0) * std.f32.cos(a)
         block(v3(x - w, 0.0, z - w), v3(x + w, h, z + w), M_CITY, mut out, mut idx, mut pen)
     }
 }

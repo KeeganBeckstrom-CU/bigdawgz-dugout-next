@@ -72,7 +72,8 @@ with sync_playwright() as p:
     except Exception: pass
     T('3D derby loads',g.evaluate('!!window.__d3'))
     if g.evaluate('!!window.__d3'):
-        g.evaluate("__d3.hold();__d3.draw.frame=()=>{};__d3.start(0);__d3.auto(1);(()=>{for(let i=0;i<40000&&__d3.H[0]!=6;i++)__d3.advance(1/60)})()"); T('3D derby plays a round',g.evaluate('__d3.H[0]')==6 and g.evaluate('__d3.H[2]')>0)
+        g.evaluate("__d3.hold();__d3.draw.frame=()=>{};__d3.start(0);__d3.advance(.1)"); T('3D derby walks the hitter up',g.evaluate('__d3.H[0]')==7 and g.locator('.d3card').count()==1)
+        g.evaluate("__d3.auto(1);(()=>{for(let i=0;i<40000&&__d3.H[0]!=6;i++)__d3.advance(1/60)})()"); T('3D derby plays a round',g.evaluate('__d3.H[0]')==6 and g.evaluate('__d3.H[2]')>0)
         W(g,1300); T('3D derby shows the standings',g.locator('.d3tab li').count()==8); g.locator('.d3 [data-d=quit]').count()
     for nk in ['steal2','ace2','glove2']:
         g.goto(B+'play/fx.html?g='+nk); W(g,500); g.locator('[data-a="lv:0"]').click(); W(g,900); T('new '+nk+' starts',g.evaluate('!!window.__nx') and g.locator('.stage .ctrl button').count()>0)

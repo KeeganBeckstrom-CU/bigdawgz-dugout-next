@@ -8,6 +8,8 @@ pub const PITCH: u32 = 3
 pub const FLIGHT: u32 = 4
 pub const AFTER: u32 = 5
 pub const OVER: u32 = 6
+/// The hitter walking up, before the first pitch.
+pub const WALK: u32 = 7
 
 /// What just happened, for sound and words.
 pub const E_READY: u32 = 1
@@ -28,6 +30,10 @@ const PLATE_Z: f32 = -0.42
 /// From the tap to the bat reaching the ball.
 pub const SWING_TIME: f32 = 0.13
 const TRAIL: u64 = 48
+/// How much quicker things go while the player holds fast forward.
+pub const HURRY: f32 = 5.0
+/// How long the hitter takes to walk to the plate.
+pub const WALK_TIME: f32 = 4.6
 
 @repr(C)
 pub struct Game {
@@ -47,6 +53,14 @@ pub struct Game {
     pub log: [u32; 8],
     pub auto: u32,
     pub mercy: u32,
+    /// Touched the grass before leaving the park: a double, not a homer.
+    pub bounced: u32,
+    /// The player asked to hurry the ball along.
+    pub fast: u32,
+    /// A finger or mouse is moving the bat.
+    pub held: u32,
+    /// Feet over the top of the wall when it left the park.
+    pub clear: f32,
     /// Gold balls already hit out this round.
     pub golds: u32,
     pub t: f32,
@@ -133,6 +147,9 @@ fn ready(mut g: Game) {
     g.swung = 0
     g.gone = 0
     g.landed = 0
+    g.bounced = 0
+    g.fast = 0
+    g.clear = 0.0
     g.trail_n = 0
     g.slow = 0.0
     g.gold = if g.swings == 1 { 1 } else { 0 }
@@ -145,7 +162,28 @@ fn ready(mut g: Game) {
     tell(mut g, E_READY)
 }
 
-/// The hitter's thumb moved, in screen heights.
+/// Sends the hitter up from the dugout. Call after `start`.
+pub fn walk_up(mut g: Game) {
+    g.phase = WALK
+    g.t = 0.0
+    g.fade = 1.0
+}
+
+/// Straight to the first pitch.
+pub fn skip_walk(mut g: Game) {
+    if g.phase == WALK { ready(mut g) }
+}
+
+/// On Easy and Medium the bat drifts to the pitch by itself while nobody is moving it.
+fn guide_bat(mut g: Game, dt: f32) {
+    let pull: [f32; 4] = [3.4, 1.5, 0.0, 0.0]
+    if g.held != 0 || g.swung != 0 { return }
+    let k = 1.0 - std.f32.exp(0.0 - dt * pull[(g.level % 4).to_u64()])
+    g.aim_x += (g.to.x - g.aim_x) * k
+    g.aim_y += (g.to.y - g.aim_y) * k
+}
+
+/// The player moved the bat, in screen heights.
 pub fn slide(mut g: Game, dx: f32, dy: f32) {
     let tall = 2.0 * std.f32.tan(g.fov * 0.5) * (g.eye.z - PLATE_Z)
     g.aim_x = clamp(g.aim_x + dx * tall, -0.5, 0.5)
@@ -230,12 +268,19 @@ fn fly_ball(mut g: Game, dt: f32) {
         let out = r - fence(deg)
         let inside = std.f32.abs(deg) <= 45.0
         if inside && out > 0.0 && g.gone == 0 {
-            if g.ball.y > WALL_H {
+            // over the wall on the fly, the whole ball, in fair ground
+            if g.ball.y > WALL_H + 0.04 && g.bounced == 0 && g.fair == 1 {
+                g.clear = (g.ball.y - WALL_H) * FEET
                 g.gone = 1
                 g.homers += 1
                 g.streak += 1
                 g.best = std.f32.max(g.best, g.feet)
                 tell(mut g, E_GONE)
+            } else if g.ball.y > WALL_H + 0.04 {
+                // hopped over: two bases
+                g.landed = 1
+                g.since = 0.001
+                return
             } else {
                 // off the wall
                 let nrm = unit(v3(0.0 - g.ball.x, 0.0, 0.0 - g.ball.z))
@@ -255,7 +300,11 @@ fn fly_ball(mut g: Game, dt: f32) {
                 return
             }
             // bounces and rolls on the grass
-            if g.since == 0.0 { g.since = 0.001 }
+            if g.since == 0.0 {
+                g.since = 0.001
+                g.feet = std.f32.min(g.feet, r * FEET)
+            }
+            g.bounced = 1
             g.ball = v3(g.ball.x, 0.04, g.ball.z)
             g.vel = v3(g.vel.x * 0.72, 0.0 - g.vel.y * 0.42, g.vel.z * 0.72)
             g.spin = v3(0.0, 0.0, 0.0)
@@ -277,7 +326,9 @@ fn touch_down(mut g: Game, what: u32) {
 
 /// Moves everything on by `real` seconds.
 pub fn step(mut g: Game, real: f32) {
-    let rate: f32 = if g.slow > 0.0 { 0.16 } else { 1.0 }
+    let hurry = g.fast != 0 && (g.phase == FLIGHT || g.phase == AFTER)
+    if hurry { g.slow = 0.0 }
+    let rate: f32 = if hurry { HURRY } else if g.slow > 0.0 { 0.16 } else { 1.0 }
     if g.slow > 0.0 { g.slow = std.f32.max(0.0, g.slow - real) }
     let dt = real * rate
     g.t += dt
@@ -288,6 +339,9 @@ pub fn step(mut g: Game, real: f32) {
     let want: f32 = if g.gone == 1 && g.phase != READY { 1.0 } else if g.phase == FLIGHT && g.feet > 340.0 { 0.65 } else { 0.12 + 0.06 * std.f32.min(g.streak.to_f32(), 4.0) }
     g.cheer += (want - g.cheer) * (1.0 - std.f32.exp(0.0 - real * if want > g.cheer { 5.0 } else { 0.8 }))
     match g.phase {
+        WALK => {
+            if g.t > WALK_TIME { ready(mut g) }
+        }
         READY => {
             stand(mut g, dt)
             if g.arm_f > 60.0 { g.arm_f = 44.0 }
@@ -303,6 +357,7 @@ pub fn step(mut g: Game, real: f32) {
         }
         PITCH => {
             g.arm_f = std.f32.min(g.arm_f + dt * 126.0, 282.0)
+            guide_bat(mut g, dt)
             let n: u64 = 3
             for _i in 0..n { fly(mut g.ball, mut g.vel, g.spin, dt / 3.0) }
             if g.auto != 0 && g.swung == 0 && g.t >= g.due - SWING_TIME {

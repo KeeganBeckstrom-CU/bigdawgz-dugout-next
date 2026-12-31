@@ -2,13 +2,13 @@ from char import *;from bvh import load;from scipy.spatial.transform import Sler
 MO='assets/cmu/data/124/'
 BV={'hips':'Hips','spine1':'LowerBack','spine2':'Spine','chest':'Spine1','neck':'Neck','head':'Head'}
 for s,n in(('L','Left'),('R','Right')):BV.update({'clav'+s:n+'Shoulder','uarm'+s:n+'Arm','farm'+s:n+'ForeArm','twist'+s:n+'ForeArm','hand'+s:n+'Hand','thigh'+s:n+'UpLeg','shin'+s:n+'Leg','foot'+s:n+'Foot','toe'+s:n+'ToeBase'})
-CH={'uarm':'farm','farm':'hand','twist':'hand','thigh':'shin','shin':'foot','foot':'toe','clav':'uarm'}
+CH={'uarm':'farm','farm':'hand','twist':'hand','thigh':'shin','shin':'foot','foot':'toe'}
 BI=BN.index
 def arc(a,b):
     a=nrm(a);b=nrm(b);c=np.cross(a,b);d=a@b;s=np.linalg.norm(c)
     return R.identity() if s<1e-8 else R.from_rotvec(c/s*np.arctan2(s,d))
 def retarget(f,fr,yaw):
-    J,Gb,P=load(MO+f);N=[j['n'] for j in J];Pa=np.array(P);Y=R.from_euler('y',yaw,degrees=True)
+    J,Gb,P=load('assets/cmu/data/035/'+f if f[:2]=='35' else MO+f);N=[j['n'] for j in J];Pa=np.array(P);Y=R.from_euler('y',yaw,degrees=True)
     leg=lambda k:sum(np.linalg.norm(Pa[N.index(a),0]-Pa[N.index(b),0]) for a,b in(('LeftUpLeg','LeftLeg'),('LeftLeg','LeftFoot')))
     ml=np.linalg.norm(BHm[BI('thighL')]-BHm[BI('shinL')])+np.linalg.norm(BHm[BI('shinL')]-BHm[BI('footL')]);sc=ml/leg(0)
     Q=[]
@@ -95,6 +95,15 @@ def pitch():
     fr=np.arange(236,520);Q,root,sc,H=retarget('124_01.bvh',fr,0);root=ground(Q,root)
     P=fk(Q,root);REL=438-236;h=P[BI('handR')][REL];off=np.array([-h[0]-.0,0,-h[2]]);root=root+off
     return Q,root,REL
+def walk():
+    fr=np.arange(4,356,2);Q,root,sc,H=retarget('35_01.bvh',fr,180);root=ground(Q,root)
+    base=root[-1].copy();base[1]=0;root=root-base;hi=BI('handR');P=fk(Q,root);g=GR['R'];bp=[];bq=[];Qh=[]
+    for i in range(len(fr)):
+        ax=Q[hi][i].apply(g['axis']);gp=P[hi][i]+Q[hi][i].apply(g['grip']-BHm[hi]);d=nrm(np.array([root[min(i+1,len(fr)-1)]-root[max(i-1,0)]]).mean(0)*[1,0,1]);want=nrm(d*.86+np.array([0,-.50,0])+np.array([-d[2],0,d[0]])*.12)
+        if ax@want<0:ax=-ax
+        r=arc(ax,want);Qh.append(r*Q[hi][i]);gp=P[hi][i]+Qh[-1].apply(g['grip']-BHm[hi])
+        b=want;z=np.array([0,1,0.]);zz=nrm(np.cross(b,z));bp.append(gp-b*.62*0-b*.14);bq.append(np.stack([np.cross(b,zz),b,zz],1))
+    Q[hi]=R.concatenate(Qh);return Q,root,np.array(bp),R.from_matrix(np.array(bq))
 def pose(m,Qf,rootf,Pf=None):
     PP=[rootf]
     for i in range(1,len(BN)):PP.append(PP[PAR[i]]+Qf[PAR[i]]@(BHm[i]-BHm[PAR[i]]))

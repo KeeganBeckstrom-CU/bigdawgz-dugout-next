@@ -7,6 +7,7 @@ pub const BONES: u64 = 24
 pub const SWING_FRAMES: u64 = 208
 pub const CONTACT_FRAME: f32 = 144.0
 pub const PITCH_FRAMES: u64 = 284
+pub const WALK_FRAMES: u64 = 176
 pub const RELEASE_FRAME: f32 = 202.0
 
 const PARENT: [u64; 24] = [0, 0, 1, 2, 3, 4, 3, 6, 7, 8, 8, 3, 11, 12, 13, 13, 0, 16, 17, 18, 0, 20, 21, 22]
@@ -58,6 +59,19 @@ pub fn pitch_pose(pos: [f32], rot: [i16], frame: f32) -> Pose {
         turns.push(blend(quat(rot, k), quat(rot, k + BONES * 4), t))
     }
     Pose { root: mix(spot(pos, i * 3), spot(pos, i * 3 + 3), t), bat: v3(0.0, 0.0, 0.0), turn: turns }
+}
+
+/// The walk to the plate at `frame`: a body and the bat in its right hand.
+pub fn walk_pose(pos: [f32], rot: [i16], frame: f32) -> Pose {
+    let f = clamp(frame, 0.0, WALK_FRAMES.to_f32() - 1.01)
+    let i = f.to_u64()
+    let t = f - i.to_f32()
+    let turns: Vec<Q4> = []
+    for b in 0..25 {
+        let k = (i * 25 + b) * 4
+        turns.push(blend(quat(rot, k), quat(rot, k + 100), t))
+    }
+    Pose { root: mix(spot(pos, i * 6), spot(pos, i * 6 + 6), t), bat: mix(spot(pos, i * 6 + 3), spot(pos, i * 6 + 9), t), turn: turns }
 }
 
 pub fn blend_pose(a: Pose, b: Pose, t: f32) -> Pose {

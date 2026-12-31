@@ -1,8 +1,7 @@
-import sys;sys.path.insert(0,'.')
 from mh import *;from scipy.spatial.transform import Rotation as R
 V,T,F,FT,G=base()
 target(V,'caucasian-male-young',.5);target(V,'african-male-young',.5)
-target(V,'universal-male-young-maxmuscle-averageweight',.8);target(V,'universal-male-young-averagemuscle-averageweight',.2)
+target(V,'universal-male-young-maxmuscle-averageweight',.55);target(V,'universal-male-young-averagemuscle-averageweight',.45)
 sk=json.load(open(D+'rigs/default.mhskel'));wt=json.load(open(D+'rigs/default_weights.mhw'))['weights'];SB=sk['bones']
 jp=lambda n:V[sk['joints'][n]].mean(0)
 head={b:jp(SB[b]['head']) for b in SB};tail={b:jp(SB[b]['tail']) for b in SB}
