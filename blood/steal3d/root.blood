@@ -1,0 +1,180 @@
+/// What the web page calls. It passes the memory it owns; nothing is kept here between calls.
+namespace steal3d
+
+/// Unpacks the gzipped poses, so any phone can load them. Returns the size, 0 if they are bad.
+@export("s_unpack")
+pub fn s_unpack(packed: [u8], mut out: [u8]) -> u32 {
+    let all = std.compress.gzip.decompress(packed, out.len()) catch { _ => return 0 }
+    for i in 0..all.len() { out[i] = all[i] }
+    all.len().to_u32()
+}
+
+/// `base` 1 to 3, or 0 to mix them. `quick` 1 for rapid reads.
+@export("s_start")
+pub fn s_start(mut g: Game, level: u32, base: u32, reps: u32, quick: u32, seed: u32) { start(mut g, level, base, reps, quick, seed) }
+
+/// The team's own signs: the indicator, the steal and the wipe-off.
+@export("s_book")
+pub fn s_book(mut g: Game, key: u32, steal: u32, wipe: u32) { g.book = Book { key, steal, wipe } }
+
+/// The rival battery's throwing and fielding, 0 to 100. Set it before `s_start`.
+@export("s_battery")
+pub fn s_battery(mut g: Game, arm: f32, glove: f32) {
+    g.their_arm = arm
+    g.their_glove = glove
+}
+
+@export("s_menu")
+pub fn s_menu(mut g: Game) {
+    g.phase = MENU
+    g.base = 0
+}
+
+@export("s_auto")
+pub fn s_auto(mut g: Game, millis: u32) { g.auto = millis }
+
+@export("s_lead")
+pub fn s_lead(mut g: Game, out: u32) { lead_step(mut g, out != 0) }
+
+@export("s_shuffle")
+pub fn s_shuffle(mut g: Game) { shuffle(mut g) }
+
+/// `ago` is how long before this frame the thumb came down, in seconds.
+@export("s_go")
+pub fn s_go(mut g: Game, ago: f32) { go(mut g, ago) }
+
+@export("s_back")
+pub fn s_back(mut g: Game, ago: f32) { back(mut g, ago) }
+
+@export("s_slide")
+pub fn s_slide(mut g: Game) { slide(mut g) }
+
+@export("s_again")
+pub fn s_again(mut g: Game) { see_again(mut g) }
+
+@export("s_ready")
+pub fn s_ready(mut g: Game) { take_lead(mut g) }
+
+@export("s_next")
+pub fn s_next(mut g: Game) { next(mut g) }
+
+@export("s_rival")
+pub fn s_rival(seed: u32, level: u32, speed: f32) -> u32 { if rival_rep(seed, level, speed) { 1 } else { 0 } }
+
+pub const O_MEN: u64 = 64
+pub const O_INFO: u64 = 3520
+pub const O_BAT: u64 = 3616
+pub const O_HUD: u64 = 3628
+pub const O_END: u64 = 3692
+
+/// Moves the game on and writes everything the page needs to draw it.
+@export("s_frame")
+pub fn s_frame(mut g: Game, dt: f32, aspect: f32, joints: [f32], roots: [f32], turns: [i16], bats: [f32], mut out: [f32]) {
+    if out.len() < O_END { return }
+    step(mut g, dt)
+    fidget(mut g, dt)
+    aim_eyes(mut g, dt, aspect)
+    look_through(g.eye, g.look, g.fov, aspect, mut out, 0)
+    let lying = g.slid != 0
+    for i in 0..MEN {
+        let m = g.men[i]
+        let show = if i == ME { lying } else { m.on != 0 && in_view(g, aspect, m.at) }
+        // the pitcher and catcher hold the ball, so their hands are needed even out of sight
+        let need = show || i == PITCHER || i == CATCHER || g.rel_at > 0.0 && g.rel_from.to_u64() == i || g.holder.to_u64() == i || g.rel_to.to_u64() == i
+        if need { write_man(mut g.men[i], joints, roots, turns, mut out, O_MEN + i * 288) }
+        let at = O_INFO + i * 8
+        let info: [f32; 8] = [if show { 1.0 } else { 0.0 }, if i == ME || i == HITTER { 0.0 } else if i == COACH { 2.0 } else { 1.0 }, if m.lefty != 0 { -1.0 } else { 1.0 }, m.at.x, m.at.z, size(less(m.at, g.eye)), if m.now >= BAT.to_f32() { 1.0 } else { 0.0 }, 0.0]
+        for k in 0..8 { out[at + k] = info[k] }
+    }
+    write_bat(g.men[HITTER], bats, mut out)
+    // the lamps light whoever matters: the pitcher, or the play at the bag
+    let mid = if g.phase == SIGN { g.men[COACH].at } else if watching(g) && g.phase != LIVE { v3(0.0, 0.0, RUBBER) } else if watching(g) { v3(0.0, 0.0, 0.3) } else if g.act == R_BACK || g.slid == 2 { bag(g.base) } else { bag(g.base + 1) }
+    let c = add(mid, v3(0.0, 0.8, 0.0))
+    look_flat(add(c, times(unit(v3(-0.62, 0.72, 0.42)), 9.0)), c, 2.9, 18.0, mut out, 20)
+    look_flat(add(c, times(unit(v3(0.66, 0.70, -0.20)), 9.0)), c, 2.9, 18.0, mut out, 36)
+    let far = size(less(g.ball, g.eye))
+    let head: [f32; 12] = [
+        g.ball.x, g.ball.y, g.ball.z, if g.flying != 0 || g.rel_at > 0.0 { std.f32.max(0.0366, far * 0.0042 * g.fov) } else { 0.0 },
+        g.clock * 40.0, 0.0, 0.25, 0.0, 0.0, 0.0, 99.0, 1.0,
+    ]
+    for i in 0..12 { out[52 + i] = head[i] }
+    out[16] = g.eye.x
+    out[17] = g.eye.y
+    out[18] = g.eye.z
+    out[19] = g.clock
+    write_hud(g, mut out, joints)
+}
+
+/// Nobody on a ball field stands perfectly still, except a pitcher who has come set.
+fn fidget(mut g: Game, dt: f32) {
+    for i in 1..11 {
+        let every = 1.7 + i.to_f32() * 0.23
+        if g.clock % every >= dt || g.men[i].pace > 0.0 || g.men[i].fade < 1.0 { continue }
+        let n = g.men[i].now
+        if n == F_READY.to_f32() { strike(mut g.men[i], F_READY2.to_f32(), 0.9) }
+        else if n == F_READY2.to_f32() { strike(mut g.men[i], F_READY.to_f32(), 0.9) }
+        else if n == C_IDLE.to_f32() && g.phase != SIGN { strike(mut g.men[i], C_IDLE2.to_f32(), 1.1) }
+        else if n == C_IDLE2.to_f32() { strike(mut g.men[i], C_IDLE.to_f32(), 1.1) }
+        else if n == BAT.to_f32() { strike(mut g.men[i], (BAT + 1).to_f32(), 1.3) }
+        else if n == (BAT + 1).to_f32() { strike(mut g.men[i], BAT.to_f32(), 1.3) }
+    }
+}
+
+fn in_view(g: Game, aspect: f32, at: V3) -> bool {
+    let f = unit(less(g.look, g.eye))
+    let d = less(add(at, v3(0.0, 0.8, 0.0)), g.eye)
+    let deep = dot(d, f)
+    if deep < -1.0 { return false }
+    let off = less(d, times(f, deep))
+    let half = std.f32.tan(g.fov * 0.5) * std.f32.max(1.0, aspect) * 1.2
+    size(off) < std.f32.max(deep, 0.0) * half + 1.6
+}
+
+fn write_bat(m: Man, bats: [f32], mut out: [f32]) {
+    let k = ease(0.0, 1.0, m.fade)
+    let a = clamp(m.was - BAT.to_f32(), 0.0, 1.0)
+    let b = clamp(m.now - BAT.to_f32(), 0.0, 1.0)
+    let t = a + (b - a) * k
+    let p = mix(spot(bats, 0), spot(bats, 7), t)
+    let q = blend(Q4 { x: bats[3], y: bats[4], z: bats[5], w: bats[6] }, Q4 { x: bats[10], y: bats[11], z: bats[12], w: bats[13] }, t)
+    let f = about_y(m.yaw)
+    write_bone(both(f, q), add(m.at, turn(f, times(p, m.big))), m.big, mut out, O_BAT)
+}
+
+fn on_screen(out: [f32], p: V3) -> (f32, f32) {
+    let x = out[0] * p.x + out[4] * p.y + out[8] * p.z + out[12]
+    let y = out[1] * p.x + out[5] * p.y + out[9] * p.z + out[13]
+    let w = out[3] * p.x + out[7] * p.y + out[11] * p.z + out[15]
+    if w < 0.1 { return (-9.0, -9.0) }
+    (0.5 + 0.5 * x / w, 0.5 - 0.5 * y / w)
+}
+
+fn joint_at(g: Game, out: [f32], joints: [f32], b: u64) -> V3 {
+    let at = O_MEN + b * 12
+    let j = spot(joints, b * 3)
+    let side: f32 = if g.lefty != 0 { -1.0 } else { 1.0 }
+    v3((out[at] * j.x + out[at + 1] * j.y + out[at + 2] * j.z + out[at + 3]) * side, out[at + 4] * j.x + out[at + 5] * j.y + out[at + 6] * j.z + out[at + 7], out[at + 8] * j.x + out[at + 9] * j.y + out[at + 10] * j.z + out[at + 11])
+}
+
+fn flag(b: bool) -> f32 { if b { 1.0 } else { 0.0 } }
+
+fn write_hud(g: Game, mut out: [f32], joints: [f32]) {
+    let (fx, fy) = on_screen(out, joint_at(g, out, joints, 19))
+    let (hx, hy) = on_screen(out, joint_at(g, out, joints, 22))
+    let (bx, by) = on_screen(out, g.ball)
+    let touch = if g.phase == SIGN && g.sign_i > 0 && g.sign_i <= g.sign_n { g.signs[(g.sign_i - 1).to_u64()] } else { 0 }
+    let hud: [f32; 64] = [
+        g.phase.to_f32(), g.rep.to_f32(), g.reps.to_f32(), g.good.to_f32(), g.base.to_f32(), g.steal_on.to_f32(), g.x * FEET, dive_limit(g) * FEET,
+        g.arm.to_f32(), g.act.to_f32(), g.plan.to_f32(), g.lefty.to_f32(), flag(can_step(g)), flag(can_shuffle(g)), flag(can_go(g)), flag(can_back(g)),
+        flag(can_slide(g)), g.why.to_f32(), g.ok.to_f32(), g.safe.to_f32(), g.jump * 1000.0, g.margin, g.slide_from * FEET, (PATH - g.x) * FEET,
+        touch.to_f32(), g.sign_i.to_f32(), g.sign_n.to_f32(), g.again.to_f32(), g.lead * FEET, g.dirt.to_f32(), g.kick * FEET, g.moved_at,
+        g.log[0].to_f32(), g.log[1].to_f32(), g.log[2].to_f32(), g.log[3].to_f32(), g.log[4].to_f32(), g.log[5].to_f32(), g.log[6].to_f32(), g.log[7].to_f32(),
+        g.events.to_f32(), g.t, fx, fy, hx, hy, bx, by,
+        g.shuffled.to_f32(), g.slid.to_f32(), if g.jump_n > 0 { g.jump_sum / g.jump_n.to_f32() * 1000.0 } else { 0.0 }, g.best_jump * 1000.0, g.plate_at, g.quick.to_f32(), g.jump_n.to_f32(), g.v * FEET,
+        g.signs[0].to_f32(), g.signs[1].to_f32(), g.signs[2].to_f32(), g.signs[3].to_f32(), g.signs[4].to_f32(), g.signs[5].to_f32(), g.signs[6].to_f32(), g.snap.to_f32(),
+    ]
+    for i in 0..64 { out[O_HUD + i] = hud[i] }
+}
+
+/// Keeps every export in the build.
+pub fn root() {}

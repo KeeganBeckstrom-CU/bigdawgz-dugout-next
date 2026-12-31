@@ -23,8 +23,6 @@
     contact: function (early, dx, dy, win, reach, mph) { B.a_contact(early, dx, dy, win, reach, mph, OUT, 3); var a = nums(OUT, 3); return { ev: a[0], la: a[1], spray: a[2] }; },
     flight: function (h) { var n = 90, feet = B.a_flight(h.ev, h.la, h.spray, OUT, n * 4), a = nums(OUT, n * 4), o = []; for (var i = 0; i < n; i++) o.push({ x: a[i * 4], y: a[i * 4 + 1], z: a[i * 4 + 2], t: a[i * 4 + 3] }); return { feet: feet, pts: o }; },
     homer: function (feet, tgt, fire) { return B.a_homer(feet, tgt ? 1 : 0, fire ? 1 : 0); },
-    steal: function (lead, jump, slide, del, pop, sp) { return B.a_steal(lead, jump, slide, del, pop, sp); },
-    back: function (lead, react, thr) { return B.a_back(lead, react, thr); },
     remember: function (m, p, r, c) { withMem(m, function (a, n) { B.a_remember(a, n, p, r, c); }); return nums(MEM, 6); },
     expects: function (m, p) { return withMem(m, function (a, n) { return B.a_expects(a, n, p); }); },
     swing: function (m, p, r, c, b, s, lv) { return withMem(m, function (a, n) { return B.a_swing(a, n, p, r, c, b, s, lv); }); },
@@ -89,126 +87,6 @@
   var ZN = { x: 51, y: 69, w: 9.5, h: 5.6 };
   function ghostGet(lv) { try { return JSON.parse(localStorage.getItem('bp-derby-ghost') || '{}')[lv] || null; } catch (e) { return null; } }
   function ghostPut(lv, g) { try { var a = JSON.parse(localStorage.getItem('bp-derby-ghost') || '{}'); a[lv] = g; localStorage.setItem('bp-derby-ghost', JSON.stringify(a)); } catch (e) {} }
-
-  /* =========================================================
-     STEAL OR STAY: you're on first. Watch his feet.
-     ========================================================= */
-  function steal(api, lv) {
-    var G = api.G, tok = G.tok, S = api.S, sfx = api.sfx, el = api.el;
-    var st = api.stage(null); st.classList.add('nxsteal');
-    var total = [8, 8, 10, 999][lv], maxOut = [99, 99, 3, 1][lv], n = 0, outs = 0, bags = 0, dives = 0, pts = 0;
-    var DEL = [1.62, 1.52, 1.42, 1.38][lv], POP = [2.55, 2.42, 2.32, 2.24][lv], THR = [1.3, 1.15, 1.05, 1.02][lv], SPD = 19;
-    var w = el('div', 'nxcam', '<img class="bgi" src="' + api.FX + 'bg-field.jpg" alt="The infield, seen from second base">'); st.insertBefore(w, G.hud);
-    /* first base is painted at the left; second is drawn in at the bottom, on the dirt behind the grass */
-    var F = [10, 53], Q = [53, 82];
-    var bag = el('div', 'nxbag'); at(bag, Q[0], Q[1]); w.appendChild(bag);
-    var catcher = player(api, w, 'opp-fielder.png', 49, 42.5, 6), firstb = player(api, w, 'opp-fielder.png', 5.5, 53.5, 10), pit = player(api, w, 'opp-p-set.png', 50, 54.5, 8.5, 'Pitcher');
-    var cover = player(api, w, 'opp-fielder.png', 78, 72, 21), run = player(api, w, 'runner.png', F[0], F[1], 12, 'You, the runner'), ball = el('div', 'ball'); w.appendChild(ball); show(ball, false);
-    var lens = el('div', 'nxlens', '<div><img src="' + api.FX + 'opp-p-set.png" alt=""></div><span>Watch his feet</span>'); st.insertBefore(lens, G.hud); var li = lens.querySelector('img'); show(lens, false);
-    var lead = 8, phase = 'idle', t0 = 0, kind = '', del = DEL, holding = false, prog = 0, slideAt = null;
-    function pose(p, left) { pit.set('opp-p-' + p + '.png'); pit.turn(left); li.src = api.FX + 'opp-p-' + p + '.png'; li.className = p; li.style.transform = left ? 'scaleX(-1)' : ''; }
-    function place(d) { var u = clamp(d / 70, 0, 1), s = 12 + 13 * u; at(run, lerp(F[0], Q[0], u), lerp(F[1], Q[1], u)); run.style.width = s + '%'; }
-    function lie(deg) { run.firstChild.style.transform = deg ? 'translateY(16%) rotate(' + deg + 'deg)' : ''; run.classList.toggle('down', !!deg); }
-    function hud() { G.hud.innerHTML = hudBox([['Points', pts], ['Steals', bags]].concat(maxOut < 99 ? [['Outs', api.dots(outs, maxOut, 'o'), 1]] : []), [['Lead ' + Math.round(lead) + ' ft', lead > 15 ? 'nxhot' : 'mph'], [total < 999 ? 'Lead ' + Math.min(n + 1, total) + ' of ' + total : 'Keep going', '']]); }
-    var chip = function () { var c = G.hud.querySelector('.chipz span'); if (c) { c.textContent = 'Lead ' + Math.round(lead) + ' ft'; c.className = lead > 15 ? 'nxhot' : 'mph'; } };
-
-    function begin() {
-      phase = 'lead'; lead = 8; holding = false; slideAt = null; pose('set'); lie(0); run.turn(false); place(lead); at(cover, 78, 72); show(ball, false); show(lens, true); w.style.transform = ''; api.coachOff(); hud();
-      G.ctrl.innerHTML = '<button class="bigbtn stay" id="bk">BACK</button><button class="bigbtn wood" id="ld">Hold for<small>bigger lead</small></button><button class="bigbtn go" id="go">GO!</button>';
-      press(document.getElementById('bk'), function () { act('back'); }); press(document.getElementById('go'), function () { act('go'); });
-      var ld = document.getElementById('ld'); ld.addEventListener('pointerdown', function (e) { e.preventDefault(); holding = true; try { ld.setPointerCapture(e.pointerId); } catch (x) {} });
-      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (v) { ld.addEventListener(v, function () { holding = false; }); });
-      ld.addEventListener('click', function (e) { if (e.detail === 0) { lead = Math.min(20, lead + 1.5); place(lead); chip(); } });
-      var prev = performance.now(), hop = 0;
-      (function step() { if (!api.alive(tok) || (phase !== 'lead' && phase !== 'fake')) return; var now = performance.now(), dt = Math.min(.05, (now - prev) / 1000); prev = now;
-        if (holding && lead < 20) { lead = Math.min(20, lead + dt * 4.5); hop += dt; if (hop > .22) { hop = 0; sfx.step(); } place(lead); run.firstChild.style.transform = 'translateY(' + (-3 * Math.abs(Math.sin(now / 80))) + '%)'; chip(); } else run.firstChild.style.transform = '';
-        requestAnimationFrame(step); })();
-      pitcherThinks();
-    }
-    async function pitcherThinks() {
-      var me = n; function on() { return api.alive(tok) && n === me && (phase === 'lead' || phase === 'fake'); }
-      await api.wait(1500 + Math.random() * 1300); if (!on()) return;
-      var fakes = [0, api.RI(0, 1), api.RI(0, 2), api.RI(1, 3)][lv];
-      for (var i = 0; i < fakes; i++) {
-        phase = 'fake'; var k = api.pick(['look', 'flinch', 'look']);
-        if (k === 'look') pose('set', true); else { pit.classList.add('nxflinch'); lens.classList.add('nxflinch'); }
-        await api.wait(lv === 3 ? 330 : 460); if (!on()) return; pose('set'); pit.classList.remove('nxflinch'); lens.classList.remove('nxflinch'); phase = 'lead';
-        await api.wait(350 + Math.random() * 800); if (!on()) return;
-      }
-      /* a big lead draws a throw */
-      kind = Math.random() < clamp(.3 + (lead - 9) * .045, .25, .68) ? 'pick' : 'home'; phase = 'move'; holding = false; t0 = performance.now(); run.firstChild.style.transform = '';
-      if (kind === 'pick') { pose('release', true); S.tone(420, .05, 'square', .03); G.timers.push(setTimeout(function () { if (api.alive(tok) && n === me) throwOver(); }, 330)); }
-      else {
-        var quick = lv >= 2 && Math.random() < .4; del = DEL - (quick ? .16 : 0);
-        if (quick) pose('release'); else pose('kick');
-        G.timers.push(setTimeout(function () { if (!api.alive(tok) || n !== me) return; pose('release'); arcTo(api, G, ball, [50, 46], [49, 39.5], 1, .55, .3, 520).then(function () { if (n === me && phase === 'move') { sfx.pop(); show(ball, false); over('stay'); } }); }, quick ? 420 : 780));
-      }
-    }
-    var threw = false;
-    function throwOver() { threw = true; sfx.whoosh(); arcTo(api, G, ball, [48, 47], [8, 49], 2, .6, .6, (THR - .33) * 1000).then(function () { show(ball, false); if (phase === 'move') { sfx.pop(); over('picked'); } }); }
-    async function act(v) {
-      if (phase === 'lead' || phase === 'fake') { if (v === 'back') { if (lead > 8) { lead = 8; place(8); chip(); sfx.step(); } return; } var bit = phase === 'fake'; phase = 'done'; return caught(bit ? 'He faked and you bit. Wait until his <b>front foot</b> really moves.' : 'You left before he moved. He just threw over. <b>Watch his feet first.</b>'); }
-      if (phase === 'slide' && v === 'go') return doSlide();
-      if (phase !== 'move') return;
-      var react = (performance.now() - t0) / 1000;
-      if (v === 'back') {
-        if (kind === 'home') { phase = 'done'; await dive(); return over('home', react); }
-        phase = 'done'; var m = rules.back(lead, react, THR); await dive(Math.max(220, lead / 21 * 1000)); return over(m > 0 ? 'safeback' : 'lateback', react, m);
-      }
-      if (kind === 'pick') { phase = 'done'; return caught('He stepped toward <b>first</b>, not home. When his foot comes your way, dive back.'); }
-      phase = 'run'; go(react);
-    }
-    async function dive(ms) { var a = lead; run.turn(true); run.firstChild.style.transform = 'scaleX(-1) rotate(38deg)'; run.classList.add('down'); await tween(api, G, ms || 420, function (t) { place(lerp(a, 0, t)); }); dust(api, w, F[0], F[1], 10); sfx.pop(); }
-    async function caught(why) {
-      G.ctrl.innerHTML = ''; pose('release', true); sfx.whoosh(); var a = lead; tween(api, G, 700, function (t) { place(lerp(a, a + 12, t)); });
-      await arcTo(api, G, ball, [48, 47], [9, 50], 2, .6, .6, 600); await arcTo(api, G, ball, [9, 50], [Q[0] - 6, Q[1] - 14], 5, .6, 1.2, 600); show(ball, false); over('caught', 0, 0, why);
-    }
-    async function go(jump) {
-      var left = 70 - lead, runT = (.35 + left / SPD), mine = n; show(lens, false); lie(0); sfx.whoosh();
-      G.ctrl.innerHTML = '<button class="bigbtn go" id="sl">SLIDE!</button>'; press(document.getElementById('sl'), function () { act('go'); }); phase = 'slide';
-      api.coach('Run! Tap <b>SLIDE</b> when you reach the <b>gold patch</b>.', '', 2200);
-      var patch = el('div', 'nxpatch'), pu = 60 / 70; at(patch, lerp(F[0], Q[0], pu), lerp(F[1], Q[1], pu)); w.appendChild(patch);
-      var throwAt = del - jump, fly2 = false, c0 = [78, 72], done = false, stepN = 0;
-      await tween(api, G, runT * 1000, function (t, s) {
-        var d = lead + left * clamp((s - .2) / (runT - .2), 0, 1); prog = d;
-        if (slideAt == null || d >= 66) place(d); else place(d);
-        if (slideAt == null) { run.firstChild.style.transform = 'translateY(' + (-5 * Math.abs(Math.sin(s * 13))) + '%)'; if (s * 4.2 > stepN) { stepN++; sfx.step(); } }
-        else if (Math.random() < .5) dust(api, w, lerp(F[0], Q[0], d / 70), lerp(F[1], Q[1], d / 70), 1);
-        var c = clamp(t * 1.3, 0, 1); at(cover, lerp(c0[0], Q[0] + 13, c), lerp(c0[1], Q[1] - 1, c));
-        if (!reduce) { var z = 1 + .3 * t * t; w.style.transform = 'translate(' + clamp(50 - Q[0] * z, 100 - 100 * z, 0) + '%,' + clamp(70 - Q[1] * z, 100 - 100 * z, 0) * t + '%) scale(' + z + ')'; }
-        if (!fly2 && s > throwAt + .55) { fly2 = true; sfx.pop(); arcTo(api, G, ball, [49, 38], [Q[0] + 7, Q[1] - 11], 7, .3, 1.5, Math.max(200, (del + POP - jump - s) * 1000)).then(function () { sfx.pop(); show(ball, false); }); }
-      });
-      if (!api.alive(tok) || n !== mine) return; patch.remove(); phase = 'done'; dust(api, w, Q[0], Q[1], 16); buzz(40);
-      var off = slideAt == null ? 9 : slideAt - 60, m = rules.steal(lead, jump, off, del, POP, SPD);
-      G.ctrl.innerHTML = ''; await api.wait(m > 0 ? 180 : 60); over(m > 0 ? 'stole' : 'thrown', jump, m, null, off);
-    }
-    function doSlide() { if (slideAt != null) return; slideAt = prog; lie(-62); sfx.whoosh(); S.tone(140, .4, 'sawtooth', .03, 0, 70); var b = document.getElementById('sl'); if (b) b.disabled = true; }
-    function sec(m) { return Math.abs(m).toFixed(2) + ' s'; }
-    function over(r, react, m, why, off) {
-      if (!api.alive(tok) || phase === 'res') return; phase = 'res'; threw = false; show(lens, false);
-      var T = {
-        stole: ['SAFE!', 'gold', 'Beat the tag by ' + sec(m), (Math.abs(off) <= 1.5 ? '<b>Perfect slide!</b> ' : off < 0 ? 'You slid a little early and lost speed. ' : off < 8 ? 'You slid a little late. ' : 'You forgot to slide, but made it. ') + 'Your jump was ' + react.toFixed(2) + ' seconds.', 3],
-        thrown: ['OUT!', 'bad', 'By ' + sec(m), react > .55 ? 'Good read, slow jump: ' + react.toFixed(2) + ' seconds. <b>Go the instant his front foot lifts.</b>' : Math.abs(off) > 3 ? (off < 0 ? 'You slid too early and slowed down before the bag.' : 'You slid too late. Start about <b>10 feet</b> from the bag.') : 'Good jump. You needed a <b>bigger lead</b>.', -1],
-        safeback: ['SAFE!', 'gold', 'Back in time', 'Great read. He stepped to first and <b>you got back</b>.', 1],
-        lateback: ['PICKED OFF', 'bad', 'By ' + sec(m), lead > 14 ? 'A ' + Math.round(lead) + '-foot lead is a lot to get back from. <b>Only go as far as you can dive back.</b>' : 'Right idea, a little slow. Dive the moment his foot turns your way.', -1],
-        picked: ['PICKED OFF', 'bad', 'You froze', 'He stepped to first and threw. <b>Dive back</b> right away.', -1],
-        caught: ['CAUGHT!', 'bad', '', why, -1],
-        stay: ['NO STEAL', '', 'You stayed', 'His front leg lifted. That means he’s going <b>home</b>, and that’s your chance to go.', 0],
-        home: ['NO STEAL', '', 'You went back', 'He was throwing home. A lifted front leg means <b>GO</b>.', 0]
-      }[r];
-      if (T[4] > 0) { pts += T[4]; if (T[4] === 3) { bags++; api.fireworks(st, 50, 60, 22); sfx.cheer(); api.crowd(2, .25); } else { dives++; sfx.good(); } } else if (T[4] < 0) { outs++; sfx.bad(); } else sfx.tap();
-      api.callout(T[0], T[1], T[2]); api.coach(T[3], T[4] > 0 ? 'good' : T[4] < 0 ? 'bad' : '', 0);
-      api.learn(T[4] > 0 ? 'When the pitcher’s front leg lifts, he has to go home. That’s when you run.' : T[4] < 0 ? 'Watch the pitcher’s feet, not his head or shoulders.' : 'Front leg up means go. A step toward first means get back.');
-      hud(); G.ctrl.innerHTML = '';
-      G.timers.push(setTimeout(function () {
-        if (!api.alive(tok)) return; n++; var end = n >= total || outs >= maxOut;
-        bigGo(api, G, end ? 'See your score' : 'Take your lead', function () { if (end) return api.finish(pts, Math.min(60, pts * 3 + 4), bags + ' stolen base' + (bags === 1 ? '' : 's'), [dives + ' safe dive' + (dives === 1 ? '' : 's') + ' back', outs + ' out' + (outs === 1 ? '' : 's')]); begin(); });
-      }, 900));
-    }
-    place(8); hud(); bigGo(api, G, 'Take your lead', begin);
-    api.coach('You’re on first. Hold the middle button for a <b>bigger lead</b>. Front leg lifts: he’s going home, so <b>GO!</b> He steps toward you: get <b>BACK</b>.', '', 0);
-    window.__nx = { get s() { return { phase: phase, kind: kind, lead: lead, prog: prog, pts: pts, bags: bags, outs: outs, n: n }; }, force: function (k) { Object.defineProperty(this, 'k', { value: k }); } };
-  }
 
   /* =========================================================
      ACE: the same three hitters keep coming up, and they remember.
@@ -396,14 +274,13 @@
 
   /* ---------- plug in ---------- */
   var DEF = {
-    steal2: { old: 'steal', oldPage: 'game', run: steal, name: 'Steal or Stay', icon: 'steal', blurb: 'Take a lead, read the pitcher’s feet, then steal second or dive back.', unit: 'points',
-      lv: ['8 leads. Slow pitcher, slow throws.', '8 leads. He fakes once in a while.', '10 leads, 3 outs. More fakes, and sometimes he skips the leg kick.', 'One out ends it. Quick, sneaky pitcher.'] },
     ace2: { old: 'ace', run: ace, name: 'Ace', icon: 'ace', blurb: 'The hitters remember what you throw. Keep them guessing.', unit: 'outs',
       lv: ['5 hitters. You can see what they’re looking for.', '6 hitters. Curveball added, smaller green zone.', '7 hitters. Only a hint of what they’re thinking. 3 on base and you’re done.', 'No hints. Keep going until a hitter reaches base.'] },
     glove2: { old: 'glove', run: glove, name: 'Gold Glove', icon: 'glove', blurb: 'Bad hops, diving stops and double plays.', unit: 'outs made',
       lv: ['10 grounders. Big glove, mostly true hops.', '10 grounders. Faster, with some bad hops.', '12 grounders. Lots of bad hops. 3 errors and you’re done.', 'Keep going until your first error.'] }
   };
-  window.NEXT_GAMES = [{ key: 'derby3', name: 'Home Run Derby', icon: 'derby', blurb: 'All new in 3D. Quick one-minute matches, 18 rivals, and a lobby to play your teammates.' }].concat(Object.keys(DEF).map(function (k) { return { key: k, name: DEF[k].name, icon: DEF[k].icon, blurb: DEF[k].blurb }; }));
+  window.NEXT_GAMES = [{ key: 'derby3', name: 'Home Run Derby', icon: 'derby', blurb: 'All new in 3D. Quick one-minute matches, 18 rivals, and a lobby to play your teammates.' },
+    { key: 'steal3', name: 'Steal or Stay', icon: 'steal', blurb: 'All new in 3D. Get the sign, take your lead and read the pitcher from first, second or third.' }].concat(Object.keys(DEF).map(function (k) { return { key: k, name: DEF[k].name, icon: DEF[k].icon, blurb: DEF[k].blurb }; }));
   window.FX_EXTRA = window.FX_EXTRA || {};
   Object.keys(DEF).forEach(function (k) {
     var d = DEF[k], old = (d.oldPage || 'fx') + '.html?g=' + d.old;

@@ -1,0 +1,91 @@
+/// The third-base coach's signs. A run of touches means nothing until the indicator; the touch right
+/// after it is the sign, and a wipe-off at the end cancels everything.
+namespace steal3d
+
+pub const T_CAP: u32 = 1
+pub const T_NOSE: u32 = 2
+pub const T_EAR: u32 = 3
+pub const T_CHEST: u32 = 4
+pub const T_BELT: u32 = 5
+pub const T_ARM: u32 = 6
+pub const T_LEG: u32 = 7
+pub const T_CLAP: u32 = 8
+pub const TOUCHES: u32 = 8
+
+/// What the team's touches mean.
+@repr(C) @derive(Copy, Eq, Show)
+pub struct Book { pub key: u32, pub steal: u32, pub wipe: u32 }
+
+/// Reads a run of touches the way a runner should.
+pub fn is_steal(s: [u32], n: u64, b: Book) -> bool {
+    let on = false
+    for i in 0..n {
+        if i > 0 && s[i - 1] == b.key { on = s[i] == b.steal }
+        if s[i] == b.wipe { on = false }
+    }
+    on
+}
+
+/// 0 to 1, a new one each time.
+pub fn roll(mut seed: u32) -> f32 {
+    seed = (seed % 60_000 * 31_013 + 7_919) % 65_521
+    seed.to_f32() / 65_521.0
+}
+
+/// Any touch but the ones with a meaning (`also` lets the steal touch in as a trap).
+fn filler(mut seed: u32, b: Book, last: u32, also: bool) -> u32 {
+    let t: u32 = 1 + (roll(mut seed) * 7.99).to_u32()
+    for _k in 0..8 {
+        if t != b.key && t != b.wipe && t != last && (also || t != b.steal) { return t }
+        t = if t >= TOUCHES { 1 } else { t + 1 }
+    }
+    t
+}
+
+/// Fills `out` with `n` touches that say steal or don't. Harder levels hide it better.
+pub fn give(mut seed: u32, b: Book, steal: bool, level: u32, mut out: [u32; 10]) -> u32 {
+    let n: u64 = 4 + std.num.min(level, 3).to_u64()
+    let wipe = level >= 2 && (if steal { false } else { roll(mut seed) < 0.45 })
+    let body = if wipe { n - 1 } else { n }
+    let at: u64 = 1 + (roll(mut seed) * (body - 2).to_f32() * 0.99).to_u64()
+    let last: u32 = 0
+    for i in 0..body {
+        let t: u32 = if i == at {
+            b.key
+        } else if i == at + 1 {
+            if steal || wipe { b.steal } else { filler(mut seed, b, last, false) }
+        } else {
+            // the steal touch in the wrong place is the oldest trick there is
+            filler(mut seed, b, last, level >= 1)
+        }
+        out[i] = t
+        last = t
+    }
+    if wipe { out[body] = b.wipe }
+    n.to_u32()
+}
+
+/// Seconds a touch lasts at each level.
+pub fn beat(level: u32) -> f32 {
+    match level {
+        0 => 0.95
+        1 => 0.74
+        2 => 0.60
+        _ => 0.50
+    }
+}
+
+/// The pose, and the second half of it, for the touches that move.
+pub fn touch_pose(t: u32) -> (u64, u64) {
+    match t {
+        1 => (C_CAP, C_CAP)
+        2 => (C_NOSE, C_NOSE)
+        3 => (C_EAR, C_EAR)
+        4 => (C_CHEST, C_CHEST)
+        5 => (C_BELT, C_BELT)
+        6 => (C_ARM1, C_ARM2)
+        7 => (C_LEG, C_LEG)
+        8 => (C_CLAP1, C_CLAP2)
+        _ => (C_IDLE, C_IDLE)
+    }
+}

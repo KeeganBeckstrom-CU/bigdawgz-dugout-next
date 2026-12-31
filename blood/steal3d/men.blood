@@ -1,0 +1,205 @@
+/// The players on the field: where each one is, which pose he is in, and the bones the page draws.
+namespace steal3d
+
+pub const BONES: u64 = 24
+pub const MEN: u64 = 12
+pub const PITCHER: u64 = 0
+pub const CATCHER: u64 = 1
+pub const FIRST: u64 = 2
+pub const SECOND: u64 = 3
+pub const SHORT: u64 = 4
+pub const THIRD: u64 = 5
+pub const LEFT: u64 = 6
+pub const CENTER: u64 = 7
+pub const RIGHT: u64 = 8
+pub const HITTER: u64 = 9
+pub const COACH: u64 = 10
+pub const ME: u64 = 11
+
+/// 12U players next to the grown-ups the bodies were made from.
+pub const KID: f32 = 0.86
+
+const PARENT: [u64; 24] = [0, 0, 1, 2, 3, 4, 3, 6, 7, 8, 8, 3, 11, 12, 13, 13, 0, 16, 17, 18, 0, 20, 21, 22]
+
+@repr(C) @derive(Copy)
+pub struct Man {
+    pub on: u32,
+    /// 1 for a left-hander: the whole body is mirrored.
+    pub lefty: u32,
+    pub at: V3,
+    pub yaw: f32,
+    pub yaw_to: f32,
+    /// How fast he turns, radians a second.
+    pub spin: f32,
+    pub big: f32,
+    /// The pose he is in, and the one he is leaving.
+    pub now: f32,
+    pub was: f32,
+    pub fade: f32,
+    pub fade_time: f32,
+    /// A recording that is playing: frames a second and the frame it stops on.
+    pub rate: f32,
+    pub stop: f32,
+    /// Where he is running to; `pace` 0 when he isn't.
+    pub to: V3,
+    pub pace: f32,
+    pub then: f32,
+    pub then_yaw: f32,
+    /// How far his head is turned away from where the pose looks.
+    pub head: f32,
+    pub head_to: f32,
+    pub hand: V3,
+    pub glove: V3,
+    pub eyes: V3,
+}
+
+pub fn stand(at: V3, yaw: f32, pose: u64) -> Man {
+    let f = pose.to_f32()
+    Man {
+        on: 1, lefty: 0, at, yaw, yaw_to: yaw, spin: 9.0, big: KID, now: f, was: f, fade: 1.0, fade_time: 0.2, rate: 0.0, stop: f,
+        to: at, pace: 0.0, then: f, then_yaw: yaw, head: 0.0, head_to: 0.0, hand: at, glove: at, eyes: at,
+    }
+}
+
+/// Which way to face to look from `a` to `b`.
+pub fn facing(a: V3, b: V3) -> f32 { std.f32.atan2(b.x - a.x, b.z - a.z) }
+
+pub fn turn_to(mut m: Man, yaw: f32, spin: f32) {
+    m.yaw_to = yaw
+    m.spin = spin
+}
+
+/// Eases into a pose over `time` seconds.
+pub fn strike(mut m: Man, pose: f32, time: f32) {
+    m.was = m.now
+    m.now = pose
+    m.fade = 0.0
+    m.fade_time = std.f32.max(time, 0.01)
+    m.rate = 0.0
+}
+
+/// Plays a recording from `start` to `stop`, easing into its first frames.
+pub fn play(mut m: Man, start: f32, stop: f32, rate: f32, time: f32) {
+    strike(mut m, start, time)
+    m.rate = rate
+    m.stop = stop
+}
+
+/// Runs to a spot, then faces `yaw` in pose `then`.
+pub fn send(mut m: Man, to: V3, pace: f32, then: u64, yaw: f32) {
+    m.to = to
+    m.pace = pace
+    m.then = then.to_f32()
+    m.then_yaw = yaw
+    m.yaw_to = facing(m.at, to)
+    m.spin = 12.0
+    strike(mut m, RUN.to_f32(), 0.18)
+}
+
+fn near_turn(from: f32, to: f32) -> f32 {
+    let d = to - from
+    let whole = std.f32.PI * 2.0
+    d - whole * std.f32.floor(d / whole + 0.5)
+}
+
+pub fn move_man(mut m: Man, dt: f32) {
+    m.fade = std.f32.min(1.0, m.fade + dt / m.fade_time)
+    if m.rate > 0.0 { m.now = std.f32.min(m.stop, m.now + m.rate * dt) }
+    let d = near_turn(m.yaw, m.yaw_to)
+    let most = m.spin * dt
+    m.yaw += clamp(d, 0.0 - most, most)
+    m.head += clamp(m.head_to - m.head, 0.0 - 5.0 * dt, 5.0 * dt)
+    if m.pace > 0.0 {
+        let gap = less(m.to, m.at)
+        let far = size(gap)
+        let go = m.pace * dt
+        if far <= go + 0.02 {
+            m.at = m.to
+            m.pace = 0.0
+            strike(mut m, m.then, 0.20)
+            m.yaw_to = m.then_yaw
+        } else {
+            m.at = add(m.at, times(gap, go / far))
+            let loop_: f32 = (RUN_N - 1).to_f32()
+            let f = m.now - RUN.to_f32() + go / (STRIDE * m.big) * loop_
+            m.now = RUN.to_f32() + (if f >= loop_ { f - loop_ } else { f })
+        }
+    }
+}
+
+fn quat(q: [i16], at: u64) -> Q4 {
+    let k: f32 = 1.0 / 32000.0
+    Q4 { x: q[at].to_f32() * k, y: q[at + 1].to_f32() * k, z: q[at + 2].to_f32() * k, w: q[at + 3].to_f32() * k }
+}
+
+pub fn spot(p: [f32], at: u64) -> V3 { v3(p[at], p[at + 1], p[at + 2]) }
+
+pub fn about_y(a: f32) -> Q4 { Q4 { x: 0.0, y: std.f32.sin(a * 0.5), z: 0.0, w: std.f32.cos(a * 0.5) } }
+
+/// One turn after another: `b` first, then `a`.
+pub fn both(a: Q4, b: Q4) -> Q4 {
+    Q4 {
+        x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
+        y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
+        z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
+        w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
+    }
+}
+
+fn bone_at(turns: [i16], f: f32, b: u64) -> Q4 {
+    let g = clamp(f, 0.0, POSES.to_f32() - 1.0)
+    let i = g.to_u64()
+    let t = g - i.to_f32()
+    let p = quat(turns, (i * BONES + b) * 4)
+    if t < 0.001 || i + 1 >= POSES { return p }
+    blend(p, quat(turns, ((i + 1) * BONES + b) * 4), t)
+}
+
+fn root_at(roots: [f32], f: f32) -> V3 {
+    let g = clamp(f, 0.0, POSES.to_f32() - 1.0)
+    let i = g.to_u64()
+    let t = g - i.to_f32()
+    if t < 0.001 || i + 1 >= POSES { return spot(roots, i * 3) }
+    mix(spot(roots, i * 3), spot(roots, i * 3 + 3), t)
+}
+
+/// Writes 24 bones (3x4 each) at `out[at..]` and notes where the hands and eyes ended up.
+/// A left-hander is worked out right-handed on the other side of the field; the page mirrors him back.
+pub fn write_man(mut m: Man, joints: [f32], roots: [f32], turns: [i16], mut out: [f32], at: u64) {
+    let side: f32 = if m.lefty != 0 { -1.0 } else { 1.0 }
+    let face = about_y(m.yaw * side)
+    let t = ease(0.0, 1.0, m.fade)
+    let root = mix(root_at(roots, m.was), root_at(roots, m.now), t)
+    let base = v3(m.at.x * side, m.at.y, m.at.z)
+    let whole: Vec<Q4> = []
+    let spots: Vec<V3> = []
+    for b in 0..BONES {
+        let q = blend(bone_at(turns, m.was, b), bone_at(turns, m.now, b), t)
+        // the head turns on its own; the neck goes half the way
+        let own = if b == 5 { both(about_y(m.head * side), q) } else if b == 4 { both(about_y(m.head * side * 0.5), q) } else { q }
+        let w = both(face, own)
+        whole.push(w)
+        if b == 0 {
+            spots.push(add(base, turn(face, times(root, m.big))))
+        } else {
+            let up = PARENT[b]
+            spots.push(add(spots[up], turn(whole[up], times(less(spot(joints, b * 3), spot(joints, up * 3)), m.big))))
+        }
+        write_bone(w, less(spots[b], turn(w, times(spot(joints, b * 3), m.big))), m.big, mut out, at + b * 12)
+    }
+    let reach = times(less(spot(joints, 72), spot(joints, 45)), m.big)
+    m.hand = unflip(add(spots[15], turn(whole[15], reach)), side)
+    m.glove = unflip(add(spots[10], turn(whole[10], v3(0.0 - reach.x * 1.6, reach.y * 1.6, reach.z * 1.6))), side)
+    m.eyes = unflip(add(spots[5], turn(whole[5], times(v3(0.0, 0.06, 0.13), m.big))), side)
+}
+
+fn unflip(p: V3, side: f32) -> V3 { v3(p.x * side, p.y, p.z) }
+
+pub fn write_bone(q: Q4, t: V3, big: f32, mut out: [f32], at: u64) {
+    if out.len() < at + 12 { return }
+    let x = turn(q, v3(big, 0.0, 0.0))
+    let y = turn(q, v3(0.0, big, 0.0))
+    let z = turn(q, v3(0.0, 0.0, big))
+    let m: [f32; 12] = [x.x, y.x, z.x, t.x, x.y, y.y, z.y, t.y, x.z, y.z, z.z, t.z]
+    for i in 0..12 { out[at + i] = m[i] }
+}

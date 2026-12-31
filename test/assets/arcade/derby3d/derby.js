@@ -77,14 +77,14 @@
   }
   var artP = null;
   function cardArt() { return window.CardArt ? Promise.resolve(window.CardArt) : artP || (artP = new Promise(function (ok, no) { var t = document.createElement('script'), m = document.querySelector('meta[name="bp-build"]'); t.src = HERE.replace(/arcade\/derby3d\/$/, '') + 'card-art.js?b=' + (m ? m.content : ''); t.onload = function () { ok(window.CardArt); }; t.onerror = function () { artP = null; no(new Error('cards')); }; document.head.appendChild(t); })); }
-  function wall(look, logo) {
+  function wall(look, logo, words) { words = words || ['HIT IT HERE', 'GO DEEP'];
     var c = canvas(2048, 205), g = c.getContext('2d'); g.fillStyle = shade(look.tp, .55); g.fillRect(0, 0, 2048, 205); g.fillStyle = look.ta; g.fillRect(0, 0, 2048, 15); g.textAlign = 'center'; g.textBaseline = 'middle';
-    [[256, look.name.toUpperCase(), '#fff'], [768, 'HIT IT HERE', look.ta], [1280, 'BASEPATHS', '#fff'], [1792, 'GO DEEP', look.ta]].forEach(function (t) { g.fillStyle = t[2]; fit(g, t[1], 'italic 800 $px ' + FACE, 120, 390); g.fillText(t[1], t[0], 114); });
+    [[256, look.name.toUpperCase(), '#fff'], [768, words[0], look.ta], [1280, 'BASEPATHS', '#fff'], [1792, words[1], look.ta]].forEach(function (t) { g.fillStyle = t[2]; fit(g, t[1], 'italic 800 $px ' + FACE, 120, 390); g.fillText(t[1], t[0], 114); });
     if (logo) [512, 1536].forEach(function (x) { var h = 150, w = h * logo.width / logo.height; g.drawImage(logo, x - w / 2, 34, w, h); });
     return c;
   }
-  function ribbon(look) {
-    var c = canvas(2048, 76), g = c.getContext('2d'); g.fillStyle = shade(look.tp, .5); g.fillRect(0, 0, 2048, 76); g.textBaseline = 'middle'; g.font = 'italic 800 58px ' + FACE; var x = 20, t = ['HOME RUN DERBY', look.name.toUpperCase(), 'GOING, GOING, GONE', 'MAKE SOME NOISE'];
+  function ribbon(look, words) {
+    var c = canvas(2048, 76), g = c.getContext('2d'); g.fillStyle = shade(look.tp, .5); g.fillRect(0, 0, 2048, 76); g.textBaseline = 'middle'; g.font = 'italic 800 58px ' + FACE; var x = 20, t = words || ['HOME RUN DERBY', look.name.toUpperCase(), 'GOING, GOING, GONE', 'MAKE SOME NOISE'];
     for (var i = 0; x < 2000; i++) { var s = t[i % 4], w = g.measureText(s).width; if (x + w > 2030) break; g.fillStyle = i % 2 ? '#fff' : look.ta; g.fillText(s, x, 41); x += w + 40; g.fillStyle = look.ta; g.fillRect(x, 32, 14, 14); x += 54; } return c;
   }
   function sign() { var c = canvas(1024, 180), g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#ffb545'; g.shadowBlur = 22; g.fillStyle = '#ffd98a'; fit(g, 'BASEPATHS PARK', 'italic 800 $px ' + FACE, 160, 940); g.fillText('BASEPATHS PARK', 512, 96); g.shadowBlur = 0; g.fillStyle = '#fff3d6'; g.fillText('BASEPATHS PARK', 512, 96); return c; }
@@ -116,6 +116,8 @@
     me.groan = function () { if (!on()) return; var t = a.currentTime, f = burst(t, 1.1, 'bandpass', 620, 1.4, .26, .6); f.frequency.linearRampToValueAtTime(300, t + 1); };
     me.boom = function () { if (!on()) return; var t = a.currentTime + .1; burst(t, .8, 'lowpass', 170, .8, .75, .5); burst(t + .18, .7, 'highpass', 3000, .5, .05); };
     me.organ = function (up) { if (!on()) return; var t = a.currentTime + .05; (up ? [392, 440, 523, 659, 784] : [330, 392, 330, 262]).forEach(function (f, i) { [1, 2, 3].forEach(function (h) { ring(t + i * .13, f * h, i === 4 ? .9 : .2, .07 / h, 'sine'); }); }); };
+    me.step = function (v) { if (!on()) return; var t = a.currentTime; burst(t, .07, 'lowpass', 420, .9, .55 * (v || 1), .7); };
+    me.slide = function () { if (!on()) return; var t = a.currentTime, f = burst(t, .75, 'bandpass', 1500, .6, .55, .8); f.frequency.exponentialRampToValueAtTime(500, t + .6); burst(t, .16, 'lowpass', 260, 1, .9, .6); };
     me.hush = function () { if (bedG) bedG.gain.setTargetAtTime(0, a.currentTime, .05); };
     me.stop = function () { if (bed) { try { bed.stop(); } catch (e) {} bed = null; a = null; } };
     return me;
@@ -356,6 +358,8 @@
   css();
   var def = { name: 'Home Run Derby', icon: 'derby', blurb: 'A real ballpark at night. Aim, time it, and hit it into the seats.', unit: 'home runs',
     lv: ['Slow pitches and a ring that shows when to swing.', 'A little quicker, a little less help.', 'Real batting practice speed. No ring.', 'Fast, with movement. Every inch counts.'] };
+  /* the ballpark, players, pictures and sounds, for the other 3D games */
+  window.BP3D = { load: load, get: function (f) { return get(f); }, here: HERE, picture: picture, canvas: canvas, jersey: jersey, crowd: crowd, wall: wall, ribbon: ribbon, sign: sign, board: board, Audio: Audio, fit: fit, face: FACE, rgb: rgb, shade: shade, esc: esc, skin: SKIN, tint: TINT };
   window.FX_EXTRA = window.FX_EXTRA || {};
   window.FX_EXTRA.derby3 = { def: def, run: visit, top: function () { return '<div class="pkmode"><button class="on" type="button" aria-pressed="true"><b>New version</b><small>Its own high score</small></button><a href="fx.html?g=derby"><b>Old version</b><small>Same as always</small></a></div>'; } };
   if (/[?&]g=derby2\b/.test(location.search)) location.replace(location.search.replace('g=derby2', 'g=derby3'));
