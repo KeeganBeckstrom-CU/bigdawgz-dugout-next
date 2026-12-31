@@ -1,0 +1,8 @@
+/// Drill clips: turns a recorded drill into players, balls, bats and a camera, built to WebAssembly.
+/// The web page only draws what this hands it.
+Package {
+    name: "drills"
+    entry: "drills.root"
+    caps: []
+    ffi: Ffi { symbols: ["c_*"] }
+}
