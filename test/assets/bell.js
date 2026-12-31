@@ -112,6 +112,8 @@
     rows.forEach(function (x) {
       var n = x.id > s, t = String(x.title || '').replace(/^[^A-Za-z0-9]+/, '');
       if (x.kind === 'join' && all.some(function (y) { return y.who && String(x.body).indexOf(y.who + ' ') === 0; })) return;   /* already up top, still waiting */
+      var mt = x.kind === 'chat' && / mentioned you(?: \u00B7 (.+))?$/.exec(t);
+      if (mt) { out.push({ ic: 'chat', t: first(t) + ' mentioned you' + (mt[1] ? ' in ' + mt[1] : ''), s: x.body, at: x.at, ids: [x.id], path: x.path, room: (String(x.path || '').match(/#(\w+)$/) || [])[1], new: n }); return; }
       if (x.kind === 'chat') {
         var key1 = (String(x.path || '').match(/#(\w+)$/) || [])[1] || (/ \u00B7 Everyone$/.test(t) ? 'all' : 'cp'), rm = (t.match(/ \u00B7 (.+)$/) || [])[1] || '', by = first(t), g = chat[key1];   /* a chat with one person has no name after the dot */
         if (!g) { g = chat[key1] = { ic: 'chat', room: key1, rm: rm, ids: [], by: [], at: x.at, s: x.body, path: x.path }; out.push(g); }

@@ -19,7 +19,9 @@
     <div id="rooms" aria-label="Chats"></div>
   </section>
   <section id="room" hidden>
-    <header class="rh"><button type="button" class="ic" id="back" aria-label="Back to messages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span id="rav" aria-hidden="true"></span><span class="rt"><b id="rname"></b><small id="sub"></small></span><button type="button" class="ic" id="info" aria-label="Who's in this chat" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.1"/></svg></button></header>
+    <header class="rh"><button type="button" class="ic" id="back" aria-label="Back to messages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span id="rav" aria-hidden="true"></span><span class="rt"><b id="rname"></b><small id="sub"></small></span><button type="button" class="ic" id="info" aria-label="About this chat" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.1"/></svg></button></header>
+    <button type="button" class="pin" id="pins" hidden></button>
+    <div class="gc" id="gc" hidden></div>
     <button type="button" class="flag" id="flag" hidden></button>
     <div id="rev" hidden></div>
     <button type="button" class="hid" id="hid" hidden></button>
@@ -30,9 +32,11 @@
 </main>
 <div class="foot" id="foot" hidden>
   <button type="button" class="newest" id="newest" hidden>Go to the newest messages</button>
+  <button type="button" class="ltr" id="later" hidden></button>
+  <div class="ats" id="at" hidden></div>
   <div class="reb" id="reb" hidden><span></span><button type="button" class="ic" id="rebx" aria-label="Cancel reply"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <form class="bar" id="bar">
-    <button type="button" class="ic" id="add" aria-label="Add a photo, video, PDF or poll"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button type="button" class="ic" id="add" aria-label="Add a photo, file, poll or list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     <textarea id="tx" rows="1" maxlength="1000" placeholder="Message" aria-label="Message"></textarea>
     <button type="submit" class="ic go" id="send" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button>
   </form>

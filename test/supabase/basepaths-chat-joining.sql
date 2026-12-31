@@ -3,13 +3,16 @@
 --   CHAT     replies, emoji reactions, polls, photos (grown-ups only), "Seen by", unread counts,
 --            new chats with one person or a group, PDFs / GIFs / videos, editing, and search.
 --            A player is only ever in a new chat together with their own parent.
+--            Mute one chat, pin messages, sign-up lists, @mentions, send later, voice messages, photos and files
+--            of a chat, and a chat for each game that shows up by itself the day before (coaches and parents).
 --   BELL     clear one notification or all of them, on every phone. Quiet hours for chat.
 --   JOINING  a parent or family member says whose family they are when they ask to join. The coach's
 --            alert says it too, and one Approve lets them in and connects them to their player.
 --
 -- HOW TO RUN: Supabase SQL Editor, AFTER basepaths-announcements.sql. Safe to run again.
 -- (Running basepaths-push.sql again undoes part of this: run this after.)
--- PDFs, GIFs and videos also need the "chat-files" Edge Function (functions/chat-files/index.ts).
+-- PDFs, GIFs, videos and voice messages also need the "chat-files" Edge Function (functions/chat-files/index.ts).
+-- Phone alerts for messages sent later need the "push" Edge Function deployed again (functions/push/index.ts).
 -- Older app versions keep working: dz_pchat_get/send/del are not changed.
 -- =====================================================================
 
@@ -74,6 +77,23 @@ create table if not exists dg_rooms (
   name text not null default '', direct boolean not null default false, by_id uuid, at timestamptz not null default now());
 create table if not exists dg_room_people (
   room text not null references dg_rooms(key) on delete cascade, account_id uuid not null, primary key (room, account_id));
+-- a game's own chat: which event, and what the schedule says about it
+alter table dg_rooms add column if not exists event_id text;
+alter table dg_rooms add column if not exists day date;
+alter table dg_rooms add column if not exists ev jsonb;
+alter table dg_pchat add column if not exists pinned timestamptz;
+alter table dg_pchat add column if not exists list jsonb;            -- sign-up list, [{"t":"Water","n":2}]
+alter table dg_pchat add column if not exists tags uuid[];           -- who was @mentioned
+create table if not exists dg_pchat_signs (msg_id bigint not null, item int not null, account_id uuid not null, at timestamptz not null default now(), primary key (msg_id, item, account_id));
+create table if not exists dg_room_mutes (org_id uuid not null references dg_orgs(id) on delete cascade, room text not null, account_id uuid not null, primary key (org_id, room, account_id));
+create table if not exists dg_pchat_later (
+  id uuid primary key default gen_random_uuid(), org_id uuid not null references dg_orgs(id) on delete cascade, room text not null, by_id uuid not null,
+  body text not null, due timestamptz not null, site text not null default 'live', sent_id bigint, pushed boolean not null default false, at timestamptz not null default now());
+create index if not exists dg_pchat_later_ix on dg_pchat_later(due) where sent_id is null or not pushed;
+alter table dg_pchat_signs enable row level security;
+alter table dg_room_mutes enable row level security;
+alter table dg_pchat_later enable row level security;
+revoke all on dg_pchat_signs, dg_room_mutes, dg_pchat_later from public, anon, authenticated;
 create index if not exists dg_room_people_ix on dg_room_people(account_id);
 -- PDFs, GIFs and videos: the file itself is in Storage (private), this says what it is and who can open it
 create table if not exists dg_pchat_files (
@@ -87,7 +107,7 @@ alter table dg_room_people enable row level security;
 alter table dg_pchat_files enable row level security;
 revoke all on dg_pchat_edits, dg_rooms, dg_room_people, dg_pchat_files from public, anon, authenticated;
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-  values ('chat-files', 'chat-files', false, 52428800, array['application/pdf','image/gif','video/mp4','video/quicktime','video/webm'])
+  values ('chat-files', 'chat-files', false, 52428800, array['application/pdf','image/gif','video/mp4','video/quicktime','video/webm','audio/mp4','audio/webm'])
   on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 
 -- how a person is named in chat: "Pat Smith (Jake)", "Sam (Coach)"
@@ -119,6 +139,8 @@ begin
   if p_room in ('ann', 'cp', 'all') then
     select array_agg(m.account_id) into o from dg_members m where m.org_id = dg_org() and m.status = 'active'
       and m.role = any(case when p_room = 'cp' then array['coach','parent'] else array['coach','parent','player'] end);
+  elsif exists (select 1 from dg_rooms where key = p_room and org_id = dg_org() and event_id is not null) then
+    select array_agg(m.account_id) into o from dg_members m where m.org_id = dg_org() and m.status = 'active' and m.role in ('coach', 'parent');
   else
     select array_agg(m.account_id) into o from dg_room_people x join dg_rooms r on r.key = x.room and r.org_id = dg_org()
       join dg_members m on m.org_id = r.org_id and m.account_id = x.account_id and m.status = 'active' and m.role in ('coach','parent','player')
@@ -159,6 +181,7 @@ begin
   delete from dg_pchat_reacts where msg_id = old.id;
   delete from dg_pchat_votes where msg_id = old.id;
   delete from dg_pchat_edits where msg_id = old.id;
+  delete from dg_pchat_signs where msg_id = old.id;
   update dg_pchat_files set gone = true where msg_id = old.id;   -- nobody can open it from now on; chat-files removes the file itself
   return old;
 end $$;
@@ -179,23 +202,50 @@ begin
 end $$;
 revoke execute on function dg_chat_seen0(uuid, text) from public, anon, authenticated;
 
--- the chats a person is in
-create or replace function dg_chat_rooms(p_who uuid, p_role text) returns text[]
+-- a chat for each game or tournament day: made the day before, follows the schedule if it moves, off the list two days after
+create or replace function dg_game_rooms() returns void
+language plpgsql security definer set search_path = public as $$
+declare d date := (now() at time zone 'America/Detroit')::date; o uuid := dg_org(); L jsonb; x jsonb; k text;
+begin
+  select doc->'sched' into L from dg_team_all where org_id = o limit 1;
+  if jsonb_typeof(L) is distinct from 'array' then return; end if;
+  for x in select v from jsonb_array_elements(L) v where jsonb_typeof(v) = 'object' and coalesce(v->>'id', '') <> '' and v->>'d' in (d::text, (d + 1)::text)
+      and (v->>'e' in ('🏟️', '🏆') or v->>'t' ~* '^(game|tournament)\M') limit 6 loop
+    k := 'g' || md5(o::text || ':' || (x->>'id'));
+    insert into dg_rooms(key, org_id, name, event_id, day, ev) values (k, o, left(coalesce(nullif(x->>'t', ''), 'Game'), 60), x->>'id', (x->>'d')::date, '{}'::jsonb) on conflict (key) do nothing;
+    if found then insert into dg_pchat_seen(org_id, room, account_id, last_id) select o, k, a, 0 from unnest(dg_chat_people(k)) a on conflict do nothing; end if;
+  end loop;
+  update dg_rooms r set name = left(coalesce(nullif(v.v->>'t', ''), 'Game'), 60), day = (v.v->>'d')::date,
+      ev = jsonb_build_object('d', v.v->>'d', 't', left(v.v->>'t', 80), 'time', left(coalesce(v.v->>'time', ''), 20), 'at', left(coalesce(v.v->>'at', ''), 120), 'addr', left(coalesce(v.v->>'addr', ''), 160))
+    from jsonb_array_elements(L) v(v) where r.org_id = o and r.event_id is not null and r.day >= d - 2 and r.event_id = v.v->>'id' and v.v->>'d' ~ '^\d{4}-\d\d-\d\d$'
+      and (r.ev ? 'off' or (r.day::text, r.name, r.ev->>'time', r.ev->>'at', r.ev->>'addr') is distinct from (v.v->>'d', left(coalesce(nullif(v.v->>'t', ''), 'Game'), 60), left(coalesce(v.v->>'time', ''), 20), left(coalesce(v.v->>'at', ''), 120), left(coalesce(v.v->>'addr', ''), 160)));
+  update dg_rooms r set ev = r.ev || '{"off":true}' where r.org_id = o and r.event_id is not null and r.day >= d and not coalesce((r.ev->>'off')::boolean, false)
+    and not exists (select 1 from jsonb_array_elements(L) v where v->>'id' = r.event_id);
+end $$;
+revoke execute on function dg_game_rooms() from public, anon, authenticated;
+
+-- the chats a person is in. p_all: old game chats too (for search)
+create or replace function dg_chat_rooms(p_who uuid, p_role text, p_all boolean default false) returns text[]
 language sql stable security definer set search_path = public as $$
   select case when p_role = 'player' then array['ann','all'] else array['ann','cp','all'] end || coalesce((
     select array_agg(r.key) from dg_rooms r join dg_room_people x on x.room = r.key and x.account_id = p_who
-    where r.org_id = dg_org() and p_who = any(dg_chat_people(r.key))), '{}');
+    where r.org_id = dg_org() and p_who = any(dg_chat_people(r.key))), '{}')
+    || case when p_role = 'player' then '{}'::text[] else coalesce((select array_agg(r.key) from dg_rooms r where r.org_id = dg_org() and r.event_id is not null
+      and (p_all or r.day between (now() at time zone 'America/Detroit')::date - 2 and (now() at time zone 'America/Detroit')::date + 1)
+      and (not coalesce((r.ev->>'off')::boolean, false) or exists (select 1 from dg_pchat p where p.room = r.key))), '{}') end;
 $$;
 -- a started chat: its name, who's in it, and whether I can rename it or take people out
 create or replace function dg_room_info(g dg_rooms, p_me uuid) returns jsonb
 language sql stable security definer set search_path = public as $$
-  select jsonb_build_object('name', g.name, 'direct', g.direct,
-    'own', not g.direct and (g.by_id = p_me or (select role from dg_members where org_id = g.org_id and account_id = p_me) = 'coach'
+  select jsonb_build_object('name', g.name, 'direct', g.direct, 'ev', case when g.event_id is null then null else g.ev end,
+    'out', case when g.event_id is null then null else (select coalesce(jsonb_agg(split_part(p.name, ' ', 1) order by p.name), '[]'::jsonb) from dg_rsvp v join dg_players p on p.id = v.player_id where v.org_id = g.org_id and v.event_id = g.event_id) end,
+    'own', not g.direct and g.event_id is null and (g.by_id = p_me or (select role from dg_members where org_id = g.org_id and account_id = p_me) = 'coach'
            or (not g.by_id = any(dg_chat_people(g.key)) and (select role from dg_members where org_id = g.org_id and account_id = p_me) <> 'player')),
     'who', (select jsonb_agg(jsonb_build_object('u', left(md5(m.account_id::text), 10), 'n', dg_chat_name(m.account_id, u.name, m.role), 'r', m.role, 'me', m.account_id = p_me) order by m.role = 'player', u.name)
             from dg_members m join dg_users u on u.id = m.account_id where m.org_id = g.org_id and m.account_id = any(dg_chat_people(g.key))));
 $$;
-revoke execute on function dg_chat_rooms(uuid, text), dg_room_info(dg_rooms, uuid) from public, anon, authenticated;
+drop function if exists dg_chat_rooms(uuid, text);
+revoke execute on function dg_chat_rooms(uuid, text, boolean), dg_room_info(dg_rooms, uuid) from public, anon, authenticated;
 
 -- grown-ups: everyone they can start a chat with. 'par' = that player's parents, who come along.
 create or replace function dz_chat2_people(p_tok text) returns jsonb
@@ -265,6 +315,7 @@ begin
   select * into g from dg_rooms where key = p_room and org_id = dg_org();
   if g.key is null then raise exception 'bad_room'; end if;
   if (m.a).role = 'player' then raise exception 'grownups_only'; end if;
+  if g.event_id is not null then raise exception 'game_chat'; end if;
   if g.direct and p_do <> 'leave' then raise exception 'direct_chat'; end if;   -- what two people said stays between them: start a new group instead
   own := (dg_room_info(g, (m.a).id)->>'own')::boolean;
   if p_do = 'name' then
@@ -299,6 +350,8 @@ declare a dg_accounts; r text; s bigint; x dg_pchat; o jsonb := '[]'::jsonb; g d
 begin
   a := dg_me(p_tok);
   if a.status <> 'active' or a.role not in ('coach', 'parent', 'player') then raise exception 'parents_only'; end if;
+  perform dg_game_rooms();
+  perform dg_chat_due();
   foreach r in array dg_chat_rooms(a.id, a.role) loop
     s := dg_chat_seen0(a.id, r);
     x := null;
@@ -306,7 +359,7 @@ begin
     g := null;
     select * into g from dg_rooms where key = r;
     o := o || jsonb_build_object('room', r, 'by', x.name, 'mine', x.by_id = a.id, 'at', x.at, 'body', left(x.body, 120), 'photo', x.photo, 'poll', x.poll is not null, 'file', x.id is not null and exists (select 1 from dg_pchat_files f where f.msg_id = x.id),
-      'info', case when g.key is null then null else dg_room_info(g, a.id) end, 'made', g.at,
+      'info', case when g.key is null then null else dg_room_info(g, a.id) end, 'made', g.at, 'quiet', exists (select 1 from dg_room_mutes q where q.org_id = dg_org() and q.room = r and q.account_id = a.id),
       'new', (select count(*) from dg_pchat p where p.org_id = dg_org() and p.room = r and p.id > s and p.by_id <> a.id),
       'people', coalesce(array_length(dg_chat_people(r), 1), 0));
   end loop;
@@ -322,6 +375,7 @@ declare m record; me uuid; rp int := 0; mu timestamptz; ppl uuid[]; mx bigint; g
 begin
   select * into m from dg_chat_me(p_tok, p_room);
   me := (m.a).id;
+  perform dg_chat_due();
   if (m.a).role = 'coach' then select count(distinct msg_id) into rp from dg_pchat_reports where org_id = dg_org(); end if;
   select until into mu from dg_pchat_mutes where org_id = dg_org() and account_id = me and until > now();
   ppl := dg_chat_people(p_room);
@@ -336,7 +390,16 @@ begin
     where dg_pchat_seen.last_id < excluded.last_id;
   return jsonb_build_object('me', jsonb_build_object('id', me, 'name', m.nm, 'coach', (m.a).role = 'coach', 'role', (m.a).role, 'muted', mu),
     'reports', rp, 'safety', 1, 'people', coalesce(array_length(ppl, 1), 0), 'info', case when g.key is null then null else dg_room_info(g, me) end, 'more', hi is not null and hi < mx,
+    'quiet', exists (select 1 from dg_room_mutes q where q.org_id = dg_org() and q.room = p_room and q.account_id = me),
+    'pins', (select jsonb_agg(jsonb_build_object('id', q.id, 'by', q.name, 'u', left(md5(q.by_id::text), 10), 'body', left(q.body, 160)) order by q.pinned desc) from dg_pchat q where q.org_id = dg_org() and q.room = p_room and q.pinned is not null),
+    'later', (select count(*) from dg_pchat_later l where l.org_id = dg_org() and l.room = p_room and l.by_id = me and l.sent_id is null),
     'msgs', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'by', x.name, 'u', left(md5(x.by_id::text), 10), 'mine', x.by_id = me, 'body', x.body, 'at', x.at,
+        'pin', x.pinned is not null, 'tagme', me = any(x.tags),
+        'tags', (select jsonb_agg(u.name) from dg_users u where u.id = any(x.tags)),
+        'list', case when x.list is null then null else (select jsonb_agg(jsonb_build_object('t', i.v->>'t', 'n', (i.v->>'n')::int,
+            'me', exists (select 1 from dg_pchat_signs sg where sg.msg_id = x.id and sg.item = i.o - 1 and sg.account_id = me),
+            'who', (select coalesce(jsonb_agg(coalesce(nullif(u.name, ''), 'Someone') order by sg.at), '[]'::jsonb) from dg_pchat_signs sg join dg_users u on u.id = sg.account_id where sg.msg_id = x.id and sg.item = i.o - 1)) order by i.o)
+          from jsonb_array_elements(x.list) with ordinality i(v, o)) end,
         'photo', x.photo, 'edited', x.edited is not null,
         'file', (select jsonb_build_object('n', f.name, 't', f.type, 's', f.size) from dg_pchat_files f where f.msg_id = x.id),
         're', case when x.reply_to is null then null else coalesce((select jsonb_build_object('id', q.id, 'by', q.name, 'u', left(md5(q.by_id::text), 10), 'body', case when q.photo and q.body = '' then 'Photo' else left(q.body, 120) end) from dg_pchat q where q.id = x.reply_to and q.org_id = dg_org() and q.room = p_room), '{}'::jsonb) end,
@@ -348,13 +411,14 @@ begin
 end $$;
 
 drop function if exists dz_chat2_send(text, text, text, bigint, jsonb, text);
-create or replace function dz_chat2_send(p_tok text, p_room text, p_body text default '', p_reply bigint default null, p_poll jsonb default null, p_photo text default null, p_file uuid default null) returns jsonb
+drop function if exists dz_chat2_send(text, text, text, bigint, jsonb, text, uuid);
+create or replace function dz_chat2_send(p_tok text, p_room text, p_body text default '', p_reply bigint default null, p_poll jsonb default null, p_photo text default null, p_file uuid default null, p_list jsonb default null, p_tags jsonb default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare m record; b text := btrim(coalesce(p_body, '')); n int; why text; o jsonb; t text; i bigint; f dg_pchat_files;
+declare m record; b text := btrim(coalesce(p_body, '')); n int; why text; o jsonb; t text; i bigint; f dg_pchat_files; ls jsonb; tg uuid[];
 begin
   select * into m from dg_chat_me(p_tok, p_room);
   if p_room = 'ann' and (m.a).role <> 'coach' then raise exception 'coach_only'; end if;
-  if (p_poll is not null or p_photo is not null or p_file is not null) and (m.a).role = 'player' then raise exception 'grownups_only'; end if;
+  if (p_poll is not null or p_photo is not null or p_file is not null or p_list is not null) and (m.a).role = 'player' then raise exception 'grownups_only'; end if;
   if p_file is not null then
     select * into f from dg_pchat_files where id = p_file and by_id = (m.a).id and org_id = dg_org() and room = p_room and msg_id is null and not gone;
     if f.id is null or not exists (select 1 from storage.objects where bucket_id = 'chat-files' and name = f.path) then raise exception 'bad_file'; end if;
@@ -368,7 +432,15 @@ begin
     if o is null or jsonb_array_length(o) < 2 then raise exception 'bad_poll'; end if;
   end if;
   if p_photo is not null and (p_photo !~ '^data:image/(jpeg|webp);base64,[A-Za-z0-9+/=]+$' or length(p_photo) > 400000) then raise exception 'bad_photo'; end if;
-  t := b || ' ' || coalesce((select string_agg(v, ' ') from jsonb_array_elements_text(o) v), '');
+  if p_list is not null then
+    if jsonb_typeof(p_list) <> 'array' or jsonb_array_length(p_list) not between 1 and 20 then raise exception 'bad_list'; end if;
+    select jsonb_agg(jsonb_build_object('t', left(btrim(v->>'t'), 60), 'n', case when v->>'n' ~ '^\d{1,2}$' then greatest(1, least(30, (v->>'n')::int)) else 1 end)) into ls from jsonb_array_elements(p_list) v where btrim(coalesce(v->>'t', '')) <> '';
+    if ls is null then raise exception 'bad_list'; end if;
+  end if;
+  if jsonb_typeof(p_tags) = 'array' then   -- only people who are in this chat
+    select array_agg(q) into tg from unnest(dg_chat_people(p_room)) q where q <> (m.a).id and left(md5(q::text), 10) in (select jsonb_array_elements_text(p_tags));
+  end if;
+  t := b || ' ' || coalesce((select string_agg(v->>'t', ' ') from jsonb_array_elements(ls) v), '') || ' ' || coalesce((select string_agg(v, ' ') from jsonb_array_elements_text(o) v), '');
   why := dg_chat_block(t, (m.a).role);
   if why is not null then raise exception '%', why; end if;
   if p_reply is not null and not exists (select 1 from dg_pchat where id = p_reply and org_id = dg_org() and room = p_room) then p_reply := null; end if;
@@ -379,8 +451,8 @@ begin
     if n >= 30 then raise exception 'slow_down'; end if;
   end if;
   -- older app versions and the phone alert show the words only, so a photo with none says so
-  insert into dg_pchat(org_id, by_id, name, body, room, reply_to, poll, photo)
-    values (dg_org(), (m.a).id, m.nm, case when b <> '' then b when f.id is null then 'Sent a photo' when f.type = 'application/pdf' then 'Sent a PDF: ' || f.name when f.type = 'image/gif' then 'Sent a GIF' else 'Sent a video' end, p_room, p_reply, o, p_photo is not null) returning id into i;
+  insert into dg_pchat(org_id, by_id, name, body, room, reply_to, poll, photo, list, tags)
+    values (dg_org(), (m.a).id, m.nm, case when b <> '' then b when f.id is null then 'Sent a photo' when f.type = 'application/pdf' then 'Sent a PDF: ' || f.name when f.type = 'image/gif' then 'Sent a GIF' when f.type like 'audio/%' then 'Sent a voice message' else 'Sent a video' end, p_room, p_reply, o, p_photo is not null, ls, tg) returning id into i;
   if p_photo is not null then insert into dg_pchat_photos(msg_id, img) values (i, p_photo); end if;
   if f.id is not null then update dg_pchat_files set msg_id = i where id = f.id; end if;
   return jsonb_build_object('ok', true, 'id', i);
@@ -394,7 +466,7 @@ begin
   select * into m from dg_chat_me(p_tok, p_room);
   select * into x from dg_pchat where id = p_id and org_id = dg_org() and room = p_room and by_id = (m.a).id for update;
   if x.id is null then raise exception 'gone'; end if;
-  if x.poll is not null or x.at < now() - interval '1 day' then raise exception 'too_late'; end if;
+  if x.poll is not null or x.list is not null or x.at < now() - interval '1 day' then raise exception 'too_late'; end if;
   if b = '' then raise exception 'empty'; end if;
   if length(b) > 1000 then raise exception 'too_long'; end if;
   if exists (select 1 from dg_pchat_mutes where org_id = dg_org() and account_id = (m.a).id and until > now()) then raise exception 'muted'; end if;
@@ -416,13 +488,125 @@ begin
   if a.status <> 'active' or a.role not in ('coach', 'parent', 'player') then raise exception 'parents_only'; end if;
   if length(q) < 2 then return jsonb_build_object('hits', '[]'::jsonb); end if;
   q := '%' || replace(replace(replace(left(q, 80), '\', '\\'), '%', '\%'), '_', '\_') || '%';
-  rooms := dg_chat_rooms(a.id, a.role);
+  rooms := dg_chat_rooms(a.id, a.role, true);
   return jsonb_build_object('hits', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'room', x.room, 'by', x.name, 'u', left(md5(x.by_id::text), 10), 'mine', x.by_id = a.id, 'body', x.body, 'at', x.at, 'file', x.fn) order by x.id desc)
     from (select p.*, f.name fn from dg_pchat p left join dg_pchat_files f on f.msg_id = p.id
-          where p.org_id = dg_org() and p.room = any(rooms) and (p.body ilike q or p.name ilike q or f.name ilike q or p.poll::text ilike q) order by p.id desc limit 50) x), '[]'::jsonb));
+          where p.org_id = dg_org() and p.room = any(rooms) and (p.body ilike q or p.name ilike q or f.name ilike q or p.poll::text ilike q or exists (select 1 from jsonb_array_elements(p.list) v where v->>'t' ilike q)) order by p.id desc limit 50) x), '[]'::jsonb));
 end $$;
 
--- ---------- PDFs, GIFs and videos: only the chat-files Edge Function calls these ----------
+-- phone alerts for one chat, on or off, for me. It still counts what's new.
+create or replace function dz_chat2_mute(p_tok text, p_room text, p_on boolean) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare m record;
+begin
+  select * into m from dg_chat_me(p_tok, p_room);
+  if p_room = 'ann' then raise exception 'bad_room'; end if;
+  if p_on then insert into dg_room_mutes(org_id, room, account_id) values (dg_org(), p_room, (m.a).id) on conflict do nothing;
+  else delete from dg_room_mutes where org_id = dg_org() and room = p_room and account_id = (m.a).id; end if;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- keep a message at the top: coaches anywhere, and any grown-up in a chat people started or a game chat. Five at most.
+create or replace function dz_chat2_pin(p_tok text, p_room text, p_id bigint, p_on boolean) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare m record;
+begin
+  select * into m from dg_chat_me(p_tok, p_room);
+  if (m.a).role = 'player' then raise exception 'grownups_only'; end if;
+  if (m.a).role <> 'coach' and p_room in ('ann', 'cp', 'all') then raise exception 'coach_pins'; end if;
+  if p_on and (select count(*) from dg_pchat where org_id = dg_org() and room = p_room and pinned is not null and id <> p_id) >= 5 then raise exception 'pins_full'; end if;
+  update dg_pchat set pinned = case when p_on then now() end where id = p_id and org_id = dg_org() and room = p_room;
+  if not found then raise exception 'gone'; end if;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- take a spot on a sign-up list, or give it back
+create or replace function dz_chat2_sign(p_tok text, p_room text, p_id bigint, p_item int) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare m record; k jsonb;
+begin
+  select * into m from dg_chat_me(p_tok, p_room);
+  select list into k from dg_pchat where id = p_id and org_id = dg_org() and room = p_room for update;   -- two people can't take the last spot
+  if k is null then raise exception 'gone'; end if;
+  if p_item is null or p_item < 0 or p_item >= jsonb_array_length(k) then raise exception 'bad_list'; end if;
+  delete from dg_pchat_signs where msg_id = p_id and item = p_item and account_id = (m.a).id;
+  if not found then
+    if (select count(*) from dg_pchat_signs where msg_id = p_id and item = p_item) >= (k->p_item->>'n')::int then raise exception 'spot_taken'; end if;
+    insert into dg_pchat_signs(msg_id, item, account_id) values (p_id, p_item, (m.a).id);
+  end if;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- who's in this chat (for @mentions)
+create or replace function dz_chat2_who(p_tok text, p_room text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare m record;
+begin
+  select * into m from dg_chat_me(p_tok, p_room);
+  return jsonb_build_object('who', coalesce((select jsonb_agg(jsonb_build_object('u', left(md5(g.account_id::text), 10), 'n', dg_chat_name(g.account_id, u.name, g.role), 'r', g.role) order by u.name)
+    from dg_members g join dg_users u on u.id = g.account_id where g.org_id = dg_org() and g.account_id = any(dg_chat_people(p_room)) and g.account_id <> (m.a).id), '[]'::jsonb));
+end $$;
+
+-- every photo and file in a chat, newest first
+create or replace function dz_chat2_media(p_tok text, p_room text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare m record;
+begin
+  select * into m from dg_chat_me(p_tok, p_room);
+  return jsonb_build_object('items', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'by', x.name, 'u', left(md5(x.by_id::text), 10), 'mine', x.by_id = (m.a).id, 'at', x.at, 'photo', x.photo,
+      'file', case when x.fn is null then null else jsonb_build_object('n', x.fn, 't', x.ft, 's', x.fs) end) order by x.id desc)
+    from (select p.*, f.name fn, f.type ft, f.size fs from dg_pchat p left join dg_pchat_files f on f.msg_id = p.id
+          where p.org_id = dg_org() and p.room = p_room and (p.photo or f.id is not null) order by p.id desc limit 120) x), '[]'::jsonb));
+end $$;
+
+-- ---------- send later ----------
+create or replace function dz_chat2_later(p_tok text, p_room text, p_do text, p_body text default '', p_at timestamptz default null, p_id uuid default null, p_site text default 'live') returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare m record; b text := btrim(coalesce(p_body, '')); why text;
+begin
+  select * into m from dg_chat_me(p_tok, p_room);
+  if (m.a).role = 'player' then raise exception 'grownups_only'; end if;
+  if p_do = 'add' then
+    if p_room = 'ann' and (m.a).role <> 'coach' then raise exception 'coach_only'; end if;
+    if exists (select 1 from dg_pchat_mutes where org_id = dg_org() and account_id = (m.a).id and until > now()) then raise exception 'muted'; end if;
+    if b = '' then raise exception 'empty'; end if;
+    if length(b) > 1000 then raise exception 'too_long'; end if;
+    if p_at is null or p_at < now() - interval '1 minute' or p_at > now() + interval '60 days' then raise exception 'bad_time'; end if;
+    why := dg_chat_block(b, (m.a).role); if why is not null then raise exception '%', why; end if;
+    if (select count(*) from dg_pchat_later where by_id = (m.a).id and sent_id is null) >= 20 then raise exception 'slow_down'; end if;
+    insert into dg_pchat_later(org_id, room, by_id, body, due, site) values (dg_org(), p_room, (m.a).id, b, p_at, case when p_site = 'test' then 'test' else 'live' end);
+  elsif p_do = 'cancel' then
+    delete from dg_pchat_later where id = p_id and by_id = (m.a).id and org_id = dg_org() and sent_id is null;
+    if not found then raise exception 'gone'; end if;
+  end if;
+  return jsonb_build_object('later', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'body', body, 'at', due) order by due) from dg_pchat_later
+    where org_id = dg_org() and room = p_room and by_id = (m.a).id and sent_id is null), '[]'::jsonb));
+end $$;
+
+-- post what's due. Runs every minute, and whenever someone opens the chat. Someone who left or was paused doesn't post.
+create or replace function dg_chat_due() returns int
+language plpgsql security definer set search_path = public as $$
+declare x dg_pchat_later; g dg_members; u dg_users; was text := coalesce(current_setting('dg.org', true), ''); i bigint; n int := 0;
+begin
+  for x in select * from dg_pchat_later where sent_id is null and due <= now() order by due limit 50 for update skip locked loop
+    perform set_config('dg.org', x.org_id::text, true);
+    g := null; u := null;
+    select * into g from dg_members where org_id = x.org_id and account_id = x.by_id and status = 'active';
+    select * into u from dg_users where id = x.by_id;
+    if g.account_id is null or not x.by_id = any(dg_chat_people(x.room)) or (x.room = 'ann' and g.role <> 'coach')
+       or exists (select 1 from dg_pchat_mutes where org_id = x.org_id and account_id = x.by_id and until > now()) then
+      delete from dg_pchat_later where id = x.id; continue;
+    end if;
+    insert into dg_pchat(org_id, by_id, name, body, room) values (x.org_id, x.by_id, dg_chat_name(x.by_id, u.name, g.role), x.body, x.room) returning id into i;
+    update dg_pchat_later set sent_id = i, pushed = due < now() - interval '1 hour' where id = x.id;
+    n := n + 1;
+  end loop;
+  perform set_config('dg.org', was, true);
+  delete from dg_pchat_later where pushed and due < now() - interval '7 days';
+  return n;
+end $$;
+
+-- ---------- PDFs, GIFs, videos and voice: only the chat-files Edge Function calls these ----------
 create or replace function dg_file_start(p_tok text, p_room text, p_name text, p_type text, p_size bigint) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare m record; f dg_pchat_files; n bigint; ext text; mb int; nm text := left(btrim(regexp_replace(coalesce(p_name, ''), '[[:cntrl:]<>"\\/]+', ' ', 'g')), 80);
@@ -431,9 +615,9 @@ begin
   if (m.a).role = 'player' then raise exception 'grownups_only'; end if;
   if p_room = 'ann' and (m.a).role <> 'coach' then raise exception 'coach_only'; end if;
   if exists (select 1 from dg_pchat_mutes where org_id = dg_org() and account_id = (m.a).id and until > now()) then raise exception 'muted'; end if;
-  ext := case p_type when 'application/pdf' then 'pdf' when 'image/gif' then 'gif' when 'video/mp4' then 'mp4' when 'video/quicktime' then 'mov' when 'video/webm' then 'webm' end;
+  ext := case p_type when 'application/pdf' then 'pdf' when 'image/gif' then 'gif' when 'video/mp4' then 'mp4' when 'video/quicktime' then 'mov' when 'video/webm' then 'webm' when 'audio/mp4' then 'm4a' when 'audio/webm' then 'weba' end;
   if ext is null then raise exception 'bad_file'; end if;
-  mb := case ext when 'pdf' then 20 when 'gif' then 10 else 50 end;
+  mb := case ext when 'pdf' then 20 when 'gif' then 10 when 'm4a' then 10 when 'weba' then 10 else 50 end;
   if coalesce(p_size, 0) <= 0 or p_size > mb * 1048576 then raise exception 'too_big'; end if;
   if dg_chat_block(nm, 'parent') is not null then raise exception 'bad_words'; end if;
   select count(*) into n from dg_pchat_files where by_id = (m.a).id and at > now() - interval '1 day';
@@ -535,6 +719,55 @@ begin
     'phones', (select count(*) from dg_push where account_id = u.id));
 end $$;
 
+-- a chat message: who hears about it. A muted chat stays quiet, unless the message @mentions you.
+create or replace function dg_chat_plan(p_msg bigint) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare c dg_pchat; o dg_orgs; who uuid[]; tg uuid[]; k text; title text; body text; path text; tail text; hr int := extract(hour from now() at time zone 'America/Detroit');
+begin
+  select * into c from dg_pchat where id = p_msg;
+  if c.id is null then raise exception 'nothing_to_send'; end if;
+  perform set_config('dg.org', c.org_id::text, true);
+  select * into o from dg_orgs where id = c.org_id;
+  who := array_remove(dg_chat_people(c.room), c.by_id);
+  if c.room = 'ann' then   -- posted in Chat > Announcements: an announcement, not chat
+    k := 'ann'; title := '📣 ' || regexp_replace(c.name, ' \(Coach\)$', ''); body := left(regexp_replace(c.body, '\s+', ' ', 'g'), 280); path := 'app/#go=znews'; tg := '{}'; tail := '';
+  else
+    k := 'chat'; tg := array(select x from unnest(c.tags) x where x = any(who));
+    tail := case c.room when 'all' then ' · Everyone' when 'cp' then ' · Coaches & parents' else
+      coalesce((select case when r.direct then '' when r.name = '' then ' · Group chat' else ' · ' || r.name end from dg_rooms r where r.key = c.room), '') end;
+    title := '💬 ' || c.name || tail; body := left(regexp_replace(c.body, '\s+', ' ', 'g'), 140); path := 'parents-chat/#' || c.room;
+  end if;
+  insert into dg_push_inbox(account_id, org_id, kind, title, body, path)
+    select x, c.org_id, k, left(case when x = any(tg) then '💬 ' || c.name || ' mentioned you' || tail else title end, 80), left(body, 300), path from unnest(who) x;
+  if random() < 0.05 then delete from dg_push_inbox where at < now() - interval '30 days'; end if;
+  who := array(select x from unnest(who) x
+    where coalesce((select coalesce(p.kinds->>k, case when k = 'chat' then p.kinds->>'ann' end)::boolean from dg_push_prefs p where p.account_id = x), true)
+      and (k = 'ann' or x = any(tg) or not exists (select 1 from dg_room_mutes q where q.org_id = c.org_id and q.room = c.room and q.account_id = x)));
+  -- quiet hours: chat (never announcements or schedule changes) stays off phones from 8 PM to 8 AM. It's still in the bell.
+  if k = 'chat' and (hr >= 20 or hr < 8) then
+    who := array(select x from unnest(who) x where not coalesce((select (p.kinds->>'quiet')::boolean from dg_push_prefs p where p.account_id = x), true));
+  end if;
+  insert into dg_push_log(sender, kind, org_id, sent) values (c.by_id, 'chat', c.org_id, coalesce(array_length(who, 1), 0));
+  return jsonb_build_object('title', left(title, 80), 'body', left(body, 300), 'path', path, 'tag', case when k = 'ann' then 'ann-' || c.id else 'chat-' || c.room end,
+    'team', case when o.id is null then '' else trim(o.name || ' ' || o.age) end,
+    'subs', coalesce((select jsonb_agg(jsonb_build_object('endpoint', s.endpoint, 'keys', jsonb_build_object('p256dh', s.p256dh, 'auth', s.auth)))
+                      from dg_push s where s.account_id = any(who)), '[]'::jsonb));
+end $$;
+-- the alerts for messages that were sent later, each handed out once (the push Edge Function asks)
+create or replace function dg_push_due() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare x dg_pchat_later; o jsonb := '[]'::jsonb;
+begin
+  perform dg_chat_due();
+  for x in select * from dg_pchat_later where sent_id is not null and not pushed limit 50 for update skip locked loop
+    update dg_pchat_later set pushed = true where id = x.id;
+    if exists (select 1 from dg_pchat where id = x.sent_id) then o := o || (dg_chat_plan(x.sent_id) || jsonb_build_object('site', x.site)); end if;
+  end loop;
+  return o;
+end $$;
+revoke execute on function dg_chat_plan(bigint), dg_push_due(), dg_chat_due() from public, anon, authenticated;
+grant execute on function dg_push_due() to service_role;
+
 -- who gets a notification and what it says: as in basepaths-push.sql, plus quiet hours and the player's name on a join request
 create or replace function dg_push_plan(p_tok text, p_kind text, p_data jsonb default '{}'::jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
@@ -582,15 +815,7 @@ begin
   elsif p_kind = 'chat' then
     select * into c from dg_pchat where org_id = org and by_id = a.id and at > now() - interval '3 minutes' order by id desc limit 1;
     if c.id is null then raise exception 'nothing_to_send'; end if;
-    if c.room = 'ann' then   -- posted in Chat > Announcements (basepaths-announcements.sql): an announcement, not chat
-      if a.role <> 'coach' then raise exception 'not_coach'; end if;
-      pk := 'ann'; roles := array['player','parent','coach']; title := '📣 ' || a.name; body := left(regexp_replace(c.body, '\s+', ' ', 'g'), 280); path := 'app/#go=znews'; tag := 'ann-' || c.id;
-    else
-    pk := 'chat'; who := array_remove(dg_chat_people(c.room), a.id);
-    title := '💬 ' || c.name || case c.room when 'all' then ' · Everyone' when 'cp' then ' · Coaches & parents' else
-      coalesce((select case when r.direct then '' when r.name = '' then ' · Group chat' else ' · ' || r.name end from dg_rooms r where r.key = c.room), '') end;
-    body := left(regexp_replace(c.body, '\s+', ' ', 'g'), 140); path := 'parents-chat/#' || c.room; tag := 'chat-' || c.room;
-    end if;
+    return dg_chat_plan(c.id);
   elsif p_kind = 'join' then
     pk := 'coach'; roles := array['coach']; title := '✋ Team request';
     body := a.name || ' asked to join as a ' || coalesce((select case m.role when 'fan' then 'family member' else m.role end from dg_members m where m.org_id = org and m.account_id = a.id), 'member');
@@ -629,11 +854,6 @@ begin
       where coalesce((select coalesce(p.kinds->>pk, case when pk = 'chat' then p.kinds->>'ann' end)::boolean from dg_push_prefs p where p.account_id = x), true));
   end if;
 
-  -- quiet hours: chat (never announcements or schedule changes) stays off phones from 8 PM to 8 AM. It's still in the bell.
-  if pk = 'chat' and (extract(hour from now() at time zone 'America/Detroit') >= 20 or extract(hour from now() at time zone 'America/Detroit') < 8) then
-    who := array(select x from unnest(who) x where not coalesce((select (p.kinds->>'quiet')::boolean from dg_push_prefs p where p.account_id = x), true));
-  end if;
-
   insert into dg_push_log(sender, kind, org_id, sent) values (a.id, p_kind, org, coalesce(array_length(who, 1), 0));
   return jsonb_build_object(
     'title', left(title, 80), 'body', left(body, 300), 'path', path, 'tag', tag,
@@ -644,6 +864,21 @@ end $$;
 
 revoke execute on function dg_push_plan(text, text, jsonb) from public, anon, authenticated;
 grant execute on function dg_push_plan(text, text, jsonb) to service_role;
-revoke execute on function dz_join_note(text, uuid, text), dz_join_notes(text), dz_chat2_rooms(text), dz_chat2_get(text, bigint, text, bigint), dz_chat2_send(text, text, text, bigint, jsonb, text, uuid), dz_chat2_people(text), dz_chat2_new(text, jsonb, text), dz_chat2_room_set(text, text, text, text, jsonb), dz_chat2_edit(text, text, bigint, text), dz_chat2_search(text, text), dz_chat2_react(text, text, bigint, text), dz_chat2_vote(text, text, bigint, int), dz_chat2_photo(text, text, bigint), dz_push_clear(text, bigint, bigint) from public;
-grant execute on function dz_join_note(text, uuid, text), dz_join_notes(text), dz_chat2_rooms(text), dz_chat2_get(text, bigint, text, bigint), dz_chat2_send(text, text, text, bigint, jsonb, text, uuid), dz_chat2_people(text), dz_chat2_new(text, jsonb, text), dz_chat2_room_set(text, text, text, text, jsonb), dz_chat2_edit(text, text, bigint, text), dz_chat2_search(text, text), dz_chat2_react(text, text, bigint, text), dz_chat2_vote(text, text, bigint, int), dz_chat2_photo(text, text, bigint), dz_push_clear(text, bigint, bigint), dz_push_prefs(text, jsonb) to anon, authenticated;
+revoke execute on function dz_join_note(text, uuid, text), dz_join_notes(text), dz_chat2_rooms(text), dz_chat2_get(text, bigint, text, bigint), dz_chat2_send(text, text, text, bigint, jsonb, text, uuid, jsonb, jsonb), dz_chat2_mute(text, text, boolean), dz_chat2_pin(text, text, bigint, boolean), dz_chat2_sign(text, text, bigint, int), dz_chat2_who(text, text), dz_chat2_media(text, text), dz_chat2_later(text, text, text, text, timestamptz, uuid, text), dz_chat2_people(text), dz_chat2_new(text, jsonb, text), dz_chat2_room_set(text, text, text, text, jsonb), dz_chat2_edit(text, text, bigint, text), dz_chat2_search(text, text), dz_chat2_react(text, text, bigint, text), dz_chat2_vote(text, text, bigint, int), dz_chat2_photo(text, text, bigint), dz_push_clear(text, bigint, bigint) from public;
+grant execute on function dz_join_note(text, uuid, text), dz_join_notes(text), dz_chat2_rooms(text), dz_chat2_get(text, bigint, text, bigint), dz_chat2_send(text, text, text, bigint, jsonb, text, uuid, jsonb, jsonb), dz_chat2_mute(text, text, boolean), dz_chat2_pin(text, text, bigint, boolean), dz_chat2_sign(text, text, bigint, int), dz_chat2_who(text, text), dz_chat2_media(text, text), dz_chat2_later(text, text, text, text, timestamptz, uuid, text), dz_chat2_people(text), dz_chat2_new(text, jsonb, text), dz_chat2_room_set(text, text, text, text, jsonb), dz_chat2_edit(text, text, bigint, text), dz_chat2_search(text, text), dz_chat2_react(text, text, bigint, text), dz_chat2_vote(text, text, bigint, int), dz_chat2_photo(text, text, bigint), dz_push_clear(text, bigint, bigint), dz_push_prefs(text, jsonb) to anon, authenticated;
+
+-- every minute: post what's due, and ask for its phone alerts. If your project can't switch these on, messages still
+-- go out the next time anyone opens the chat, just without an alert.
+do $do$
+begin
+  create extension if not exists pg_cron;
+  create extension if not exists pg_net;
+  perform cron.schedule('basepaths-chat-later', '* * * * *', $c$
+    select public.dg_chat_due();
+    select net.http_post(url := 'https://xyteghqsegpbywmylmdz.supabase.co/functions/v1/push',
+      headers := '{"Content-Type":"application/json","apikey":"sb_publishable_pEL9sXmNbJ1fOln4-3qnRA_5gGxcnFV"}'::jsonb, body := '{"action":"due"}'::jsonb)
+    where exists (select 1 from public.dg_pchat_later where sent_id is not null and not pushed and due > now() - interval '10 minutes');
+  $c$);
+exception when others then raise notice 'Send later: the every-minute timer is not on (%). Messages go out when someone opens the chat.', sqlerrm;
+end $do$;
 notify pgrst, 'reload schema';
