@@ -47,6 +47,10 @@ def make(id,name,men,shots,things=(),set='field',floor=None,dirt=(),chalk=(),lin
     men=[dict(m) for m in men];n=max(m['a'].n for m in men);ts=[];steps=[];t=0;cam=[];TR=[]
     for m in men:
         if m['a'].n<n:m['a']=join(m['a'],hold(m['a'],(n-m['a'].n)/FPS+.05),mix=.03)
+    # every clip runs 15 to 20 seconds: the slow-motion parts give or take the difference
+    tot=sum((s.t1-s.t0)/s.speed+s.hold+s.hold0 for s in shots);sl=[s for s in shots if s.speed<.8] or shots;st=sum((s.t1-s.t0)/s.speed for s in sl);want=min(max(tot,15.4),19.6)
+    if abs(want-tot)>.01:
+        for s in sl:s.speed/=max(.4,(st+want-tot)/st)
     for j,s in enumerate(shots):
         dur=(s.t1-s.t0)/s.speed;k=max(2,int(round(dur*fps)));x=np.concatenate([np.full(int(s.hold0*fps),s.t0),np.linspace(s.t0,s.t1,k,endpoint=False),np.full(int(s.hold*fps),s.t1-1e-3)]);f0=len(ts);ts+=x.tolist();k=len(x)
         P=[];fr=np.unique(np.clip((np.linspace(s.t0,s.t1,24)*FPS).astype(int),0,n-1))
