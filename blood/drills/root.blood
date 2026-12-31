@@ -1,0 +1,271 @@
+/// What the web page calls. It passes the memory it owns; nothing is kept here between calls.
+///
+/// A clip, after `c_unpack`, is whole numbers of 2 bytes each, in this order:
+///   head: 16 numbers. frames, frames a second, players, things, then zeros.
+///   for every player: 8 numbers of his own, then his track, then how much of each cloth fold (head 4 says how many).
+///   for every thing (ball, bat, bucket...): 8 numbers of its own, then its track.
+///   the camera's track.
+/// A track is stored channel by channel, each number the change from the frame before, so it packs small.
+namespace drills
+
+pub const BONES: u64 = 24
+pub const FINGERS: u64 = 30
+pub const ALL: u64 = 54
+/// Channels in a player's track: where his hips are, 24 turns, then two hand shapes and a mix for each hand.
+pub const MAN: u64 = 105
+pub const THING: u64 = 8
+pub const CAMERA: u64 = 7
+pub const HEAD: u64 = 16
+pub const OWN: u64 = 8
+
+const PARENT: [u64; 54] = [0, 0, 1, 2, 3, 4, 3, 6, 7, 8, 8, 3, 11, 12, 13, 13, 0, 16, 17, 18, 0, 20, 21, 22,
+    10, 24, 25, 10, 27, 28, 10, 30, 31, 10, 33, 34, 10, 36, 37, 15, 39, 40, 15, 42, 43, 15, 45, 46, 15, 48, 49, 15, 51, 52]
+
+/// Unpacks a gzipped clip and undoes the changes, so every number stands on its own. Returns how many numbers, 0 if it is bad.
+@export("c_unpack")
+pub fn c_unpack(packed: [u8], mut raw: [u8], mut out: [i16]) -> u32 {
+    let all = std.compress.gzip.decompress(packed, raw.len()) catch { _ => return 0 }
+    let n = all.len() / 2
+    if n > out.len() || n < HEAD { return 0 }
+    for i in 0..n {
+        let v = all[i * 2].to_i32() + all[i * 2 + 1].to_i32() * 256
+        out[i] = (if v > 32767 { v - 65536 } else { v }).to_i16()
+    }
+    let frames = out[0].to_u64()
+    let men = out[2].to_u64()
+    let things = out[3].to_u64()
+    let folds = out[4].to_u64()
+    let at = HEAD
+    for _ in 0..men { at = add_up(mut out, at + OWN, frames, MAN + folds) }
+    for _ in 0..things { at = add_up(mut out, at + OWN, frames, THING) }
+    at = add_up(mut out, at, frames, CAMERA)
+    if at > n { return 0 }
+    n.to_u32()
+}
+
+fn add_up(mut out: [i16], at: u64, frames: u64, channels: u64) -> u64 {
+    let end = at + frames * channels
+    if end > out.len() { return end }
+    for c in 0..channels {
+        for f in 1..frames {
+            let i = at + c * frames + f
+            let v = out[i].to_i32() + out[i - 1].to_i32()
+            let w = if v > 32767 { v - 65536 } else if v < -32768 { v + 65536 } else { v }
+            out[i] = w.to_i16()
+        }
+    }
+    end
+}
+
+@repr(C) @derive(Copy)
+struct When { f: u64, g: u64, t: f32, n: u64 }
+
+fn one(clip: [i16], at: u64, w: When, c: u64) -> f32 {
+    let a = clip[at + c * w.n + w.f].to_f32()
+    let b = clip[at + c * w.n + w.g].to_f32()
+    a + (b - a) * w.t
+}
+
+fn turn_at(clip: [i16], at: u64, w: When, c: u64) -> Q4 {
+    let k: f32 = 1.0 / 32000.0
+    let a = Q4 { x: clip[at + c * w.n + w.f].to_f32() * k, y: clip[at + (c + 1) * w.n + w.f].to_f32() * k, z: clip[at + (c + 2) * w.n + w.f].to_f32() * k, w: clip[at + (c + 3) * w.n + w.f].to_f32() * k }
+    let b = Q4 { x: clip[at + c * w.n + w.g].to_f32() * k, y: clip[at + (c + 1) * w.n + w.g].to_f32() * k, z: clip[at + (c + 2) * w.n + w.g].to_f32() * k, w: clip[at + (c + 3) * w.n + w.g].to_f32() * k }
+    blend(a, b, w.t)
+}
+
+fn spot(p: [f32], at: u64) -> V3 { v3(p[at], p[at + 1], p[at + 2]) }
+
+pub fn both(a: Q4, b: Q4) -> Q4 {
+    Q4 {
+        x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
+        y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
+        z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
+        w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
+    }
+}
+
+/// One joint of a finger, somewhere between two hand shapes. `shapes` holds 30 turns for each shape.
+fn finger(shapes: [f32], a: u64, b: u64, t: f32, i: u64) -> Q4 {
+    let p = (a * FINGERS + i) * 4
+    let q = (b * FINGERS + i) * 4
+    if p + 4 > shapes.len() || q + 4 > shapes.len() { return Q4 { x: 0.0, y: 0.0, z: 0.0, w: 1.0 } }
+    blend(Q4 { x: shapes[p], y: shapes[p + 1], z: shapes[p + 2], w: shapes[p + 3] }, Q4 { x: shapes[q], y: shapes[q + 1], z: shapes[q + 2], w: shapes[q + 3] }, t)
+}
+
+fn write_bone(q: Q4, t: V3, big: f32, mut out: [f32], at: u64) {
+    if out.len() < at + 12 { return }
+    let x = turn(q, v3(big, 0.0, 0.0))
+    let y = turn(q, v3(0.0, big, 0.0))
+    let z = turn(q, v3(0.0, 0.0, big))
+    let m: [f32; 12] = [x.x, y.x, z.x, t.x, x.y, y.y, z.y, t.y, x.z, y.z, z.z, t.z]
+    for i in 0..12 { out[at + i] = m[i] }
+}
+
+pub const O_THING: u64 = 64
+pub const O_MEN: u64 = 384
+pub const MAN_OUT: u64 = 648
+
+/// The two frames around a moment. Shots cut from one to the next, so nothing is ever mixed across a cut.
+fn moment(clip: [i16], f: u64, t: f32) -> When {
+    let n = clip[0].to_u64()
+    let at = HEAD + clip[2].to_u64() * (OWN + n * (MAN + clip[4].to_u64())) + clip[3].to_u64() * (OWN + n * THING)
+    let g = if f + 1 < n { f + 1 } else { f }
+    let jump = std.f32.abs(clip[at + f].to_f32() - clip[at + g].to_f32()) + std.f32.abs(clip[at + 2 * n + f].to_f32() - clip[at + 2 * n + g].to_f32())
+    if jump > 400.0 { When { f, g: f, t: 0.0, n } } else { When { f, g, t, n } }
+}
+
+/// One player's shirt and pants at `time`: where every cloth point has moved to and which way it faces, 8 numbers a point.
+/// `rest` is the resting points then the mean push (3 numbers each), `amount` how big each fold shape is, `tris` the triangles,
+/// `shapes` the fold shapes themselves. The first `split` points are the shirt with its own `shirt` folds, the rest are the pants.
+@export("c_cloth")
+pub fn c_cloth(clip: [i16], man: u32, time: f32, rest: [f32], amount: [f32], tris: [u16], shapes: [i8], split: u32, shirt: u32, mut out: [f32]) -> u32 {
+    if clip.len() < HEAD || clip[4] == 0 { return 0 }
+    let n = clip[0].to_u64()
+    let folds = clip[4].to_u64()
+    let points = rest.len() / 6
+    if out.len() < points * 8 || amount.len() < folds { return 0 }
+    let at_ = clamp(time * clip[1].to_f32(), 0.0, n.to_f32() - 1.0)
+    let f = at_.to_u64()
+    let w = moment(clip, f, at_ - f.to_f32())
+    let at = HEAD + man.to_u64() * (OWN + n * (MAN + folds)) + OWN + n * MAN
+    let first = split.to_u64()
+    for i in 0..points {
+        for k in 0..3 { out[i * 8 + k] = rest[i * 3 + k] + rest[(points + i) * 3 + k] }
+        for k in 3..8 { out[i * 8 + k] = 0.0 }
+    }
+    let base: u64 = 0
+    for c in 0..folds {
+        let top = c < shirt.to_u64()
+        let from: u64 = if top { 0 } else { first }
+        let to = if top { first } else { points }
+        let a = one(clip, at, w, c) * amount[c] * 0.001
+        for i in from..to {
+            let p = base + (i - from) * 3
+            out[i * 8] += a * shapes[p].to_f32()
+            out[i * 8 + 1] += a * shapes[p + 1].to_f32()
+            out[i * 8 + 2] += a * shapes[p + 2].to_f32()
+        }
+        base += (to - from) * 3
+    }
+    for t in 0..(tris.len() / 3) {
+        let a = tris[t * 3].to_u64() * 8
+        let b = tris[t * 3 + 1].to_u64() * 8
+        let c = tris[t * 3 + 2].to_u64() * 8
+        let p = v3(out[a], out[a + 1], out[a + 2])
+        let q = cross(less(v3(out[b], out[b + 1], out[b + 2]), p), less(v3(out[c], out[c + 1], out[c + 2]), p))
+        for v in [a, b, c] {
+            out[v + 4] += q.x
+            out[v + 5] += q.y
+            out[v + 6] += q.z
+        }
+    }
+    for i in 0..points {
+        let q = unit(v3(out[i * 8 + 4], out[i * 8 + 5], out[i * 8 + 6]))
+        out[i * 8] -= rest[i * 3]
+        out[i * 8 + 1] -= rest[i * 3 + 1]
+        out[i * 8 + 2] -= rest[i * 3 + 2]
+        out[i * 8 + 4] = q.x
+        out[i * 8 + 5] = q.y
+        out[i * 8 + 6] = q.z
+    }
+    points.to_u32()
+}
+
+/// The picture at `time` seconds. `yaw`, `up` and `near` are the viewer walking around the player:
+/// radians around, radians up, and how much closer (1 is where the clip puts the camera).
+/// out: 0 view, 16 eye, 19 time, 20 and 36 the two lamps, 52 what the camera looks at;
+/// from 64 each thing's 3x4 (12 each, up to 26); from 384 each player's 54 bones.
+@export("c_frame")
+pub fn c_frame(clip: [i16], joints: [f32], shapes: [f32], time: f32, aspect: f32, yaw: f32, up: f32, near: f32, mut out: [f32]) -> u32 {
+    if clip.len() < HEAD || out.len() < O_MEN { return 0 }
+    let frames = clip[0].to_u64()
+    if frames < 1 { return 0 }
+    let at_ = clamp(time * clip[1].to_f32(), 0.0, frames.to_f32() - 1.0)
+    let f = at_.to_u64()
+    let w = moment(clip, f, at_ - f.to_f32())
+    let men = clip[2].to_u64()
+    let things = clip[3].to_u64()
+    let folds = clip[4].to_u64()
+    let at = HEAD
+    let mid = v3(0.0, 0.0, 0.0)
+    for m in 0..men {
+        let big = clip[at + 1].to_f32() * 0.001
+        at += OWN
+        if out.len() >= O_MEN + (m + 1) * MAN_OUT { 
+            let hips = pose(clip, at, w, big, joints, shapes, mut out, O_MEN + m * MAN_OUT)
+            mid = add(mid, times(hips, 1.0 / men.to_f32()))
+        }
+        at += frames * (MAN + folds)
+    }
+    for i in 0..things {
+        at += OWN
+        let p = times(v3(one(clip, at, w, 0), one(clip, at, w, 1), one(clip, at, w, 2)), 0.001)
+        let q = turn_at(clip, at, w, 3)
+        // a thing that isn't in the picture yet is shrunk to nothing; it never glides in from where it was
+        let here = if clip[at + 7 * frames + w.f] != 0 && clip[at + 7 * frames + w.g] != 0 { clip[at + 7 * frames + w.f].to_f32() * 0.001 } else { 0.0 }
+        write_bone(q, p, here, mut out, O_THING + i * 12)
+        at += frames * THING
+    }
+    let c = w
+    let eye = times(v3(one(clip, at, c, 0), one(clip, at, c, 1), one(clip, at, c, 2)), 0.001)
+    let look = times(v3(one(clip, at, c, 3), one(clip, at, c, 4), one(clip, at, c, 5)), 0.001)
+    let fov = one(clip, at, c, 6) * 0.0001
+    let d = less(eye, look)
+    let flat = std.f32.sqrt(d.x * d.x + d.z * d.z)
+    let around = std.f32.atan2(d.x, d.z) + yaw
+    let tilt = clamp(std.f32.atan2(d.y, flat) + up, -0.12, 1.35)
+    let far = size(d) * near
+    let e = add(look, v3(std.f32.sin(around) * std.f32.cos(tilt) * far, std.f32.sin(tilt) * far, std.f32.cos(around) * std.f32.cos(tilt) * far))
+    let seen = v3(e.x, std.f32.max(e.y, 0.12), e.z)
+    // a tall phone screen sees the same width, so nobody is cut off at the sides
+    let view = if aspect < 1.0 { 2.0 * std.f32.atan(std.f32.tan(fov * 0.5) / std.f32.max(aspect, 0.4)) } else { fov }
+    look_through(seen, look, view, aspect, mut out, 0)
+    out[16] = seen.x
+    out[17] = seen.y
+    out[18] = seen.z
+    out[19] = time
+    out[52] = look.x
+    out[53] = look.y
+    out[54] = look.z
+    out[55] = view
+    out[56] = mid.x
+    out[57] = mid.y
+    out[58] = mid.z
+    1
+}
+
+/// The two lamps' own views, for shadows: `sun` points at the light. `half` is how wide a patch it covers.
+@export("c_light")
+pub fn c_light(x: f32, y: f32, z: f32, sx: f32, sy: f32, sz: f32, half: f32, mut out: [f32]) {
+    let c = v3(x, y, z)
+    look_flat(add(c, times(unit(v3(sx, sy, sz)), 14.0)), c, half, 30.0, mut out, 0)
+}
+
+/// Writes a player's 54 bones and says where his hips are.
+fn pose(clip: [i16], at: u64, w: When, big: f32, joints: [f32], shapes: [f32], mut out: [f32], to: u64) -> V3 {
+    let hips = times(v3(one(clip, at, w, 0), one(clip, at, w, 1), one(clip, at, w, 2)), 0.0005)
+    let hand_ = 3 + BONES * 4
+    let whole: Vec<Q4> = []
+    let spots: Vec<V3> = []
+    for b in 0..ALL {
+        let q = if b < BONES { turn_at(clip, at, w, 3 + b * 4) } else {
+            let k = hand_ + (if b < 39 { 0 } else { 3 })
+            let a = clip[at + k * w.n + w.f].to_u64()
+            let c = clip[at + (k + 1) * w.n + w.f].to_u64()
+            // the two shapes change only where the mix is 0 or 1, so the mix can be read between frames
+            let same = clip[at + k * w.n + w.g] == clip[at + k * w.n + w.f] && clip[at + (k + 1) * w.n + w.g] == clip[at + (k + 1) * w.n + w.f]
+            let t = (if same { one(clip, at, w, k + 2) } else { clip[at + (k + 2) * w.n + w.f].to_f32() }) * 0.001
+            both(whole[PARENT[b]], finger(shapes, a, c, t, b - BONES))
+        }
+        whole.push(q)
+        if b == 0 { spots.push(hips) } else {
+            let up = PARENT[b]
+            spots.push(add(spots[up], turn(whole[up], times(less(spot(joints, b * 3), spot(joints, up * 3)), big))))
+        }
+        write_bone(q, less(spots[b], turn(q, times(spot(joints, b * 3), big))), big, mut out, to + b * 12)
+    }
+    hips
+}
+
+/// Keeps every export in the build.
+pub fn root() {}

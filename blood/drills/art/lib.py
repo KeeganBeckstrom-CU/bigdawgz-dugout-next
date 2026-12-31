@@ -1,0 +1,98 @@
+"""Moves many drills share: the pitch, throws from any stance, swings, fielding, catching, tossing. A right-hander throws and hits toward +z."""
+from clip import *
+from scipy.ndimage import gaussian_filter1d as gf
+GO={'L':POCKET,'R':PALM['R']};MO_={'L':MPOCKET,'R':PALM['R']};X=NAMES.index
+def shapes(n,L,R_):
+    """L, R_: [(seconds, shape)] ; each change takes a tenth of a second"""
+    out=[]
+    for ks in(L,R_):
+        a=np.zeros(n);b=np.zeros(n);m=np.zeros(n);a[:]=b[:]=X(ks[0][1])
+        for i in range(1,len(ks)):
+            f=int(round(ks[i][0]*FPS));w=ks[i][2] if len(ks[i])>2 else .1;f0=max(0,f-int(w*FPS)-0)
+            if f0>=n:break
+            a[f0:]=X(ks[i-1][1]);b[f0:]=X(ks[i][1]);m[f0:]=np.clip((np.arange(f0,n)-f0)/max(1,f-f0),0,1)
+        out+=[a,b,m]
+    return np.stack(out,1)
+def _pitch():
+    b=moc('124_01',236,520).move(deg=18);P,_=b.fk();p=P[FPS:int(1.42*FPS),BI('footR')].mean(0);b.root=b.root-[p[0],0,p[2]];b._P=None;b.off=GO;return b
+PITCH=_pitch();PREL=1.735           # back foot at 0,0; stride foot lands near 0,0,1.0
+def pitchact(t0=0.,t1=2.33):
+    a=cut(PITCH,t0,t1);r=PREL-t0;a.shape=shapes(a.n,[(0,'g_mid')],[(0,'ball'),(r+.05,'open',.05),(r+.3,'relax',.2)]);a.rel=r;return a
+def put(base,w,chest,arms,head=None,spine=True):
+    """base with someone else's chest and arms. chest (n,3,3) world, arms {bone: (n,3,3) relative to the chest}"""
+    P,M=base.fk();n=base.n;Q=base.Q.copy();c=np.array([slerp(M[i,3],chest[i],w[i]) for i in range(n)]);rel=lambda i,b:M[i,3].T@M[i,b]
+    for i in range(n):
+        if w[i]<=0:continue
+        h=M[i,0];Q[i,3]=R.from_matrix(c[i]).as_quat();Q[i,1]=R.from_matrix(slerp(h,c[i],.32)).as_quat();Q[i,2]=R.from_matrix(slerp(h,c[i],.66)).as_quat()
+        for b,m in arms.items():Q[i,b]=R.from_matrix(c[i]@slerp(rel(i,b),m[i],w[i])).as_quat()
+        hd=M[i,5] if head is None else head[i];q=R.from_matrix(slerp(M[i,5],hd,w[i])).as_quat();Q[i,5]=q;Q[i,4]=R.from_matrix(slerp(c[i],R.from_quat(q).as_matrix(),.5)).as_quat()
+    o=Act(Q,base.root,base.shape,base.bat,base.off);o.miss=base.miss;return o
+ARM={s:[BI(b+s) for b in('clav','uarm','farm','twist','hand')] for s in 'LR'}
+def graft(base,src,t_base,t_src,a,b,ramp=(.18,.25),hands='LR',turn=0,chest=1.,speed=1.,lean=0):
+    """src's chest and arms on base's legs. src time t_src lands on base time t_base; used from a to b seconds (base time)"""
+    n=base.n;t=np.arange(n)/FPS;f=np.clip((t_src+(t-t_base)*speed)*FPS,0,src.n-1);s=warp(src,f/FPS)
+    if turn:s=s.move(deg=turn)
+    if lean:s.Q=(R.from_euler('x',lean,degrees=True)*R.from_quat(s.Q.reshape(-1,4))).as_quat().reshape(s.Q.shape);s._P=None
+    M=s.fk()[1];w=ss((t-a)/ramp[0])*ss((b-t)/ramp[1])
+    return put(base,w,M[:,3],{k:np.einsum('nji,njk->nik',M[:,3],M[:,k]) for h in hands for k in ARM[h]})
+def throw(base,rel,lead=.55,end=.55,turn=0,hands='LR',speed=1.,lean=0,ramp=(.22,.3),glove=True,grip='ball'):
+    """an overhand throw by whatever legs base has, released at `rel` seconds toward +z"""
+    o=graft(base,PITCH,rel,PREL,rel-lead,rel+end,ramp,hands,turn,1.,speed,lean);n=o.n
+    if hands!='L':h=shapes(n,[(0,'relax')],[(0,grip),(rel+.05,'open',.05),(rel+.35,'relax',.2)]);o.shape=np.hstack([o.shape[:,:3],h[:,3:]])
+    o.rel=rel;return o
+BOX=lambda **k:{**D0,**k}
+STAND=BOX(hip=(0,.795,0),fL=(.14,0,.02),fR=(-.14,0,-.02),hL=(.20,.98,.26),hR=(-.17,.98,.24),eL=(.8,-.6,-.3),eR=(-.8,-.6,-.3),sL='g_mid',bend=5)
+READYG=BOX(hip=(0,.62,-.10),pitch=26,bend=20,fL=(.29,0,.03),fR=(-.29,0,-.03),tL=14,tR=-14,hL=(.17,.52,.36),hR=(-.16,.52,.34),oL=((.05,-.35,1),(-.15,.75,.5)),oR=((-.05,-.3,1),(.25,.75,.4)),eL=(1,-.2,-.5),eR=(-1,-.2,-.5),sL='g_open',sR='open',look=(0,-.10,1))
+GBALL=dict(hip=(0,.50,-.13),pitch=42,bend=30,fL=(.31,0,.10),fR=(-.29,0,-.05),tL=16,tR=-18,hL=(.06,.075,.42),oL=((.0,-.30,1),(0,.85,.5)),hR=(-.07,.19,.42),oR=((.15,.1,1),(.35,-.9,-.1)),eL=(1,.1,-.4),eR=(-1,.2,-.4),sL='g_open',sR='open',look='ball')
+GDN=BOX(**GBALL)
+CATCH=BOX(hip=(0,.76,.02),pitch=5,bend=7,fL=(.17,0,.08),fR=(-.17,0,-.06),hL=(.08,1.12,.40),oL=((-.05,1,.12),(0,-.05,1)),hR=(-.08,1.08,.36),oR=((.15,1,.1),(.3,-.1,1)),eL=(1,-.7,0),eR=(-1,-.7,0),sL='g_open',sR='open',look='ball')
+def sideways(**k):
+    """turned to throw: front shoulder at +z, ball and glove at the chest"""
+    return BOX(**{**dict(yaw=-82,hip=(0,.74,.02),fL=(.02,0,.26),fR=(0,0,-.24),tL=-62,tR=-88,hL=(.10,1.03,.24),hR=(-.05,1.02,.25),eL=(.8,-.7,0),eR=(-.8,-.7,0),sL='g_mid',sR='ball',look=('w',0,1.2,12)),**k})
+def stepthrow(t0,rel,stride=.62,back=(0,-.24),start=None,finish='square',x=0,settle=.65,**k):
+    """keys for the legs of a normal throw: sideways, step, turn, back foot comes through. Returns key list from t0"""
+    bx,bz=back;lz=bz+stride
+    return [K(t0,sideways(fR=(bx+x,0,bz),fL=(bx+x+.02,0,bz+.42),hip=(bx+x,.745,bz+.16),**k)),
+     K(rel-.40,sideways(yaw=-88,fR=(bx+x,0,bz),fL=(bx+x+.02,.10,bz+.40),pL=-6,tL=-40,hip=(bx+x,.725,bz+.10),**k)),
+     K(rel-.16,sideways(yaw=-58,fR=(bx+x,0,bz),pR=14,tR=-80,fL=(bx+x+.0,0,lz),tL=-6,hip=(bx+x,.70,bz+stride*.58),**k)),
+     K(rel,sideways(yaw=-4,pitch=6,fR=(bx+x,0.0,bz+.04),pR=42,tR=-48,fL=(bx+x,0,lz),tL=-2,hip=(bx+x,.71,bz+stride*.80),kR=(.3,0,1),**k)),
+     K(rel+.22,sideways(yaw=16,pitch=14,fR=(bx+x-.03,.10,bz+.22),pR=52,tR=-18,fL=(bx+x,0,lz),tL=0,hip=(bx+x+.01,.74,lz-.05),kR=(.2,-.3,1),**k)),
+     K(rel+settle,sideways(yaw=0,pitch=6,bend=8,fR=(bx+x-.20,0,lz+.06),pR=0,tR=-10,fL=(bx+x+.02,0,lz),tL=5,hip=(bx+x-.09,.76,lz+.04),hL=(.18,.95,.27),hR=(-.18,.92,.26),sR='relax',**k))]
+# ---------- the swing ----------
+def _swing():
+    fr0=196;b=moc('124_07',196,470).move(deg=0);b.off={'L':FIST['L'],'R':FIST['R']};b=center(b,0,'hips');return b
+SW0=_swing();SCON=(340-196)/120
+BATK=[(196,(-.30,.90,.32)),(290,(-.30,.90,.32)),(312,(-.36,.90,.10)),(320,(-.30,.88,.34)),(326,(-.05,.52,.85)),(331,(.42,.06,.90)),(336,(.86,-.17,.47)),(340,(.975,-.21,-.02)),(344,(.80,-.17,-.58)),(349,(.10,-.02,-.99)),(354,(-.62,.16,-.76)),(360,(-.96,.27,.02)),(368,(-.62,.40,.68)),(378,(.05,.20,.98)),(392,(.36,-.12,.92)),(470,(.40,-.20,.90))]
+def swing(height=.70,out=0.0,depth=0.0,hands='LR',barrel=None,sweet=.60,face=None):
+    """a full swing: contact at SCON seconds with the ball `height` up, `out` farther from the hitter, `depth` farther toward the pitcher"""
+    a=SW0;n=a.n;fr=196+np.arange(n)*120//FPS;P,M=a.fk();CT=int(round(SCON*FPS));turn=np.array([-1,1,-1.])
+    dy=np.clip((height-.70)*1.0,-.3,.3);aim=nrm(np.array([.975,-.21+dy*.9,-.02+depth*1.1]));ks=[(f,(np.array(v) if f!=340 else aim)*turn) for f,v in BATK]
+    bd=pch([k[0] for k in ks],np.array([k[1] for k in ks]),fr.astype(float));bd/=np.linalg.norm(bd,axis=1)[:,None];g=(P[:,BI('handL')]+P[:,BI('handR')])/2;fL=P[CT,BI('footL')]
+    tip=np.array([P[CT,0,0]-.60-out,height,fL[2]+.02+depth]);want=tip-bd[CT]*sweet
+    w=np.where(fr>340,np.exp(-((fr-340)/14.)**2),np.exp(-((fr-340)/11.)**2));g=g+w[:,None]*(want-g[CT])
+    for i in range(n):
+        c=P[i,3]+[0,.12,0];d=g[i]-c;h=np.array([d[0],0,d[2]]);m=np.linalg.norm(h)
+        if m<.27:g[i]+=h/m*(.27-m)
+    g2=gf(g,1.6,axis=0);g=g2+w[:,None]*(want-g2[CT])
+    # his arms are only so long: bring the handle in (level with the ground) until both hands can hold it
+    d_=np.zeros((n,3))
+    for i in range(n):
+        for _ in range(6):
+            for s in hands:
+                sh=P[i,BI('uarm'+s)];q=g[i]+d_[i]+bd[i]*(-.045 if s=='L' else .045)-sh;D=np.linalg.norm(q);mx=.485
+                if D>mx:h=np.array([q[0],0,q[2]]);d_[i]-=nrm(h)*(D-mx)*min(2.,D/max(np.linalg.norm(h),.15))*.7
+    d_=gf(d_,4,axis=0);g=g+d_;tip=tip+(g[CT]-want)
+    lk=pch([196,312,330,344,362,385,470],np.array([(0,1.1,9),(0,1.1,9),tip+[0,0,.6],tip+[0,0,.1],tip+[0,.3,2.4],(0,2,9),(0,2.2,9)]),fr.astype(float))
+    al=None
+    if hands=='L':al={'L':-.045}
+    if hands=='R':al={'R':-.02}
+    o=refit(a,bat=(g,bd,hands)+((al,) if al else ()),look=lk);o.tip=tip;o.con=SCON;o.shape=shapes(n,[(0,'grip')],[(0,'grip')]);return o
+# ---------- small moves ----------
+def toss_keys(t0,rel,base,side='R',reach=(-.10,.92,.46),back=(-.26,.72,-.10),after=(-.10,1.15,.50)):
+    """underhand toss: arm back, forward and up"""
+    h='h'+side;o='o'+side;s='s'+side
+    return [K(t0,base,**{h:(-.18,.85,.22),s:'ball'}),K(rel-.28,base,**{h:back,s:'ball',o:((-.1,-1,-.2),(0,0,1))}),K(rel,base,**{h:reach,s:'ball',o:((0,-.1,1),(0,1,.2))}),K(rel+.12,base,**{h:after,s:'open',o:((0,.5,1),(0,1,-.3))}),K(rel+.6,base,**{h:(-.18,.85,.22),s:'relax'})]
+def flight(d,mph):return d/(mph*.44704)
+def tl(*x):
+    """running clock helper: tl(.5,1,.3) -> 0,.5,1.5,1.8"""
+    return np.concatenate([[0],np.cumsum(x)])
