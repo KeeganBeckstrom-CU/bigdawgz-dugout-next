@@ -1,0 +1,255 @@
+/// A rundown: one runner caught between two bases, a fielder on each side, and the ball.
+/// Run him back to the base he came from, make one throw when he can't stop, and tag him.
+/// `p.pickle` is the base he left (1 or 3). Side 0 is that base, side 1 is the next one.
+namespace diamond3d
+
+pub const J_RUNDOWN: u32 = 8
+/// He is caught in between.
+pub const E_PICKLE: u32 = 24
+
+const TOUCH: f32 = 1.15
+const DART: f32 = 14.0
+const LET_GO: f32 = 0.16
+
+/// A spot `u` meters up the line from the base he left, `inside` meters toward the infield.
+pub fn lane(p: Play, u: f32, inside: f32) -> V3 {
+    let d = way((p.pickle.to_f32() + 0.5) * PATH)
+    add(add(bag(p.pickle), times(d, u)), times(v3(d.z, 0.0, 0.0 - d.x), inside))
+}
+
+pub fn far_up(p: Play) -> f32 { p.run[p.pickle.to_u64()].s - p.pickle.to_f32() * PATH }
+
+/// Where the man on side `k` waits for a throw: a few steps in front of his base, on the infield side.
+pub fn post(p: Play, k: u32) -> V3 { lane(p, if k == 0 { 2.6 } else { PATH - 2.6 }, 0.55) }
+
+/// Which side of the runner man `i` works, 9 if he isn't in it.
+pub fn side_of(p: Play, i: u32) -> u32 { if i == p.pk_men[0] { 0 } else if i == p.pk_men[1] { 1 } else { 9 } }
+
+/// Sets it up: `side` has the ball, the runner is `u` up the line and moving at `v`.
+pub fn caught_between(mut p: Play, base: u32, back_man: u64, front_man: u64, side: u32, u: f32, v: f32) {
+    p.pickle = base
+    p.pk_men = [back_man.to_u32(), front_man.to_u32()]
+    p.pk_dir = if side == 0 { 1.0 } else { -1.0 }
+    p.pk_seen = 0.0
+    p.job = [J_NONE; 9]
+    p.job[back_man] = J_RUNDOWN
+    p.job[front_man] = J_RUNDOWN
+    for i in 0..4 { if i.to_u32() != base { p.run[i].on = 0; p.men[HITTER + i].on = 0 } }
+    let i = base.to_u64()
+    p.run[i].on = 1
+    p.run[i].base = base
+    p.run[i].start = base
+    p.run[i].s = base.to_f32() * PATH + u
+    p.run[i].v = v
+    p.run[i].act = if v >= 0.0 { H_GO } else { H_BACK }
+    p.run[i].goal = if v >= 0.0 { base + 1 } else { base }
+    p.men[HITTER + i].on = 1
+    p.men[HITTER + i].at = on_line(p.run[i])
+    let holder = if side == 0 { back_man } else { front_man }
+    p.state = B_HELD
+    p.holder = holder.to_u32()
+    p.held_t = 0.0
+    for k in 0..2 {
+        let m = p.pk_men[k].to_u64()
+        p.men[m].at = if m == holder { lane(p, if k == 0 { std.f32.max(1.5, u - 8.5) } else { std.f32.min(PATH - 1.5, u + 8.5) }, 0.55) } else { post(p, k.to_u32()) }
+        p.men[m].yaw = facing(p.men[m].at, p.men[HITTER + i].at)
+        p.men[m].yaw_to = p.men[m].yaw
+        p.men[m].pace = 0.0
+    }
+    // somebody behind each of them, in case it gets away
+    let b0 = if base == 1 { PITCHER } else { SHORT }
+    let b1 = if base == 1 { if front_man == SHORT { SECOND } else { SHORT } } else { PITCHER }
+    p.men[b0].at = lane(p, -4.0, 0.8)
+    p.men[b1].at = if base == 3 { v3(1.6, 0.0, 3.6) } else { lane(p, PATH + 4.0, 0.8) }
+    for m in [b0, b1] { p.men[m].yaw = facing(p.men[m].at, p.men[HITTER + i].at); p.men[m].yaw_to = p.men[m].yaw; p.men[m].pace = 0.0; strike(mut p.men[m], F_READY.to_f32(), 0.01) }
+}
+
+/// How close to the man catching it the runner should be when it is thrown: too close to turn around, too far to get there first.
+pub fn right_gap(p: Play, holder: u64, catcher_: u64) -> f32 {
+    std.f32.abs(p.run[p.pickle.to_u64()].v) * (LET_GO + gap(p.men[holder].at, p.men[catcher_].at) / DART) + 1.0
+}
+
+/// How far the runner is from the man who would catch it, and whether he is coming at him hard.
+pub fn closing(p: Play) -> (f32, bool, u64) {
+    let k = side_of(p, p.holder)
+    let other = p.pk_men[if k == 0 { 1 } else { 0 }].to_u64()
+    let r = p.run[p.pickle.to_u64()]
+    (gap(p.men[HITTER + p.pickle.to_u64()].at, p.men[other].at), if k == 0 { r.v > 2.6 } else { r.v < -2.6 }, other)
+}
+
+/// Whether now is the time to throw it. `early` is how many meters too soon he lets it go.
+pub fn now_(p: Play, early: f32) -> bool {
+    if p.state != B_HELD || side_of(p, p.holder) == 9 { return false }
+    let (near, coming, other) = closing(p)
+    coming && near <= right_gap(p, p.holder.to_u64(), other) + early
+}
+
+pub fn dart(mut p: Play, man: u64) {
+    if p.rel_t > 0.0 || p.state != B_HELD { return }
+    let k = side_of(p, man.to_u32())
+    p.rel_t = p.t + LET_GO
+    p.rel_to = p.pk_men[if k == 0 { 1 } else { 0 }]
+    p.rel_base = if k == 0 { p.pickle + 1 } else { p.pickle }
+    let (near, _c, other) = closing(p)
+    p.pk_gap = near
+    p.pk_right = right_gap(p, man, other)
+    play(mut p.men[man], G_FLIP.to_f32(), (G_FLIP + G_FLIP_N - 1).to_f32(), 48.0, 0.06)
+}
+
+/// Runs a fielder at `v`, or stands him ready.
+fn jog(mut m: Man, to: V3, speed: f32, look: V3, dt: f32) {
+    let far = gap(to, m.at)
+    let v = std.f32.min(speed, far * 4.0)
+    if far > 0.02 { m.at = add(m.at, times(unit(flat(less(to, m.at))), std.f32.min(v * dt, far))) }
+    let running = m.now >= RUN.to_f32() && m.now < (RUN + RUN_N).to_f32()
+    if v > 2.4 {
+        if !running { if m.now >= G_FLIP.to_f32() && m.now < (G_FLIP + G_FLIP_N - 2).to_f32() { return }; strike(mut m, RUN.to_f32(), 0.14) }
+        let loop_: f32 = (RUN_N - 1).to_f32()
+        let k = m.now - RUN.to_f32() + v * dt / (STRIDE * m.big) * loop_
+        m.now = RUN.to_f32() + (if k >= loop_ { k - loop_ } else { k })
+        turn_to(mut m, facing(m.at, to), 11.0)
+    } else {
+        if running { strike(mut m, F_CATCH.to_f32(), 0.15) }
+        turn_to(mut m, facing(m.at, look), 9.0)
+    }
+}
+
+/// Which way the runner should be going: 1 to the next base, -1 back.
+pub fn get_away(p: Play) -> f32 {
+    // a bad throw: away from where it is rolling
+    if p.state == B_AIR || p.state == B_LOOSE { return if p.to_base == p.pickle { 1.0 } else { -1.0 } }
+    if side_of(p, p.holder) == 0 { 1.0 } else { -1.0 }
+}
+
+fn safe_at(mut p: Play, i: u64, base: u32) {
+    p.run[i].act = H_ON
+    p.run[i].act_t = 0.0
+    p.run[i].s = base.to_f32() * PATH
+    p.run[i].v = 0.0
+    p.run[i].touch = p.t
+    p.call_who = i.to_u32()
+    p.call_at = base
+    tell(mut p, E_SAFE)
+    p.over = 1
+    p.over_t = 0.0
+}
+
+/// One sixtieth of a second of it.
+pub fn pickle_tick(mut p: Play) {
+    let dt: f32 = 1.0 / 60.0
+    p.t += dt
+    let i = p.pickle.to_u64()
+    if p.over != 0 {
+        p.over_t += dt
+        if p.state == B_HELD { p.ball = p.men[p.holder.to_u64()].glove }
+        dress_runners(mut p)
+        for k in 0..MEN { move_man(mut p.men[k], dt) }
+        return
+    }
+    // ---------- the runner ----------
+    if p.me_run != p.pickle {
+        let want = get_away(p)
+        if want != p.pk_dir { p.pk_seen += dt } else { p.pk_seen = 0.0 }
+        if p.pk_seen > p.run[i].react { p.pk_dir = want; p.pk_seen = 0.0 }
+        set_act(mut p, i, if p.pk_dir > 0.0 { H_GO } else { H_BACK }, if p.pk_dir > 0.0 { p.pickle + 1 } else { p.pickle })
+    } else if p.run[i].act == H_GO { p.pk_dir = 1.0 } else { p.pk_dir = -1.0 }
+    let r = p.run[i]
+    let push = if r.v * p.pk_dir < 0.0 { 11.0 } else { 7.5 * (1.0 - std.f32.abs(r.v) / (r.top + 0.6)) + 1.2 }
+    p.run[i].v = clamp(r.v + p.pk_dir * push * dt, 0.0 - r.top, r.top)
+    p.run[i].s += p.run[i].v * dt
+    p.run[i].act_t += dt
+    dress_runners(mut p)
+    let him = p.men[HITTER + i].at
+    // ---------- the two fielders ----------
+    for k in 0..2 {
+        let m = p.pk_men[k].to_u64()
+        if m.to_u32() == p.me_man { continue }
+        if p.state == B_HELD && p.holder == m.to_u32() {
+            if p.rel_t > 0.0 { continue }
+            // right at him, as hard as he can go
+            let to = add(him, times(unit(flat(less(him, p.men[m].at))), 0.4))
+            jog(mut p.men[m], to, 5.0, him, dt)
+            if m.to_u32() != p.mind && p.t > p.held_t + 0.22 && now_(p, std.f32.max(0.3, p.pk_early - p.throws.to_f32() * 0.5)) { dart(mut p, m) }
+        } else if p.state == B_LOOSE && p.chaser == m.to_u32() { jog(mut p.men[m], flat(p.tb), 5.2, p.tb, dt) }
+        else {
+            // back to his end, and up to meet it as it comes
+            let meet_ = p.state == B_AIR && p.rel_to == m.to_u32()
+            jog(mut p.men[m], if meet_ { mix(post(p, k.to_u32()), him, 0.25) } else { post(p, k.to_u32()) }, 5.0, him, dt)
+        }
+    }
+    for k in 0..MEN { move_man(mut p.men[k], dt) }
+    // ---------- the ball ----------
+    if p.state == B_HELD {
+        let m = p.holder.to_u64()
+        p.ball = p.men[m].hand
+        if p.rel_t > 0.0 && p.t >= p.rel_t {
+            let c = p.rel_to.to_u64()
+            p.state = B_AIR
+            p.ta = if gap(p.men[m].hand, p.men[m].at) < 1.6 { p.men[m].hand } else { add(p.men[m].at, v3(0.0, 1.5, 0.0)) }
+            p.tb = add(p.men[c].at, v3(0.0, 1.25, 0.0))
+            p.t0 = p.t
+            p.t1 = p.t + std.f32.max(gap(p.ta, p.tb) / DART, 0.12)
+            p.to_base = p.rel_base
+            p.holder = NOBODY
+            p.rel_t = 0.0
+            p.thrown[std.num.min(p.throws, 3).to_u64()] = p.rel_base
+            p.throws += 1
+            if c.to_u32() != p.me_man { strike(mut p.men[c], F_CATCH.to_f32(), 0.12) }
+            tell(mut p, E_THROW)
+        }
+    } else if p.state == B_AIR {
+        let k = clamp((p.t - p.t0) / std.f32.max(p.t1 - p.t0, 0.01), 0.0, 1.0)
+        p.ball = mix(p.ta, p.tb, k)
+        p.ball.y += gap(p.ta, p.tb) * 0.02 * 4.0 * k * (1.0 - k)
+        if p.t >= p.t1 {
+            let c = p.rel_to.to_u64()
+            // every throw is one more chance to drop it
+            let dropped = p.pk_drop > 0.0 && roll(mut p.pk_luck) < p.pk_drop
+            if gap(p.men[c].at, p.tb) < 1.9 && !dropped {
+                p.state = B_HELD
+                p.holder = c.to_u32()
+                p.held_t = p.t
+                strike(mut p.men[c], F_CATCH.to_f32(), 0.08)
+                tell(mut p, E_GLOVE)
+            } else {
+                p.state = B_LOOSE
+                p.ta = p.ball
+                p.tb = add(flat(p.tb), add(times(unit(flat(less(p.tb, p.men[p.pk_men[if side_of(p, c.to_u32()) == 0 { 1 } else { 0 }].to_u64()].at))), 9.0), v3(0.0, 0.037, 0.0)))
+                p.t0 = p.t
+                p.t1 = p.t + 1.3
+                p.chaser = c.to_u32()
+                tell(mut p, E_THROUGH)
+            }
+        }
+    } else {
+        let k = clamp((p.t - p.t0) / 1.3, 0.0, 1.0)
+        p.ball = mix(p.ta, p.tb, 1.0 - (1.0 - k) * (1.0 - k))
+        if gap(p.men[p.chaser.to_u64()].at, p.ball) < 1.0 && k > 0.6 {
+            p.state = B_HELD
+            p.holder = p.chaser
+            p.held_t = p.t
+            tell(mut p, E_GLOVE)
+        }
+    }
+    // ---------- out or safe ----------
+    if p.state == B_HELD && p.rel_t <= 0.0 && p.t > p.held_t + 0.05 && p.t > 0.3 && gap(p.men[p.holder.to_u64()].at, him) < TOUCH {
+        let m = p.holder.to_u64()
+        p.men[m].yaw = facing(p.men[m].at, him)
+        p.men[m].yaw_to = p.men[m].yaw
+        play(mut p.men[m], F_TAG.to_f32() + 2.0, (F_TAG + 18).to_f32(), 48.0, 0.06)
+        put_out(mut p, i, BY_TAG)
+        p.call_at = 0
+        p.over = 1
+        p.over_t = 0.0
+        return
+    }
+    let u = far_up(p)
+    if u <= 0.35 { return safe_at(mut p, i, p.pickle) }
+    if u >= PATH - 0.35 {
+        p.run[i].base = p.pickle + 1
+        if p.pickle == 3 { p.runs += 1 }
+        return safe_at(mut p, i, p.pickle + 1)
+    }
+    // nobody lasts forever
+    if p.t > 16.0 { safe_at(mut p, i, p.pickle) }
+}
