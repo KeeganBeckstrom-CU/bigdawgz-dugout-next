@@ -23,6 +23,12 @@
 - Pickle! is also in `search.js`, `activity.js`, `clubhouse/leaders.html`, and leads the six picks on the Play page.
 - Not copied to the live app yet. When it goes live, copy: `assets/arcade/pickle.js`, `golden.js`, the `fx.js`/`engine.js`/`fx.css`/`arcade.css` changes, the three `play/*.html` script tags, `assets/img/fx/opp-*.png`, `assets/img/games/pickle.png` and `rundown.png`, and the `simple.js`, `search.js`, `activity.js`, `leaders.html` lines.
 
+## Weekly homework planner (Dec 31, test site only)
+
+- `test/assets/week-plan.js` and `week-plan.css`. The calendar's Assign homework button opens it. Coach picks up to three practice skills, the week fills from the home drills in `program-drills.js`, then one send.
+- The plan is saved in `S.cal.plans[Monday]`. Homework it sends is ordinary `player.hw` with extra fields (`pw` practice date, `sk` skill, `pd` practice drills), so there is no database change.
+- The old one-drill form is still there, under "Just send one drill instead".
+
 ## Waiting on Keegan
 1. Put the five accidental removals back on the test site? Offered, not answered: card trades, game mute button, coach's cards screen, Families tab (live team only), a button for Drill Reels when it's turned on.
 2. Put the three bug fixes into the live app now, ahead of the new design? Offered, not answered.

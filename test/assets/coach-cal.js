@@ -112,7 +112,7 @@ try { window._zFresh = typeof S !== 'undefined' && S && !S.zSeed2; } catch (e) {
         /* homework stretches from the day it starts to the day it's due */
         var st = h.on || h.at || h.due || '', en = h.due && h.due >= st ? h.due : st; if (!st) return;
         var k = h.id + '|' + (h.mode || 'do') + '|' + st + '|' + en;
-        for (var d = st, n = 0; d <= en && n < 31; d = add(d, 1), n++) {
+        for (var d = st, n = 0; d <= (h.pw ? st : en) && n < 31; d = add(d, 1), n++) {
           var g = by[d] = by[d] || {};
           var x = g[k] = g[k] || { id: h.id, mode: h.mode || 'do', st: st, en: en, n: 0, done: 0, who: [] };
           x.n++; if (h.done) x.done++; else x.who.push([p.id, safe(function () { return hwKey(h); })]);
@@ -148,7 +148,7 @@ try { window._zFresh = typeof S !== 'undefined' && S && !S.zSeed2; } catch (e) {
       days += '<button class="zc-dc' + (d === t ? ' td' : '') + (d < t ? ' past' : '') + '" data-zc="day:' + d + '"><span class="zc-dd"><small>' + DN[i] + '</small><b>' + (+d.slice(8)) + '</b></span>' +
         '<span class="zc-dl">' + (lines.length ? lines.join('') : '<em class="none">' + (ed && d >= t ? 'Tap to plan' : 'Nothing planned') + '</em>') + '</span><span class="arr">›</span></button>';
     }
-    return '<section class="zc-week">' + head + days + '</section>';
+    return '<section class="zc-week">' + head + (window.zWeekPlan ? safe(function () { return zWeekPlan.calCard(w); }) : '') + days + '</section>';
   }
 
   function monthView() {
@@ -190,6 +190,9 @@ try { window._zFresh = typeof S !== 'undefined' && S && !S.zSeed2; } catch (e) {
     window._ct = 'cal'; safe(function () { view = 'team'; }); var t = today(); CC.wk = mon(t); CC.tab = 'hw'; safe(function () { render(); });
     CC.sh = null; open({ k: 'day', d: t }); CC.hw.ids = (ids || []).filter(function (x) { return DR[x]; }); filmMode(); draw(true);
   };
+
+  /* what assets/week-plan.js needs from the calendar */
+  window.zCalApi = { C: C, canEdit: canEdit, commit: commit, events: events, add: add, mon: mon, to24: to24, clock: clock, shift: shift };
 
   window.zCalHTML = function () {
     if (!CC.m) CC.m = today().slice(0, 7);

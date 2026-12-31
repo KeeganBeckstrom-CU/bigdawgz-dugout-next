@@ -17,7 +17,7 @@
   function pl(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
   function first(n) { var w = String(n || '').split(' '); return /\d/.test(w[1] || '') ? w.join(' ') : w[0]; }
   function hwLine(p, t) {
-    var L = (p.hw || []).filter(function (h) { return !h.done; }); if (!L.length) return null;
+    var L = (p.hw || []).filter(function (h) { return !h.done && !(h.pw && h.on && h.on > t); }); if (!L.length) return null;
     var late = L.filter(function (h) { return (h.due || '') && h.due < t; }).length, due = L.map(function (h) { return h.due || ''; }).filter(Boolean).sort()[0];
     return { n: L.length, s: late ? pl(late, 'drill') + ' past due' : due ? 'Next one due ' + safe(function () { return nice(due); }, due) : 'Open Today to see them', k: L.map(function (h) { return h.aid || h.id; }).join(',').slice(0, 160) };
   }

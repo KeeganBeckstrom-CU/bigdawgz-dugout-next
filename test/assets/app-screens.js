@@ -25,12 +25,13 @@
   /* ================= TODAY (player home) ================= */
   homeHTML = function () {
     var p = me(); if (!p) return topbar() + '<main></main>' + nav();
-    var L = level(p.xp), t = today(), all = hwOpen(p),
+    var L = level(p.xp), t = today(), WP = window.zWeekPlan ? safe(function () { return zWeekPlan.player(p); }, null) : null,   /* the week plan shows its own drills (assets/week-plan.js) */
+      all = hwOpen(p).filter(function (h) { return !(WP && zWeekPlan.owns(h) && h.pw >= t); }),
       open = all.filter(function (h) { return (!h.on || h.on <= t) && !(h.wk && isPhys(DR[h.id]) && busyOn(p, t).length); }),
       later = all.filter(function (h) { return h.on && h.on > t; }),
       doneToday = p.hw.filter(function (h) { return h.done === t; }).length;
     /* homework they finished that is still in its window (until the due date): show it as done so they know */
-    var fin = p.hw.filter(function (h) { return h.done && DR[h.id] && ((h.due || h.done) >= t || h.done === t); });
+    var fin = p.hw.filter(function (h) { return h.done && DR[h.id] && !(WP && zWeekPlan.owns(h) && h.pw >= t) && ((h.due || h.done) >= t || h.done === t); });
     var q = safe(function () { return econ(p) || p; }, p), bank = +(q.bank || 0);
     var dd = DV()[hash(t + p.id) % DV().length], tq = hash(t + 'q') % TRIVIA.length, sh = (p.shouts || []).slice(-2).reverse();
     var hello = ['Let\'s get better today', 'Time to put in work', 'Every rep counts', 'Go get it'][hash(t) % 4];
@@ -47,14 +48,14 @@
       return '<div class="hw zhw zhist" style="--c:#ffd35a"><a class="hwm" href="' + href + '"><img class="ci" src="' + I + 'museum-icon.png" alt=""><span class="dtx"><span class="zmode m-hist">' + (x.kind === 'quiz' ? 'History quiz' : 'History lesson') + '</span><b>' + esc(title) + '</b><small>' + sub + '</small></span></a>' +
         '<a class="zview" href="' + href + '" aria-label="' + (x.kind === 'quiz' ? 'Take the quiz' : 'Read: ' + esc(title)) + '">▶<small>' + (x.kind === 'quiz' ? 'Quiz' : 'Read') + '</small></a></div>';
     }).join('');
-    var hero = '<section class="zhero zhw-hero todo-box zt"><div class="zhtop"><img class="zchest" src="' + I + (open.length ? 'chest.png' : 'chest-open.png') + '" alt="">' +
-      '<div class="zhi"><small>' + esc(nice(t)) + '</small><h1>Hey, ' + esc(p.n) + '</h1><p>' + (open.length ? 'Homework to do: ' + open.length + (fin.length ? ' · ' + fin.length + ' finished' : '') : fin.length ? 'You\'re finished! All your homework is done.' : hello) + '</p></div></div>' +
-      (open.length || histRows ? '<div class="zhlist">' + histRows + open.map(function (h) {
+    var hero = '<section class="zhero zhw-hero todo-box zt"><div class="zhtop"><img class="zchest" src="' + I + (open.length || WP && WP.left ? 'chest.png' : 'chest-open.png') + '" alt="">' +
+      '<div class="zhi"><small>' + esc(nice(t)) + '</small><h1>Hey, ' + esc(p.n) + '</h1><p>' + (WP && WP.n && WP.left + open.length ? (WP.left + open.length) + (WP.left < WP.n || fin.length ? ' more' : '') + ' to do today' : WP && WP.n ? 'You\'re finished for today!' : open.length ? 'Homework to do: ' + open.length + (fin.length ? ' · ' + fin.length + ' finished' : '') : fin.length ? 'You\'re finished! All your homework is done.' : hello) + '</p></div></div>' +
+      (WP ? WP.html : '') + (open.length || histRows ? '<div class="zhlist">' + histRows + open.map(function (h) {
         var x = DR[h.id]; if (!x) return '';
         var late = h.due < t, m = mOf(h), vd = h.vid && h.vid.st === 'sent';
         return '<div class="hw zhw" style="--c:' + CAT[x.c].c + '"><button class="hwm" data-a="drill:' + x.id + '">' + icon(x.c) + '<span class="dtx"><span class="zmode m-' + m + '">' + MODE[m][0] + '</span><b>' + esc(x.n) + '</b><small>' + esc(h.reps || (x.t ? x.t + ' min' : '')) + (h.reps || x.t ? ' · ' : '') + dueTxt(h, t) + '</small>' + (h.note ? '<small class="note">“' + esc(h.note) + '”</small>' : '') + '</span></button>' +
           (x.gk ? '<button class="done zdone" data-a="game:' + x.gk + '">Play</button>' : '<button class="zview" data-a="drill:' + x.id + '" aria-label="View: ' + esc(x.n) + '">' + (vd ? '✓' : '▶') + '<small>View</small></button>') + '</div>';
-      }).join('') + '</div>' : '<div class="zempty"><img src="' + I + 'trophy.png" alt=""><b>' + (fin.length ? 'You\'re finished!' : 'No homework right now') + '</b><span>' + (fin.length ? 'All your homework is done. Play a game or pick a drill in the Bullpen for bonus XP.' : 'Play a game or pick a drill in the Bullpen for bonus XP.') + '</span></div>') +
+      }).join('') + '</div>' : WP ? '' : '<div class="zempty"><img src="' + I + 'trophy.png" alt=""><b>' + (fin.length ? 'You\'re finished!' : 'No homework right now') + '</b><span>' + (fin.length ? 'All your homework is done. Play a game or pick a drill in the Bullpen for bonus XP.' : 'Play a game or pick a drill in the Bullpen for bonus XP.') + '</span></div>') +
       (fin.length ? '<div class="zfinl"><small>Finished</small>' + fin.map(function (h) { var x = DR[h.id]; return '<div class="zfinr"><i>✓</i><b>' + esc(x.n) + '</b><span>Done ' + (h.done === t ? 'today' : esc(nice(h.done))) + '</span></div>'; }).join('') + '</div>' : '') + '</section>';
     var todo = '';
     var shouts = sh.length ? '<section class="shouts zsh">' + sh.map(function (s) {
@@ -65,6 +66,7 @@
     var news = (a ? '<div class="ann znote"><small>From Coach · ' + nice(a.at) + '</small><b>' + esc(a.t) + '</b></div>' : '') +
       (n ? '<button class="rowb nextev znext" data-a="go:sched"><img src="' + I + 'scoreboard.png" alt=""><span class="dtx"><small>Next up</small><b>' + esc(n.t) + '</b><small>' + (n.d === t ? 'Today' : nice(n.d)) + ' · ' + esc(n.time || '') + (n.at ? ' · ' + esc(n.at) : '') + '</small></span><span class="arr">›</span></button>' : '');
 
+    all = hwOpen(p);
     var ds = weekDays(), act = p.act || {}, dn = hwDone(p).length, nAct = ds.filter(function (d) { return act[d]; }).length, tot = ds.reduce(function (s, d) { return s + (act[d] || 0); }, 0);
     var week = board('This week', nAct + ' of 7 days',
       '<div class="zwk">' + ds.map(function (d, i) { return '<div class="' + (act[d] ? 'on' : '') + (d === t ? ' td' : '') + '"><span>' + (act[d] ? '<img src="' + I + 'ball.png" alt="">' : '') + '</span><small>' + 'MTWTFSS'[i] + '</small></div>'; }).join('') + '</div>' +
