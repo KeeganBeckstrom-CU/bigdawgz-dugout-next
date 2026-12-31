@@ -30,6 +30,11 @@ Read from: Little League University on holding runners, the Human Kinetics and G
 `s_start(level, base, reps, quick, seed)`: base 0 is a mix. The same seed gives everybody the same pitcher, signs and moves.
 A rep is good when the decision and the result are both right, so staying on a no-steal sign counts.
 
+## The park and the screens
+`test/assets/arcade/steal3d/park.js` turns the derby's stadium into a low town ballpark at dusk: it edits the derby's shaders by exact text (and throws if that text is gone, so
+a change in `derby3d/draw.js` can't quietly break it), adds dugouts and light poles, and picks which seats are taken. The stands are drawn soft and the players sharp;
+on a phone that can't keep up, that blur switches off. Type is Archivo, the app's own font. `B.loader` in `derby3d/derby.js` is the loading screen for both games.
+
 ## Making the motion
 `art/bake.py <folder of BVH files> [preview.png]` writes `moves.bin` and `clips.blood` (numpy, scipy, Pillow). Poses are in `art/poses.py`, the pitcher's moves in `art/moves.py`, the run in `art/run.py`.
 

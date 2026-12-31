@@ -25,7 +25,8 @@
       });
     }
     [[15, -15], [0, -30.17], [-15, -15]].forEach(function (b) { box(b[0], b[1], .19, .19, .075, Math.PI / 4); }); box(0, -15.24, .305, .076, .03, 0);
-    return { park: new Float32Array(v), parkIdx: new Uint32Array(ix) };
+    var more = window.S3Park.build(v, ix, k.mesh);
+    return { park: new Float32Array(v), parkIdx: new Uint32Array(ix), fans: more.fans, fanCount: more.fanCount };
   }
   function ground(src) { // same grass and dirt, 12U distances
     return [['vec2(0,-18.44)', 'vec2(0,-15.24)'], ['dm+edge,29.)', 'dm+edge,21.8)'], ['25.4+edge', '19.7+edge'], [/27\.4/g, '21.3'], [/3\.9\)/g, '3.3)'], [/,29\.\)/g, ',22.5)'], ['dm+edge,2.75', 'dm+edge,2.3'], ['1.-.35*smoothstep(1.,.0', '1.-.0*smoothstep(1.,.0']].reduce(function (s, r) { return s.replace(r[0], r[1]); }, src);
@@ -58,19 +59,19 @@
     var nm = (P.data.n || 'Runner').split(/\s+/), last = (/^\d+$/.test(nm[nm.length - 1]) ? nm.join(' ') : nm[nm.length - 1]).slice(0, 12), no = her.no || P.data.num || 7, skin = her.skin == null ? 1 : her.skin;
     me.signs = me.signs || [1, 4, 6]; me.hand = me.hand || 0; if (me.base == null) me.base = 1; me.reps = me.reps || 0; me.by = me.by || {};
     root.className = 'fxapp'; el.className = 'd3 s3'; el.style.setProperty('--tm', look.tp); el.style.setProperty('--ac', look.ta);
-    el.innerHTML = '<canvas class="d3c" aria-label="Steal or Stay. You are on base, looking at the pitcher."></canvas><div class="d3h"></div><div class="d3m"><div class="d3load"><b>Turning on the lights</b><i></i></div></div>';
+    el.innerHTML = '<canvas class="d3c" aria-label="Steal or Stay. You are on base, looking at the pitcher."></canvas><div class="d3h"></div><div class="d3m"></div>'; el.style.setProperty('--on', B.ink(look.ta)); el.style.setProperty('--ot', B.ink(look.tp));
     document.body.appendChild(el); document.body.classList.add('d3on'); if (/Test copy/.test(document.body.textContent)) el.style.setProperty('--dn', '16px');
     var cv = el.querySelector('canvas'), hud = el.querySelector('.d3h'), menu = el.querySelector('.d3m'), draw = null, snd = B.Audio(api.S), raf = 0, gone = false, logo = null, H = null, seen = 0, playing = false, mode = null, lob = null, foe = null, clubId = '', ui = {};
     function hush() { if (document.hidden) snd.hush(); }
     document.addEventListener('visibilitychange', hush);
     function leave() { if (gone) return; gone = true; document.removeEventListener('visibilitychange', hush); window.removeEventListener('keydown', keys); window.removeEventListener('resize', size); cancelAnimationFrame(raf); if (lob) lob.close(); snd.stop(); if (draw) draw.end(); el.remove(); document.body.classList.remove('d3on'); window.__s3 = null; }
     function quit() { leave(); api.levels(); }
-    function sorry(e) { if (window.console) console.error(e); menu.className = 'd3m'; menu.innerHTML = '<div class="d3box"><h2>The lights won’t come on</h2><p>This game needs a newer phone or browser, or a better connection.</p><p class="d3why">' + esc(String(e && e.message || e || '').slice(0, 80)) + '</p><button class="d3go" data-d="retry">Try again</button><a class="d3sub" href="game.html?g=steal">Play the old version</a></div>'; }
+    function sorry(e) { if (window.console) console.error(e); menu.className = 'd3m'; menu.innerHTML = '<div class="d3box"><h2>The park won’t load</h2><p>This game needs a newer phone or browser, or a better connection.</p><p class="d3why">' + esc(String(e && e.message || e || '').slice(0, 80)) + '</p><button class="d3go" data-d="retry">Try again</button><a class="d3sub" href="game.html?g=steal">Play the old version</a></div>'; }
     function E() { return kit.e; }
 
     /* ---------- the picture ---------- */
     var mine = { team: B.rgb(look.tp), gold: B.rgb(look.ta) }, them = null, crew = [], feet = new Float32Array(36);
-    var state = { team: mine.team, gold: mine.gold, crowd: 1, flash: 0, hit: 0, exposure: 1.12, flying: 0, fire: 0, men: [], feet: feet, feetN: 0, batAt: 3616, batOn: true, lean: 0 };
+    var state = { team: mine.team, gold: mine.gold, crowd: 1, flash: 0, hit: 0, exposure: 1.12, flying: 0, fire: 0, men: [], feet: feet, feetN: 0, batAt: 3616, batOn: true, lean: 0, soft: .0042, softAt: 44, glow: 15 };
     var scale = 1, slowN = 0, prev = 0, frames = 0;
     function size() { if (!draw) return; var d = Math.min(window.devicePixelRatio || 1, 2) * scale; draw.size(Math.max(2, Math.round(cv.clientWidth * d)), Math.max(2, Math.round(cv.clientHeight * d))); }
     /* the other team: the rival club's own players at their own positions, with their names on their backs */
@@ -96,7 +97,7 @@
     }
     function advance(dt) {
       var a = kit.a; E().s_frame(kit.game, dt, cv.clientWidth / Math.max(1, cv.clientHeight), a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], kit.out, N);
-      var o = new Float32Array(E().memory.buffer, kit.out, N); H = o.subarray(HUD, HUD + 72); state.flying = o[55] > 0 ? 1 : 0; state.flash *= Math.exp(-dt * 2.2); cast(o); words(); snd.crowd(playing ? .25 : .1); draw.play(o, kit.none, state);
+      var o = new Float32Array(E().memory.buffer, kit.out, N); H = o.subarray(HUD, HUD + 72); state.flying = o[55] > 0 ? 1 : 0; state.flash *= Math.exp(-dt * 2.2); cast(o); words(); snd.crowd(playing ? .25 : .1); state.soft = H[K.phase] === 1 ? .0105 : .0042; draw.play(o, kit.none, state);
     }
 
     /* ---------- words and thumbs ---------- */
@@ -133,7 +134,7 @@
     function words() {
       var n = H[K.events]; if (n - seen > 8) seen = n - 8; if (playing) for (; seen < n; seen++) event(H[K.l0 + seen % 8]); else seen = n;
       if (!playing) return; var ph = H[K.phase], quick = H[K.quick], b = H[K.base], w = cv.clientWidth, h = cv.clientHeight, act = H[K.act], sign = ph === 1, run = act === 1 || act === 3;
-      set(ui.good, String(H[K.good])); set(ui.rep, (quick ? 'Read ' : 'Rep ') + Math.min(H[K.rep] + 1, H[K.reps]) + ' of ' + H[K.reps] + ', on ' + BAG[b]);
+      set(ui.good, String(H[K.good])); set(ui.rep, Math.min(H[K.rep] + 1, H[K.reps]) + ' of ' + H[K.reps] + ', on ' + BAG[b]);
       show(ui.sign, sign); show(ui.two, sign); ui.again.style.visibility = H[K.sn] && H[K.again] < 2 && lv < 3 ? '' : 'hidden'; ui.book.style.display = H[K.sn] ? '' : 'none';
       set(ui.touch, sign ? !H[K.sn] ? 'Ball gets away, you go' : lv === 0 && H[K.touch] ? TOUCH[H[K.touch]] : '' : '');
       show(ui.pad, ph >= 2 && ph <= 4); ui.pad.classList.toggle('quick', !!quick);
@@ -143,7 +144,7 @@
       // Easy: a ring on each foot, gold for the front one and white for the back; the one that gave him away lights up
       var ring = lv === 0 && (ph === 2 && H[K.arm] === 1 || ph === 3) && act === 0 && H[K.fx] > 0; show(ui.foot, ring); show(ui.post, ring);
       if (ring) { ui.foot.style.transform = 'translate(' + H[K.fx] * w + 'px,' + H[K.fy] * h + 'px)'; ui.post.style.transform = 'translate(' + H[K.hx] * w + 'px,' + H[K.hy] * h + 'px)'; var back = H[K.arm] === 3 && backFirst(); ui.foot.classList.toggle('hot', ph === 3 && !back); ui.post.classList.toggle('hot', ph === 3 && back); }
-      set(ui.sub, esc(mode.title) + (sign ? '' : H[K.lefty] ? ', lefty pitching' : ', righty pitching'));
+      set(ui.sub, esc(mode.title) + (sign ? '' : H[K.lefty] ? ', lefty' : ', righty'));
       set(ui.tip, tip(ph, b, quick, act));
     }
     function facing() { var b = H[K.base]; return b === 1 && !!H[K.lefty] || b === 3 && !H[K.lefty]; }
@@ -263,7 +264,8 @@
     function seg(k, opts, on) { return '<div class="d3seg s3seg">' + opts.map(function (x) { return '<button type="button" data-d="' + k + ':' + x[0] + '" aria-pressed="' + (x[0] === on) + '">' + x[1] + '</button>'; }).join('') + '</div>'; }
     function setup() {
       playing = false; mode = null; E().s_menu(kit.game); hud.innerHTML = ''; menu.className = 'd3m start';
-      menu.innerHTML = '<button class="d3x d3back" data-d="quit" aria-label="Back to levels">' + BACK + '</button><h1>Steal or Stay</h1><div class="d3box d3home"><p class="s3q">You’re on</p>' + seg('base', [[1, 'First'], [2, 'Second'], [3, 'Third'], [0, 'Mix']], me.base) + '<p class="s3q">Pitcher</p>' + seg('hand', [[1, 'Righty'], [2, 'Lefty'], [0, 'Mix']], me.hand) + '<button class="d3go" data-d="reps">Full reps<small>' + (me.base === 3 ? 'Lead, read the pitch, break for home' : 'Sign, lead, read, jump, slide') + '</small></button><button class="d3big" data-d="reads"><b>Quick reads</b><small>20 pitcher moves, about a minute</small></button><div class="d3two"><button data-d="quick"><b>Race a rival</b><small>' + beaten() + ' of 18 beaten</small></button><button data-d="lobby"><b>Team Lobby</b><small>Play for prizes</small></button></div><button class="d3me" data-d="signs">Steal sign: ' + TOUCH[me.signs[0]] + ', then ' + TOUCH[me.signs[1]] + ' <u>Change</u></button>' + (me.reps ? '<p class="s3life">' + lifetime() + '</p>' : '') + '</div>';
+      function way(d, name, sub) { return '<button data-d="' + d + '"><b>' + name + '</b><small>' + sub + '</small></button>'; }
+      menu.innerHTML = '<button class="d3x d3back" data-d="quit" aria-label="Back to levels">' + BACK + '</button><div class="d3box d3home"><h1>Steal or Stay</h1><div class="s3set"><p class="s3q">Base</p>' + seg('base', [[1, 'First'], [2, 'Second'], [3, 'Third'], [0, 'Mix']], me.base) + '<p class="s3q">Pitcher</p>' + seg('hand', [[1, 'Righty'], [2, 'Lefty'], [0, 'Mix']], me.hand) + '</div><button class="d3go" data-d="reps">Full reps<small>10 trips, start to finish</small></button><nav class="s3ways">' + way('reads', 'Quick reads', '20 pitcher moves') + way('quick', 'Race a rival', beaten() + ' of 18 beaten') + way('lobby', 'Team Lobby', 'Play for prizes') + way('signs', 'Steal sign', TOUCH[me.signs[0]] + ', then ' + TOUCH[me.signs[1]]) + '</nav>' + (me.reps ? '<p class="s3life">' + lifetime() + '</p>' : '') + '</div>';
     }
     function signs() {
       function pickRow(i, t, sub) { return '<div class="s3pick"><p><b>' + t + '</b> ' + sub + '</p><div>' + TOUCH.slice(1).map(function (n, k) { return '<button type="button" data-d="sign' + i + ':' + (k + 1) + '" aria-pressed="' + (me.signs[i] === k + 1) + '"' + (me.signs.indexOf(k + 1) >= 0 && me.signs[i] !== k + 1 ? ' disabled' : '') + '>' + n + '</button>'; }).join('') + '</div></div>'; }
@@ -271,21 +273,23 @@
     }
     el.addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-d]'); if (!b || !draw && b.dataset.d !== 'quit' && b.dataset.d !== 'retry') return; var d = b.dataset.d.split(':'), v = +d[1]; api.S.ctx();
-      var does = { quit: quit, retry: function () { menu.innerHTML = '<div class="d3load"><b>Turning on the lights</b><i></i></div>'; go(); }, stop: function () { if (lob) { lob.close(); lob = null; } setup(); }, mute: function () { api.S.setMuted(!api.S.muted); mute(); }, again: function () { E().s_again(kit.game); }, ready: function () { E().s_ready(kit.game); }, nextrep: nextRep,
+      var does = { quit: quit, retry: go, stop: function () { if (lob) { lob.close(); lob = null; } setup(); }, mute: function () { api.S.setMuted(!api.S.muted); mute(); }, again: function () { E().s_again(kit.game); }, ready: function () { E().s_ready(kit.game); }, nextrep: nextRep,
         reps: function () { practice(false); }, reads: function () { practice(true); }, quick: function () { meet(RO.random({ not: foe && foe.id, by: 'spd' })); }, face: function () { meet(RO.get(d[1])); }, match: playMatch, league: league, lobby: lobby, home: setup, signs: signs, base: function () { me.base = v; store(me); setup(); }, hand: function () { me.hand = v; store(me); setup(); },
         sign0: function () { me.signs[0] = v; store(me); signs(); }, sign1: function () { me.signs[1] = v; store(me); signs(); }, sign2: function () { me.signs[2] = v; store(me); signs(); } }[d[0]]; if (does) does();
     });
     cv.addEventListener('webglcontextlost', function (ev) { ev.preventDefault(); if (gone) return; cancelAnimationFrame(raf); playing = false; draw = null; sorry('lost'); });
 
     function go() {
+      var src = !Z.logo || Z.logo === 'TEAMLOGO' ? api.IMG + 'team-logo.png' : Z.logo, loaded = B.loader(menu, look, src);
       var fonts = document.fonts ? Promise.race([Promise.all(['800 40px "Barlow Condensed"', 'italic 800 40px "Barlow Condensed"', '700 40px "Barlow Condensed"', '40px Lobster'].map(function (f) { return document.fonts.load(f); })).catch(function () {}), new Promise(function (r) { setTimeout(r, 2500); })]) : 0;
       var mb = document.querySelector('meta[name="bp-build"]'), art = ['skin1', 'skin2', 'cloth', 'bits', 'grass', 'fans'];
-      Promise.all([load(), B.picture(!Z.logo || Z.logo === 'TEAMLOGO' ? api.IMG + 'team-logo.png' : Z.logo), fonts].concat(art.map(function (n) { return B.picture(B.here + n + '.webp?b=' + (mb ? mb.content : '')); }))).then(function (r) {
+      Promise.all([load(), B.picture(src), fonts].concat(art.map(function (n) { return B.picture(B.here + n + '.webp?b=' + (mb ? mb.content : '')); }))).then(function (r) {
         if (gone || !api.alive(tok)) return leave(); if (draw) return; logo = r[1]; var pic = {}; art.forEach(function (n, i) { if (!r[3 + i]) throw new Error(n); pic[n] = r[3 + i]; });
         var lc = B.canvas(256, 256); if (logo) { var k = 246 / Math.max(logo.width, logo.height); lc.getContext('2d').drawImage(logo, 128 - logo.width * k / 2, 128 - logo.height * k / 2, logo.width * k, logo.height * k); }
-        var pics = { logo: lc, them: lc, me: B.jersey(look, no, last), coach: B.jersey(look, 42, 'Coach'), bat: B.jersey(look, 12, 'Slugger'), fans: B.crowd(look, pic.fans), skin1: pic.skin1, skin2: pic.skin2, cloth: pic.cloth, bits: pic.bits, grass: pic.grass, wall: B.wall(look, logo, ['READ HIS FEET', 'GET DIRTY']), led: B.ribbon(look, ['STEAL OR STAY', look.name.toUpperCase(), 'WATCH HIS FEET', 'MAKE SOME NOISE']), sign: B.sign(look, logo), screen: B.board(look, logo, { big: 'STEAL OR STAY', sub: look.name.toUpperCase() }) }, tiny = B.canvas(4, 4); for (var i = 0; i < 6; i++) pics['man' + i] = tiny;
-        draw = new window.Derby3DDraw(cv, { assets: kit.mesh, ground: ground, keep: !!window.__keep, pics: pics }); size(); field9(Math.random() < .5 ? 'rac' : 'gee'); setup(); prev = performance.now(); raf = requestAnimationFrame(tick);
-        window.__s3 = { kit: kit, draw: draw, state: state, K: K, advance: advance, hold: function () { cancelAnimationFrame(raf); el.dataset.fixed = 1; }, auto: function (ms) { E().s_auto(kit.game, ms); }, press: press, begin: begin, get H() { return H; } };
+        var pics = { logo: lc, them: lc, me: B.jersey(look, no, last), coach: B.jersey(look, 42, 'Coach'), bat: B.jersey(look, 12, 'Slugger'), fans: B.crowd(look, pic.fans, window.S3Park.wardrobe(look)), skin1: pic.skin1, skin2: pic.skin2, cloth: pic.cloth, bits: pic.bits, grass: pic.grass, wall: B.wall(look, logo, ['READ HIS FEET', 'GET DIRTY']), led: B.ribbon(look, ['STEAL OR STAY', look.name.toUpperCase(), 'WATCH HIS FEET', 'MAKE SOME NOISE']), sign: B.sign(look, logo), screen: B.board(look, logo, { big: 'STEAL OR STAY', sub: look.name.toUpperCase() }) }, tiny = B.canvas(4, 4); for (var i = 0; i < 6; i++) pics['man' + i] = tiny;
+        draw = new window.Derby3DDraw(cv, { assets: kit.mesh, ground: ground, shaders: window.S3Park.shaders, keep: !!window.__keep, pics: pics }); size(); field9(Math.random() < .5 ? 'rac' : 'gee'); E().s_menu(kit.game); advance(.001); // builds the picture behind the loading screen
+        loaded(function () { if (gone || !draw) return; setup(); prev = performance.now(); raf = requestAnimationFrame(tick);
+        window.__s3 = { kit: kit, draw: draw, state: state, K: K, advance: advance, hold: function () { cancelAnimationFrame(raf); el.dataset.fixed = 1; }, auto: function (ms) { E().s_auto(kit.game, ms); }, press: press, begin: begin, get H() { return H; } }; });
       }).catch(sorry);
     }
     go();
