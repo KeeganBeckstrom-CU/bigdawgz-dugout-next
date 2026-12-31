@@ -18,7 +18,7 @@ def go(k,span,sun,sunC,top=None,**o):
 e,b=np.radians(43),np.radians(-128);sun=(np.cos(e)*np.cos(b),np.sin(e),-np.cos(e)*np.sin(b))
 do=sys.argv[1:] or ['field','cage','room']
 old=json.load(open(OUT+'set.json')) if os.path.exists(OUT+'set.json') else {};S.update(old)
-if 'field' in do:go('field',1.4,sun,(2.9/np.pi,2.9*.93/np.pi,2.9*.82/np.pi),floor='grass',tile=8,rim=11,blur=.6,amb=.55,soft=2.2,grey=.45,exp=1.0,inside=0,box=[-6,6,-4,6]);save(load(W+'/set/grass.exr'),'floor_grass',1.4,78);save(load(W+'/set/dirt.exr'),'floor_dirt',1.4,78)
+if 'field' in do:go('field',1.4,sun,(2.9/np.pi,2.9*.93/np.pi,2.9*.82/np.pi),floor='grass',tile=8,rim=11,blur=.6,amb=.55,soft=2.2,grey=.45,exp=1.32,inside=0,box=[-6,6,-4,6]);save(load(W+'/set/grass.exr'),'floor_grass',1.4,78);save(load(W+'/set/dirt.exr')*1.25,'floor_dirt',1.4,78)
 if 'cage' in do:go('cage',2.2,(.22,1,.30),None,(.55,.62),floor='turf',tile=8,rim=7,blur=0,amb=.75,soft=9,exp=1.7,inside=1,box=[-6,6,-4,6.5],high=4.2);save(load(W+'/set/turf.exr'),'floor_turf',2.2,78)
 if 'room' in do:go('room',1.6,(-.55,.80,.35),None,(.35,.60),floor='wood',tile=5,rim=6,blur=0,amb=.75,soft=9,exp=1.25,inside=1,box=[-3.6,3.6,-2.6,4.5],high=2.7);save(load(W+'/set/wood.exr'),'floor_wood',1.6,84)
 json.dump(S,open(OUT+'set.json','w'))
