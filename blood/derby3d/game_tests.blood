@@ -21,6 +21,7 @@ fn blank() -> Game {
         bounced: 0,
         fast: 0,
         held: 0,
+        plain: 0,
         clear: 0.0,
         golds: 0,
         t: 0.0,
@@ -262,4 +263,28 @@ test "easy keeps helping with a finger on the bat, expert never does" {
     e.aim_x = 0.4
     for _i in 0..20 { step(mut e, 1.0 / 60.0) }
     assert e.aim_x == 0.4
+}
+
+test "a short match has no gold ball" {
+    let g = blank()
+    g.plain = 1
+    start(mut g, 0, 0, 1, 5)
+    assert g.gold == 0
+    g.plain = 0
+    start(mut g, 0, 0, 1, 5)
+    assert g.gold == 1
+}
+
+test "better hitters win more short matches, and nobody hits everything" {
+    for level in 0..4 {
+        let weak: u32 = 0
+        let strong: u32 = 0
+        for s in 0..400 {
+            if duel_swing(level.to_u32(), 44.0, 60.0, s.to_u32() * 37 + 5) > 0.0 { weak += 1 }
+            let far = duel_swing(level.to_u32(), 99.0, 60.0, s.to_u32() * 37 + 5)
+            if far > 0.0 { strong += 1 }
+            assert far < 500.0 && far > -400.0
+        }
+        assert strong > weak + 30 && weak > 40 && strong < 300
+    }
 }

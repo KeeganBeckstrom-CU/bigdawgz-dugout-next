@@ -60,6 +60,13 @@ pub fn d_skip(mut g: Game) { skip_walk(mut g) }
 @export("d_swing")
 pub fn d_swing(mut g: Game, ago: f32) { swing_since(mut g, ago) }
 
+/// Short match rules: no gold ball at the end. Set it before `d_start`.
+@export("d_plain")
+pub fn d_plain(mut g: Game, on: u32) { g.plain = on }
+
+@export("d_duel")
+pub fn d_duel(level: u32, power: f32, contact: f32, seed: u32) -> f32 { duel_swing(level, power, contact, seed) }
+
 @export("d_rival")
 pub fn d_rival(level: u32, swings: u32, power: f32, seed: u32) -> u32 { rival(level, swings, power, seed) }
 
