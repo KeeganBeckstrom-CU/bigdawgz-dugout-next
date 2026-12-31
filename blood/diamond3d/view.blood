@@ -2,6 +2,9 @@
 /// The picture never zooms.
 namespace diamond3d
 
+/// How far down he looks when the ball is on the ground.
+const LEVEL: f32 = -0.2506
+
 /// Which way the fielder's camera wants to face.
 fn heading(g: Game) -> V3 {
     let at = g.p.men[g.spot.to_u64()].at
@@ -9,7 +12,11 @@ fn heading(g: Game) -> V3 {
     if g.phase != LIVE && g.phase != CALL { return home }
     let near = gap(g.p.ball, at)
     // while it is coming at him, and once he has it, his body stays square
-    if g.p.state == B_BAT && g.p.chaser == g.spot { return home }
+    if g.p.state == B_BAT && g.p.chaser == g.spot {
+        // an outfielder turns a little with a ball that is off to his side
+        if g.lift > 0.05 && near > 1.0 { return unit(add(times(home, 0.55), times(unit(flat(less(g.p.ball, at))), 0.45 * g.lift))) }
+        return home
+    }
     if g.p.state == B_HELD && g.p.holder == g.spot {
         if g.p.rel_t > 0.0 { return unit(flat(less(bag(g.p.rel_base), at))) }
         return home
@@ -28,11 +35,20 @@ fn shoulder(mut g: Game, dt: f32) {
     // on the ground he is a body length to one side
     let lie = if g.dive_t >= 0.0 { times(right, -1.1 * g.dive_side * ease(0.0, 0.35, g.dive_t)) } else { v3(0.0, 0.0, 0.0) }
     let spot_ = add(at, lie)
-    let old = if g.cut != 0 { spot_ } else { less(add(g.eye, times(now, 3.5)), add(times(v3(0.0 - now.z, 0.0, now.x), 0.50), v3(0.0, 2.25, 0.0))) }
-    let c = mix(old, spot_, 1.0 - std.f32.exp(0.0 - dt * 16.0))
-    g.eye = add(add(less(flat(c), times(d, 3.5)), times(right, 0.50)), v3(0.0, 2.25, 0.0))
+    if g.cut != 0 { g.mid = spot_; g.lift = 0.0; g.tilt = LEVEL }
+    let c = mix(g.mid, spot_, 1.0 - std.f32.exp(0.0 - dt * 16.0))
+    g.mid = c
+    // a fly ball in the outfield: down low behind him and looking up with him, so he and the ball are both in the picture
+    let up_there = g.spot.to_u64() >= LEFT && g.phase == LIVE && g.p.state == B_BAT && g.h.first > g.p.t && g.h.up > 0.3
+    g.lift += ((if up_there { 1.0 } else { 0.0 }) - g.lift) * (1.0 - std.f32.exp(0.0 - dt * 3.6))
+    let back_ = 3.5 + 0.9 * g.lift
+    let high = 2.25 - 1.05 * g.lift
+    g.eye = add(add(less(flat(c), times(d, back_)), times(right, 0.50)), v3(0.0, high, 0.0))
+    let climb_ = std.f32.atan2(g.p.ball.y - high, std.f32.max(gap(g.p.ball, g.eye), 0.5))
+    let want_tilt = if up_there { clamp(climb_ - g.fov * 0.5 * 0.74, LEVEL * (1.0 - 0.75 * g.lift), 0.66) } else { LEVEL }
+    g.tilt += (want_tilt - g.tilt) * (1.0 - std.f32.exp(0.0 - dt * 9.0))
     // straight ahead of the camera, so he stays left of the thumb pad and clear of it
-    g.look = add(add(add(flat(c), times(d, 9.0)), times(right, 0.50)), v3(0.0, -0.95, 0.0))
+    g.look = add(g.eye, add(times(d, 12.5), v3(0.0, 12.5 * std.f32.sin(g.tilt) / std.f32.cos(g.tilt), 0.0)))
     g.cut = 0
 }
 
