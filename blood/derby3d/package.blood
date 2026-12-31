@@ -1,0 +1,8 @@
+/// Home Run Derby in 3D: ball flight, contact, animation, cameras, ballpark and rules, built to
+/// WebAssembly. The web page only draws what this hands it.
+Package {
+    name: "derby3d"
+    entry: "derby3d.root"
+    caps: []
+    ffi: Ffi { symbols: ["d_*"] }
+}

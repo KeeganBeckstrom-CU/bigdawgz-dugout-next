@@ -1,0 +1,259 @@
+/* Home Run Derby, the 3D version. The game itself (ball flight, contact, the players' motion, the ballpark,
+   cameras, rules) is written in Blood: source in the repo's blood/derby3d, built to derby.wasm.
+   This file is the screen around it: loading, touch, words, sound and the tournament. draw.js paints it.
+   Plugs into fx.js through window.FX_EXTRA (load draw.js and this file before fx.js). */
+(function () {
+  var HERE = (document.currentScript && document.currentScript.src || '').replace(/derby\.js.*$/, '');
+  var LV = ['Easy', 'Medium', 'Hard', 'Expert'], SWINGS = [10, 8, 8];
+  var ROUND = ['Round 1', 'Semifinal', 'Final'];
+  var RIVALS = [['Moose Maddox', .9], ['Tank Tolliver', 1], ['Rocket Reyes', .7], ['Boomer Banks', .8], ['Ace Okafor', .5], ['Slick Sandoval', .4], ['Diesel Dunn', .6]];
+  var SKIN = ['#f0c8a4', '#d9a277', '#b67a4e', '#8a5532', '#57341f'];
+  var store = function (v) { try { if (v) localStorage.setItem('bp-derby3d', JSON.stringify(v)); return JSON.parse(localStorage.getItem('bp-derby3d') || '{}'); } catch (e) { return v || {}; } };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function rgb(h) { return [1, 3, 5].map(function (i) { return Math.pow(parseInt(h.substr(i, 2), 16) / 255, 2.2); }); }
+  function shade(h, k) { return 'rgb(' + [1, 3, 5].map(function (i) { return Math.round(Math.min(255, parseInt(h.substr(i, 2), 16) * k)); }).join(',') + ')'; }
+
+  /* ---------- the Blood module: load once, keep ---------- */
+  var kit = null, loading = null;
+  function get(f) { var m = document.querySelector('meta[name="bp-build"]'); return fetch(HERE + f + '?b=' + (m ? m.content : '')).then(function (r) { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); }); }
+  function load() {
+    if (loading) return loading;
+    loading = Promise.all([get('derby.wasm').then(function (b) { return WebAssembly.instantiate(b, {}); }), get('players.bin')]).then(function (r) {
+      var e = r[0].instance.exports, z = new Uint8Array(r[1]); if (e.__wasm_call_ctors) e.__wasm_call_ctors();
+      function room(n) { var p = e.blood_alloc(n, 16) >>> 0; if (!p) throw new Error('memory'); new Uint8Array(e.memory.buffer, p, n).fill(0); return p; }
+      var zp = room(z.length), size = z[z.length - 4] | z[z.length - 3] << 8 | z[z.length - 2] << 16 | z[z.length - 1] << 24, bin = room(size);
+      new Uint8Array(e.memory.buffer, zp, z.length).set(z);
+      if (e.d_unpack(zp, z.length, bin, size) >>> 0 !== size) throw new Error('players');
+      e.blood_free(zp, z.length);
+      var h = Array.from(new Uint32Array(e.memory.buffer, bin, 16)), p = bin + 64, F = h[8], K = h[9];
+      var a = { joints: [p, 75] }; p += 300; a.swingAt = [p, 3 * F * 6]; p += 3 * F * 24; a.pitchAt = [p, K * 3]; p += K * 12; a.swingTurn = [p, 3 * F * 100]; p += 3 * F * 200; a.pitchTurn = [p, K * 96]; p += K * 192;
+      var vp = p; p += h[1] * 24; var ip = p;
+      var PV = 60000 * 9, PI = 120000, FN = 48000, pv = room(PV * 4), pi = room(PI * 4), cn = room(8), fn = room(FN * 20), lp = room(120);
+      e.d_park(pv, PV, pi, PI, cn, 2); var fans = e.d_fans(fn, FN * 5) >>> 0, lamps = e.d_lamps(lp, 30) >>> 0, M = e.memory.buffer, c = new Uint32Array(M, cn, 2);
+      var fan = new Float32Array(M.slice(fn, fn + fans * 20)); // shuffled, so fewer fans still fill every section
+      for (var i = fans - 1; i > 0; i--) { var j = (i * 7919 + 13) % (i + 1); for (var k = 0; k < 5; k++) { var t = fan[i * 5 + k]; fan[i * 5 + k] = fan[j * 5 + k]; fan[j * 5 + k] = t; } }
+      kit = { e: e, a: a, game: room(8192), out: room(900 * 4), sparks: room(1100 * 32), nSparks: 1100 * 8,
+        mesh: { verts: new Uint8Array(M.slice(vp, vp + h[1] * 24)), tris: new Uint16Array(M.slice(ip, ip + h[2] * 2)), batter: [h[3], h[4]], pitcher: [h[5], h[6]], park: new Float32Array(M.slice(pv, pv + c[0] * 36)), parkIdx: new Uint32Array(M.slice(pi, pi + c[1] * 4)), fans: fan, fanCount: fans, lamps: new Float32Array(M.slice(lp, lp + lamps * 12)), sparks: 1100 * 8 } };
+      [pv, pi, fn, lp].forEach(function (q, n) { e.blood_free(q, [PV * 4, PI * 4, FN * 20, 120][n]); });
+      return kit;
+    });
+    loading.catch(function () { loading = null; });
+    return loading;
+  }
+  function picture(src) { return new Promise(function (ok) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { ok(null); }; i.src = src; }); }
+
+  /* ---------- painted pictures: jersey, crowd, wall, boards ---------- */
+  function canvas(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+  var FACE = '"Barlow Condensed","Arial Narrow",Impact,sans-serif', SCRIPT = '"Lobster","Brush Script MT",cursive';
+  function fit(g, t, font, size, max) { do { g.font = font.replace('$', size); size -= 2; } while (size > 8 && g.measureText(t).width > max); }
+  function jersey(look, number, name) {
+    var c = canvas(1024, 512), g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    function put(t, x, y, font, size, max, line) { g.save(); g.translate(x, y); g.scale(1, .667); fit(g, t, font, size, max); g.lineWidth = line; g.strokeStyle = look.ta; g.strokeText(t, 0, 0); g.fillStyle = look.tp; g.fillText(t, 0, 0); g.restore(); }
+    g.save(); g.translate(256, 196); g.rotate(-.09); g.translate(-256, -196); put(look.short, 256, 196, '$px ' + SCRIPT, 118, 330, 7); g.restore();
+    put(String(number), 352, 276, '800 $px ' + FACE, 100, 90, 6);
+    put(name.toUpperCase(), 768, 118, '800 $px ' + FACE, 66, 300, 0.01); put(String(number), 768, 262, '800 $px ' + FACE, 300, 280, 16);
+    return c;
+  }
+  function crowd(look) {
+    var W = 128, c = canvas(W * 16, 256), g = c.getContext('2d'), skins = SKIN, tops = [look.tp, look.tp, look.ta, '#e9e6de', '#20222e', look.tp, '#7f8696', look.ta, '#27406e', look.tp, '#8d2f2f', '#d8d3c6', look.tp, '#2e5a48', '#30313c', look.ta], hair = ['#1b1310', '#3a2416', '#5d3b1e', '#111', '#8d6a3a', '#2a1a12'];
+    for (var up = 0; up < 2; up++) for (var i = 0; i < 16; i++) {
+      var x = i * W + 64, y = up * 128, s = skins[(i * 3 + 1) % 5], t = tops[i], kid = i % 5 === 2 ? .82 : 1; g.save(); g.translate(x, y + 128); g.scale(kid * 1.02, kid); g.lineCap = 'round';
+      g.fillStyle = '#23283a'; g.beginPath(); g.roundRect(-24, -34, 48, 40, 10); g.fill();
+      g.strokeStyle = t; g.lineWidth = 15; g.beginPath(); if (up) { g.moveTo(-23, -70); g.lineTo(-37, -92); g.moveTo(23, -70); g.lineTo(37, -92); } else { g.moveTo(-24, -68); g.lineTo(-31, -40); g.moveTo(24, -68); g.lineTo(31, -40); } g.stroke();
+      g.strokeStyle = s; g.lineWidth = 9; g.beginPath(); if (up) { g.moveTo(-38, -94); g.lineTo(-33, -118); g.moveTo(38, -94); g.lineTo(33, -118); } else { g.moveTo(-30, -38); g.lineTo(-12, -30); g.moveTo(30, -38); g.lineTo(12, -30); } g.stroke();
+      var gr = g.createLinearGradient(0, -80, 0, -24); gr.addColorStop(0, t); gr.addColorStop(1, shade(t[0] === '#' && t.length === 7 ? t : '#222222', .62)); g.fillStyle = gr; g.beginPath(); g.roundRect(-27, -80, 54, 56, 15); g.fill();
+      if (i % 3 === 0) { g.fillStyle = 'rgba(255,255,255,.7)'; g.font = '800 22px sans-serif'; g.textAlign = 'center'; g.fillText(String((i * 7) % 40 + 1), 0, -46); }
+      g.fillStyle = s; g.fillRect(-6, -86, 12, 10); g.beginPath(); g.ellipse(0, -97, 13, 15, 0, 0, 7); g.fill();
+      g.fillStyle = 'rgba(20,10,5,.75)'; g.fillRect(-7, -99, 4, 3); g.fillRect(3, -99, 4, 3); if (up) { g.beginPath(); g.ellipse(0, -89, 4.5, 3.5, 0, 0, 7); g.fill(); }
+      if (i % 4 !== 1) { g.fillStyle = i % 2 ? look.tp : look.ta; g.beginPath(); g.ellipse(0, -103, 14.5, 11, 0, Math.PI, 0); g.fill(); g.beginPath(); g.ellipse(0, -102, 17, 4, 0, 0, 7); g.fill(); } else { g.fillStyle = hair[i % 6]; g.beginPath(); g.ellipse(0, -102, 14.5, 13, 0, Math.PI, 0); g.fill(); g.fillRect(-14.5, -103, 5, 16); g.fillRect(9.5, -103, 5, 16); }
+      g.restore();
+    }
+    return c;
+  }
+  function wall(look, logo) {
+    var c = canvas(2048, 205), g = c.getContext('2d'); g.fillStyle = shade(look.tp, .55); g.fillRect(0, 0, 2048, 205); g.fillStyle = look.ta; g.fillRect(0, 0, 2048, 15); g.textAlign = 'center'; g.textBaseline = 'middle';
+    [[256, look.name.toUpperCase(), '#fff'], [768, 'HIT IT HERE', look.ta], [1280, 'BASEPATHS', '#fff'], [1792, 'GO DEEP', look.ta]].forEach(function (t) { g.fillStyle = t[2]; fit(g, t[1], 'italic 800 $px ' + FACE, 120, 390); g.fillText(t[1], t[0], 114); });
+    if (logo) [512, 1536].forEach(function (x) { var h = 150, w = h * logo.width / logo.height; g.drawImage(logo, x - w / 2, 34, w, h); });
+    return c;
+  }
+  function ribbon(look) {
+    var c = canvas(2048, 76), g = c.getContext('2d'); g.fillStyle = shade(look.tp, .5); g.fillRect(0, 0, 2048, 76); g.textBaseline = 'middle'; g.font = 'italic 800 58px ' + FACE; var x = 20, t = ['HOME RUN DERBY', look.name.toUpperCase(), 'GOING, GOING, GONE', 'MAKE SOME NOISE'];
+    for (var i = 0; x < 2000; i++) { var s = t[i % 4], w = g.measureText(s).width; if (x + w > 2030) break; g.fillStyle = i % 2 ? '#fff' : look.ta; g.fillText(s, x, 41); x += w + 40; g.fillStyle = look.ta; g.fillRect(x, 32, 14, 14); x += 54; } return c;
+  }
+  function sign() { var c = canvas(1024, 180), g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#ffb545'; g.shadowBlur = 22; g.fillStyle = '#ffd98a'; fit(g, 'BASEPATHS PARK', 'italic 800 $px ' + FACE, 160, 940); g.fillText('BASEPATHS PARK', 512, 96); g.shadowBlur = 0; g.fillStyle = '#fff3d6'; g.fillText('BASEPATHS PARK', 512, 96); return c; }
+  var bc = canvas(1024, 448);
+  function board(look, logo, d) {
+    var g = bc.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); var bg = g.createLinearGradient(0, 0, 1024, 448); bg.addColorStop(0, shade(look.tp, .62)); bg.addColorStop(1, '#0a0714'); g.fillStyle = bg; g.fillRect(0, 0, 1024, 448); g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (d.big) { g.save(); g.fillStyle = look.ta; for (var i = 0; i < 24; i++) { g.save(); g.translate(512, 224); g.rotate(i / 24 * 6.283); g.globalAlpha = .22; g.beginPath(); g.moveTo(0, 0); g.lineTo(900, -50); g.lineTo(900, 50); g.fill(); g.restore(); } g.restore(); g.fillStyle = '#fff'; fit(g, d.big, 'italic 800 $px ' + FACE, 250, 940); g.lineWidth = 14; g.strokeStyle = shade(look.tp, .5); g.strokeText(d.big, 512, d.sub ? 190 : 236); g.fillText(d.big, 512, d.sub ? 190 : 236); if (d.sub) { g.fillStyle = look.ta; g.font = '800 96px ' + FACE; g.fillText(d.sub, 512, 356); } return bc; }
+    if (logo) { var h = 300, w = h * logo.width / logo.height; g.drawImage(logo, 165 - w / 2, 92, w, h); }
+    g.fillStyle = look.ta; g.fillRect(330, 40, 4, 368); g.textAlign = 'left'; g.fillStyle = '#fff'; fit(g, d.name.toUpperCase(), '800 $px ' + FACE, 84, 620); g.fillText(d.name.toUpperCase(), 366, 82);
+    g.fillStyle = look.ta; g.font = '700 46px ' + FACE; g.fillText('HOME RUNS', 366, 152); g.fillText('SWINGS', 700, 152); g.fillStyle = '#fff'; g.font = '800 220px ' + FACE; g.fillText(d.hr, 362, 284); g.fillText(d.left, 696, 284);
+    g.fillStyle = '#cfc7e6'; g.font = '700 46px ' + FACE; g.fillText(d.line, 366, 402); return bc;
+  }
+
+  /* ---------- sound, all made here ---------- */
+  function Noise(ctx) { var b = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = b.getChannelData(0), l = 0; for (var i = 0; i < d.length; i++) { var w = Math.random() * 2 - 1; l = l * .82 + w * .18; d[i] = w * .5 + l * 1.4; } return b; }
+  function Audio(S) {
+    var a = null, nz, bed, bedG, out, me = {};
+    function on() { var c = S.ctx(); if (!c) { if (bedG) bedG.gain.value = 0; return null; } if (!a) { a = c; nz = Noise(a); out = a.createDynamicsCompressor(); var m = a.createGain(); m.gain.value = .9; out.connect(m); m.connect(a.destination);
+      bed = a.createBufferSource(); bed.buffer = nz; bed.loop = true; bed.playbackRate.value = .55; var f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 620; f.Q.value = .5; bedG = a.createGain(); bedG.gain.value = 0; bed.connect(f); f.connect(bedG); bedG.connect(out); bed.start(); } return a; }
+    function burst(t, dur, type, freq, q, vol, rate) { var s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = nz; s.loop = true; s.playbackRate.value = rate || 1; f.type = type; f.frequency.setValueAtTime(freq, t); f.Q.value = q; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0004, t + dur); s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random()); s.stop(t + dur + .02); return f; }
+    function ring(t, f, dur, vol, type) { var o = a.createOscillator(), g = a.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0004, t + dur); o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + .02); return o; }
+    me.crowd = function (x) { if (on()) bedG.gain.setTargetAtTime(.05 + .34 * x * x, a.currentTime, .22); };
+    me.crack = function (q) { if (!on()) return; var t = a.currentTime; burst(t, .035, 'highpass', 2400, .7, .9 * (.4 + q)); burst(t, .09, 'bandpass', 1350 + 500 * q, 2.2, 1.5 * (.35 + q)); [[438, .09, .34], [905, .07, .42], [1620, .045, .36], [2550, .03, .2]].forEach(function (r) { ring(t, r[0] * (.9 + .14 * q), r[1] * (1 + q), r[2] * (.3 + q), 'triangle'); }); ring(t, 118, .16, .5 * q); if (q > .7) burst(t + .11, .5, 'bandpass', 900, .8, .16); };
+    me.swish = function () { if (!on()) return; var t = a.currentTime, f = burst(t, .22, 'bandpass', 500, 1.2, .30); f.frequency.exponentialRampToValueAtTime(1900, t + .12); };
+    me.pop = function () { if (!on()) return; var t = a.currentTime; burst(t, .06, 'lowpass', 900, 1, 1.1); ring(t, 150, .1, .5); };
+    me.throwIt = function () { if (!on()) return; burst(a.currentTime, .12, 'bandpass', 1500, 1, .07); };
+    me.roar = function (v) { if (!on()) return; var t = a.currentTime; [[520, .9], [980, .75], [1750, .35]].forEach(function (r) { var s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = nz; s.loop = true; s.playbackRate.value = .8; f.type = 'bandpass'; f.frequency.value = r[0]; f.Q.value = .9; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(r[1] * .42 * v, t + .35); g.gain.setTargetAtTime(.0001, t + 1.3, .75); s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random()); s.stop(t + 5); });
+      for (var i = 0; i < 4 * v; i++) { var o = ring(t + .3 + Math.random() * 1.4, 1700 + Math.random() * 900, .4, .03, 'sine'); o.frequency.linearRampToValueAtTime(2700 + Math.random() * 700, t + 2.2); } };
+    me.groan = function () { if (!on()) return; var t = a.currentTime, f = burst(t, 1.1, 'bandpass', 620, 1.4, .26, .6); f.frequency.linearRampToValueAtTime(300, t + 1); };
+    me.boom = function () { if (!on()) return; var t = a.currentTime + .1; burst(t, .8, 'lowpass', 170, .8, .75, .5); burst(t + .18, .7, 'highpass', 3000, .5, .05); };
+    me.organ = function (up) { if (!on()) return; var t = a.currentTime + .05; (up ? [392, 440, 523, 659, 784] : [330, 392, 330, 262]).forEach(function (f, i) { [1, 2, 3].forEach(function (h) { ring(t + i * .13, f * h, i === 4 ? .9 : .2, .07 / h, 'sine'); }); }); };
+    me.hush = function () { if (bedG) bedG.gain.setTargetAtTime(0, a.currentTime, .05); };
+    me.stop = function () { if (bed) { try { bed.stop(); } catch (e) {} bed = null; a = null; } };
+    return me;
+  }
+
+  /* ---------- one visit to the ballpark ---------- */
+  function visit(api, lv) {
+    var tok = api.G.tok, el = document.createElement('div'), root = document.getElementById('game'), me = store(), P = api.P;
+    var Z = window.ZTC || {}, look = { tp: Z.tp || '#5C068C', ta: Z.ta || '#FFC93D', name: Z.name || 'Basepaths' }; if (Z.bd) { look.tp = '#5C068C'; look.ta = '#F2B632'; look.name = 'BigDawgz'; }
+    look.short = look.name.replace(/\s*\d+U$/i, '').slice(0, 14);
+    var nm = (P.data.n || me.name || 'Slugger').split(/\s+/), last = nm[nm.length > 1 ? nm.length - 1 : 0].slice(0, 12); me.no = me.no || P.data.num || 7; if (me.skin == null) me.skin = 1; me.lefty = me.lefty || 0;
+    root.className = 'fxapp'; el.className = 'd3'; el.style.setProperty('--tm', look.tp); el.style.setProperty('--ac', look.ta);
+    el.innerHTML = '<canvas class="d3c" aria-label="Home Run Derby. A hitter in a ballpark at night."></canvas><div class="d3h"></div><div class="d3m"><div class="d3load"><b>Turning on the lights</b><i></i></div></div>';
+    document.body.appendChild(el); document.body.classList.add('d3on'); if (/Test copy/.test(document.body.textContent)) el.style.setProperty('--dn', '16px');
+    var cv = el.querySelector('canvas'), hud = el.querySelector('.d3h'), menu = el.querySelector('.d3m'), draw = null, snd = Audio(api.S), raf = 0, gone = false, logo = null, H = null, seen = 0, playing = false, onOver = null, hintLeft = me.played ? 0 : 3;
+    function hush() { if (document.hidden) snd.hush(); }
+    document.addEventListener('visibilitychange', hush);
+    function leave() { if (gone) return; gone = true; document.removeEventListener('visibilitychange', hush); cancelAnimationFrame(raf); snd.stop(); if (draw) draw.end(); el.remove(); document.body.classList.remove('d3on'); ['keydown', 'resize'].forEach(function (k, i) { window.removeEventListener(k, [keys, size][i]); }); window.__d3 = null; }
+    function quit() { leave(); api.levels(); }
+    function sorry(e) { if (window.console) console.error(e); menu.className = 'd3m'; menu.innerHTML = '<div class="d3box"><h2>The lights won’t come on</h2><p>This game needs a newer phone or browser, or a better connection.</p><button class="d3go" data-d="retry">Try again</button><a class="d3sub" href="fx.html?g=derby">Play the old version</a></div>'; }
+
+    var state = { team: rgb(look.tp), gold: rgb(look.ta), skin: rgb(SKIN[me.skin]), coachSkin: rgb(SKIN[2]), fire: 0, flying: 0, crowd: 1, flash: 0, hit: 0, trail: [.5, .5, .55], fat: 1, exposure: 1.18 };
+    var scale = 1, slowFrames = 0, prev = 0, frames = 0;
+    function size() { if (!draw) return; var d = Math.min(window.devicePixelRatio || 1, 2) * scale; draw.size(Math.max(2, Math.round(cv.clientWidth * d)), Math.max(2, Math.round(cv.clientHeight * d))); }
+    function arr(T, at) { return new T(kit.e.memory.buffer, at[0], at[1]); }
+    function tick(now) {
+      if (gone) return; if (!api.alive(tok)) return leave(); raf = requestAnimationFrame(tick);
+      var dt = Math.min((now - prev) / 1000 || .016, .05); prev = now; advance(dt);
+      if (document.visibilityState === 'visible' && !el.dataset.fixed) { frames++; if (dt > .026) slowFrames++; if (frames > 70) { if (slowFrames > 42 && scale > .5) { scale = Math.max(.5, scale * .8); state.lean = 1; state.crowd = Math.max(.5, state.crowd - .15); size(); } frames = slowFrames = 0; } }
+    }
+    function advance(dt) {
+      var e = kit.e, a = kit.a; e.d_frame(kit.game, dt, cv.clientWidth / Math.max(1, cv.clientHeight), a.joints[0], a.joints[1], a.swingAt[0], a.swingAt[1], a.swingTurn[0], a.swingTurn[1], a.pitchAt[0], a.pitchAt[1], a.pitchTurn[0], a.pitchTurn[1], kit.sparks, kit.nSparks, kit.out, 900);
+      var o = arr(Float32Array, [kit.out, 900]); H = o.subarray(844, 892); words();
+      state.flying = H[0] === 4 ? 1 : 0; var hot = H[16] >= 3; state.fire += ((hot && playing ? 1 : 0) - state.fire) * Math.min(1, dt * 4); state.hit *= Math.exp(-dt * 6); state.flash *= Math.exp(-dt * 2.2);
+      state.trail = H[0] !== 4 ? [.10, .10, .12] : hot ? [2.2, .7, .10] : H[17] ? [1.8, 1.0, .15] : H[3] > 95 ? [.95, .88, .62] : [.35, .35, .4]; state.fat = H[0] === 4 ? 1.5 : .8; snd.crowd(o[58]); draw.frame(o, arr(Float32Array, [kit.sparks, kit.nSparks]), state);
+    }
+
+    /* ---------- broadcast words and the aiming circle ---------- */
+    var ui = {};
+    function buildHud(round) {
+      hud.innerHTML = '<div class="d3top"><button class="d3x" data-d="quit" aria-label="Leave the derby"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="d3bug"><span class="d3hr"><b>0</b><small>HR</small></span><span class="d3who"><b>' + esc(last) + '</b><small>' + round + '</small></span><span class="d3pips" role="img"></span></div><button class="d3x" data-d="mute" aria-label="Sound"></button></div>' +
+        '<svg class="d3aim" viewBox="-60 -60 120 120" aria-hidden="true"><circle class="ring" r="50"/><g class="pci"><path d="M-50-22V-36A14 14 0 0 1-36-50H-22M22-50H36A14 14 0 0 1 50-36V-22M50 22V36A14 14 0 0 1 36 50H22M-22 50H-36A14 14 0 0 1-50 36V22"/><circle r="21"/><path d="M-5 0H5M0-5V5"/></g></svg><i class="d3zone"></i><i class="d3spot"></i>' +
+        '<div class="d3live"><b></b><small>feet</small></div><div class="d3call" role="status" aria-live="polite"></div><div class="d3tell"></div><div class="d3hint"></div>';
+      ['hr b', 'pips', 'aim', 'zone', 'spot', 'live', 'call', 'tell', 'hint'].forEach(function (k) { ui[k.split(' ')[0]] = hud.querySelector('.d3' + k); }); ui.ring = hud.querySelector('.ring'); mute();
+    }
+    function mute() { var b = hud.querySelector('[data-d=mute]'); if (b) b.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>' + (api.S.muted ? '<path d="M17 9l5 6M22 9l-5 6"/>' : '<path d="M17 8.5a5 5 0 0 1 0 7M19.6 6a8.5 8.5 0 0 1 0 12"/>') + '</svg>'; }
+    var total = 0, need = '';
+    function pips() { var left = H[1], n = Math.max(total, left), h = ''; for (var i = 0; i < n; i++) h += '<i class="' + (i < left ? 'on' : '') + (i === 0 ? ' gold' : '') + '"></i>'; if (ui.pips._h !== h) { ui.pips._h = h; ui.pips.innerHTML = h; ui.pips.setAttribute('aria-label', left + ' swings left'); } }
+    function call(t, sub, cls) { ui.call.className = 'd3call'; void ui.call.offsetWidth; ui.call.style.setProperty('--n', Math.max(9, t.length)); ui.call.innerHTML = '<b>' + t + '</b>' + (sub ? '<small>' + sub + '</small>' : ''); ui.call.className = 'd3call on ' + (cls || ''); }
+    function say(d) { draw.picture('screen', board(look, logo, d)); }
+    function tally(line) { say({ name: last, hr: H[2], left: H[1], line: line || need }); }
+    function feedback() {
+      var late = H[9], a = Math.abs(late), q = H[8], aim = H[7], w = [74, 56, 45, 36][lv], word = q > .93 ? 'Perfect' : late < 0 ? (a > w * 1.1 ? 'Very early' : 'Early') : (a > w * 1.1 ? 'Very late' : 'Late');
+      ui.tell.innerHTML = '<div class="d3bar" aria-hidden="true"><i style="left:' + Math.max(3, Math.min(97, 50 + late / w * 22)) + '%"></i></div><p><span>Timing <b class="' + (q > .93 ? 'p' : q > .6 ? 'g' : 'o') + '">' + word + '</b></span><span>Contact <b class="' + (aim > .9 ? 'p' : aim > .6 ? 'g' : 'o') + '">' + (H[3] <= 0 ? 'None' : aim > .9 ? 'Perfect' : aim > .6 ? 'Solid' : 'Off the mark') + '</b></span></p>' + (H[3] > 0 ? '<p class="n"><span><b>' + Math.round(H[3]) + '</b> mph</span><span><b>' + Math.round(H[4]) + '°</b> launch</span></p>' : '');
+      ui.tell.className = 'd3tell on';
+    }
+    function event(k) {
+      if (k === 1) { ui.tell.className = 'd3tell'; ui.call.className = 'd3call'; tally(); if (H[17]) call('Gold ball', 'Homer and you keep swinging', 'gold sm'); }
+      if (k === 2) snd.throwIt();
+      if (k === 3) snd.swish();
+      if (k === 4) { tally(); var q = H[7] * H[8]; snd.crack(Math.min(1, q)); state.hit = q; if (navigator.vibrate) try { navigator.vibrate(q > .8 ? 40 : 15); } catch (x) {} feedback(); if (H[7] > .9 && H[8] > .93) call('Perfect Perfect', '', 'pp sm'); if (H[5] > 370) snd.roar(.45); hintLeft = Math.max(0, hintLeft - 1); }
+      if (k === 5) { feedback(); call('Swing and a miss', H[7] ? '' : '', 'bad sm'); snd.pop(); snd.groan(); hintLeft = Math.max(0, hintLeft - 1); }
+      if (k === 6) { snd.pop(); call('Let it go', 'No swing used', 'sm'); }
+      if (k === 7) { snd.roar(1); state.flash = 1; ui.hr.textContent = H[2]; }
+      if (k === 8 && H[25] || k === 11) { var f = Math.round(H[5]); call(k === 11 ? 'Off the scoreboard' : f >= 450 ? 'Out of this world' : f >= 425 ? 'Crushed' : H[16] === 3 ? 'On fire' : 'Home run', f + ' feet', 'hr'); say({ big: k === 11 ? 'OFF THE BOARD!' : 'HOME RUN!', sub: f + ' FT' }); if (H[16] === 3) snd.organ(true); }
+      if (k === 9 && !H[25]) { call(H[4] > 48 ? 'Popped up' : H[4] < 9 ? 'On the ground' : H[5] > 330 ? 'Just short' : 'In the park', Math.round(H[5]) + ' feet', 'sm bad'); snd.groan(); }
+      if (k === 10) { call('Foul ball', '', 'sm bad'); snd.groan(); }
+      if (k === 13) { snd.boom(); state.flash = 1; }
+      if (k === 12 && onOver) { var fn = onOver; onOver = null; fn(H[2], H[20]); }
+    }
+    function words() {
+      var n = H[29]; if (n - seen > 8) seen = n - 8; if (playing) { for (; seen < n; seen++) event(H[30 + seen % 8]); } else seen = n;
+      if (!playing) return; var ph = H[0], w = cv.clientWidth, h = cv.clientHeight, aim = ph >= 1 && ph <= 3; pips();
+      ui.aim.style.opacity = ui.zone.style.opacity = aim ? 1 : 0; var R = H[12] * h; ui.aim.style.transform = 'translate(' + (H[10] * w) + 'px,' + (H[11] * h) + 'px) scale(' + R / 50 + ')';
+      ui.zone.style.cssText = 'opacity:' + (aim ? 1 : 0) + ';left:' + H[21] * w + 'px;top:' + H[22] * h + 'px;width:' + (H[23] - H[21]) * w + 'px;height:' + (H[24] - H[22]) * h + 'px';
+      // the closing ring (Easy and Medium) and the mark where the ball will cross (Easy)
+      var k = H[15]; ui.ring.style.opacity = lv < 2 && k > -.25 && ph === 3 ? 1 : 0; ui.ring.setAttribute('r', 21 + Math.max(0, k) * 78); ui.ring.classList.toggle('now', k < .13);
+      ui.spot.style.opacity = ph === 3 && lv === 0 && k > -.3 ? .95 : ph === 3 && lv === 1 && k < .6 && k > -.3 ? .8 : 0; ui.spot.style.transform = 'translate(' + H[13] * w + 'px,' + H[14] * h + 'px)';
+      var fly = ph === 4 && H[5] > 250 && !(H[25] && H[39] < .3); ui.live.style.opacity = ph === 4 && H[18] > 60 ? 1 : 0; if (fly || ph === 4) ui.live.firstChild.textContent = Math.round(Math.min(H[18], H[5]));
+      ui.hint.innerHTML = hintLeft > 0 && ph >= 1 && ph <= 3 ? (matchMedia('(hover:hover)').matches ? 'Move the mouse to <b>aim</b>. Click to <b>swing</b>.' : 'Hold and slide to <b>aim</b>. Let go to <b>swing</b>.') : '';
+    }
+
+    /* ---------- hands ---------- */
+    var finger = null, fx = 0, fy = 0;
+    function E() { return kit && kit.e; }
+    cv.addEventListener('pointerdown', function (ev) { ev.preventDefault(); if (!playing) return; if (ev.pointerType === 'mouse') { E().d_swing(kit.game); return; } if (finger != null) { E().d_swing(kit.game); return; } finger = ev.pointerId; fx = ev.clientX; fy = ev.clientY; try { cv.setPointerCapture(finger); } catch (e) {} });
+    cv.addEventListener('pointermove', function (ev) { if (!playing) return; if (ev.pointerType !== 'mouse' && ev.pointerId !== finger) return; var h = cv.clientHeight; if (ev.pointerType === 'mouse') { if (H) E().d_slide(kit.game, (ev.clientX / h - H[10] * cv.clientWidth / h), ev.clientY / h - H[11]); return; } E().d_slide(kit.game, (ev.clientX - fx) / h * 1.15, (ev.clientY - fy) / h * 1.15); fx = ev.clientX; fy = ev.clientY; });
+    ['pointerup', 'pointercancel'].forEach(function (k) { cv.addEventListener(k, function (ev) { if (ev.pointerId !== finger) return; finger = null; if (playing && k === 'pointerup') E().d_swing(kit.game); }); });
+    function keys(ev) { if (!playing) return; var m = { ArrowLeft: [-.02, 0], ArrowRight: [.02, 0], ArrowUp: [0, -.02], ArrowDown: [0, .02] }[ev.key]; if (m) { E().d_slide(kit.game, m[0], m[1]); ev.preventDefault(); } if (ev.key === ' ' || ev.key === 'Enter') { E().d_swing(kit.game); ev.preventDefault(); } }
+    window.addEventListener('keydown', keys); window.addEventListener('resize', size);
+
+    /* ---------- the tournament ---------- */
+    var seed = Math.floor(Math.random() * 50000) + 1, R = { n: 0, hr: 0, best: 0, field: RIVALS.map(function (r) { return { n: r[0], p: r[1] }; }) };
+    function roll(r, k) { return kit.e.d_rival(lv, SWINGS[k], r.p, seed + r.n.length * 977 + r.n.charCodeAt(1) * 31 + k * 4001) >>> 0; }
+    function playRound(k) {
+      R.n = k; total = SWINGS[k]; var foe = R.foe; need = k ? foe.n.split(' ')[1] + ' hit ' + foe.s : 'Top 4 move on'; menu.className = 'd3m off'; buildHud(ROUND[k] + (k ? ' · beat ' + foe.s : '')); playing = true;
+      kit.e.d_start(kit.game, lv, me.lefty ? 1 : 0, total, (seed + k * 131) % 60000); onOver = function (hr, best) { R.hr += hr; R.best = Math.max(R.best, best); setTimeout(function () { if (!gone) roundOver(k, hr); }, 900); };
+    }
+    function row(p, i, on, cut) { return '<li class="' + (p.me ? 'me ' : '') + (on ? 'in' : 'out') + (cut ? ' cut' : '') + '"><i>' + (i + 1) + '</i><span>' + esc(p.n) + '</span><b>' + p.s + '</b></li>'; }
+    function sheet(html) { playing = false; finger = null; hud.innerHTML = ''; menu.className = 'd3m low'; menu.innerHTML = '<div class="d3box">' + html + '</div>'; }
+    function roundOver(k, hr) {
+      if (k === 0) {
+        var all = R.field.map(function (r) { return { n: r.n, p: r.p, s: roll(r, 0) }; }); all.push({ n: last, me: 1, s: hr }); all.sort(function (a, b) { return b.s - a.s || (b.me || 0) - (a.me || 0); }); var at = all.findIndex(function (p) { return p.me; }); R.left = all.slice(0, 4).filter(function (p) { return !p.me; }); var ok = at < 4; if (ok) { var f = R.left[Math.min(R.left.length - 1, 2 - Math.min(at, 2))]; R.foe = { n: f.n, p: f.p, s: Math.max(3, roll(f, 1)) }; R.other = R.left.filter(function (p) { return p.n !== f.n; }); }
+        snd.organ(ok); sheet('<p class="d3k">Round 1</p><h2>' + (ok ? 'You’re through' : 'So close') + '</h2><ol class="d3tab">' + all.map(function (p, i) { return row(p, i, i < 4, i === 3); }).join('') + '</ol>' + (ok ? '<button class="d3go" data-d="next">On to the semifinal</button>' : '<button class="d3go" data-d="done">See your score</button>')); return;
+      }
+      var won = hr > R.foe.s || (hr === R.foe.s && (R.best > 430 || k === 1)); var nxt = null; if (won && k === 1) { var o = R.other.map(function (r) { return { n: r.n, p: r.p, s: roll(r, 2) }; }).sort(function (a, b) { return b.s - a.s; })[0]; nxt = { n: o.n, p: o.p, s: Math.max(4, o.s) }; }
+      var was = R.foe; if (nxt) R.foe = nxt; R.won = won && k === 2; snd.organ(won); if (R.won) snd.roar(1);
+      sheet('<p class="d3k">' + ROUND[k] + '</p><h2>' + (R.won ? 'Derby champion' : won ? 'Winner' : 'Knocked out') + '</h2><div class="d3vs"><span class="' + (won ? 'w' : '') + '"><small>' + esc(last) + '</small><b>' + hr + '</b></span><span class="' + (won ? '' : 'w') + '"><small>' + esc(was.n) + '</small><b>' + was.s + '</b></span></div>' + (hr === was.s ? '<p>A tie goes to the longest homer.</p>' : '') + (won && k === 1 ? '<button class="d3go" data-d="next">Play the final</button>' : '<button class="d3go" data-d="done">See your score</button>'));
+    }
+    function done() { var hr = R.hr, w = R.won, b = Math.round(R.best), n = R.n; me.played = 1; me.titles = (me.titles || 0) + (w ? 1 : 0); me.long = Math.max(me.long || 0, b); store(me); leave(); api.finish(hr, Math.min(80, 10 + hr * 2 + n * 6 + (w ? 20 : 0)), w ? 'Derby champion!' : n ? 'You made the ' + ROUND[n].toLowerCase() + '!' : 'Good cuts!', [hr + ' home runs', 'Longest: ' + (b ? b + ' ft' : '—')].concat(me.titles ? [me.titles + (me.titles === 1 ? ' title' : ' titles')] : [])); }
+
+    function setup() {
+      playing = false; kit.e.d_menu(kit.game); hud.innerHTML = ''; menu.className = 'd3m start';
+      menu.innerHTML = '<button class="d3x d3back" data-d="quit" aria-label="Back to levels"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1><small>Under the lights</small>Home Run Derby</h1><div class="d3box"><div class="d3row"><span>Bats</span><div class="d3seg"><button data-d="bat:0" aria-pressed="' + !me.lefty + '">Right</button><button data-d="bat:1" aria-pressed="' + !!me.lefty + '">Left</button></div></div>' +
+        '<div class="d3row"><span>Number</span><div class="d3num"><button data-d="no:-1" aria-label="Lower number">−</button><b>' + me.no + '</b><button data-d="no:1" aria-label="Higher number">+</button></div></div><div class="d3row"><span>Hitter</span><div class="d3sk">' + SKIN.map(function (c, i) { return '<button data-d="skin:' + i + '" style="background:' + c + '" aria-label="Skin tone ' + (i + 1) + '" aria-pressed="' + (i === me.skin) + '"></button>'; }).join('') + '</div></div>' +
+        '<button class="d3go" data-d="play">Play ball</button><p class="d3fine">' + LV[lv] + ' · 8 sluggers, 3 rounds, 1 champion</p></div>';
+    }
+    function dress() { state.skin = rgb(SKIN[me.skin]); draw.picture('jersey', jersey(look, me.no, last)); store(me); }
+    el.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-d]'); if (!b) return; var d = b.dataset.d.split(':'), v = +d[1]; api.S.ctx();
+      if (d[0] === 'quit') return quit(); if (d[0] === 'retry') { menu.innerHTML = '<div class="d3load"><b>Turning on the lights</b><i></i></div>'; return go(); }
+      if (d[0] === 'mute') { api.S.setMuted(!api.S.muted); return mute(); } if (d[0] === 'play') return playRound(0); if (d[0] === 'next') return playRound(R.n + 1); if (d[0] === 'done') return done();
+      if (d[0] === 'bat') me.lefty = v; if (d[0] === 'skin') me.skin = v; if (d[0] === 'no') me.no = (me.no + v + 100) % 100; dress(); setup();
+    });
+    cv.addEventListener('webglcontextlost', function (ev) { ev.preventDefault(); if (gone) return; cancelAnimationFrame(raf); playing = false; draw = null; sorry('lost'); });
+
+    function go() {
+      var fonts = document.fonts ? Promise.race([Promise.all(['800 40px "Barlow Condensed"', 'italic 800 40px "Barlow Condensed"', '700 40px "Barlow Condensed"', '40px Lobster'].map(function (f) { return document.fonts.load(f); })).catch(function () {}), new Promise(function (r) { setTimeout(r, 2500); })]) : 0;
+      var src = !Z.logo || Z.logo === 'TEAMLOGO' ? api.IMG + 'team-logo.png' : Z.logo;
+      Promise.all([load(), picture(src), fonts]).then(function (r) {
+        if (gone || !api.alive(tok)) return leave(); logo = r[1]; var lc = canvas(256, 256); if (logo) { var k = 246 / Math.max(logo.width, logo.height); lc.getContext('2d').drawImage(logo, 128 - logo.width * k / 2, 128 - logo.height * k / 2, logo.width * k, logo.height * k); }
+        if (draw) return; draw = new window.Derby3DDraw(cv, { assets: kit.mesh, keep: !!window.__keep, pics: { logo: lc, jersey: jersey(look, me.no, last), coach: jersey(look, 42, 'Coach'), fans: crowd(look), wall: wall(look, logo), led: ribbon(look), sign: sign(), screen: board(look, logo, { big: 'HOME RUN DERBY', sub: look.name.toUpperCase() }) } });
+        size(); setup(); prev = performance.now(); raf = requestAnimationFrame(tick);
+        window.__d3 = { kit: kit, state: state, draw: draw, advance: advance, start: playRound, hold: function () { cancelAnimationFrame(raf); el.dataset.fixed = 1; }, auto: function (v) { kit.e.d_auto(kit.game, v); }, get H() { return H; }, over: roundOver, R: R };
+      }).catch(sorry);
+    }
+    go();
+  }
+
+  function css() { ['https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&family=Lobster&display=swap'].forEach(function (h) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = h; document.head.appendChild(l); }); }
+  css();
+  var def = { name: 'Home Run Derby', icon: 'derby', blurb: 'A real ballpark at night. Aim, time it, and hit it into the seats.', unit: 'home runs',
+    lv: ['Slow pitches and a ring that shows when to swing.', 'A little quicker, a little less help.', 'Real batting practice speed. No ring.', 'Fast, with movement. Every inch counts.'] };
+  window.FX_EXTRA = window.FX_EXTRA || {};
+  window.FX_EXTRA.derby3 = { def: def, run: visit, top: function () { return '<div class="pkmode"><button class="on" type="button" aria-pressed="true"><b>New version</b><small>Its own high score</small></button><a href="fx.html?g=derby"><b>Old version</b><small>Same as always</small></a></div>'; } };
+  if (/[?&]g=derby2\b/.test(location.search)) location.replace(location.search.replace('g=derby2', 'g=derby3'));
+  if (/[?&]g=derby3\b/.test(location.search)) load().catch(function () {});
+})();

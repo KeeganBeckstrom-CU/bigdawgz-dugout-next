@@ -1,0 +1,313 @@
+/// Builds the ballpark: fence, three decks, roof, video board, light towers and the city behind.
+/// Nine numbers a corner: place, facing, texture place, material.
+namespace derby3d
+
+pub const CORNER: u64 = 9
+const SEGS: u64 = 176
+
+pub const M_WALL: f32 = 1.0
+pub const M_SEAT: f32 = 2.0
+pub const M_CONCRETE: f32 = 3.0
+pub const M_LED: f32 = 4.0
+pub const M_STEEL: f32 = 5.0
+pub const M_LAMP: f32 = 6.0
+pub const M_SCREEN: f32 = 7.0
+pub const M_CITY: f32 = 8.0
+pub const M_EYE: f32 = 9.0
+pub const M_NET: f32 = 10.0
+pub const M_POLE: f32 = 11.0
+pub const M_ROOF: f32 = 12.0
+pub const M_WHITE: f32 = 13.0
+pub const M_SIGN: f32 = 14.0
+pub const M_BRICK: f32 = 15.0
+
+@derive(Copy)
+pub struct Pen { pub v: u64, pub i: u64 }
+
+/// One flat four-sided panel, corners in order, each with its texture place.
+fn panel(a: V3, b: V3, c: V3, d: V3, u0: f32, v0: f32, u1: f32, v1: f32, mat: f32, mut out: [f32], mut idx: [u32], mut pen: Pen) {
+    let n = unit(cross(less(b, a), less(d, a)))
+    if pen.v * CORNER + 36 > out.len() || pen.i + 6 > idx.len() { return }
+    corner(a, n, u0, v0, mat, mut out, mut pen)
+    corner(b, n, u1, v0, mat, mut out, mut pen)
+    corner(c, n, u1, v1, mat, mut out, mut pen)
+    corner(d, n, u0, v1, mat, mut out, mut pen)
+    let f = (pen.v - 4).to_u32()
+    let order: [u32; 6] = [f, f + 1, f + 2, f, f + 2, f + 3]
+    for k in 0..6 { idx[pen.i + k] = order[k] }
+    pen.i += 6
+}
+
+fn corner(p: V3, n: V3, u: f32, v: f32, mat: f32, mut out: [f32], mut pen: Pen) {
+    let k = pen.v * CORNER
+    out[k] = p.x
+    out[k + 1] = p.y
+    out[k + 2] = p.z
+    out[k + 3] = n.x
+    out[k + 4] = n.y
+    out[k + 5] = n.z
+    out[k + 6] = u
+    out[k + 7] = v
+    out[k + 8] = mat
+    pen.v += 1
+}
+
+/// A box from corner to corner (no bottom).
+fn block(lo: V3, hi: V3, mat: f32, mut out: [f32], mut idx: [u32], mut pen: Pen) {
+    let w = hi.x - lo.x
+    let h = hi.y - lo.y
+    let d = hi.z - lo.z
+    panel(v3(lo.x, lo.y, hi.z), v3(hi.x, lo.y, hi.z), hi, v3(lo.x, hi.y, hi.z), 0.0, 0.0, w, h, mat, mut out, mut idx, mut pen)
+    panel(v3(hi.x, lo.y, lo.z), lo, v3(lo.x, hi.y, lo.z), v3(hi.x, hi.y, lo.z), 0.0, 0.0, w, h, mat, mut out, mut idx, mut pen)
+    panel(v3(hi.x, lo.y, hi.z), v3(hi.x, lo.y, lo.z), v3(hi.x, hi.y, lo.z), hi, 0.0, 0.0, d, h, mat, mut out, mut idx, mut pen)
+    panel(lo, v3(lo.x, lo.y, hi.z), v3(lo.x, hi.y, hi.z), v3(lo.x, hi.y, lo.z), 0.0, 0.0, d, h, mat, mut out, mut idx, mut pen)
+    panel(v3(lo.x, hi.y, hi.z), hi, v3(hi.x, hi.y, lo.z), v3(lo.x, hi.y, lo.z), 0.0, 0.0, w, d, M_CONCRETE, mut out, mut idx, mut pen)
+}
+
+/// The line the stands follow, all the way round: x, z and the way out from the field.
+@derive(Copy)
+struct Rim { x: f32, z: f32, nx: f32, nz: f32, deg: f32, foul: bool }
+
+fn rim_point(k: u64) -> (f32, f32, bool) {
+    let i = k % SEGS
+    let rad: f32 = std.f32.PI / 180.0
+    if i < 80 {
+        // the fence, right field pole to left field pole
+        let d: f32 = 45.0 - 90.0 * i.to_f32() / 80.0
+        let r = fence(d)
+        return (r * std.f32.sin(d * rad), 0.0 - r * std.f32.cos(d * rad), false)
+    }
+    let pole: f32 = 71.2
+    let back: f32 = 11.8
+    if i < 116 {
+        let t = (i - 80).to_f32() / 36.0
+        return (0.0 - pole + (pole - back) * t, 0.0 - pole + (pole + back) * t, true)
+    }
+    if i < 140 {
+        let a: f32 = (225.0 + 90.0 * (i - 116).to_f32() / 24.0) * rad
+        return (16.7 * std.f32.cos(a), 0.0 - 16.7 * std.f32.sin(a), true)
+    }
+    let t = (i - 140).to_f32() / 36.0
+    (back + (pole - back) * t, back - (pole + back) * t, true)
+}
+
+fn rim(k: u64) -> Rim {
+    let (x0, z0, _a) = rim_point(k + SEGS - 1)
+    let (x, z, foul) = rim_point(k)
+    let (x1, z1, _b) = rim_point(k + 1)
+    let t = unit(v3(x1 - x0, 0.0, z1 - z0))
+    Rim { x, z, nx: 0.0 - t.z, nz: t.x, deg: bearing(v3(x, 0.0, z)), foul }
+}
+
+fn out_from(r: Rim, s: f32, y: f32) -> V3 { v3(r.x + r.nx * s, y, r.z + r.nz * s) }
+
+/// Which shape the stands take here: 0 batter's eye, 1 bleachers, 2 bleachers with a second deck,
+/// 3 the big decks around the infield.
+fn kind(r: Rim) -> u64 {
+    if r.foul { return 3 }
+    if std.f32.abs(r.deg) < 7.0 { return 0 }
+    if r.deg < -13.0 { 2 } else { 1 }
+}
+
+/// The cross-section: distance out, height, and the material of the panel that ends there.
+fn section(kind: u64) -> Vec<(f32, f32, f32)> {
+    if kind == 0 {
+        return [(0.0, 0.0, 0.0), (0.0, 3.0, M_WALL), (0.4, 3.0, M_CONCRETE), (0.4, 1.0, M_EYE), (16.0, 5.0, M_EYE), (16.0, 13.0, M_EYE), (17.0, 13.0, M_EYE), (17.0, 0.0, M_BRICK)]
+    }
+    let low: Vec<(f32, f32, f32)> = [(0.0, 0.0, 0.0), (0.0, 3.0, M_WALL), (0.5, 3.0, M_CONCRETE), (0.5, 2.7, M_CONCRETE)]
+    if kind == 1 {
+        let more: Vec<(f32, f32, f32)> = [(17.0, 10.7, M_SEAT), (17.0, 12.6, M_LED), (19.0, 12.6, M_CONCRETE), (19.0, 0.0, M_BRICK)]
+        for p in more { low.push(p) }
+        return low
+    }
+    if kind == 2 {
+        let more: Vec<(f32, f32, f32)> = [(15.0, 9.7, M_SEAT), (15.0, 13.4, M_STEEL), (12.6, 14.6, M_STEEL), (12.6, 16.2, M_LED), (27.0, 26.0, M_SEAT), (27.0, 28.0, M_LED), (28.0, 28.0, M_CONCRETE), (28.0, 0.0, M_BRICK)]
+        for p in more { low.push(p) }
+        return low
+    }
+    [
+        (0.0, 0.0, 0.0), (0.0, 1.15, M_WALL), (0.4, 1.15, M_CONCRETE), (0.4, 0.8, M_CONCRETE), (19.0, 9.9, M_SEAT),
+        (19.0, 12.6, M_STEEL), (16.5, 13.4, M_STEEL), (16.5, 14.8, M_LED), (28.0, 21.6, M_SEAT), (28.0, 24.0, M_STEEL),
+        (24.5, 25.0, M_STEEL), (24.5, 26.6, M_LED), (44.0, 43.0, M_SEAT), (44.0, 48.0, M_STEEL), (29.0, 50.5, M_ROOF),
+        (29.0, 51.6, M_LED), (45.5, 50.0, M_ROOF), (45.5, 0.0, M_BRICK),
+    ]
+}
+
+/// Fills `out` and `idx`; returns corners and indexes used.
+pub fn build_park(mut out: [f32], mut idx: [u32]) -> Pen {
+    let pen = Pen { v: 0, i: 0 }
+    let along: f32 = 0.0
+    for k in 0..SEGS {
+        let a = rim(k)
+        let b = rim(k + 1)
+        let wide = size(v3(b.x - a.x, 0.0, b.z - a.z))
+        let mid = Rim { deg: (a.deg + b.deg) * 0.5, ..a }
+        let shape = section(kind(if a.foul { a } else { mid }))
+        let run: f32 = 0.0
+        for j in 1..shape.len() {
+            let (s0, y0, _m) = shape[j - 1]
+            let (s1, y1, mat) = shape[j]
+            let step = std.f32.sqrt((s1 - s0) * (s1 - s0) + (y1 - y0) * (y1 - y0))
+            let top = if mat == M_WALL || mat == M_LED { 1.0 } else { run + step }
+            let bot = if mat == M_WALL || mat == M_LED { 0.0 } else { run }
+            panel(out_from(a, s0, y0), out_from(b, s0, y0), out_from(b, s1, y1), out_from(a, s1, y1), along, bot, along + wide, top, mat, mut out, mut idx, mut pen)
+            run = if mat == M_SEAT { run + step } else { 0.0 }
+        }
+        // close the open end wherever the shape changes
+        let next = rim((k + 1) % SEGS)
+        let after = rim((k + 2) % SEGS)
+        let k2 = kind(if next.foul { next } else { Rim { deg: (next.deg + after.deg) * 0.5, ..next } })
+        if k2 != kind(if a.foul { a } else { mid }) {
+            cap(b, shape, mut out, mut idx, mut pen)
+            cap(b, section(k2), mut out, mut idx, mut pen)
+        }
+        along += wide
+    }
+    extras(mut out, mut idx, mut pen)
+    city(mut out, mut idx, mut pen)
+    pen
+}
+
+fn cap(r: Rim, shape: [(f32, f32, f32)], mut out: [f32], mut idx: [u32], mut pen: Pen) {
+    for j in 1..shape.len() {
+        let (s0, y0, _a) = shape[j - 1]
+        let (s1, y1, mat) = shape[j]
+        if mat == M_SEAT || mat == M_EYE {
+            let lo: f32 = std.f32.max(0.0, std.f32.min(y0, y1) - 2.2)
+            for flip in 0..2 {
+                let p = if flip == 0 { s0 } else { s1 }
+                let q = if flip == 0 { s1 } else { s0 }
+                let yp = if flip == 0 { y0 } else { y1 }
+                let yq = if flip == 0 { y1 } else { y0 }
+                panel(out_from(r, p, lo), out_from(r, q, lo), out_from(r, q, yq + 0.9), out_from(r, p, yp + 0.9), 0.0, 0.0, 10.0, 4.0, M_CONCRETE, mut out, mut idx, mut pen)
+            }
+        }
+    }
+}
+
+fn extras(mut out: [f32], mut idx: [u32], mut pen: Pen) {
+    // the video board, its frame, the sign on top and the legs
+    let z = BOARD_Z
+    let l = BOARD_X - BOARD_W
+    let r = BOARD_X + BOARD_W
+    panel(v3(l, BOARD_LO, z), v3(r, BOARD_LO, z), v3(r, BOARD_HI, z), v3(l, BOARD_HI, z), 0.0, 0.0, 1.0, 1.0, M_SCREEN, mut out, mut idx, mut pen)
+    block(v3(l - 1.2, BOARD_LO - 1.2, z - 3.0), v3(r + 1.2, BOARD_HI + 1.0, z - 0.15), M_STEEL, mut out, mut idx, mut pen)
+    panel(v3(BOARD_X - 17.0, BOARD_HI + 1.2, z), v3(BOARD_X + 17.0, BOARD_HI + 1.2, z), v3(BOARD_X + 17.0, BOARD_HI + 7.2, z), v3(BOARD_X - 17.0, BOARD_HI + 7.2, z), 0.0, 0.0, 1.0, 1.0, M_SIGN, mut out, mut idx, mut pen)
+    for k in 0..4 {
+        let x = l + 4.0 + k.to_f32() * (BOARD_W * 2.0 - 8.0) / 3.0
+        block(v3(x - 0.6, 0.0, z - 2.4), v3(x + 0.6, BOARD_LO, z - 1.0), M_STEEL, mut out, mut idx, mut pen)
+    }
+    // foul poles
+    for k in 0..2 {
+        let s: f32 = if k == 0 { -71.1 } else { 71.1 }
+        block(v3(s - 0.16, 0.0, -71.26), v3(s + 0.16, 24.0, -70.94), M_POLE, mut out, mut idx, mut pen)
+    }
+    // light towers
+    for k in 0..LAMPS {
+        let p = lamp(k)
+        let f = unit(v3(0.0 - p.x, 0.0, 0.0 - 30.0 - p.z))
+        let s = v3(0.0 - f.z, 0.0, f.x)
+        if k < 4 { block(v3(p.x - 0.7, 0.0, p.z - 0.7), v3(p.x + 0.7, p.y - 4.0, p.z + 0.7), M_STEEL, mut out, mut idx, mut pen) }
+        let c = add(p, times(f, 0.9))
+        let up = v3(0.0, 4.2, 0.0)
+        let across = times(s, 8.0)
+        panel(less(less(c, across), up), less(add(c, across), up), add(add(c, across), up), add(less(c, across), up), 0.0, 0.0, 10.0, 5.0, M_LAMP, mut out, mut idx, mut pen)
+        let d = less(p, times(f, 0.2))
+        panel(less(add(d, across), up), less(less(d, across), up), add(less(d, across), up), add(add(d, across), up), 0.0, 0.0, 10.0, 5.0, M_STEEL, mut out, mut idx, mut pen)
+    }
+    // the pitcher's screen: tall in front of the body, low under the throwing arm
+    net(0.20, 1.50, 0.0, 2.1, -14.1, mut out, mut idx, mut pen)
+    net(-0.95, 0.20, 0.0, 1.15, -14.1, mut out, mut idx, mut pen)
+    // bases
+    let far: f32 = 19.4
+    block(v3(far - 0.35, 0.0, 0.0 - far - 0.0), v3(far + 0.05, 0.08, 0.38 - far), M_WHITE, mut out, mut idx, mut pen)
+    block(v3(0.0 - far - 0.05, 0.0, 0.0 - far), v3(0.35 - far, 0.08, 0.38 - far), M_WHITE, mut out, mut idx, mut pen)
+    block(v3(-0.19, 0.0, -38.98), v3(0.19, 0.08, -38.6), M_WHITE, mut out, mut idx, mut pen)
+    // a bucket of balls beside the pitcher
+    block(v3(1.75, 0.0, -15.3), v3(2.05, 0.42, -15.0), M_WHITE, mut out, mut idx, mut pen)
+}
+
+fn net(x0: f32, x1: f32, y0: f32, y1: f32, z: f32, mut out: [f32], mut idx: [u32], mut pen: Pen) {
+    let t: f32 = 0.045
+    block(v3(x0 - t, y0, z - t), v3(x0 + t, y1 + t, z + t), M_EYE, mut out, mut idx, mut pen)
+    block(v3(x1 - t, y0, z - t), v3(x1 + t, y1 + t, z + t), M_EYE, mut out, mut idx, mut pen)
+    block(v3(x0, y1 - t, z - t), v3(x1, y1 + t, z + t), M_EYE, mut out, mut idx, mut pen)
+    panel(v3(x0, y0, z), v3(x1, y0, z), v3(x1, y1, z), v3(x0, y1, z), x0, y0, x1, y1, M_NET, mut out, mut idx, mut pen)
+}
+
+pub const LAMPS: u64 = 10
+
+/// Where the banks of lights hang.
+pub fn lamp(k: u64) -> V3 {
+    let at: [V3; 10] = [
+        v3(-29.5, 43.0, -160.0), v3(33.0, 43.0, -160.0), v3(-104.0, 50.0, -122.0), v3(104.0, 46.0, -118.0),
+        v3(-92.0, 56.0, -34.0), v3(92.0, 56.0, -34.0), v3(-66.0, 56.0, -2.0), v3(66.0, 56.0, -2.0),
+        v3(-32.0, 56.0, 38.0), v3(32.0, 56.0, 38.0),
+    ]
+    at[k % LAMPS]
+}
+
+fn hash(n: u32) -> f32 {
+    let a: u32 = (n * 7919 + 104_729) % 65_521
+    let b: u32 = (a * 31_013 + 17) % 65_521
+    b.to_f32() / 65_521.0
+}
+
+fn city(mut out: [f32], mut idx: [u32], mut pen: Pen) {
+    for i in 0..96 {
+        let k = i.to_u32()
+        let deg = -100.0 + 200.0 * (k.to_f32() + hash(k)) / 96.0
+        let far = 290.0 + 260.0 * hash(k + 500)
+        let a = deg * std.f32.PI / 180.0
+        let w = 11.0 + 15.0 * hash(k + 900)
+        let tall = hash(k + 1300)
+        let h = 26.0 + 125.0 * tall * tall * tall + 30.0 * hash(k + 77)
+        let x = far * std.f32.sin(a)
+        let z = 0.0 - far * std.f32.cos(a)
+        block(v3(x - w, 0.0, z - w), v3(x + w, h, z + w), M_CITY, mut out, mut idx, mut pen)
+    }
+}
+
+/// People in the seats: x, y, z, which way they face, and a number that makes each one different.
+pub fn fill_seats(mut out: [f32]) -> u64 {
+    let n: u64 = 0
+    let seed: u32 = 1
+    for k in 0..SEGS {
+        let a = rim(k)
+        let b = rim(k + 1)
+        let mid = Rim { deg: (a.deg + b.deg) * 0.5, ..a }
+        let what = kind(if a.foul { a } else { mid })
+        if what == 0 { continue }
+        let shape = section(what)
+        for j in 1..shape.len() {
+            let (s0, y0, _m) = shape[j - 1]
+            let (s1, y1, mat) = shape[j]
+            if mat != M_SEAT { continue }
+            let rows = ((s1 - s0) / 0.92).to_u64()
+            for r in 0..rows {
+                let t = (r.to_f32() + 0.55) / rows.to_f32()
+                let s = s0 + (s1 - s0) * t
+                let y = y0 + (y1 - y0) * t
+                let p = out_from(a, s, y)
+                let q = out_from(b, s, y)
+                let wide = size(less(q, p))
+                let seats = (wide / 0.62).to_u64()
+                for c in 0..seats {
+                    seed += 1
+                    let h = hash(seed % 60_000)
+                    // aisles, and a few empty seats
+                    if (seed + 13) % 17 == 0 || h < 0.10 { continue }
+                    if (n + 1) * 5 > out.len() { return n }
+                    let w = mix(p, q, (c.to_f32() + 0.5) / seats.to_f32())
+                    out[n * 5] = w.x
+                    out[n * 5 + 1] = w.y
+                    out[n * 5 + 2] = w.z
+                    out[n * 5 + 3] = std.f32.atan2(0.0 - a.nx, 0.0 - a.nz)
+                    out[n * 5 + 4] = hash((seed * 3 + 7) % 60_000)
+                    n += 1
+                }
+            }
+        }
+    }
+    n
+}

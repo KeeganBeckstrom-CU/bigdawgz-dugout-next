@@ -1,0 +1,30 @@
+/// The shape of the ballpark: how far the fence is, how high the seats are.
+namespace derby3d
+
+pub const WALL_H: f32 = 3.0
+
+/// Angle from dead center, degrees, right field positive.
+pub fn bearing(p: V3) -> f32 { std.f32.atan2(p.x, 0.0 - p.z) * 180.0 / std.f32.PI }
+
+/// Fence distance at an angle: 330 ft down the lines, 400 to center.
+pub fn fence(deg: f32) -> f32 {
+    let k = clamp(std.f32.abs(deg) / 45.0, 0.0, 1.0)
+    122.0 - 21.4 * k * k
+}
+
+/// Height of whatever stands `out` meters past the fence.
+pub fn seats_at(deg: f32, out: f32) -> f32 {
+    if out < 0.0 { return 0.0 }
+    if std.f32.abs(deg) < 7.0 { return if out < 16.0 { 1.0 + out * 0.25 } else { 5.0 } }
+    if deg < -13.0 && out > 13.0 && out < 27.0 { return 16.5 + (out - 13.0) * 0.68 }
+    if out < 17.0 { return 2.7 + out * 0.48 }
+    if out < 19.0 { return 11.5 }
+    0.0
+}
+
+/// The big video board over center field: middle, half width, bottom, top.
+pub const BOARD_Z: f32 = -152.0
+pub const BOARD_X: f32 = 1.5
+pub const BOARD_W: f32 = 23.0
+pub const BOARD_LO: f32 = 14.0
+pub const BOARD_HI: f32 = 34.0

@@ -1,0 +1,65 @@
+namespace derby3d
+
+fn feet(ev: f32, la: f32) -> f32 {
+    let (v, s) = launch(Contact { ev, la, spray: 0.0, aim: 1.0, timing: 1.0 })
+    let (d, _top) = carry(v3(0.0, 0.9, -0.4), v, s)
+    d
+}
+
+test "ball flight matches real tracked home runs" {
+    let d100 = feet(100.0, 28.0)
+    let d110 = feet(110.0, 28.0)
+    dbg(d100)
+    dbg(d110)
+    dbg(feet(90.0, 28.0))
+    dbg(feet(110.0, 10.0))
+    assert d100 > 380.0 && d100 < 415.0
+    assert d110 > 430.0 && d110 < 475.0
+}
+
+test "pop ups and ground balls stay in the yard" {
+    assert feet(105.0, 65.0) < 320.0
+    assert feet(105.0, 2.0) < 200.0
+}
+
+test "a throw crosses the plate where it was aimed" {
+    let from = v3(0.0, 1.8, -15.5)
+    let to = v3(0.15, 0.8, -0.45)
+    let (v, took) = throw_to(from, to, 60.0, v3(-150.0, 0.0, 0.0))
+    let p = from
+    let u = v
+    let t: f32 = 0.0
+    while p.z < to.z {
+        fly(mut p, mut u, v3(-150.0, 0.0, 0.0), 0.004)
+        t += 0.004
+    }
+    assert std.f32.abs(p.x - to.x) < 0.02 && std.f32.abs(p.y - to.y) < 0.02
+    assert took > 0.5 && took < 0.7
+}
+
+const MID: Bat = Bat { window: 0.04, reach: 0.12, power: 108.0 }
+
+test "square and on time beats everything else" {
+    let best = meet(0.0, 0.0, 0.0, MID, -1.0)
+    assert best.ev > 107.0
+    assert meet(0.03, 0.0, 0.0, MID, -1.0).ev < best.ev
+    assert meet(0.0, 0.05, 0.05, MID, -1.0).ev < best.ev
+}
+
+test "early pulls it, late goes the other way, for both kinds of hitter" {
+    assert meet(-0.04, 0.0, 0.0, MID, -1.0).spray < -15.0
+    assert meet(0.04, 0.0, 0.0, MID, -1.0).spray > 10.0
+    assert meet(-0.04, 0.0, 0.0, MID, 1.0).spray > 15.0
+}
+
+test "under the ball lifts it, over the ball tops it, way off misses" {
+    assert meet(0.0, 0.0, 0.1, MID, -1.0).la > 40.0
+    assert meet(0.0, 0.0, -0.14, MID, -1.0).la < 5.0
+    assert meet(0.0, 0.4, 0.0, MID, -1.0).ev == 0.0
+    assert meet(0.2, 0.0, 0.0, MID, -1.0).ev == 0.0
+}
+
+test "the fence is real big league size" {
+    assert std.f32.abs(fence(0.0) * FEET - 400.0) < 2.0
+    assert std.f32.abs(fence(45.0) * FEET - 330.0) < 2.0
+}

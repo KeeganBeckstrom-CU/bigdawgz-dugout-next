@@ -1,0 +1,62 @@
+/// Fireworks, confetti and dust. Eight numbers a spark: place, speed, life left, color.
+namespace derby3d
+
+pub const SPARK: u64 = 8
+
+fn put(mut p: [f32], at: u64, a: V3, v: V3, life: f32, hue: f32) {
+    let all: [f32; 8] = [a.x, a.y, a.z, v.x, v.y, v.z, life, hue]
+    for i in 0..8 { p[at + i] = all[i] }
+}
+
+fn burst(mut g: Game, mut p: [f32]) {
+    let n = p.len() / SPARK
+    let c = v3((roll(mut g) - 0.5) * 120.0, 48.0 + 34.0 * roll(mut g), -178.0 - 22.0 * roll(mut g))
+    let hue = roll(mut g)
+    let many: u64 = 110
+    let i0 = g.next_spark.to_u64()
+    for i in 0..many {
+        let a = roll(mut g) * std.f32.TAU
+        let u = roll(mut g) * 2.0 - 1.0
+        let f = std.f32.sqrt(1.0 - u * u)
+        let s = 19.0 + 5.0 * roll(mut g)
+        let h = if i % 5 == 0 { 2.0 } else { hue }
+        put(mut p, (i0 + i) % n * SPARK, c, v3(std.f32.cos(a) * f * s, u * s, std.f32.sin(a) * f * s), 1.5 + 0.7 * roll(mut g), h)
+    }
+    g.next_spark = ((i0 + many) % n).to_u32()
+    tell(mut g, E_BOOM)
+}
+
+/// Chalk and dirt kicked up around the plate when the bat meets the ball.
+fn puff(mut g: Game, mut p: [f32]) {
+    let n = p.len() / SPARK
+    let i0 = g.next_spark.to_u64()
+    for i in 0..26 {
+        let a = roll(mut g) * std.f32.TAU
+        let s = 0.8 + 2.6 * roll(mut g)
+        put(mut p, (i0 + i) % n * SPARK, g.ball, v3(std.f32.cos(a) * s, 0.4 + 2.0 * roll(mut g), std.f32.sin(a) * s - 1.5), 0.25 + 0.25 * roll(mut g), 3.0)
+    }
+    g.next_spark = ((i0 + 26) % n).to_u32()
+}
+
+pub fn move_sparks(mut g: Game, mut p: [f32], dt: f32, struck: bool) {
+    if p.len() < SPARK * 200 { return }
+    if struck && g.hit.aim * g.hit.timing > 0.5 { puff(mut g, mut p) }
+    if g.boom > 0.0 {
+        let before = (g.boom / 0.27).to_u32()
+        g.boom -= dt
+        if g.boom <= 0.0 || (g.boom / 0.27).to_u32() != before { burst(mut g, mut p) }
+    }
+    let n = p.len() / SPARK
+    let keep = std.f32.exp(0.0 - dt * 1.5)
+    for i in 0..n {
+        let k = i * SPARK
+        if p[k + 6] <= 0.0 { continue }
+        p[k + 6] = p[k + 6] - dt
+        p[k] = p[k] + p[k + 3] * dt
+        p[k + 1] = p[k + 1] + p[k + 4] * dt
+        p[k + 2] = p[k + 2] + p[k + 5] * dt
+        p[k + 3] = p[k + 3] * keep
+        p[k + 4] = p[k + 4] * keep - 5.0 * dt
+        p[k + 5] = p[k + 5] * keep
+    }
+}
