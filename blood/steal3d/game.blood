@@ -1,0 +1,994 @@
+/// One runner, one pitcher, one read at a time. The page passes the same `Game` back every frame.
+/// Meters and seconds; home plate at the origin, center field toward -z, right field toward +x.
+namespace steal3d
+
+pub const MENU: u32 = 0
+/// Reading the coach, taking a lead, the pitcher's first move, the ball on its way, the result, all done.
+pub const SIGN: u32 = 1
+pub const SET: u32 = 2
+pub const MOVE: u32 = 3
+pub const LIVE: u32 = 4
+pub const CALL: u32 = 5
+pub const OVER: u32 = 6
+
+pub const E_TOUCH: u32 = 1
+pub const E_SET: u32 = 2
+pub const E_MOVE: u32 = 3
+pub const E_RELEASE: u32 = 4
+pub const E_POP: u32 = 5
+pub const E_DIRT: u32 = 6
+pub const E_SAFE: u32 = 7
+pub const E_OUT: u32 = 8
+pub const E_GOOD: u32 = 9
+pub const E_BAD: u32 = 10
+pub const E_STEP: u32 = 11
+pub const E_SLIDE: u32 = 12
+pub const E_DIVE: u32 = 13
+pub const E_DONE: u32 = 14
+pub const E_GO: u32 = 15
+pub const E_REP: u32 = 16
+
+/// What the pitcher is doing.
+pub const A_SIGN: u32 = 0
+pub const A_SET: u32 = 1
+pub const A_HOME: u32 = 2
+pub const A_PICK: u32 = 3
+pub const A_OFF: u32 = 4
+
+/// What the pitcher has in mind.
+pub const P_KICK: u32 = 0
+pub const P_QUICK: u32 = 1
+pub const P_PICK: u32 = 2
+pub const P_STEPOFF: u32 = 3
+
+/// What the runner is doing.
+pub const R_LEAD: u32 = 0
+pub const R_RUN: u32 = 1
+pub const R_BACK: u32 = 2
+pub const R_SLIDING: u32 = 3
+pub const R_ON: u32 = 4
+pub const R_OUT: u32 = 5
+
+/// How a rep ended.
+pub const STOLE: u32 = 1
+pub const CAUGHT: u32 = 2
+pub const PICKED: u32 = 3
+pub const BACK_SAFE: u32 = 4
+pub const MISSED_SIGN: u32 = 5
+pub const NO_SIGN: u32 = 6
+pub const HELD: u32 = 7
+pub const TOOK_BASE: u32 = 8
+pub const OUT_ON_DIRT: u32 = 9
+pub const TOO_CAREFUL: u32 = 10
+pub const STAYED_PUT: u32 = 11
+pub const LEFT_EARLY: u32 = 12
+pub const DAYDREAM: u32 = 13
+pub const RIGHT_READ: u32 = 14
+pub const WRONG_READ: u32 = 15
+pub const SLOW_READ: u32 = 16
+
+pub const FEET: f32 = 3.28084
+/// Bag to bag on a 12U field: 70 feet.
+pub const PATH: f32 = 21.336
+pub const RUBBER: f32 = -15.24
+const NOBODY: u32 = 99
+/// From the ball reaching the glove to the glove reaching the runner.
+const TAG: f32 = 0.16
+/// How close the hips get when a sliding foot, or a diving hand, finds the bag.
+const FOOT: f32 = 0.72
+const HAND: f32 = 1.05
+
+@repr(C)
+pub struct Game {
+    pub phase: u32,
+    pub level: u32,
+    /// 0 for full reps, 1 for quick reads.
+    pub quick: u32,
+    /// 1, 2 or 3; `pick_base` 0 mixes them.
+    pub pick_base: u32,
+    pub base: u32,
+    pub reps: u32,
+    pub rep: u32,
+    pub good: u32,
+    pub seed: u32,
+    pub rep_seed: u32,
+    pub book: Book,
+    pub signs: [u32; 10],
+    pub sign_n: u32,
+    pub sign_i: u32,
+    pub again: u32,
+    pub steal_on: u32,
+    pub lefty: u32,
+    pub plan: u32,
+    pub plans: [u32; 3],
+    pub waits: [f32; 3],
+    pub cycle: u32,
+    pub dirt: u32,
+    /// How far a ball in the dirt gets away, and which way.
+    pub kick: f32,
+    pub kick_x: f32,
+    pub snap: u32,
+    /// How good this rep's throws are: seconds lost to a high or wide one.
+    pub wild: f32,
+    pub arm: u32,
+    pub arm_t: f32,
+    pub glance: f32,
+    pub act: u32,
+    pub act_t: f32,
+    pub shuffled: u32,
+    pub slid: u32,
+    pub covering: u32,
+    pub why: u32,
+    pub ok: u32,
+    pub safe: u32,
+    pub events: u32,
+    pub log: [u32; 8],
+    pub auto: u32,
+    pub answer: u32,
+    pub reads: u32,
+    pub t: f32,
+    pub clock: f32,
+    pub x: f32,
+    pub x_to: f32,
+    pub v: f32,
+    pub moved_at: f32,
+    pub jump: f32,
+    pub lead: f32,
+    pub slide_from: f32,
+    pub slide_v: f32,
+    pub tag_due: f32,
+    pub touch_at: f32,
+    pub margin: f32,
+    pub plate_at: f32,
+    pub caught_at: f32,
+    pub called_at: f32,
+    pub ball: V3,
+    pub ball_a: V3,
+    pub ball_b: V3,
+    pub ball_t0: f32,
+    pub ball_t1: f32,
+    pub ball_up: f32,
+    pub flying: u32,
+    pub holder: u32,
+    pub going_to: u32,
+    pub rel_at: f32,
+    pub rel_from: u32,
+    pub rel_to: u32,
+    pub rel_v: f32,
+    pub chase: u32,
+    pub jump_sum: f32,
+    pub jump_n: u32,
+    pub best_jump: f32,
+    /// The rival battery: how hard they throw and how clean they are, 0 to 100.
+    pub their_arm: f32,
+    pub their_glove: f32,
+    pub eye: V3,
+    pub look: V3,
+    pub fov: f32,
+    pub cut: u32,
+    pub dust: f32,
+    pub men: [Man; 12],
+}
+
+@derive(Copy)
+struct Level { pitch: f32, transfer: f32, throw: f32, pick: f32, hurry: f32, picks: f32, offs: f32, quicks: f32, lefties: f32 }
+
+fn level_of(n: u32) -> Level {
+    match n {
+        0 => Level { pitch: 19.0, transfer: 0.95, throw: 16.6, pick: 18.0, hurry: 0.90, picks: 0.26, offs: 0.0, quicks: 0.0, lefties: 0.0 }
+        1 => Level { pitch: 20.5, transfer: 0.90, throw: 17.4, pick: 19.5, hurry: 0.96, picks: 0.30, offs: 0.14, quicks: 0.10, lefties: 0.0 }
+        2 => Level { pitch: 22.0, transfer: 0.86, throw: 18.0, pick: 21.0, hurry: 1.0, picks: 0.32, offs: 0.14, quicks: 0.30, lefties: 0.35 }
+        _ => Level { pitch: 23.5, transfer: 0.83, throw: 18.6, pick: 22.0, hurry: 1.05, picks: 0.34, offs: 0.14, quicks: 0.45, lefties: 0.40 }
+    }
+}
+
+pub fn tell(mut g: Game, what: u32) {
+    g.log[(g.events % 8).to_u64()] = what
+    g.events += 1
+}
+
+/// Where the bags are.
+pub fn bag(n: u32) -> V3 {
+    match n {
+        1 => v3(15.0, 0.0, -15.0)
+        2 => v3(0.0, 0.0, -30.17)
+        3 => v3(-15.0, 0.0, -15.0)
+        _ => v3(0.0, 0.0, -0.1)
+    }
+}
+
+pub fn ahead(base: u32) -> V3 { unit(less(bag(base + 1), bag(base))) }
+
+/// Where the runner is, `x` meters off the bag. He leads a step behind the line, in foul ground at third.
+pub fn on_path(base: u32, x: f32) -> V3 {
+    let d = ahead(base)
+    let out = v3(0.0 - d.z, 0.0, d.x)
+    let wide: f32 = if base == 1 { 0.25 } else if base == 2 { 0.7 } else { 0.9 }
+    let w = wide * ease(0.0, 2.6, x) * ease(0.0, 7.0, PATH - x)
+    add(add(bag(base), times(d, x)), times(out, w))
+}
+
+/// Who takes the throw at the bag the runner is going to, and at the one he left.
+fn cover_ahead(base: u32) -> u64 { if base == 1 { SHORT } else if base == 2 { THIRD } else { PITCHER } }
+fn cover_behind(base: u32) -> u64 { if base == 1 { FIRST } else if base == 2 { SHORT } else { THIRD } }
+
+pub fn start(mut g: Game, level: u32, base: u32, reps: u32, quick: u32, seed: u32) {
+    g.level = std.num.min(level, 3)
+    g.pick_base = std.num.min(base, 3)
+    g.reps = reps
+    g.quick = quick
+    g.seed = seed % 60_000 + 1
+    g.rep = 0
+    g.good = 0
+    g.jump_sum = 0.0
+    g.jump_n = 0
+    g.best_jump = 0.0
+    g.reads = 0
+    if g.book.key == 0 { g.book = Book { key: T_CAP, steal: T_CHEST, wipe: T_ARM } }
+    begin(mut g)
+}
+
+/// Everything about a rep is settled here, before the runner does anything, so the same seed is the
+/// same rep for everybody.
+pub fn begin(mut g: Game) {
+    let s = g.seed + g.rep * 389
+    let r = s % 60_000 + 3
+    let l = level_of(g.level)
+    let _warm = roll(mut r)
+    g.base = if g.pick_base == 0 { 1 + s % 3 } else { g.pick_base }
+    g.lefty = if roll(mut r) < l.lefties { 1 } else { 0 }
+    let on = roll(mut r) < 0.56
+    g.steal_on = if (on || g.quick != 0) && g.base != 3 { 1 } else { 0 }
+    for i in 0..3 {
+        let p = roll(mut r)
+        let q = roll(mut r)
+        let home = if q < l.quicks { P_QUICK } else { P_KICK }
+        let picks = if g.quick != 0 { 0.42 } else if g.base == 3 { l.picks * 0.6 } else { l.picks }
+        g.plans[i] = if p < picks { P_PICK } else if g.quick == 0 && p < picks + l.offs && i < 2 { P_STEPOFF } else { home }
+        let w = roll(mut r)
+        // no rhythm to time: he may hold it a beat, or a long while
+        g.waits[i] = if g.quick != 0 { 0.7 + 1.5 * w } else { 2.3 + (if g.level == 0 { 1.4 } else { 2.6 }) * w }
+    }
+    let d = roll(mut r)
+    let k = roll(mut r)
+    let chance: f32 = if g.steal_on != 0 { 0.0 } else if g.base == 3 { 0.66 } else { 0.42 }
+    g.dirt = if d < chance { 1 } else { 0 }
+    let far = k < 0.55
+    g.kick = if g.base == 3 { if far { 11.0 + 5.0 * k } else { 0.5 + 1.6 * (k - 0.55) } } else if far { 5.5 + 6.0 * k } else { 0.4 + 1.2 * (k - 0.55) }
+    g.kick_x = roll(mut r) * 2.0 - 1.0
+    g.snap = if g.level > 0 && roll(mut r) < 0.4 { 1 } else { 0 }
+    let w1 = roll(mut r)
+    g.wild = 0.34 * w1 * w1 - 0.06
+    g.rep_seed = r
+    g.signs = [0; 10]
+    g.sign_n = if g.base == 3 { 0 } else { give(mut r, g.book, g.steal_on != 0, g.level, mut g.signs) }
+    g.sign_i = 0
+    g.again = 0
+    g.cycle = 0
+    g.plan = g.plans[0]
+    g.why = 0
+    g.ok = 0
+    g.safe = 0
+    g.answer = 0
+    g.t = 0.0
+    g.act = R_LEAD
+    g.act_t = 0.0
+    g.shuffled = 0
+    g.slid = 0
+    g.covering = NOBODY
+    g.x = 0.0
+    g.x_to = 0.0
+    g.v = 0.0
+    g.moved_at = -1.0
+    g.jump = 0.0
+    g.lead = 0.0
+    g.slide_from = 0.0
+    g.tag_due = 0.0
+    g.touch_at = 0.0
+    g.margin = 0.0
+    g.plate_at = 0.0
+    g.caught_at = 0.0
+    g.called_at = 0.0
+    g.flying = 0
+    g.holder = PITCHER.to_u32()
+    g.going_to = NOBODY
+    g.rel_at = 0.0
+    g.chase = 0
+    g.dust = 0.0
+    g.cut = 1
+    place_men(mut g)
+    if g.quick != 0 {
+        g.phase = SET
+        g.x = (if g.base == 1 { 11.0 } else if g.base == 2 { 15.0 } else { 9.0 }) / FEET
+        g.x_to = g.x
+        set_up(mut g, 0.02)
+    } else {
+        g.phase = SIGN
+        g.arm = A_SIGN
+        g.arm_t = 0.0
+    }
+    tell(mut g, E_REP)
+}
+
+fn place_men(mut g: Game) {
+    let mound = v3(0.0, 0.0, RUBBER + 0.09)
+    let plate = v3(0.0, 0.0, 0.0)
+    let b = g.base
+    g.men[PITCHER] = stand(mound, 0.0, P_SIGN)
+    g.men[PITCHER].lefty = g.lefty
+    g.men[CATCHER] = stand(v3(0.0, 0.0, 1.35), std.f32.PI, K_CROUCH)
+    let first = if b == 1 { v3(14.45, 0.0, -14.35) } else { v3(13.4, 0.0, -19.4) }
+    let second = if b == 2 { v3(4.6, 0.0, -31.6) } else { v3(7.6, 0.0, -27.6) }
+    let short = if b == 2 { v3(-1.9, 0.0, -34.0) } else { v3(-6.4, 0.0, -28.6) }
+    let third = if b == 3 { v3(-14.1, 0.0, -15.5) } else { v3(-14.2, 0.0, -20.0) }
+    g.men[FIRST] = stand(first, facing(first, if b == 1 { mound } else { plate }), if b == 1 { F_HOLD } else { F_READY })
+    g.men[SECOND] = stand(second, facing(second, plate), F_READY)
+    g.men[SHORT] = stand(short, facing(short, plate), F_READY)
+    g.men[THIRD] = stand(third, facing(third, if b == 3 { mound } else { plate }), if b == 3 { F_HOLD } else { F_READY })
+    g.men[LEFT] = stand(v3(-24.0, 0.0, -56.0), 0.4, F_STAND)
+    g.men[CENTER] = stand(v3(2.0, 0.0, -66.0), 0.0, F_STAND)
+    g.men[RIGHT] = stand(v3(26.0, 0.0, -56.0), -0.4, F_STAND)
+    g.men[HITTER] = stand(plate, 0.0, BAT)
+    let box_ = if b == 3 { v3(-18.6, 0.0, -11.6) } else { v3(-17.7, 0.0, -11.0) }
+    g.men[COACH] = stand(box_, facing(box_, bag(b)), C_IDLE)
+    g.men[COACH].big = 1.0
+    g.men[ME] = stand(bag(b), facing(bag(b), bag(b + 1)), F_STAND)
+}
+
+/// The pitcher comes set.
+fn set_up(mut g: Game, time: f32) {
+    g.arm = A_SET
+    g.arm_t = 0.0
+    g.plan = g.plans[g.cycle.to_u64()]
+    strike(mut g.men[PITCHER], P_SET.to_f32(), time)
+    g.men[PITCHER].yaw_to = 0.0
+    g.glance = 0.6
+    tell(mut g, E_SET)
+}
+
+/// Which way he turns his head to check the runner.
+fn check_runner(g: Game) -> f32 {
+    if g.base == 1 { 1.25 } else if g.base == 3 { -1.25 } else if g.lefty != 0 { 2.2 } else { -2.2 }
+}
+
+// ---------- what the runner can do ----------
+
+pub fn can_step(g: Game) -> bool { (g.phase == SET || (g.phase == SIGN && false)) && g.act == R_LEAD && g.quick == 0 }
+pub fn can_shuffle(g: Game) -> bool { g.quick == 0 && g.arm == A_HOME && g.act == R_LEAD && g.shuffled == 0 && g.caught_at <= 0.0 && g.phase != CALL }
+pub fn can_go(g: Game) -> bool { (g.phase == SET || g.phase == MOVE || g.phase == LIVE) && (g.act == R_LEAD || g.act == R_BACK) && g.answer == 0 }
+pub fn can_back(g: Game) -> bool { (g.phase == SET || g.phase == MOVE || g.phase == LIVE) && g.act == R_LEAD && g.answer == 0 }
+pub fn can_slide(g: Game) -> bool { g.act == R_RUN && g.quick == 0 && PATH - g.x < 9.0 }
+
+/// One lead step out (or back in): about two and a half feet.
+pub fn lead_step(mut g: Game, out: bool) {
+    if !can_step(g) { return }
+    let s: f32 = if out { 0.76 } else { -0.76 }
+    g.x_to = clamp(g.x_to + s, 0.0, 7.2)
+    tell(mut g, E_STEP)
+}
+
+pub fn shuffle(mut g: Game) {
+    if !can_shuffle(g) { return }
+    g.shuffled = 1
+    g.x_to = g.x + 2.3
+    tell(mut g, E_STEP)
+}
+
+fn note_jump(mut g: Game, ago: f32) {
+    if g.moved_at < 0.0 { return }
+    g.jump = std.f32.max(0.0, g.t - ago - g.moved_at)
+}
+
+pub fn go(mut g: Game, ago: f32) {
+    if !can_go(g) { return }
+    let early = g.moved_at < 0.0
+    note_jump(mut g, ago)
+    if g.lead <= 0.0 { g.lead = g.x }
+    g.act = R_RUN
+    g.act_t = clamp(ago, 0.0, 0.15)
+    g.v = std.f32.max(g.v, 0.0)
+    tell(mut g, E_GO)
+    if g.quick != 0 { answer(mut g, 1); return }
+    if early {
+        // he left before anybody threw anything: the pitcher just steps off and throws ahead of him
+        g.why = LEFT_EARLY
+        throw_ahead_from_mound(mut g)
+    } else if g.holder == CATCHER.to_u32() && g.caught_at > 0.0 && g.rel_at <= 0.0 && g.flying == 0 {
+        catcher_throws(mut g, true)
+    }
+    if g.arm == A_HOME || early { send_cover(mut g) }
+}
+
+pub fn back(mut g: Game, ago: f32) {
+    if !can_back(g) { return }
+    note_jump(mut g, ago)
+    if g.lead <= 0.0 { g.lead = g.x }
+    g.act = R_BACK
+    g.act_t = clamp(ago, 0.0, 0.15)
+    g.v = 0.0
+    tell(mut g, E_STEP)
+    if g.quick != 0 { answer(mut g, 2) }
+}
+
+pub fn slide(mut g: Game) {
+    if !can_slide(g) { return }
+    g.act = R_SLIDING
+    g.act_t = 0.0
+    g.slid = 1
+    g.slide_from = PATH - g.x
+    g.slide_v = g.v
+    play(mut g.men[ME], R_SLIDE.to_f32(), (R_SLIDE + R_SLIDE_N - 1).to_f32(), 42.0, 0.10)
+    g.dust = 1.0
+    tell(mut g, E_SLIDE)
+}
+
+pub fn see_again(mut g: Game) {
+    if g.phase != SIGN || g.sign_n == 0 || g.again >= 2 { return }
+    g.again += 1
+    g.t = 0.0
+    g.sign_i = 0
+}
+
+/// Quick reads: right or wrong the moment the thumb comes down.
+fn answer(mut g: Game, what: u32) {
+    g.answer = what
+    let home = g.arm == A_HOME
+    let early = g.moved_at < 0.0
+    let right = if early {
+        false
+    } else if g.base == 3 && home {
+        // from third nobody goes until the ball is past the catcher
+        let away = g.dirt != 0 && g.kick > 4.0
+        if what == 1 { away && g.plate_at > 0.0 } else { !away }
+    } else {
+        (what == 1) == home
+    }
+    let why = if right { RIGHT_READ } else if early { LEFT_EARLY } else { WRONG_READ }
+    call(mut g, why, right, right)
+}
+
+// ---------- the other team ----------
+
+fn throw_from(mut g: Game, from: u64, to: u64, after: f32, speed: f32) {
+    g.rel_from = from.to_u32()
+    g.rel_to = to.to_u32()
+    g.rel_at = g.t + std.f32.max(after, 0.001)
+    g.rel_v = speed
+}
+
+fn throw_ahead_from_mound(mut g: Game) {
+    g.phase = MOVE
+    g.arm = A_PICK
+    g.arm_t = 0.0
+    let to = if g.base == 3 { CATCHER } else { cover_ahead(g.base) }
+    turn_to(mut g.men[PITCHER], facing(g.men[PITCHER].at, bag(g.base + 1)), 6.0)
+    play(mut g.men[PITCHER], (PITCH + 32).to_f32(), (PITCH + 80).to_f32(), 34.0, 0.25)
+    throw_from(mut g, PITCHER, to, 0.95, level_of(g.level).pick)
+    tell(mut g, E_MOVE)
+}
+
+/// Sends whoever covers the next bag to stand over it, looking at the runner.
+fn send_cover(mut g: Game) {
+    if g.covering != NOBODY { return }
+    let who = cover_ahead(g.base)
+    g.covering = who.to_u32()
+    let b = bag(g.base + 1)
+    let d = ahead(g.base)
+    // a step behind the bag and a step to the side the throw comes from, so the slide has a lane
+    let near_side = if g.base == 1 { v3(-0.30, 0.0, 0.30) } else if g.base == 2 { v3(0.34, 0.0, 0.34) } else { v3(0.42, 0.0, -0.30) }
+    let spot_ = add(add(b, times(d, 0.62)), near_side)
+    let far = size(less(spot_, g.men[who].at))
+    send(mut g.men[who], spot_, clamp(far / 1.25, 4.2, 6.4), F_CATCH, facing(spot_, if g.base == 3 { on_path(3, 10.0) } else { v3(0.0, 0.0, 0.0) }))
+}
+
+fn catcher_throws(mut g: Game, ahead_: bool) {
+    let l = level_of(g.level)
+    let c = g.men[CATCHER].at
+    let glove = (g.their_glove - 88.0) * 0.004
+    let arm = (g.their_arm - 88.0) * 0.05
+    if ahead_ && g.base == 3 {
+        // the pitcher is coming to cover; the catcher tags the runner himself if he is home
+        let near = size(less(c, bag(4)))
+        if near < 2.2 {
+            g.tag_due = g.t + 0.30
+            strike(mut g.men[CATCHER], K_TAG.to_f32(), 0.25)
+            turn_to(mut g.men[CATCHER], facing(c, on_path(3, 12.0)), 9.0)
+            return
+        }
+        turn_to(mut g.men[CATCHER], facing(c, bag(4)), 10.0)
+        play(mut g.men[CATCHER], (PITCH + 40).to_f32(), (PITCH + 72).to_f32(), 40.0, 0.2)
+        throw_from(mut g, CATCHER, PITCHER, 0.42, 11.0)
+        g.tag_due = g.t + 0.42 + near / 11.0 + TAG
+        return
+    }
+    let to = if ahead_ { bag(g.base + 1) } else { bag(g.base) }
+    let man = if ahead_ { cover_ahead(g.base) } else { cover_behind(g.base) }
+    turn_to(mut g.men[CATCHER], facing(c, to), 8.0)
+    let wait = l.transfer - glove
+    play(mut g.men[CATCHER], (PITCH + 26).to_f32(), (PITCH + 78).to_f32(), 28.0 / wait, 0.32)
+    throw_from(mut g, CATCHER, man, wait, l.throw + arm)
+    g.tag_due = g.t + wait + size(less(to, c)) / (l.throw + arm) + TAG + g.wild
+}
+
+fn pitcher_moves(mut g: Game) {
+    let l = level_of(g.level)
+    g.moved_at = g.t
+    g.lead = g.x
+    g.phase = MOVE
+    g.arm_t = 0.0
+    g.men[PITCHER].head_to = 0.0
+    g.reads += 1
+    let start_ = PITCH.to_f32()
+    let last = (PITCH + PITCH_N - 1).to_f32()
+    let rate = 63.0 * l.hurry
+    if g.plan == P_KICK {
+        g.arm = A_HOME
+        play(mut g.men[PITCHER], start_, last, rate, 0.22)
+        throw_from(mut g, PITCHER, CATCHER, 54.0 / rate, l.pitch)
+    } else if g.plan == P_QUICK {
+        g.arm = A_HOME
+        play(mut g.men[PITCHER], start_ + 27.0, last, rate * 0.76, 0.24)
+        throw_from(mut g, PITCHER, CATCHER, 27.0 / (rate * 0.76), l.pitch)
+    } else if g.plan == P_PICK {
+        g.arm = A_PICK
+        // a right-hander has to spin to throw to first; a left-hander lifts his leg first, just like a pitch
+        if lifts_first(g) {
+            play(mut g.men[PITCHER], start_, last, rate, 0.22)
+            throw_from(mut g, PITCHER, cover_behind(g.base), 54.0 / rate, l.pick)
+        } else {
+            let spin_: f32 = if g.base == 2 { 38.0 } else { 40.0 }
+            let from: f32 = if g.base == 2 { 30.0 } else { 34.0 }
+            play(mut g.men[PITCHER], start_ + from, last, spin_ * l.hurry, 0.20)
+            turn_to(mut g.men[PITCHER], pick_yaw(g), if g.base == 2 { 6.6 } else { 5.6 })
+            throw_from(mut g, PITCHER, cover_behind(g.base), (54.0 - from) / (spin_ * l.hurry), l.pick)
+        }
+        if g.base == 2 {
+            // the shortstop sneaks in behind the runner
+            let s = add(bag(2), v3(-0.35, 0.0, 0.45))
+            send(mut g.men[SHORT], s, 6.2, F_CATCH, facing(s, g.men[PITCHER].at))
+        }
+    } else {
+        g.arm = A_OFF
+        strike(mut g.men[PITCHER], P_OFF.to_f32(), 0.22)
+        g.men[PITCHER].head_to = check_runner(g) * 0.5
+        g.phase = SET
+    }
+    tell(mut g, E_MOVE)
+}
+
+pub fn lifts_first(g: Game) -> bool { (g.base == 1 && g.lefty != 0) || (g.base == 3 && g.lefty == 0) }
+
+fn pick_yaw(g: Game) -> f32 {
+    let y = facing(g.men[PITCHER].at, bag(g.base))
+    if g.base == 2 { if g.lefty != 0 { std.f32.PI } else { 0.0 - std.f32.PI } } else { y }
+}
+
+fn run_pitcher(mut g: Game, dt: f32) {
+    g.arm_t += dt
+    if g.arm == A_SIGN && g.phase == SET && g.arm_t > 1.5 { set_up(mut g, 0.55) }
+    else if g.arm == A_SET && g.phase == SET {
+        let wait = g.waits[g.cycle.to_u64()]
+        g.glance -= dt
+        if g.glance < 0.0 {
+            // eyes to the runner, eyes to the plate
+            let looking = std.f32.abs(g.men[PITCHER].head_to) > 0.1
+            g.men[PITCHER].head_to = if looking || g.level == 0 && g.arm_t > wait - 0.8 { 0.0 } else { check_runner(g) }
+            g.glance = 0.55 + 0.5 * roll(mut g.rep_seed)
+        }
+        if g.arm_t > wait && (g.act == R_LEAD || g.act == R_BACK) {
+            // the reason to go nowhere: no lead, no throw over
+            if g.plan == P_PICK && g.x < 1.4 { g.plan = P_KICK }
+            pitcher_moves(mut g)
+        }
+    } else if g.arm == A_OFF && g.arm_t > 1.5 && g.phase == SET {
+        g.cycle = std.num.min(g.cycle + 1, 2)
+        g.arm = A_SIGN
+        g.arm_t = 0.0
+        g.moved_at = -1.0
+        g.lead = 0.0
+        g.jump = 0.0
+        if g.act == R_BACK || g.act == R_ON {
+            g.act = R_LEAD
+            g.x_to = g.x
+        }
+        strike(mut g.men[PITCHER], P_SIGN.to_f32(), 0.5)
+        turn_to(mut g.men[PITCHER], 0.0, 4.0)
+        g.men[PITCHER].head_to = 0.0
+    } else if g.arm == A_PICK && g.plan == P_PICK && lifts_first(g) && g.arm_t > 0.30 {
+        turn_to(mut g.men[PITCHER], pick_yaw(g), 5.0)
+    }
+}
+
+fn glove_of(g: Game, who: u32) -> V3 {
+    let b = g.men[who.to_u64()]
+    if b.pace > 0.0 { return add(b.to, v3(0.0, 1.05, 0.0)) }
+    if who == CATCHER.to_u32() || who == PITCHER.to_u32() { return b.glove }
+    v3(b.glove.x, 1.05, b.glove.z)
+}
+
+fn run_ball(mut g: Game) {
+    if g.rel_at > 0.0 && g.t >= g.rel_at && g.why != MISSED_SIGN {
+        let a = g.men[g.rel_from.to_u64()].hand
+        g.rel_at = 0.0
+        let b = glove_of(g, g.rel_to)
+        let pitch = g.arm == A_HOME && g.rel_from == PITCHER.to_u32()
+        if pitch {
+            b = if g.dirt != 0 { v3(g.kick_x * 0.3, 0.05, -0.35) } else { v3(g.kick_x * 0.28, 0.45 + 0.35 * std.f32.abs(g.kick_x), 0.75) }
+            if g.phase != CALL { g.phase = LIVE }
+        }
+        let far = size(less(b, a))
+        send_ball(mut g, a, b, far / g.rel_v, if pitch { 0.03 * far } else { 0.045 * far }, g.rel_to)
+        if !pitch && g.act != R_LEAD { g.tag_due = g.ball_t1 + TAG + g.wild }
+        tell(mut g, E_RELEASE)
+    }
+    if g.flying == 0 {
+        if g.holder != NOBODY {
+            let m = g.men[g.holder.to_u64()]
+            g.ball = if g.holder == PITCHER.to_u32() && g.arm != A_SIGN && g.caught_at <= 0.0 || g.rel_at > 0.0 && g.rel_at - g.t < 0.35 { m.hand } else { m.glove }
+        }
+        return
+    }
+    let k = clamp((g.t - g.ball_t0) / std.f32.max(g.ball_t1 - g.ball_t0, 0.01), 0.0, 1.0)
+    let roll_ = g.going_to == NOBODY
+    // a ball that got away slows down as it rolls
+    let e = if roll_ { 1.0 - (1.0 - k) * (1.0 - k) } else { k }
+    g.ball = mix(g.ball_a, g.ball_b, e)
+    g.ball.y += if roll_ { std.f32.abs(std.f32.sin(k * 11.0)) * 0.55 * (1.0 - k) * (1.0 - k) } else { g.ball_up * 4.0 * k * (1.0 - k) }
+    if g.t >= g.ball_t1 { landed(mut g) }
+}
+
+fn send_ball(mut g: Game, a: V3, b: V3, time: f32, up: f32, to: u32) {
+    g.ball_a = a
+    g.ball_b = b
+    g.ball_t0 = g.t
+    g.ball_t1 = g.t + std.f32.max(time, 0.02)
+    g.ball_up = up
+    g.going_to = to
+    g.holder = NOBODY
+    g.flying = 1
+}
+
+fn landed(mut g: Game) {
+    g.flying = 0
+    let who = g.going_to
+    if who == NOBODY { return }
+    let c = CATCHER.to_u32()
+    if who == c && g.arm == A_HOME && g.plate_at <= 0.0 {
+        g.plate_at = g.t
+        if g.dirt != 0 {
+            // off the dirt, off the catcher, and away
+            tell(mut g, E_DIRT)
+            strike(mut g.men[CATCHER], K_BLOCK.to_f32(), 0.16)
+            let big = g.kick > 4.0
+            let to = if big { v3(g.kick_x * g.kick * 0.55, 0.04, 1.3 + g.kick * 0.84) } else { v3(g.kick_x * 0.8, 0.04, 0.7 - g.kick) }
+            send_ball(mut g, g.ball, to, 0.45 + g.kick * 0.10, 0.0, NOBODY)
+            g.chase = 1
+            return
+        }
+        g.holder = c
+        g.caught_at = g.t
+        tell(mut g, E_POP)
+        if g.act == R_RUN || g.act == R_SLIDING { catcher_throws(mut g, true) }
+        else {
+            strike(mut g.men[CATCHER], K_READY.to_f32(), 0.25)
+            if g.snap != 0 && g.steal_on == 0 && g.quick == 0 { catcher_throws(mut g, false) }
+        }
+        return
+    }
+    g.holder = who
+    tell(mut g, E_POP)
+    let w = who.to_u64()
+    let running = g.act == R_RUN || g.act == R_SLIDING
+    let behind = who == cover_behind(g.base).to_u32() && !(g.base == 2 && who == g.covering)
+    if running && behind && PATH - g.x > 4.0 && g.quick == 0 {
+        // he ran on a pickoff: one more throw and he's out
+        let to = if g.base == 3 { CATCHER } else { cover_ahead(g.base) }
+        turn_to(mut g.men[w], facing(g.men[w].at, bag(g.base + 1)), 8.0)
+        play(mut g.men[w], (PITCH + 30).to_f32(), (PITCH + 76).to_f32(), 38.0, 0.2)
+        throw_from(mut g, w, to, 0.62, 17.0)
+        g.tag_due = g.t + 0.62 + size(less(bag(g.base + 1), g.men[w].at)) / 17.0 + TAG
+        return
+    }
+    if w == CATCHER { strike(mut g.men[w], K_TAG.to_f32(), 0.16) } else { play(mut g.men[w], F_TAG.to_f32() + 1.0, (F_TAG + 18).to_f32(), 48.0, 0.06) }
+    let runner = on_path(g.base, g.x)
+    turn_to(mut g.men[w], facing(g.men[w].at, runner), 7.0)
+    g.tag_due = g.t + TAG + g.wild
+}
+
+/// The catcher going after one that got away.
+fn run_catcher(mut g: Game) {
+    if g.chase == 1 && g.t > g.plate_at + 0.36 {
+        let to = g.ball_b
+        let from = g.men[CATCHER].at
+        let near = less(to, times(unit(less(to, from)), 0.42))
+        if size(less(near, from)) < 0.7 { strike(mut g.men[CATCHER], K_SCOOP.to_f32(), 0.24) } else { send(mut g.men[CATCHER], v3(near.x, 0.0, near.z), 4.7, K_SCOOP, facing(from, to)) }
+        g.chase = 2
+        if g.kick > 4.0 { send(mut g.men[HITTER], v3(-4.2, 0.0, 3.4), 3.0, F_STAND, 2.2) }
+        if g.base == 3 && g.kick > 4.0 { send_cover(mut g) }
+    }
+    if g.chase == 2 && g.men[CATCHER].pace <= 0.0 && g.men[CATCHER].fade >= 1.0 && g.flying == 0 {
+        g.chase = 3
+        g.holder = CATCHER.to_u32()
+        g.caught_at = g.t
+        if g.act == R_RUN || g.act == R_SLIDING { catcher_throws(mut g, true) } else { strike(mut g.men[CATCHER], K_READY.to_f32(), 0.3) }
+    }
+}
+
+// ---------- the race ----------
+
+/// Top speed and how long it takes to get there.
+pub const TOP: f32 = 6.05
+const GET_GOING: f32 = 0.46
+
+fn run_runner(mut g: Game, dt: f32) {
+    g.act_t += dt
+    if g.act == R_LEAD {
+        let d = g.x_to - g.x
+        let most = (if g.shuffled != 0 { 2.5 } else { 2.1 }) * dt
+        let move_ = clamp(d, 0.0 - most, most)
+        g.v = move_ / std.f32.max(dt, 0.001)
+        g.x += move_
+    } else if g.act == R_RUN {
+        if g.act_t > 0.10 { g.v += (TOP - g.v) / GET_GOING * dt }
+        let left = PATH - g.x
+        if g.level == 0 && left < 2.75 && g.quick == 0 { slide(mut g) }
+        // standing up, he has to brake to stay on the bag
+        if left < 3.4 && g.act == R_RUN && g.base != 3 { g.v = std.f32.min(g.v, 2.4 + left) }
+        g.x += g.v * dt
+        if g.act == R_RUN && PATH - g.x < 0.25 { touched(mut g) }
+    } else if g.act == R_SLIDING {
+        let gone = g.slide_from - (PATH - g.x)
+        let k = std.f32.max(0.0, 1.0 - gone / 4.6)
+        g.v = g.slide_v * std.f32.sqrt(k)
+        g.x = std.f32.min(PATH - FOOT * 0.86, g.x + g.v * dt)
+        if g.touch_at <= 0.0 && PATH - g.x <= FOOT { touched(mut g) }
+    } else if g.act == R_BACK {
+        if g.act_t > 0.13 { g.v = std.f32.max(-3.75, g.v - 16.0 * dt) }
+        let was = g.x
+        g.x = std.f32.max(if g.slid == 2 { 0.55 } else { 0.0 }, g.x + g.v * dt)
+        if g.slid == 0 && was > 1.5 && g.x < 2.7 && hurried(g) {
+            g.slid = 2
+            play(mut g.men[ME], R_DIVE.to_f32() + 2.0, (R_DIVE + R_DIVE_N - 1).to_f32(), 40.0, 0.08)
+            g.dust = 1.0
+            tell(mut g, E_DIVE)
+        }
+        if g.x <= (if g.slid == 2 { HAND } else { 0.30 }) { touched(mut g) }
+    }
+    let m = on_path(g.base, g.x)
+    g.men[ME].at = m
+    let d = ahead(g.base)
+    g.men[ME].yaw = std.f32.atan2(d.x, d.z) + (if g.act == R_BACK || g.slid == 2 { std.f32.PI } else { 0.0 })
+    g.men[ME].yaw_to = g.men[ME].yaw
+}
+
+/// Whether there is any reason to dive.
+fn hurried(g: Game) -> bool { g.arm == A_PICK || (g.rel_at > 0.0 && g.rel_from == CATCHER.to_u32()) || (g.flying != 0 && g.caught_at > 0.0) }
+
+fn touched(mut g: Game) {
+    if g.touch_at > 0.0 { return }
+    g.touch_at = g.t
+    if g.act != R_SLIDING { g.v = 0.0 }
+    if g.act == R_RUN { g.act = R_ON }
+    if g.act == R_BACK && g.slid == 0 {
+        g.act = R_ON
+        g.x = 0.0
+    }
+}
+
+fn call(mut g: Game, why: u32, ok: bool, safe: bool) {
+    if g.phase == CALL { return }
+    g.phase = CALL
+    g.called_at = g.t
+    g.why = why
+    g.ok = if ok { 1 } else { 0 }
+    g.safe = if safe { 1 } else { 0 }
+    if ok { g.good += 1 }
+    // only a good read counts as a jump
+    if ok && g.jump > 0.0 && (why == STOLE || why == BACK_SAFE || why == RIGHT_READ) {
+        g.jump_sum += g.jump
+        g.jump_n += 1
+        g.best_jump = if g.best_jump <= 0.0 { g.jump } else { std.f32.min(g.best_jump, g.jump) }
+    }
+    if g.quick == 0 && (why == STOLE || why == CAUGHT || why == PICKED || why == BACK_SAFE || why == TOOK_BASE || why == OUT_ON_DIRT || why == LEFT_EARLY || why == NO_SIGN) { tell(mut g, if safe { E_SAFE } else { E_OUT }) }
+    tell(mut g, if ok { E_GOOD } else { E_BAD })
+}
+
+fn judge(mut g: Game) {
+    if g.phase == CALL || g.phase == SIGN { return }
+    if g.quick != 0 { return judge_quick(mut g) }
+    let running = g.act == R_RUN || g.act == R_SLIDING || (g.act == R_ON && g.x > 5.0)
+    let armed = g.tag_due > 0.0 && g.t >= g.tag_due
+    if running {
+        let left = PATH - g.x
+        let safe_ = g.touch_at > 0.0
+        let nailed = armed && !safe_ && left < 1.9 || armed && !safe_ && g.act == R_SLIDING && g.v < 0.4
+        if !safe_ && !nailed { return }
+        // the throw is still coming: we know when it gets here
+        g.margin = (if g.tag_due > 0.0 { g.tag_due } else { g.touch_at + 1.5 }) - (if safe_ { g.touch_at } else { g.t + (left - FOOT) / 5.0 })
+        let early = g.why == LEFT_EARLY
+        let on_pick = g.arm == A_PICK && !early
+        let why = if early { LEFT_EARLY } else if on_pick { if safe_ { WRONG_READ } else { PICKED } } else if g.steal_on != 0 { if safe_ { STOLE } else { CAUGHT } } else if g.dirt != 0 && g.jump > g.plate_at - g.moved_at - 0.25 { if safe_ { TOOK_BASE } else { OUT_ON_DIRT } } else { NO_SIGN }
+        return call(mut g, why, why == STOLE || why == TOOK_BASE, safe_)
+    }
+    if g.arm == A_PICK && g.plan == P_PICK {
+        if g.touch_at > 0.0 {
+            // wait for the ball, so he sees how close it was
+            if g.tag_due > 0.0 && g.t >= g.tag_due - TAG || g.t > g.touch_at + 0.7 {
+                g.margin = (if g.tag_due > 0.0 { g.tag_due } else { g.t }) - g.touch_at
+                call(mut g, BACK_SAFE, true, true)
+            }
+        } else if armed && g.holder != NOBODY {
+            g.margin = g.t - (g.t + std.f32.max(g.x - HAND, 0.0) / 3.75)
+            call(mut g, PICKED, false, false)
+        }
+        return
+    }
+    if g.arm != A_HOME || g.plate_at <= 0.0 { return }
+    let since = g.t - g.plate_at
+    if g.steal_on != 0 { if since > 0.35 { call(mut g, MISSED_SIGN, false, true) }; return }
+    // a throw behind him has to be beaten back
+    if g.rel_at > 0.0 || g.flying != 0 && g.dirt == 0 { return }
+    if g.dirt == 0 && g.snap != 0 {
+        if g.touch_at > 0.0 { g.margin = g.tag_due - g.touch_at; return call(mut g, HELD, true, true) }
+        if armed { return call(mut g, DAYDREAM, false, false) }
+        return
+    }
+    let away = g.dirt != 0 && g.kick > 4.0
+    if away {
+        if g.act == R_BACK || g.act == R_ON || since > 1.9 { call(mut g, TOO_CAREFUL, false, true) }
+    } else if g.act == R_BACK || g.act == R_ON {
+        if since > 0.5 { call(mut g, if g.dirt != 0 { STAYED_PUT } else { HELD }, true, true) }
+    } else if since > 2.0 { call(mut g, DAYDREAM, false, true) }
+}
+
+fn judge_quick(mut g: Game) {
+    if g.answer != 0 || g.moved_at < 0.0 { return }
+    let late = if g.arm == A_PICK { g.holder != PITCHER.to_u32() && g.flying == 0 } else { g.plate_at > 0.0 && (g.base != 3 || g.t > g.plate_at + 1.5) }
+    if late { call(mut g, SLOW_READ, false, false) }
+}
+
+// ---------- the signs ----------
+
+fn run_signs(mut g: Game) {
+    if g.phase != SIGN { return }
+    let b = beat(g.level)
+    let lead_in: f32 = 0.55
+    if g.sign_n == 0 {
+        if g.t > 2.3 { take_lead(mut g) }
+        return
+    }
+    let at = (g.t - lead_in) / b
+    if at < 0.0 { return }
+    let i = at.to_u32()
+    if i >= g.sign_n {
+        if g.sign_i == g.sign_n {
+            g.sign_i += 1
+            strike(mut g.men[COACH], C_IDLE.to_f32(), 0.3)
+        }
+        if g.t > lead_in + b * g.sign_n.to_f32() + 1.1 { take_lead(mut g) }
+        return
+    }
+    let (p, q) = touch_pose(g.signs[i.to_u64()])
+    if g.sign_i <= i {
+        g.sign_i = i + 1
+        strike(mut g.men[COACH], p.to_f32(), b * 0.32)
+        tell(mut g, E_TOUCH)
+    }
+    let part = at - i.to_f32()
+    if p != q && part > 0.48 && g.men[COACH].now != q.to_f32() { strike(mut g.men[COACH], q.to_f32(), b * 0.26) }
+}
+
+/// Off the bag, eyes on the pitcher.
+pub fn take_lead(mut g: Game) {
+    if g.phase != SIGN { return }
+    g.phase = SET
+    g.arm = A_SIGN
+    // on Easy there is time to get the lead before he comes set
+    g.arm_t = if g.level == 0 { -1.0 } else { 0.0 }
+    g.t = 0.0
+    g.cut = 1
+    strike(mut g.men[COACH], C_IDLE.to_f32(), 0.3)
+}
+
+pub fn next(mut g: Game) {
+    if g.phase != CALL { return }
+    if g.rep + 1 >= g.reps {
+        g.phase = OVER
+        tell(mut g, E_DONE)
+        return
+    }
+    g.rep += 1
+    begin(mut g)
+}
+
+pub fn step(mut g: Game, dt: f32) {
+    g.clock += dt
+    if g.phase == MENU || g.phase == OVER {
+        idle(mut g, dt)
+        return
+    }
+    // small steps, so a slow phone plays the same game
+    let left = clamp(dt, 0.0, 0.25)
+    while left > 0.0001 {
+        let d = std.f32.min(left, 1.0 / 60.0)
+        left -= d
+        tick(mut g, d)
+        if g.phase == OVER { return }
+    }
+}
+
+fn tick(mut g: Game, dt: f32) {
+    g.t += dt
+    g.dust = std.f32.max(0.0, g.dust - dt)
+    if g.auto != 0 {
+        bot(mut g)
+        if g.phase == OVER { return }
+    }
+    run_signs(mut g)
+    run_pitcher(mut g, dt)
+    run_ball(mut g)
+    run_catcher(mut g)
+    run_runner(mut g, dt)
+    judge(mut g)
+    for i in 0..MEN { move_man(mut g.men[i], dt) }
+    if g.quick != 0 && g.phase == CALL && g.t > g.called_at + (if g.ok != 0 { 0.95 } else { 1.7 }) { next(mut g) }
+}
+
+/// Behind the menu: the pitcher works, the runner's eyes stay on him.
+fn idle(mut g: Game, dt: f32) {
+    if g.men[COACH].on == 0 || g.base == 0 {
+        g.base = 1
+        g.lefty = 0
+        g.holder = PITCHER.to_u32()
+        place_men(mut g)
+        g.men[PITCHER] = stand(v3(0.0, 0.0, RUBBER + 0.09), 0.0, P_SET)
+        g.x = 3.4
+        g.cut = 1
+    }
+    g.t += dt
+    let beat_ = g.clock % 7.0
+    let was = (g.clock - dt) % 7.0
+    if beat_ > 3.0 && was <= 3.0 { play(mut g.men[PITCHER], PITCH.to_f32(), (PITCH + PITCH_N - 1).to_f32(), 60.0, 0.22) }
+    if beat_ < was { strike(mut g.men[PITCHER], P_SET.to_f32(), 0.7) }
+    g.flying = 0
+    g.ball = g.men[PITCHER].glove
+    for i in 0..MEN { move_man(mut g.men[i], dt) }
+}
+
+/// Plays by itself, reacting `auto` milliseconds after it sees something. For tests and the demo.
+fn bot(mut g: Game) {
+    let slow = g.auto.to_f32() / 1000.0
+    if g.phase == SET && g.quick == 0 && g.act == R_LEAD {
+        let want: f32 = if g.base == 1 { 11.5 } else if g.base == 2 { 15.0 } else { 9.0 }
+        if g.x_to + 0.4 < want / FEET && (g.t * 60.0).to_u32() % 24 == 0 { lead_step(mut g, true) }
+    }
+    if g.phase == CALL && g.quick == 0 && g.t > g.called_at + 1.0 { return next(mut g) }
+    if g.moved_at < 0.0 || g.phase == CALL { return }
+    let seen = g.t - g.moved_at
+    if g.act == R_RUN && PATH - g.x < 2.8 { return slide(mut g) }
+    if g.act != R_LEAD { return }
+    if g.arm == A_PICK {
+        if seen > slow + (if lifts_first(g) { 0.35 } else { 0.0 }) { back(mut g, 0.0) }
+        return
+    }
+    if g.arm != A_HOME || seen < slow { return }
+    if g.steal_on != 0 { return go(mut g, 0.0) }
+    shuffle(mut g)
+    if g.plate_at > 0.0 && g.t > g.plate_at + slow { if g.dirt != 0 && g.kick > 4.0 { go(mut g, 0.0) } else { back(mut g, 0.0) } }
+}
+
+/// How far off he can be and still dive back in time, in meters, with an ordinary reaction.
+pub fn dive_limit(g: Game) -> f32 {
+    let l = level_of(g.level)
+    let throw = 15.1 / l.pick
+    let release: f32 = if g.base == 2 { 24.0 / (38.0 * l.hurry) } else { 20.0 / (40.0 * l.hurry) }
+    HAND + 3.75 * (release + throw + TAG - 0.13 - 0.11 - 0.42)
+}
+
+/// One of a rival's own reps in a match: did he win it? Fast runners win more, a good battery stops more.
+pub fn rival_rep(seed: u32, level: u32, speed: f32) -> bool {
+    let s = (seed % 9_973 * 6_311 + seed / 7) % 60_000 + 11
+    for _i in 0..4 { let _w = roll(mut s) }
+    let chance = 0.30 + (speed - 50.0) * 0.0085 - level.to_f32() * 0.02
+    roll(mut s) < clamp(chance, 0.25, 0.82)
+}

@@ -1,0 +1,341 @@
+namespace steal3d
+
+fn blank() -> Game {
+    Game {
+        phase: 0,
+        level: 0,
+        quick: 0,
+        pick_base: 0,
+        base: 0,
+        reps: 0,
+        rep: 0,
+        good: 0,
+        seed: 0,
+        rep_seed: 0,
+        book: Book { key: 0, steal: 0, wipe: 0 },
+        signs: [0; 10],
+        sign_n: 0,
+        sign_i: 0,
+        again: 0,
+        steal_on: 0,
+        lefty: 0,
+        plan: 0,
+        plans: [0; 3],
+        waits: [0.0; 3],
+        cycle: 0,
+        dirt: 0,
+        kick: 0.0,
+        kick_x: 0.0,
+        snap: 0,
+        wild: 0.0,
+        arm: 0,
+        arm_t: 0.0,
+        glance: 0.0,
+        act: 0,
+        act_t: 0.0,
+        shuffled: 0,
+        slid: 0,
+        covering: 0,
+        why: 0,
+        ok: 0,
+        safe: 0,
+        events: 0,
+        log: [0; 8],
+        auto: 0,
+        answer: 0,
+        reads: 0,
+        t: 0.0,
+        clock: 0.0,
+        x: 0.0,
+        x_to: 0.0,
+        v: 0.0,
+        moved_at: 0.0,
+        jump: 0.0,
+        lead: 0.0,
+        slide_from: 0.0,
+        slide_v: 0.0,
+        tag_due: 0.0,
+        touch_at: 0.0,
+        margin: 0.0,
+        plate_at: 0.0,
+        caught_at: 0.0,
+        called_at: 0.0,
+        ball: v3(0.0, 0.0, 0.0),
+        ball_a: v3(0.0, 0.0, 0.0),
+        ball_b: v3(0.0, 0.0, 0.0),
+        ball_t0: 0.0,
+        ball_t1: 0.0,
+        ball_up: 0.0,
+        flying: 0,
+        holder: 0,
+        going_to: 0,
+        rel_at: 0.0,
+        rel_from: 0,
+        rel_to: 0,
+        rel_v: 0.0,
+        chase: 0,
+        jump_sum: 0.0,
+        jump_n: 0,
+        best_jump: 0.0,
+        their_arm: 0.0,
+        their_glove: 0.0,
+        eye: v3(0.0, 0.0, 0.0),
+        look: v3(0.0, 0.0, 0.0),
+        fov: 0.0,
+        cut: 0,
+        dust: 0.0,
+        men: [stand(v3(0.0, 0.0, 0.0), 0.0, 0); 12],
+    }
+}
+
+/// Plays reps by itself and counts how each one ended.
+fn play_out(level: u32, base: u32, reps: u32, quick: u32, slow: u32, seed: u32) -> (Game, [u32; 20], f32) {
+    let g = blank()
+    g.their_arm = 88.0
+    g.their_glove = 88.0
+    g.auto = slow
+    start(mut g, level, base, reps, quick, seed)
+    let ends: [u32; 20] = [0; 20]
+    let was: u32 = 0
+    let sum: f32 = 0.0
+    for _i in 0..(reps.to_u64() * 2400) {
+        step(mut g, 1.0 / 60.0)
+        if g.phase == CALL && was != CALL { 
+            ends[g.why.to_u64()] += 1
+            if g.why == STOLE || g.why == CAUGHT { sum += g.margin }
+        }
+        was = g.phase
+        if g.phase == OVER { break }
+    }
+    (g, ends, sum / std.f32.max((ends[1] + ends[2]).to_f32(), 1.0))
+}
+
+fn press_after(mut g: Game, secs: f32, go_: bool) {
+    // waits for the pitcher's first move, then answers `secs` later
+    for _i in 0..3000 {
+        if g.moved_at >= 0.0 && g.t - g.moved_at >= secs { break }
+        step(mut g, 1.0 / 60.0)
+    }
+    if go_ { go(mut g, 0.0) } else { back(mut g, 0.0) }
+}
+
+fn finish(mut g: Game) {
+    for _i in 0..1500 {
+        if g.phase == CALL || g.phase == OVER { break }
+        step(mut g, 1.0 / 60.0)
+    }
+}
+
+/// One rep set up by hand, with the lead already taken and the pitcher set.
+fn one(base: u32, plan: u32, on: u32, dirt: u32, kick: f32, lead_ft: f32) -> Game {
+    let g = blank()
+    g.their_arm = 88.0
+    g.their_glove = 88.0
+    start(mut g, 1, base, 5, 0, 11)
+    g.plans = [plan, plan, plan]
+    g.steal_on = on
+    g.dirt = dirt
+    g.kick = kick
+    g.snap = 0
+    g.wild = 0.0
+    g.lefty = 0
+    take_lead(mut g)
+    g.x = lead_ft / FEET
+    g.x_to = g.x
+    g
+}
+
+test "a steal sign counts only right after the indicator" {
+    let b = Book { key: T_CAP, steal: T_CHEST, wipe: T_ARM }
+    assert is_steal([T_NOSE, T_CAP, T_CHEST, T_EAR], 4, b)
+    assert !is_steal([T_CHEST, T_CAP, T_EAR, T_CHEST], 4, b)
+    assert !is_steal([T_CAP, T_CHEST, T_ARM], 3, b)
+}
+
+test "the coach always gives the sign he means" {
+    let b = Book { key: T_BELT, steal: T_LEG, wipe: T_CLAP }
+    for i in 0..4000 {
+        let s = (i * 13 + 5).to_u32()
+        let level = (i % 4).to_u32()
+        let on = i % 3 == 0
+        let run: [u32; 10] = [0; 10]
+        let n = give(mut s, b, on, level, mut run)
+        assert n >= 4 && n <= 7
+        assert is_steal(run, n.to_u64(), b) == on
+    }
+}
+
+test "a good runner wins nearly every rep, on every base and level" {
+    for base in 1..4 {
+        for level in 0..4 {
+            let (g, _e, _m) = play_out(level.to_u32(), base.to_u32(), 30, 0, 250, 7)
+            assert g.phase == OVER
+            assert g.good >= 28
+        }
+    }
+}
+
+test "slower reads lose more on the harder levels" {
+    let (easy, _a, _b) = play_out(0, 1, 60, 0, 420, 7)
+    let (hard, _c, _d) = play_out(3, 1, 60, 0, 600, 7)
+    assert easy.good >= 57
+    assert hard.good <= 45 && hard.good >= 15
+}
+
+test "quick reads always reach the end" {
+    for base in 1..4 {
+        for seed in 1..12 {
+            let (g, _e, _m) = play_out((seed % 4).to_u32(), base.to_u32(), 20, 1, 400, (seed * 911).to_u32())
+            assert g.phase == OVER
+            assert g.good == 20
+        }
+    }
+}
+
+test "nobody pressing anything still ends every rep" {
+    for quick in 0..2 {
+        for base in 0..4 {
+            let g = blank()
+            start(mut g, 2, base.to_u32(), 12, quick.to_u32(), 77)
+            for _i in 0..40000 {
+                step(mut g, 1.0 / 60.0)
+                if g.phase == CALL { next(mut g) }
+                if g.phase == OVER { break }
+            }
+            assert g.phase == OVER
+        }
+    }
+}
+
+test "steal on: going wins, staying is a missed sign" {
+    let g = one(1, P_KICK, 1, 0, 0.0, 11.0)
+    press_after(mut g, 0.3, true)
+    for _i in 0..600 {
+        if can_slide(g) && PATH - g.x < 2.7 { slide(mut g) }
+        step(mut g, 1.0 / 60.0)
+    }
+    assert g.why == STOLE && g.ok == 1 && g.margin > 0.0
+    let h = one(1, P_KICK, 1, 0, 0.0, 11.0)
+    press_after(mut h, 9.0, false)
+    assert h.why == MISSED_SIGN && h.ok == 0
+}
+
+test "a pickoff beats a big lead and loses to a smart one" {
+    let g = one(1, P_PICK, 0, 0, 0.0, 10.0)
+    press_after(mut g, 0.4, false)
+    finish(mut g)
+    assert g.why == BACK_SAFE && g.ok == 1
+    let far = one(1, P_PICK, 0, 0, 0.0, 18.0)
+    press_after(mut far, 0.4, false)
+    finish(mut far)
+    assert far.why == PICKED && far.safe == 0
+}
+
+test "going on a pickoff is an out" {
+    let g = one(1, P_PICK, 1, 0, 0.0, 11.0)
+    press_after(mut g, 0.3, true)
+    finish(mut g)
+    assert g.why == PICKED && g.ok == 0
+}
+
+test "from third you go on a ball that gets away and stay on one that doesn't" {
+    let go_on = one(3, P_KICK, 0, 1, 14.0, 9.0)
+    for _i in 0..3000 {
+        if can_shuffle(go_on) { shuffle(mut go_on) }
+        if go_on.plate_at > 0.0 && go_on.t > go_on.plate_at + 0.4 { go(mut go_on, 0.0) }
+        step(mut go_on, 1.0 / 60.0)
+        if go_on.phase == CALL { break }
+    }
+    assert go_on.why == TOOK_BASE && go_on.ok == 1
+    let near = one(3, P_KICK, 0, 1, 1.0, 9.0)
+    for _i in 0..3000 {
+        if near.plate_at > 0.0 && near.t > near.plate_at + 0.4 { go(mut near, 0.0) }
+        step(mut near, 1.0 / 60.0)
+        if near.phase == CALL { break }
+    }
+    assert near.why == OUT_ON_DIRT && near.safe == 0
+}
+
+test "there is never a steal sign at third" {
+    let g = blank()
+    for seed in 1..200 {
+        start(mut g, 2, 3, 5, 0, seed.to_u32())
+        assert g.base == 3 && g.steal_on == 0 && g.sign_n == 0
+    }
+}
+
+test "the eyes hold still while he reads the pitcher" {
+    for base in 1..4 {
+        let g = one(base.to_u32(), P_KICK, 0, 0, 0.0, 9.0)
+        for _i in 0..90 {
+            step(mut g, 1.0 / 60.0)
+            aim_eyes(mut g, 1.0 / 60.0, 0.46)
+        }
+        let eye = g.eye
+        let look = g.look
+        let fov = g.fov
+        for _i in 0..600 {
+            step(mut g, 1.0 / 60.0)
+            aim_eyes(mut g, 1.0 / 60.0, 0.46)
+            if g.phase == LIVE { break }
+            assert size(less(g.eye, eye)) < 0.02 && size(less(g.look, look)) < 0.02 && std.f32.abs(g.fov - fov) < 0.001
+        }
+    }
+}
+
+test "the same seed is the same rep for everybody, whatever they do" {
+    let a = one(1, P_KICK, 1, 0, 0.0, 11.0)
+    press_after(mut a, 0.3, true)
+    finish(mut a)
+    next(mut a)
+    let b = one(1, P_KICK, 1, 0, 0.0, 4.0)
+    finish(mut b)
+    next(mut b)
+    assert a.rep == 1 && b.rep == 1
+    assert a.steal_on == b.steal_on && a.plans == b.plans && a.dirt == b.dirt && a.signs == b.signs && a.waits == b.waits
+}
+
+test "a slow phone plays the same race" {
+    let a = one(1, P_KICK, 1, 0, 0.0, 11.0)
+    let b = one(1, P_KICK, 1, 0, 0.0, 11.0)
+    for _i in 0..600 { step(mut a, 1.0 / 60.0) }
+    for _i in 0..150 { step(mut b, 4.0 / 60.0) }
+    assert a.why == b.why && std.f32.abs(a.plate_at - b.plate_at) < 0.03
+}
+
+test "fast rivals win more reps" {
+    let slow: u32 = 0
+    let fast: u32 = 0
+    for i in 0..2000 {
+        if rival_rep((i * 613 + 5).to_u32(), 1, 55.0) { slow += 1 }
+        if rival_rep((i * 613 + 5).to_u32(), 1, 95.0) { fast += 1 }
+    }
+    assert slow > 500 && slow < 850 && fast > 1150 && fast < 1500
+}
+
+test "the sign never gives away what the pitcher will do" {
+    let g = blank()
+    let on: i32 = 0
+    let on_pick: i32 = 0
+    let off_pick: i32 = 0
+    for seed in 1..4000 {
+        start(mut g, 1, 1, 5, 0, (seed * 7919).to_u32())
+        let pick: i32 = if g.plans[0] == P_PICK { 1 } else { 0 }
+        if g.steal_on != 0 { on += 1; on_pick += pick } else { off_pick += pick }
+    }
+    let a = on_pick.to_f32() / on.to_f32()
+    let b = off_pick.to_f32() / (3999 - on).to_f32()
+    assert std.f32.abs(a - b) < 0.05 && a > 0.24 && a < 0.36
+}
+
+test "coming back to a lobby game picks up the same reps" {
+    let whole = blank()
+    start(mut whole, 1, 0, 10, 0, 59_321)
+    for had in 1..10 {
+        whole.phase = CALL
+        next(mut whole)
+        let back_in = blank()
+        start(mut back_in, 1, 0, 10 - had.to_u32(), 0, (59_321 + had * 389).to_u32())
+        assert whole.base == back_in.base && whole.steal_on == back_in.steal_on && whole.plans == back_in.plans && whole.signs == back_in.signs
+    }
+}

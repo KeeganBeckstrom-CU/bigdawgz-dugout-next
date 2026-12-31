@@ -16,7 +16,7 @@
     vec3 haze(vec3 c,float d,float y){float f=1.-exp(-max(d-25.,0.)*.0021);return mix(c,vec3(.070,.082,.118)+vec3(.055,.050,.042)*exp(-y*.035),f*.72);}
     float ggx(vec3 n,vec3 e,vec3 l,float r,float f0){vec3 h=normalize(e+l);float nl=max(dot(n,l),0.),nv=max(dot(n,e),.02),nh=max(dot(n,h),0.),vh=max(dot(e,h),0.);float a=r*r,a2=a*a,d=nh*nh*(a2-1.)+1.;float k=(r+1.)*(r+1.)*.125;return min(a2/(3.1416*d*d)*(f0+(1.-f0)*pow(1.-vh,5.))*nl/((nl*(1.-k)+k)*(nv*(1.-k)+k)*4.),14.);}
   `;
-  var SH = {
+  var SHADERS = {
     player: [`
       layout(location=0) in vec4 aP;layout(location=1) in vec4 aN;layout(location=2) in vec2 aT;layout(location=3) in uvec4 aB;layout(location=4) in vec4 aW;
       uniform mat4 uVP;uniform vec4 uB[72];uniform float uFlip;out vec3 vW,vN,vR;out vec2 vT;out float vM,vA;
@@ -24,7 +24,7 @@
         for(int i=0;i<4;i++){int k=int(aB[i])*3;a+=uB[k]*aW[i];b+=uB[k+1]*aW[i];c+=uB[k+2]*aW[i];}
         vec3 w=vec3(dot(a,p),dot(b,p),dot(c,p));vN=vec3(dot(a.xyz,n),dot(b.xyz,n),dot(c.xyz,n));w.x*=uFlip;vN.x*=uFlip;
         vW=w;vR=p.xyz;vT=aT/4096.;vM=aP.w;vA=aN.w;gl_Position=uVP*vec4(w,1.);}`, LIGHT + `
-      in vec3 vW,vN,vR;in vec2 vT;in float vM,vA;out vec4 o;uniform vec3 uEye,uSkin,uTeam,uGold;uniform sampler2D uJersey,uLogo,uSkinT,uCloth,uBits;uniform highp samplerCube uEnv;uniform float uFlip,uRecv;
+      in vec3 vW,vN,vR;in vec2 vT;in float vM,vA;out vec4 o;uniform vec3 uEye,uSkin,uTeam,uGold;uniform sampler2D uJersey,uLogo,uSkinT,uCloth,uBits;uniform highp samplerCube uEnv;uniform float uFlip,uRecv,uBare,uGear;
       vec3 bump(vec3 n,float h){vec3 a=dFdx(vW),b=dFdy(vW),r1=cross(b,n),r2=cross(n,a);float d=dot(a,r1);vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(d)*n-g);}
       vec3 mapped(vec3 n,vec2 q){vec3 a=dFdx(vW),b=dFdy(vW);vec2 s=dFdx(vT),t=dFdy(vT);float d=s.x*t.y-s.y*t.x;if(abs(d)<1e-14)return n;vec3 T=(a*t.y-b*s.y)/d,B=(b*s.x-a*t.x)/d;T=normalize(T-n*dot(n,T));B=normalize(B-n*dot(n,B));return normalize(n*sqrt(max(1.-dot(q,q),.12))+T*q.x+B*q.y);}
       float ridge(vec2 p){float k=noise(p)*2.-1.;return 1.-abs(k);}
@@ -56,6 +56,8 @@
         else if(m==8){vec3 k=texture(uBits,uv).rgb;c=k*k*.8;rough=.07;f0=.06;c*=.45+.55*smoothstep(1.722,1.708,vR.y);}
         else if(m==11){vec4 k=texture(uBits,uv);if(k.a<.42)discard;c=mix(vec3(.030,.018,.012),vec3(.012),.5);rough=.8;}
         else if(m==10){c=vec3(.34,.15,.055)*(.65+.65*fbm(vR.xy*60.));rough=.5;n=bump(n,noise(vR.xy*170.)*.0016*far);}
+        if(uBare>.5&&(m==5||m==12)){c=uSkin*vec3(.40,.215,.135);rough=.55;f0=.04;wrap=.3;sss=c*vec3(.60,.17,.08)*.34;}
+        if(uGear>.5&&vR.z>-.02&&(m==1&&ax<.175&&vR.y<1.47||m==2&&vR.y<.56)){float rib=smoothstep(.10,.0,abs(fract(vR.y*(m==1?11.:9.))-.5)-.38);c=mix(uTeam*.55,uGold*.75,smoothstep(.012,.006,abs(ax-(m==1?.165:.0)))*step(.5,float(m==1)));c*=.72+.28*rib;rough=.38;f0=.05;}
         vec2 sd=uRecv>.5?shade(vW,n):vec2(1);float ao=mix(.22,1.,vA*vA)*cav;
         vec3 d=vec3(0);float sp=0.;vec3 S=vec3(0);
         #define LL(Dr,C,Sh){float k=dot(n,Dr);d+=C*Sh*max((k+wrap)/((1.+wrap)*(1.+wrap)),0.);S+=C*Sh*ggx(n,e,Dr,rough,f0);}
@@ -109,7 +111,7 @@
         else if(m==10){vec2 g=abs(fract(t*13.)-.5);float a=smoothstep(.40,.47,max(g.x,g.y));o=vec4(vec3(.75)*l,a*.62+.06);return;}
         o=vec4(haze(c*l*1.15+em,D,vW.y),1.);}`],
     ground: [`layout(location=0) in vec2 aP;uniform mat4 uVP;out vec3 vW;void main(){vW=vec3(aP.x*260.,0.,aP.y*260.-60.);gl_Position=uVP*vec4(vW,1.);}`, LIGHT + `
-      in vec3 vW;out vec4 o;uniform vec3 uEye,uTeam,uGold;uniform sampler2D uLogo,uGrass;uniform vec4 uBall;uniform vec2 uArm;uniform float uNear;
+      in vec3 vW;out vec4 o;uniform vec3 uEye,uTeam,uGold;uniform sampler2D uLogo,uGrass;uniform vec4 uBall;uniform vec2 uArm;uniform float uNear;uniform vec3 uMen[12];uniform int uMenN;
       float fence(float d){float k=clamp(abs(d)/45.,0.,1.);return 122.-21.4*k*k;}
       void main(){vec2 p=vW.xz;float D=distance(uEye,vW);float a=(-p.y+p.x)*.70711,b=(-p.y-p.x)*.70711;float aa=max(fwidth(a),fwidth(b))*1.1+.004;
         float dh=length(p),dm=length(p-vec2(0,-18.44)),r=dh,deg=degrees(atan(p.x,-p.y));
@@ -143,6 +145,7 @@
         vec2 s=shade(vW,vec3(0,1,0));
         float bd=1.;{vec2 k=p-uArm;float w1=exp(-dot(k-vec2(.35,-.25),k-vec2(.35,-.25))*1.6),w2=exp(-dot(k-vec2(-.4,.1),k-vec2(-.4,.1))*1.4),w3=exp(-dot(k,k)*4.);bd=1.-clamp(w1*.34+w2*.30+w3*.35,0.,.75);
           float ln=1.-.35*smoothstep(1.,.0,abs(p.x-.3)/1.4)*smoothstep(.5,.0,abs(p.y+13.8));bd*=ln;}
+        for(int i=0;i<uMenN;i++){vec2 k=p-uMen[i].xy;bd*=1.-uMen[i].z*(.42*exp(-dot(k,k)*5.)+.22*exp(-dot(k,k)*1.1));}
         float bs=uBall.w>0.?1.-.6*smoothstep(.10+uBall.y*.05,.0,length(p-uBall.xz))/(1.+uBall.y*.25):1.;
         vec3 li=C0*L0.y*s.x+C1*L1.y*s.y+C2*L2.y+C3*L3.y;
         float sheen=pow(max(dot(normalize(v+normalize(vec3(-.2,.5,-.85))),vec3(0,1,0)),0.),24.)*.10*(1.-dirt);
@@ -195,6 +198,7 @@
   };
 
   function Draw(canvas, look) {
+    var SH = SHADERS;
     var gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!look.keep });
     if (!gl) throw new Error('nogl');
     var P = {}, self = this, dead = false; self.gl = gl;
@@ -202,6 +206,7 @@
       var s = SH[k], p = gl.createProgram(), a = [gl.VERTEX_SHADER, gl.FRAGMENT_SHADER].map(function (t, i) { var h = gl.createShader(t); gl.shaderSource(h, V + s[i]); gl.compileShader(h); gl.attachShader(p, h); return h; });
       gl.linkProgram(p); P[k] = { p: p, a: a, u: {} };
     }
+    if (look.ground) SH = Object.assign({}, SH, { ground: [SH.ground[0], look.ground(SH.ground[1])] }); // another game's field
     Object.keys(SH).forEach(prog);
     function use(k) {
       var q = P[k];
@@ -300,7 +305,7 @@
     }
     function lit(o, s) { m4('uVP', o.subarray(0, 16)); v3('uEye', o.subarray(16, 19)); v3('uTeam', s.team); v3('uGold', s.gold); f1('uTime', o[19]); m4('uL0', o.subarray(20, 36)); m4('uL1', o.subarray(36, 52)); f1('uTexel', 1 / SM); bind('uS0', shadow[0].t, 6); bind('uS1', shadow[1].t, 7); }
     function parkOn(o) { f1('uCheer', o[58]); bind('uWall', T.wall, 0); bind('uLed', T.led, 1); bind('uScreen', T.screen, 2); bind('uSign', T.sign, 3); gl.bindVertexArray(geo.park); }
-    function ground(o, s, near) { use('ground'); lit(o, s); bind('uLogo', T.logo, 1); bind('uGrass', T.grass, 0); f1('uNear', near); gl.uniform4f(U('uBall'), o[52], o[53], o[54], s.flying ? 1 : 0); gl.uniform2f(U('uArm'), o[364 + 3], o[364 + 11]); gl.bindVertexArray(geo.quad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+    function ground(o, s, near) { use('ground'); lit(o, s); bind('uLogo', T.logo, 1); bind('uGrass', T.grass, 0); f1('uNear', near); gl.uniform4f(U('uBall'), o[52], o[53], o[54], s.flying ? 1 : 0); gl.uniform2f(U('uArm'), s.men ? 999 : o[364 + 3], s.men ? 999 : o[364 + 11]); gl.uniform1i(U('uMenN'), s.men ? s.feetN : 0); if (s.men) gl.uniform3fv(U('uMen'), s.feet); gl.bindVertexArray(geo.quad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     /* turf, crowd, sky and stands */
     function world(o, s, near, plain) {
       gl.disable(gl.BLEND); ground(o, s, 0);
@@ -361,11 +366,38 @@ if (!s.blur) glows(1); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.dep
       var any = 0; for (i = 0; i < sparks.length / 8; i++) { k = i * 8; q = i * 5; sparkD[q] = sparks[k]; sparkD[q + 1] = sparks[k + 1]; sparkD[q + 2] = sparks[k + 2]; sparkD[q + 3] = sparks[k + 6]; sparkD[q + 4] = sparks[k + 7]; if (sparks[k + 6] > 0) any = 1; }
       if (any) { use('spark'); m4('uVP', vp); f1('uPx', H * Math.hypot(vp[1], vp[5], vp[9]) * .5); gl.bindVertexArray(geo.spark); gl.bindBuffer(gl.ARRAY_BUFFER, sparkB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, sparkD); gl.drawArrays(gl.POINTS, 0, sparks.length / 8); }
       gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
+      film(time, s);
+    };
+    function film(time, s) {
       // glow and film
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, ms.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, full.f); gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST);
       gl.bindVertexArray(geo.quad); use('down'); var src = full;
       small.forEach(function (d, j) { gl.bindFramebuffer(gl.FRAMEBUFFER, d.f); gl.viewport(0, 0, d.w, d.h); bind('uT', src.t, 0); gl.uniform2f(U('uPix'), 1.2 / src.w, 1.2 / src.h); f1('uCut', j ? 0 : hdr ? .95 : .8); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); src = d; });
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); use('post'); bind('uT', full.t, 0); bind('uA', small[0].t, 1); bind('uB2', small[1].t, 2); bind('uC', small[2].t, 3); bind('uD', small[3].t, 4); f1('uTime', time % 10); f1('uHit', s.hit); f1('uExp', s.exposure || 1.15); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+    /* Any number of players at once (Steal or Stay). s.men lists who is in the picture:
+       { at: where his bones start in o, flip, near, jersey, team, gold, skin, dark, bare, gear, mesh: [start, count], far: [start, count] } */
+    self.play = function (o, sparks, s) {
+      if (dead || gl.isContextLost()) return;
+      gl.enable(gl.DEPTH_TEST); gl.depthMask(true); if (!envOk) photograph(o, s);
+      var vp = o.subarray(0, 16);
+      gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.viewport(0, 0, SM, SM); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3); turn++;
+      [o.subarray(20, 36), o.subarray(36, 52)].forEach(function (l, k) {
+        if (s.lean && (turn + k) % 2) return;
+        gl.bindFramebuffer(gl.FRAMEBUFFER, shadow[k].f); gl.clear(gl.DEPTH_BUFFER_BIT); use('shadow'); m4('uVP', l); gl.bindVertexArray(geo.players);
+        s.men.forEach(function (m) { if (!m.lit) return; f1('uFlip', m.flip); gl.uniform4fv(U('uB'), o.subarray(m.at, m.at + 288)); gl.drawElements(gl.TRIANGLES, m.far[1], gl.UNSIGNED_SHORT, m.far[0] * 2); });
+      });
+      gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, ms.f); gl.viewport(0, 0, W, H); gl.clearColor(.02, .02, .05, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      use('player'); lit(o, s); bind('uCloth', T.cloth, 3); bind('uBits', T.bits, 4); bind('uEnv', env, 5, gl.TEXTURE_CUBE_MAP); gl.bindVertexArray(geo.players);
+      s.men.forEach(function (m) {
+        var g = m.near ? m.mesh : m.far; bind('uLogo', T[m.logo || 'logo'], 1); bind('uJersey', T[m.jersey], 0); bind('uSkinT', m.dark ? T.skin2 : T.skin1, 2); f1('uFlip', m.flip); f1('uRecv', m.lit ? 1 : 0); f1('uBare', m.bare ? 1 : 0); f1('uGear', m.gear ? 1 : 0); v3('uSkin', m.skin); v3('uTeam', m.team); v3('uGold', m.gold);
+        gl.uniform4fv(U('uB'), o.subarray(m.at, m.at + 288)); gl.drawElements(gl.TRIANGLES, g[1], gl.UNSIGNED_SHORT, g[0] * 2);
+      });
+      if (s.batOn) bat(o, s, o.subarray(s.batAt, s.batAt + 12), 1, 0);
+      if (o[55] > 0) { use('ball'); lit(o, s); gl.uniform4f(U('uBall'), o[52], o[53], o[54], o[55]); f1('uSpin', o[56]); f1('uGoldB', 0); f1('uFire', 0); gl.bindVertexArray(geo.ball); gl.drawElements(gl.TRIANGLES, geo.ballN, gl.UNSIGNED_SHORT, 0); }
+      world(o, s);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); use('glow'); m4('uVP', vp); f1('uAsp', W / H); f1('uSize', 21); gl.uniform3f(U('uCol'), .8, .8, .8); gl.bindVertexArray(geo.glow); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, A.lamps.length / 3);
+      gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); film(o[19], s);
     };
     /* the hitter alone on a clear background, for a team card */
     self.portrait = function (o, s) {
