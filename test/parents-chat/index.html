@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../assets/test-mode.js"></script><meta name="robots" content="noindex"><meta name="bp-build" content="20261231170750">
+<head><script src="../assets/test-mode.js"></script><meta name="robots" content="noindex"><meta name="bp-build" content="20261231171158">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#150c28">
@@ -13,12 +13,15 @@
 <body>
 <main class="cx">
   <section id="list">
-    <h1>Messages</h1>
+    <div class="lh"><h1>Messages</h1><button type="button" class="nw" id="new" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New chat</button></div>
+    <form id="find" role="search" hidden><input type="search" id="q" placeholder="Search your chats" aria-label="Search your chats" autocomplete="off" enterkeyhint="search"></form>
     <p class="demo" id="demo" hidden>Practice chat (sample data): messages stay on this phone.</p>
     <div id="rooms" aria-label="Chats"></div>
   </section>
   <section id="room" hidden>
-    <header class="rh"><button type="button" class="ic" id="back" aria-label="Back to messages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span id="rav" aria-hidden="true"></span><span class="rt"><b id="rname"></b><small id="sub"></small></span></header>
+    <header class="rh"><button type="button" class="ic" id="back" aria-label="Back to messages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span id="rav" aria-hidden="true"></span><span class="rt"><b id="rname"></b><small id="sub"></small></span><button type="button" class="ic" id="info" aria-label="About this chat" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.1"/></svg></button></header>
+    <button type="button" class="pin" id="pins" hidden></button>
+    <div class="gc" id="gc" hidden></div>
     <button type="button" class="flag" id="flag" hidden></button>
     <div id="rev" hidden></div>
     <button type="button" class="hid" id="hid" hidden></button>
@@ -28,15 +31,18 @@
   <p class="empty" id="stop" hidden></p>
 </main>
 <div class="foot" id="foot" hidden>
+  <button type="button" class="newest" id="newest" hidden>Go to the newest messages</button>
+  <button type="button" class="ltr" id="later" hidden></button>
+  <div class="ats" id="at" hidden></div>
   <div class="reb" id="reb" hidden><span></span><button type="button" class="ic" id="rebx" aria-label="Cancel reply"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <form class="bar" id="bar">
-    <button type="button" class="ic" id="add" aria-label="Add a photo or poll"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button type="button" class="ic" id="add" aria-label="Add a photo, file, poll or list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     <textarea id="tx" rows="1" maxlength="1000" placeholder="Message" aria-label="Message"></textarea>
     <button type="submit" class="ic go" id="send" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button>
   </form>
   <p class="annro" id="annro" hidden>Only coaches post here. Have a question? <button type="button" id="ask">Ask in chat</button></p>
 </div>
-<input type="file" id="pic" accept="image/*" hidden>
+<input type="file" id="pic" accept="image/*" hidden><input type="file" id="vid" accept="video/mp4,video/quicktime,video/webm,video/*" hidden><input type="file" id="pdf" accept="application/pdf,.pdf" hidden>
 <div id="sh" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="chat.js"></script>
