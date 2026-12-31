@@ -1,0 +1,39 @@
+/* Today's reps: ten in each of the four 3D games is a full day of mental work, about ten minutes.
+   Kept on this phone for each player. The games call add() once per rep that counts; the Arcade and the
+   end of every session show where the day stands. Missing a day only restarts the run of days. */
+(function () {
+  var NEED = 10, GAMES = ['steal3', 'glove3', 'bases3', 'derby3'], UNIT = { steal3: 'reps', glove3: 'plays', bases3: 'plays', derby3: 'swings' }, NAME = { steal3: 'Steal or Stay', glove3: 'Gold Glove', bases3: 'Run the Bases', derby3: 'Home Run Derby' };
+  var P = window.Profile, KEY = 'bp-reps:' + (P && P.who || 'me');
+  function yesterday(day) { var d = new Date(day + 'T12:00:00'); d.setDate(d.getDate() - 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function read() {
+    var s; try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} if (!s || typeof s !== 'object') s = {};
+    var t = P.today(); if (s.day !== t) { s.day = t; s.n = {}; } s.n = s.n || {};
+    if (s.last !== t && s.last !== yesterday(t)) s.run = 0; s.run = s.run || 0; return s;
+  }
+  function count(s) { return GAMES.filter(function (g) { return (s.n[g] || 0) >= NEED; }).length; }
+  function state() { var s = read(); return { n: s.n, done: count(s), run: s.run, need: NEED }; }
+  /* one rep; the tenth in a game earns 10 XP, and finishing the fourth game earns 20 more and a day on the run */
+  function add(g) {
+    if (GAMES.indexOf(g) < 0) return; var s = read(), was = s.n[g] || 0; s.n[g] = was + 1;
+    var hit = was + 1 === NEED, all = hit && count(s) === GAMES.length; if (all) { s.run++; s.last = s.day; }
+    try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} if (hit) P.award(all ? 30 : 10);
+  }
+  function days(n) { return n > 1 ? ' That’s ' + n + ' days in a row.' : ''; }
+  /* one line for the end of a session */
+  function line(g) {
+    var s = state(), k = s.n[g] || 0, left = GAMES.filter(function (x) { return (s.n[x] || 0) < NEED; });
+    if (!left.length) return '<p class="tdl on"><b>Today’s reps are done.</b>' + days(s.run) + '</p>';
+    if (k < NEED) return '<p class="tdl"><b>Today’s reps:</b> ' + k + ' of ' + NEED + ' ' + UNIT[g] + ' here.</p>';
+    return '<p class="tdl on"><b>Done here for today.</b> ' + (left.length === 1 ? 'Only ' + NAME[left[0]] + ' is left.' : left.length + ' games to go.') + '</p>';
+  }
+  /* the Arcade: how each card stands, and one line under them */
+  function hub(nav) {
+    var s = state(), bar = nav.querySelector('.tday');
+    nav.querySelectorAll('.t3d').forEach(function (a) {
+      var g = (a.getAttribute('href').match(/g=(\w+)/) || [])[1], k = Math.min(NEED, s.n[g] || 0), e = a.querySelector('em'); if (!e) return;
+      e.textContent = k >= NEED ? 'Done' : k ? k + ' of ' + NEED : '3D'; a.classList.toggle('dn', k >= NEED);
+    });
+    if (bar) bar.innerHTML = s.done === GAMES.length ? '<b>Today’s reps are done.</b>' + (s.run > 1 ? ' ' + s.run + ' days in a row.' : ' Nice work.') : '<b>Today’s reps:</b> ' + (s.done ? s.done + ' of 4 games done' + (s.run ? ', ' + s.run + '-day run' : '') : s.run ? 'keep your ' + s.run + '-day run going' : NEED + ' in each game') + '.';
+  }
+  window.BPToday = { add: add, line: line, hub: hub, state: state };
+})();
