@@ -3,8 +3,8 @@
 (function () {
   var BAG = ['', 'first', 'second', 'third', 'home'], AT = ['', 'at first', 'at second', 'at third', 'at home'];
   // Gold Glove's situations and results
-  var ROUTINE = 1, TWO = 2, LAST = 3, IN = 4, THIRD = 5, LOADED = 6, SLOWR = 7, RANGE = 8, POP = 9, LINER = 10, COVER = 11;
-  var OUT = 1, DP = 2, HELD = 3, WRONG = 4, LATE = 5, BOBBLE = 6, THROUGH = 7, NOTHROW = 8, COVERED = 9, NOCOVER = 10, CAUGHT = 11, DROPPED = 12, ONE = 13;
+  var ROUTINE = 1, TWO = 2, LAST = 3, IN = 4, THIRD = 5, LOADED = 6, SLOWR = 7, RANGE = 8, POP = 9, LINER = 10, COVER = 11, CUTOFF = 12;
+  var OUT = 1, DP = 2, HELD = 3, WRONG = 4, LATE = 5, BOBBLE = 6, THROUGH = 7, NOTHROW = 8, COVERED = 9, NOCOVER = 10, CAUGHT = 11, DROPPED = 12, ONE = 13, CUT = 14, LETGO = 15, OFFLINE = 16, NOCUT = 17, SHOULDGO = 18;
   // Run the Bases' situations and results
   var RUNOUT = 21, SINGLE = 22, GAP = 23, BOOT = 24, FORCE = 30, BLINER = 31, FLY = 32, TWOOUT = 35, FRONT = 40, BEHIND = 41, TAG = 43, SHALLOW = 44, INFIN = 50, BPOP = 51;
   var RIGHT = 21, FORCED = 22, RANINTO = 23, SHORT = 24, DOUBLED = 25, STAYED = 26, TAGGED = 27, BOLD = 28, SLOW = 29, BADREAD = 30;
@@ -31,7 +31,28 @@
       q = quick ? s ? 'Go or stay?' : 'Just first, or can you take second?' : reps < 24 && lv < 2 ? think() : 'Know what you’ll do on a grounder, a liner and a fly.';
       return '<h3>' + (s ? 'You’re on ' + BAG[s] : 'You’re up') + '</h3><p class="g3o">' + outs(o) + (h('inn') ? ', infield in' : '') + '.' + also + '</p><p>' + q + '</p>';
     }
-    function plan() { // what to have in mind, without saying where the ball is going
+    function plan() { return first_() + hit_(); }
+    function hit_() { // where he goes on a base hit
+      var s = h('spot'), o = h('outs'); if (o === 2 || h('inn') || on(3)) return '';
+      if (on(2)) return s === 5 ? ' Base hit to left, you’re the cutoff for home.' : s === 2 ? ' Base hit to center or right, you’re the cutoff for home.' : '';
+      if (on(1)) return s === 4 ? ' Base hit, you line up the throw to third.' : '';
+      return s === 3 || s === 4 ? ' One in the gap, go out for the relay.' : '';
+    }
+    function relay() { return !h('mask'); }
+    function catcher() { // he can see the whole play, so he makes the call
+      if (h('job') !== 6 || h('bstate') !== 1 || h('throws') !== 1 || h('cutDone') || lv > 2) return '';
+      var b = h('cutBest'); return lv === 2 ? b ? 'Cut!' : 'Let it go!' : 'Catcher: ' + (!b ? 'let it go!' : (relay() ? 'relay ' : 'cut ') + ['', 'one', 'two', 'three', 'four'][b] + '!');
+    }
+    function whyCut() {
+      var b = h('cutBest'), to = h('cutTo');
+      if (!b) return 'The throw was on its way to get the lead runner ' + AT[to] + '. Touching it only slows it down.';
+      if (b === to) return 'That’s too far for one throw. Two good throws get there sooner than one long one.';
+      if (b === 2 && relay()) return 'The batter was still on his way to second. Cut it and get him there.';
+      if (b === 2) return 'The throw wasn’t going to get the lead runner, but the batter was heading for second. Get him.';
+      if (b === 3) return 'The throw wasn’t going to get the lead runner, but the next one was heading for third. Get him.';
+      if (b === 4) return 'The runner didn’t stop at third. Cut it and get him at home.';
+    }
+    function first_() { // what to have in mind, without saying where the ball is going
       var o = h('outs'), s = h('spot');
       if (o === 2) return 'Two outs. Any force works, so take the closest one.';
       if (h('inn') && on(3) && !(on(1) && on(2))) return 'Infield’s in to cut off the run. Look the runner back, then get the out at first.';
@@ -47,6 +68,7 @@
       if (o === 2) return 'Two outs, so you’re running on contact, whatever it is.';
       if (s === 1) return 'Grounder: you have to go. Line drive: freeze. Fly ball: halfway.';
       if (s === 2) return on(1) ? 'You’re forced on a grounder. Freeze on a line drive.' : 'Nobody’s behind you, so you don’t have to run. Behind you or through: go. In front of you: wait.';
+      if (on(1) && on(2)) return 'Bases loaded, so you’re forced. Anything on the ground, go home. In the air, get back and tag.';
       return h('inn') ? 'Infield’s in. Make sure a grounder gets through before you go.' : on(1) ? 'Read it off the bat. On a fly, get back and tag.' : 'You don’t have to go. On a fly, get back and tag.';
     }
     /* ---------- while it happens ---------- */
@@ -57,11 +79,31 @@
         if (h('canThrow')) return h('threw') ? '' : 'Tap a base to throw.';
         if (h('had') || h('missed')) return '';
         var j = h('job'); if (j === 5) return h('bobbled') ? 'Pick it up.' : h('inAir') && h('up') > .3 ? 'Get under it.' : 'Slide your left thumb to the ring.';
+        if (j === 6) return h('cutDone') ? '' : h('throws') ? h('want') ? 'Cutting it to ' + BAG[h('want')] + '.' : 'Tap a base to cut it, or let it go.' : h('thereT') ? 'Good spot. Hands up.' : 'Base hit. <b>Line up the throw to ' + BAG[h('cutTo')] + '.</b>';
         return j >= 1 && j <= 4 ? 'Not yours. <b>Cover ' + BAG[j] + '.</b>' : '';
       }
       if (q) return ''; var a = h('act'), s = h('spot');
       if (h('mustTag')) return 'It was caught. Get back!'; if (a === 0 && s) return h('inAir') ? h('up') < .3 ? 'Line drive. Freeze until it’s through.' : 'Up in the air. Is it deep enough?' : 'Read it. Go or stay?'; if (a === 3) return 'If it drops, go. If it’s caught, back.';
       return '';
+    }
+    function watch() { // what to look at while the right play runs
+      if (glove()) {
+        var j = h('job'); if (h('phase') === 2) return 'Watch your spot.'; if (j === 6 && !h('made')) return h('cutDone') === 2 ? '<b>Cut it</b>, then ' + BAG[h('cutBest')] + '.' : h('cutDone') ? 'Let it go through.' : h('throws') ? 'In line, hands up.' : 'Get between the ball and ' + BAG[h('cutTo')] + '.'; if (h('throws')) return h('made') ? '' : 'Throw’s on its way to ' + BAG[h('th' + Math.min(1, h('throws') - 1))] + '.';
+        if (j === 5) return h('had') ? h('parThrow') ? 'Has it. <b>' + bagName(h('parThrow')) + '.</b>' : 'Has it. <b>Hold it.</b>' : h('inAir') && h('up') > .3 ? 'Get under it early.' : 'Come get it on a good hop.';
+        return j >= 1 && j <= 4 ? 'Not your ball. <b>Go cover ' + BAG[j] + '.</b>' : '';
+      }
+      if (h('phase') === 2) return 'Watch the ball off the bat.'; var a = h('act'), s = h('spot'), g = h('goal');
+      if (h('mustTag')) return 'Caught. <b>Get back.</b>'; if (a === 1) return h('base') > s || g > s + 1 ? '<b>Keep going</b> to ' + BAG[g] + '.' : s ? '<b>Go now.</b>' : 'Run hard.'; if (a === 3) return '<b>Halfway.</b> See if it drops.'; if (a === 2) return '<b>Back</b> to the bag.'; if (a === 0 && s) return '<b>Wait.</b> Read it.'; return '';
+    }
+    function shown() { // the title once he has watched it
+      if (glove() && h('job') === 6) return !h('cutBest') ? 'Let that one go through' : relay() ? 'That’s the relay to third' : 'Cut it, then throw to ' + BAG[h('cutBest')];
+      if (glove()) { var m = h('made'), t = h('parThrow'); return m > 1 ? 'That’s the double play' : t ? 'That’s the play, ' + AT[t] : 'That’s the play'; }
+      var b = h('spot'), g = h('on') === 3 ? 4 : h('base'); return h('on') === 2 ? 'Run it out anyway' : g === b ? 'Stay put on that one' : g === 4 ? 'That one scores you' : 'You get to ' + BAG[g];
+    }
+    function reason() { return glove() && h('job') === 6 ? whyCut() : glove() ? h('job') !== 5 && h('job') ? 'It wasn’t hit to you, so your job was ' + BAG[h('job')] + '. Get there early and give your teammate a target.' : h('caught') ? 'Catch it first, then look for a runner who’s too far off his base.' : whyBase(h('parThrow')) : rule(); }
+    function lessons() { // every situation the game deals, in plain words
+      return glove() ? [[ROUTINE, 'Bases empty'], [TWO, 'Double play balls'], [LAST, 'Two outs'], [IN, 'Infield in'], [THIRD, 'First and second'], [LOADED, 'Bases loaded'], [SLOWR, 'Slow rollers'], [RANGE, 'Balls to your side'], [POP, 'Pop-ups'], [LINER, 'Line drives'], [COVER, 'Covering your bag'], [CUTOFF, 'Cutoffs and relays']] :
+        [[RUNOUT, 'Running out a grounder'], [SINGLE, 'Base hits'], [GAP, 'Balls in the gap'], [BOOT, 'Bobbled balls'], [FORCE, 'Forced on a grounder'], [BLINER, 'Line drives'], [FLY, 'Fly balls'], [TAG, 'Tagging up'], [SHALLOW, 'Shallow flies'], [BPOP, 'Infield pop-ups'], [TWOOUT, 'Two outs'], [FRONT, 'Grounders in front of you'], [BEHIND, 'Grounders behind you'], [INFIN, 'Infield in']];
     }
     function shout() { // quick reads, when it was wrong
       if (glove()) return h('why') === NOTHROW ? 'Too long' : bagName(h('best')); return h('why') === SLOW ? 'Too long' : h('wantsGo') ? h('spot') ? 'Go' : 'Take two' : 'Stay';
@@ -94,6 +136,13 @@
     function gloveVerdict() {
       var w = h('why'), b = h('threw'), best = h('best'), t = h('threwT'), L = h('lesson'), m = h('made'), sp = h('s' + (b || 1)), job = h('job'), hop = h('hop'), jobBag = job >= 1 && job <= 4 ? BAG[job] : '';
       if (h('quick')) return w === NOTHROW ? v('', '', '', 'slow') : v('', '', '', best === 2 ? 'second' : best === 1 ? 'first' : 'lead');
+      if (w === CUT) return v(relay() ? 'Great relay, out ' + AT[b] : 'You cut it and got him ' + AT[b], whyCut(), h('cutOff') > 3 ? 'You reached for it. Line up straight between the ball and the base so it comes to your chest.' : 'In line, hands up, quick feet. That’s how you stop a big inning.');
+      if (w === LETGO) return v('Smart to let it go', whyCut(), 'You were in line, so you could have cut it if the throw was off.');
+      if (w === OFFLINE) return v('Out of line', 'The throw went ' + Math.round(h('cutOff')) + ' feet to your side.', h('thereT') ? 'Stay in line until the ball gets to you.' : 'As soon as it’s a base hit, get straight between the ball and ' + BAG[h('cutTo')] + ', with your hands up.', 'line');
+      if (w === NOCUT) return v(relay() ? 'You needed to relay it' : 'You needed to cut that one', whyCut(), 'Listen for your catcher, and peek at the runners before the throw gets to you.', 'cut');
+      if (w === SHOULDGO) return v('Let that one go', whyCut(), 'If the throw is good and it has the lead runner, get out of the way.', 'cut');
+      if (h('job') === 6 && w === WRONG) return v('The play was ' + AT[h('cutBest')], whyCut(), 'Know where the runners are before the ball gets to you.', 'cut');
+      if (h('job') === 6 && w === LATE) return v('Right idea, just late', whyCut(), 'Start turning your feet toward the base as you catch it.', 'slow');
       if (w === DP) {
         if (job !== 5) return v(m > 2 ? 'Triple play' : 'You turned two', 'You were on ' + jobBag + ' when the throw got there, then threw to ' + (BAG[b] || 'first') + '.', 'That’s what covering your bag gets you. Next time, catch it already moving toward ' + (BAG[b] || 'first') + '.');
         if (h('caught')) return v('Double play', 'You caught it, and the runner was too far off his base.', 'On a line drive with runners on, look for the runner who left early.');
@@ -130,6 +179,7 @@
       if (w === RANINTO) {
         var where = AT[Math.min(4, got + 1)], back = first === 2 || h('act') === 2;
         if (back) return v('Out going back', '', 'Once you decide to go back, get there. ' + rule(), 'slow');
+        if (!first && b) return v('Out ' + where, '', 'You stood still on that one. ' + rule(), 'go');
         if (par > got && par <= 4) return v('Out ' + where, '', (g > .95 && b ? 'Right idea, but you took ' + sec(g) + ' to start.' : h('slidFrom') > 12 ? 'You slid from ' + Math.round(h('slidFrom')) + ' feet out and lost speed. Go down about 8 feet from the bag.' : 'You could have made that one. Cut the corner tight and run hard the whole way.'), g > .95 ? 'slow' : 'slide');
         return v('Out ' + where, '', got > b ? 'You had ' + BAG[got] + ' and tried for one more. Pick up your coach before you turn.' : rule(), got > b ? 'greedy' : L === FRONT || L === INFIN ? 'front' : 'go');
       }
@@ -145,7 +195,8 @@
       if (glove()) {
         var how = h('how2'), hop = h('hop');
         if (h('had') === 1) L.push(['Fielded', (how === 4 ? 'Diving' : how === 3 ? 'Backhand' : how === 2 ? 'Glove side' : how === 5 ? 'Up high' : 'In front') + (hop === ROLL ? ', rolling' : hop === SHORTHOP ? ', short hop' : hop === LONGHOP ? ', long hop' : hop === BETWEEN ? ', in-between hop' : ''), hop === BETWEEN ? false : how === 1 || how === 5 ? true : undefined]);
-        if (h('threw')) { L.push(['Got rid of it in', sec(h('threwT')), h('threwT') < .95]); }
+        if (h('threw') && h('job') !== 6) { L.push(['Got rid of it in', sec(h('threwT')), h('threwT') < .95]); }
+        if (h('job') === 6) { L.push(['Off the line by', Math.round(h('cutOff')) + ' ft', h('cutOff') < 4]); if (h('thereT') > 0) L.push(['In line in', sec(h('thereT')), true]); return L; }
         if (h('job') !== 5 && h('thereT') > 0) L.push(['On the bag in', sec(h('thereT')), true]);
         return L;
       }
@@ -162,11 +213,11 @@
     }
     function grade(k) { return glove() ? k >= .9 ? 'Gold Glove' : k >= .7 ? 'Solid glove' : k >= .5 ? 'Getting there' : 'Keep working' : k >= .9 ? 'Smart runner' : k >= .7 ? 'Good baserunning' : k >= .5 ? 'Getting there' : 'Keep reading'; }
     function how(g) {
-      return g ? ['<b>Before the pitch,</b> look at the runners and the outs. Decide where you’re going with it.', '<b>Move</b> by sliding your left thumb. The ring is the best place to field it.', '<b>Get a good hop.</b> Right off the dirt or coming down is easy. In between is hard.', '<b>Throw</b> by tapping a base. The map faces the way you do, so home is at the top. Tap early and you’ll throw as soon as you have it.', '<b>Not your ball?</b> Cover your bag.'] :
+      return g ? ['<b>Before the pitch,</b> look at the runners and the outs. Decide where you’re going with it.', '<b>Move</b> by sliding your left thumb. The ring is the best place to field it.', '<b>Get a good hop.</b> Right off the dirt or coming down is easy. In between is hard.', '<b>Throw</b> by tapping a base. On the map, home is always at the top. Tap early and you’ll throw as soon as you have it.', '<b>Not your ball?</b> Cover your bag.', '<b>Base hit?</b> Line up between the ball and the base. Tap a base to cut it, or do nothing and let it go.'] :
         ['<b>Before the pitch,</b> know the outs and who’s behind you.', '<b>Read the ball</b> off the bat, then tap <b>Go</b> or stay put. On a fly you can also go <b>Halfway</b>.', '<b>Tap Go again</b> while you’re running to try for one more base.', '<b>Watch your coach.</b> He waves you on, holds you up or tells you to get down.', '<b>Slide</b> about 8 feet from the bag. On Easy you slide by yourself.'];
     }
-    var habits = { play: 'knowing your play before the pitch', slow: 'deciding faster', charge: 'coming in to get the ball', hop: 'picking a better hop', front: 'getting in front of the ball', start: 'moving at contact', cover: 'covering your bag', fly: 'reading fly balls', first: 'taking the sure out at first', second: 'starting the double play', lead: 'getting the lead runner', liner: 'freezing on line drives', front2: '', go: 'going when you should', greedy: 'picking up your coach', coach: 'picking up your coach', slide: 'running through every step' };
+    var habits = { play: 'knowing your play before the pitch', slow: 'deciding faster', charge: 'coming in to get the ball', hop: 'picking a better hop', front: 'getting in front of the ball', start: 'moving at contact', cover: 'covering your bag', line: 'lining up the throw', cut: 'when to cut it', fly: 'reading fly balls', first: 'taking the sure out at first', second: 'starting the double play', lead: 'getting the lead runner', liner: 'freezing on line drives', front2: '', go: 'going when you should', greedy: 'picking up your coach', coach: 'picking up your coach', slide: 'running through every step' };
     function named() { return glove() ? habits : Object.assign({}, habits, { front: 'holding on a ball in front of you' }); }
-    return { scene: scene, tip: tip, shout: shout, verdict: verdict, facts: facts, brief: brief, grade: grade, how: how, get habits() { return named(); }, level: function (n) { lv = n; } };
+    return { scene: scene, tip: tip, catcher: catcher, watch: watch, shown: shown, reason: reason, lessons: lessons, shout: shout, verdict: verdict, facts: facts, brief: brief, grade: grade, how: how, get habits() { return named(); }, level: function (n) { lv = n; } };
   };
 })();

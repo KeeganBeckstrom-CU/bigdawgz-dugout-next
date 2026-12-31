@@ -6,7 +6,7 @@
   var HERE = (document.currentScript && document.currentScript.src || '').replace(/diamond\.js.*$/, ''), B = window.BP3D, esc = B.esc, MOST = 50, N = 4660, HUD = 4516, INFO = 4384;
   var GLOVE = 1, BASES = 2, BAG = ['', 'first', 'second', 'third', 'home'], POS = { 2: 'First base', 3: 'Second base', 4: 'Shortstop', 5: 'Third base' };
   /* the numbers Blood writes for the screen, in order */
-  var K = {}; 'phase mode rep reps good spot quick lesson mask outs t made runs parMade parBase parCaught parGo parT parThrow inn why ok bx by ring rx ry rw feet base goal act left on how margin mustTag cGo cBack cHalf cSlide coach had how2 hop off threw threwT best threw2 best2 job chaser w1 w2 w3 w4 s1 s2 s3 s4 goT first early slidFrom streak bestStreak avgT avgN ev e0 e1 e2 e3 e4 e5 e6 e7 dx dz mph bstate holder canThrow want bobbled missed thereT movedT throws th0 th1 heldT inAir diveT ballX ballZ ballY caught answer wantsGo up third over chaseT gt farFt x'.split(' ').forEach(function (k, i) { K[k] = i; });
+  var K = {}; 'phase mode rep reps good spot quick lesson mask outs t made runs parMade parBase parCaught parGo parT parThrow inn why ok bx by ring rx ry rw feet base goal act left on how margin mustTag cGo cBack cHalf cSlide coach had how2 hop off threw threwT best threw2 best2 job chaser w1 w2 w3 w4 s1 s2 s3 s4 goT first early slidFrom streak bestStreak avgT avgN ev e0 e1 e2 e3 e4 e5 e6 e7 dx dz mph bstate holder canThrow want bobbled missed thereT movedT throws th0 th1 heldT inAir diveT ballX ballZ ballY caught answer wantsGo up third over chaseT gt farFt show callWho callAt cutTo cutBest cutDone cutOff x'.split(' ').forEach(function (k, i) { K[k] = i; });
   var GAMES = {
     glove3: { mode: GLOVE, title: 'Gold Glove', store: 'bp-glove3d', unit: 'good plays', skill: 'fld', stat: 'Fielding', old: 'glove', q: 'You play', picks: [[5, 'Third'], [4, 'Short'], [3, 'Second'], [2, 'First'], [9, 'Mix']], pick: 4, repsT: 'Full plays', repsS: 'Read the hop, field it, throw it', readsT: 'Where’s the play?', readsS: ' situations, ', per: 11, wall: ['KNOW THE PLAY', 'GET DIRTY'], led: ['GOLD GLOVE', 'WHERE’S THE PLAY', 'STAY DOWN'], tie: 'Ties go to the quicker throw.', timeT: 'Average throw', race: 'Play ', say: [['Nothing gets by me.', 'Bring a clean glove.', 'I like the hard hoppers.', 'Hope you know where to throw it.', 'I’ve been taking grounders all day.'], ['Get to the ball first next time.', 'Know your play before the pitch.', 'Soft hands win.', 'That’s what a hundred grounders a day gets you.'], ['Okay, that was smooth.', 'You were a step ahead of me.', 'Good hands. Again?', 'I bobbled one. You didn’t.']], aria: 'Gold Glove. You are an infielder, looking in at the batter.' },
     bases3: { mode: BASES, title: 'Run the Bases', store: 'bp-bases3d', unit: 'good reads', skill: 'spd', stat: 'Speed', old: 'bases', q: 'You start', picks: [[0, 'Home'], [1, 'First'], [2, 'Second'], [3, 'Third'], [9, 'Mix']], pick: 9, repsT: 'Full plays', repsS: 'Read the ball, run it out, watch your coach', readsT: 'Go or stay?', readsS: ' balls off the bat, ', per: 15, wall: ['RUN HARD', 'EYES UP'], led: ['RUN THE BASES', 'HARD NINETY', 'WATCH YOUR COACH'], tie: 'Ties go to the quicker read.', timeT: 'Average read', race: 'Race ', say: [['Try to keep up.', 'I’m always looking for one more.', 'I read it before he swings.', 'Hope you’re watching your coach.', 'My cleats are already dirty.'], ['Read it sooner next time.', 'Never stop at first in your head.', 'Smart beats fast. I had both.', 'Watch the ball, then the coach.'], ['You read that better than I did.', 'Good legs, better eyes.', 'I should have held at third.', 'All right. One more race?']], aria: 'Run the Bases. You are the runner, watching the ball.' }
@@ -82,8 +82,8 @@
       if (document.visibilityState === 'visible' && !el.dataset.fixed) { frames++; if (dt > .026) slowN++; if (frames > 70) { if (slowN > 42 && scale > .5) { scale = Math.max(.5, scale * .8); state.lean = 1; state.crowd = Math.max(.5, state.crowd - .15); size(); } frames = slowN = 0; } }
     }
     function advance(dt) {
-      var a = kit.a; if (playing && glove) steer(); E().d_frame(kit.game, dt, cv.clientWidth / Math.max(1, cv.clientHeight), a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], kit.out, N);
-      O = new Float32Array(E().memory.buffer, kit.out, N); H = O.subarray(HUD, HUD + 108); state.flying = O[55] > 0 ? 1 : 0; state.flash *= Math.exp(-dt * 2.2); cast(O); words(); snd.crowd(playing ? .25 : .1); draw.play(O, kit.none, state);
+      var a = kit.a; if (playing && H && H[K.show] === 1) dt *= .8; if (playing && glove) steer(); E().d_frame(kit.game, dt, cv.clientWidth / Math.max(1, cv.clientHeight), a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], kit.out, N);
+      O = new Float32Array(E().memory.buffer, kit.out, N); H = O.subarray(HUD, HUD + 115); state.flying = O[55] > 0 ? 1 : 0; state.flash *= Math.exp(-dt * 2.2); cast(O); words(); snd.crowd(playing ? .25 : .1); draw.play(O, kit.none, state);
     }
 
     /* ---------- words and thumbs ---------- */
@@ -94,9 +94,9 @@
         '<i class="g3ring"></i><div class="d3call" role="status" aria-live="assertive"></div><p class="s3tip"></p><canvas class="g3map" width="280" height="280" aria-hidden="true"></canvas><b class="g3coach" aria-live="polite"></b>' +
         (glove ? '<div class="g3zone" aria-label="Slide your thumb here to move"><i class="g3ghost"></i><i class="g3stick"><i></i></i></div><div class="g3pad"><button type="button" class="s3b g3dive" data-k="dive">Dive</button><div class="g3dia"><canvas width="380" height="380" aria-hidden="true"></canvas>' + base(4, 'Home') + base(3, '3rd') + base(1, '1st') + base(2, '2nd') + '</div></div>'
           : '<div class="s3pad g3run"><button type="button" class="s3b back" data-k="back">Back</button><div class="s3mid"><button type="button" class="s3b half" data-k="half">Halfway</button></div><button type="button" class="s3b go" data-k="go">Go</button><button type="button" class="s3b slide" data-k="slide">Slide</button></div>') +
-        '<div class="g3scene"><div class="g3sc"></div><button type="button" class="d3go" data-d="ready">Ready</button></div><div class="s3card"></div>';
+        '<div class="g3scene"><div class="g3sc"></div><button type="button" class="d3go" data-d="ready">Ready</button></div><button type="button" class="g3skip" data-d="skip">Skip</button><div class="s3card"></div>';
       function q(s) { return hud.querySelector(s); }
-      ui = { vs: q('.s3vs'), sit: q('.g3sit'), good: q('.d3hr b'), rep: q('.d3who b'), sub: q('.d3who small'), foe: q('.d3foe'), ring: q('.g3ring'), call: q('.d3call'), tip: q('.s3tip'), map: q('.g3map'), coach: q('.g3coach'), zone: q('.g3zone'), ghost: q('.g3ghost'), stick: q('.g3stick'), pad: q(glove ? '.g3pad' : '.s3pad'), dive: q('.g3dive'), dia: q('.g3dia'), dots: q('.g3dia canvas'), back: q('.back'), half: q('.half'), go: q('.go'), slide: q('.slide'), scene: q('.g3scene'), sc: q('.g3sc'), ready: q('[data-d=ready]'), card: q('.s3card') };
+      ui = { vs: q('.s3vs'), sit: q('.g3sit'), good: q('.d3hr b'), rep: q('.d3who b'), sub: q('.d3who small'), foe: q('.d3foe'), ring: q('.g3ring'), call: q('.d3call'), tip: q('.s3tip'), map: q('.g3map'), coach: q('.g3coach'), zone: q('.g3zone'), ghost: q('.g3ghost'), stick: q('.g3stick'), pad: q(glove ? '.g3pad' : '.s3pad'), dive: q('.g3dive'), dia: q('.g3dia'), dots: q('.g3dia canvas'), back: q('.back'), half: q('.half'), go: q('.go'), slide: q('.slide'), scene: q('.g3scene'), sc: q('.g3sc'), ready: q('[data-d=ready]'), card: q('.s3card'), skip: q('.g3skip') };
       ui.pad.addEventListener('pointerdown', function (ev) { var b = ev.target.closest('[data-k]'); if (!b) return; ev.preventDefault(); press(b.dataset.k, ev); }); mute();
       // a click with no finger behind it is a keyboard or a screen reader
       ui.pad.addEventListener('click', function (ev) { var b = ev.target.closest('[data-k]'); if (b && !ev.detail) press(b.dataset.k); });
@@ -116,7 +116,7 @@
     }
     /* phones show each frame a little late, so a thumb is judged by the picture it was answering */
     function press(k, ev) {
-      if (!playing || !H) return; api.S.ctx(); var ago = ev && ev.timeStamp > 0 && !el.dataset.fixed ? Math.max(0, Math.min(.12, (prev - ev.timeStamp) / 1000 + (ev.pointerType === 'touch' ? .035 : .018))) : 0, e = E(), g = kit.game;
+      if (!playing || !H || H[K.show] === 1) return; api.S.ctx(); var ago = ev && ev.timeStamp > 0 && !el.dataset.fixed ? Math.max(0, Math.min(.12, (prev - ev.timeStamp) / 1000 + (ev.pointerType === 'touch' ? .035 : .018))) : 0, e = E(), g = kit.game;
       if (k === 'back') e.d_back(g, ago); if (k === 'go') e.d_go(g, ago); if (k === 'half') e.d_half(g); if (k === 'slide') e.d_slide(g); if (k === 'dive') e.d_dive(g, 0); if (/^b\d/.test(k)) e.d_throw(g, +k.charAt(1));
       if (navigator.vibrate) try { navigator.vibrate(12); } catch (x) {}
     }
@@ -137,22 +137,23 @@
 
     function words() {
       var n = H[K.ev]; if (n - seen > 8) seen = n - 8; if (playing) for (; seen < n; seen++) event(H[K.e0 + seen % 8]); else seen = n;
-      if (!playing) return; var ph = H[K.phase], quick = H[K.quick], w = cv.clientWidth, h = cv.clientHeight, live = ph === 3, scene = ph === 1, spot = H[K.spot], help = lv < 2;
+      if (!playing) return; var ph = H[K.phase], quick = H[K.quick], w = cv.clientWidth, h = cv.clientHeight, watch = H[K.show] === 1, rolling = ph === 3, live = rolling && !watch, scene = ph === 1, spot = H[K.spot], help = lv < 2;
       set(ui.good, String(H[K.good])); set(ui.rep, Math.min(H[K.rep] + 1, H[K.reps]) + ' of ' + H[K.reps]); set(ui.sit, small(H[K.mask]) + '<span>' + outsDots(H[K.outs]) + '</span>'); ui.foe.classList.toggle('hide', ph !== 4 || !!quick);
-      set(ui.sub, glove ? POS[spot] : spot ? 'On ' + BAG[spot] : 'Batting'); show(ui.scene, scene); ui.ready.style.display = quick ? 'none' : ''; if (scene) set(ui.sc, W.scene(quick, me.reps));
+      show(ui.skip, watch && ph > 1 && ph < 4); if (H[K.show] && ph < 4) set(ui.rep, watch ? 'Watch' : 'Again'); set(ui.sub, glove ? POS[spot] : spot ? 'On ' + BAG[spot] : 'Batting'); show(ui.scene, scene); ui.ready.style.display = quick ? 'none' : ''; if (scene) set(ui.sc, W.scene(quick, me.reps));
       if (glove) {
-        show(ui.pad, !scene && ph < 4 || quick && ph === 4); show(ui.zone, !quick && (live || ph === 2)); show(ui.dive, live && !quick && !H[K.had] && H[K.bstate] === 0 && H[K.diveT] < 0 && H[K.job] === 5);
+        show(ui.pad, !scene && ph < 4 && !watch || quick && ph === 4); show(ui.zone, !quick && !watch && (live || ph === 2)); show(ui.dive, live && !quick && !H[K.had] && H[K.bstate] === 0 && H[K.diveT] < 0 && H[K.job] === 5);
         var can = !!H[K.canThrow], hint = lv === 0 && can && H[K.t] > H[K.heldT] + 1 ? H[K.threw] ? H[K.best2] : H[K.best] : 0; ui.pad.classList.toggle('hot', can); ui.pad.classList.toggle('quick', !!quick);
         for (var b = 1; b < 5; b++) { var bt = ui['b' + b] || (ui['b' + b] = ui.dia.querySelector('.b' + b)); show(bt, live && (can || H[K.want] === b || !H[K.had])); bt.classList.toggle('want', H[K.want] === b); bt.classList.toggle('hint', hint === b); }
+        var cc = rolling && !quick ? W.catcher() : ''; set(ui.coach, cc); ui.coach.className = 'g3coach' + (cc ? ' on y' : '');
         dia(); var ring = help && live && !quick && !!H[K.ring] && !H[K.had]; show(ui.ring, ring); if (ring) { var rw = Math.max(26, Math.min(150, H[K.rw] * w * 2)); ui.ring.style.transform = 'translate(' + (H[K.rx] * w - rw / 2) + 'px,' + (H[K.ry] * h - rw * .19) + 'px)'; ui.ring.style.width = rw + 'px'; ui.ring.style.height = rw * .38 + 'px'; }
       } else {
         var run = H[K.act] === 1, sl = H[K.act] === 5; show(ui.pad, live && !(quick && H[K.answer])); ui.pad.classList.toggle('quick', !!quick);
         show(ui.back, quick || !!H[K.cBack]); set(ui.back, quick ? spot ? 'Stay' : 'Stay at first' : run ? H[K.goal] > H[K.base] + 1 ? 'Stop at ' + BAG[H[K.base] + 1] : 'Back' : 'Back');
         var can2 = quick || !!H[K.cGo], sld = !quick && lv > 0 && run && !!H[K.cSlide] && H[K.goal] === H[K.base] + 1; show(ui.slide, sld); show(ui.go, can2 && !sld); set(ui.go, quick ? spot ? 'Go' : 'Go to second' : run ? H[K.goal] < 4 ? H[K.goal] === 3 ? 'Go home' : 'Go to ' + BAG[H[K.goal] + 1] : 'Go' : 'Go'); ui.slide.classList.toggle('now', H[K.left] < 10.5 && H[K.left] > 6 && lv < 3); show(ui.half, !quick && !!H[K.cHalf]);
-        show(ui.map, help && live && !quick); if (ui.map._on) map(ui.map.getContext('2d'), 280, 280, 74, 3.05, 1);
-        var c = live && !quick ? H[K.coach] : 0; set(ui.coach, !c || lv > 1 ? '' : c === 1 ? 'Coach: keep going!' : c === 2 ? run && H[K.goal] > H[K.base] + 1 ? 'Coach: stop!' : 'Coach: hold there' : c === 3 ? 'Coach: get down!' : 'Coach: get back!'); ui.coach.className = 'g3coach' + (c && lv < 2 ? ' on' : '') + (c === 1 ? ' y' : c === 4 || c === 2 ? ' n' : '');
+        show(ui.map, (help || watch) && rolling && !quick); if (ui.map._on) map(ui.map.getContext('2d'), 280, 280, 74, 3.05, 1);
+        var c = rolling && !quick ? H[K.coach] : 0; set(ui.coach, !c || lv > 1 ? '' : c === 1 ? 'Coach: keep going!' : c === 2 ? run && H[K.goal] > H[K.base] + 1 ? 'Coach: stop!' : 'Coach: hold there' : c === 3 ? 'Coach: get down!' : 'Coach: get back!'); ui.coach.className = 'g3coach' + (c && lv < 2 ? ' on' : '') + (c === 1 ? ' y' : c === 4 || c === 2 ? ' n' : '');
       }
-      set(ui.tip, quick && ph === 4 ? '<b>' + W.brief() + '</b>' : live || ph === 2 ? W.tip(me.reps) : '');
+      set(ui.tip, quick && ph === 4 ? '<b>' + W.brief() + '</b>' : glove && ui.coach._h ? '' : rolling || ph === 2 ? watch ? W.watch() : W.tip(me.reps) : '');
     }
     /* the throwing pad is a map too: the way you face, home is up, and the runners move on it */
     function dia() { map(ui.dots.getContext('2d'), 380, 380, 23, 7.4, 0); }
@@ -168,34 +169,45 @@
     function event(k) {
       if (k === 16) { ui.card.className = 's3card'; ui.card.innerHTML = ''; ui.call.className = 'd3call'; stick.x = stick.id === null ? 0 : stick.x; }
       if (k === 1) { snd.crack(Math.min(1, H[K.mph] / 75)); if (navigator.vibrate) try { navigator.vibrate(18); } catch (x) {} } if (k === 2) snd.step(.35); if (k === 3) snd.pop(); if (k === 4 || k === 10) snd.throwIt(); if (k === 11 || k === 18) snd.step(.7); if (k === 12) snd.step(1); if (k === 8 || k === 9) snd.slide(); if (k === 7) snd.step(1.2);
-      if (k === 5) { var m = H[K.made]; if (H[K.quick]) return; call(m > 2 ? 'Triple play' : m > 1 ? 'Double play' : 'Out', glove ? 'pp' : 'bad'); if (glove) { snd.roar(m > 1 ? 1 : .5); state.flash = m > 1 ? .7 : .3; } else snd.groan(); }
-      if (k === 6 && !H[K.quick]) { call('Safe', glove ? 'bad' : 'pp'); if (glove) snd.groan(); else snd.roar(.5); }
-      if (k === 13 || k === 14) { var ok = k === 13; if (H[K.quick]) { if (!ok) note(W.verdict().why); call(ok ? time() ? sec(time()) : 'Right' : W.shout(), ok ? 'pp' : 'bad'); if (ok) snd.step(1); else snd.groan(); } count(ok); if (mode && mode.each) mode.each(ok); if (!H[K.quick]) debrief(); }
+      if (k === 5) { var m = H[K.made]; if (H[K.quick]) return; var who = H[K.callWho], at = H[K.callAt], own = !glove && who === H[K.spot]; if (!glove && !own) { call(at ? 'Teammate out at ' + BAG[at] : 'Batter’s out', 'low'); return; } call(m > 2 ? 'Triple play' : m > 1 && glove ? 'Double play' : at ? 'Out at ' + BAG[at] : 'Caught', glove ? 'pp' : 'bad'); if (glove) { snd.roar(m > 1 ? 1 : .5); state.flash = m > 1 ? .7 : .3; } else snd.groan(); }
+      if (k === 6 && !H[K.quick]) { if (!glove && H[K.callWho] !== H[K.spot]) return; call('Safe at ' + BAG[H[K.callAt]], glove ? 'bad' : 'pp'); if (glove) snd.groan(); else snd.roar(.5); }
+      if (k === 20) return seenIt(); if (k === 13 || k === 14) { var ok = k === 13; if (H[K.show]) { if (ok) snd.roar(.4); else snd.groan(); return debrief(); } if (H[K.quick]) { if (!ok) note(W.verdict().why); call(ok ? time() ? sec(time()) : 'Right' : W.shout(), ok ? 'pp' : 'bad'); if (ok) snd.step(1); else snd.groan(); } count(ok); if (mode && mode.each) mode.each(ok); if (!H[K.quick]) debrief(); }
       if (k === 15) { var d = mode; mode = null; playing = false; setTimeout(function () { if (!gone && d) d.done(H[K.good], H[K.avgN] ? H[K.avgT] : 0); }, 60); }
     }
     function time() { return glove ? H[K.threw] ? H[K.threwT] : 0 : H[K.spot] ? H[K.goT] : 0; }
     function sec(t) { return t.toFixed(2) + ' s'; }
-    function count(ok) { me.reps++; var b = me.by[H[K.spot]] = me.by[H[K.spot]] || [0, 0]; b[1]++; if (ok) b[0]++; me.run = ok ? (me.run || 0) + 1 : 0; me.top = Math.max(me.top || 0, me.run); store(me); }
+    /* what each player reads well, by situation, so the ones he misses can come back more often */
+    function learn(ok) { var L = H[K.lesson], a; me.sk = me.sk || {}; a = me.sk[L] = me.sk[L] || [0, 0]; if (a[1] >= 24) { a[0] /= 2; a[1] /= 2; } a[1]++; if (ok) a[0]++; }
+    function pct(L) { var a = (me.sk || {})[L]; return a && a[1] >= 3 ? a[0] / a[1] : -1; }
+    function weakest() { return W.lessons().map(function (l) { return l[0]; }).filter(function (L) { return me.sk && me.sk[L] && me.sk[L][1] >= 4 && pct(L) < .8; }).sort(function (a, b) { return pct(a) - pct(b); })[0] || 0; }
+    function report() {
+      var w = weakest(), T = W.lessons();
+      sheet('<header class="lbh"><button type="button" class="lbx" data-d="home" aria-label="Back">' + BACK + '</button><div><h2>' + (glove ? 'Your plays' : 'Your reads') + '</h2><p>' + (w ? 'You’ll see more of <b>' + T.filter(function (l) { return l[0] === w; })[0][1].toLowerCase() + '</b> until it’s easy.' : 'Play each one 3 times to see how you’re doing.') + '</p></div></header><dl class="s3rd">' + T.map(function (l) { var k = pct(l[0]), n = Math.round(k * 100); return '<div class="' + (k < 0 ? '' : k >= .8 ? 'y' : 'n') + '"><dt>' + l[1] + '</dt><dd><i style="width:' + (k < 0 ? 0 : Math.max(3, n)) + '%"></i></dd><b>' + (k < 0 ? 'New' : n + '%') + '</b></div>'; }).join('') + '</dl><button class="d3go" data-d="reps">' + G.repsT + '</button><div class="d3two"><button data-d="reads">' + G.readsT + '</button><button data-d="home">Done</button></div>');
+    }
+    function count(ok) { learn(ok); me.reps++; var b = me.by[H[K.spot]] = me.by[H[K.spot]] || [0, 0]; b[1]++; if (ok) b[0]++; me.run = ok ? (me.run || 0) + 1 : 0; me.top = Math.max(me.top || 0, me.run); store(me); }
     var habits = {};
     function note(w) { if (w) habits[w] = (habits[w] || 0) + 1; }
     function habit() { var k = Object.keys(habits).sort(function (a, b) { return habits[b] - habits[a]; })[0]; return k && habits[k] > 1 ? '<p class="s3work"><b>Work on ' + W.habits[k] + '.</b> It came up ' + habits[k] + ' times.</p>' : ''; }
     function row(r) { return '<div class="' + (r[2] === true ? 'y' : r[2] === false ? 'n' : '') + '"><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }
+    function more() { return H[K.ok] ? '' : '<div class="d3two g3more"><button type="button" data-d="watch">See it done right</button><button type="button" data-d="redo">Try it again</button></div>'; }
+    function seenIt() { put('<h3 class="y">' + W.shown() + '</h3><p>' + W.reason() + '</p><button type="button" class="d3go" data-d="redo">Now you try it</button><div class="d3two g3more"><button type="button" data-d="watch">Watch again</button><button type="button" data-d="nextrep">' + (H[K.rep] + 1 >= H[K.reps] ? 'Finish' : 'Next play') + '</button></div>'); }
+    function put(h) { ui.card.innerHTML = h; var c = ui.card; setTimeout(function () { if (!gone && playing && c.innerHTML && H[K.phase] === 4) { c.className = 's3card on'; ui.call.className = 'd3call'; } }, el.dataset.fixed ? 0 : 650); }
+    function redo(k) { ui.card.className = 's3card'; E().d_again(kit.game, k); }
     function debrief() {
-      var T = W.verdict(), L = W.facts(); note(T.why);
-      ui.card.innerHTML = '<h3 class="' + (H[K.ok] ? 'y' : 'n') + '">' + T.t + '</h3>' + (T.saw ? '<p class="s3saw">' + T.saw + '</p>' : '') + '<p>' + T.fix + '</p>' + (L.length ? '<dl>' + L.map(row).join('') + '</dl>' : '') + '<button type="button" class="d3go" data-d="nextrep">' + (H[K.rep] + 1 >= H[K.reps] ? 'See how you did' : 'Next play') + '</button>';
-      var c = ui.card; setTimeout(function () { if (!gone && playing && c.innerHTML && H[K.phase] === 4) c.className = 's3card on'; }, el.dataset.fixed ? 0 : 650);
+      var T = W.verdict(), L = W.facts(); if (!H[K.show]) note(T.why);
+      put('<h3 class="' + (H[K.ok] ? 'y' : 'n') + '">' + T.t + '</h3>' + (T.saw ? '<p class="s3saw">' + T.saw + '</p>' : '') + '<p>' + T.fix + '</p>' + (L.length ? '<dl>' + L.map(row).join('') + '</dl>' : '') + '<button type="button" class="d3go" data-d="nextrep">' + (H[K.rep] + 1 >= H[K.reps] ? 'See how you did' : 'Next play') + '</button>' + more());
     }
     function nextRep() { ui.card.className = 's3card'; E().d_next(kit.game); }
 
     /* ---------- sessions ---------- */
     function begin(o) { // { pick, n, quick, seed, title, each, done }
-      mode = o; habits = {}; menu.className = 'd3m off'; buildHud(o.title); W.level(lv); seen = H ? H[K.ev] : 0; playing = true; var a = 0, s = 0; crew.forEach(function (p) { a += p.arm / 9; s += p.spd / 9; }); E().d_them(kit.game, s, a); E().d_start(kit.game, G.mode, lv, o.pick, o.n, o.quick ? 1 : 0, o.seed || 1 + Math.floor(Math.random() * 50000));
+      mode = o; habits = {}; menu.className = 'd3m off'; buildHud(o.title); W.level(lv); seen = H ? H[K.ev] : 0; playing = true; var a = 0, s = 0; crew.forEach(function (p) { a += p.arm / 9; s += p.spd / 9; }); E().d_them(kit.game, s, a); E().d_focus(kit.game, o.solo ? weakest() : 0); E().d_start(kit.game, G.mode, lv, o.pick, o.n, o.quick ? 1 : 0, o.seed || 1 + Math.floor(Math.random() * 50000));
     }
     function sheet(html) { playing = false; mode = null; hud.innerHTML = ''; E().d_menu(kit.game, G.mode); menu.className = 'd3m low'; menu.innerHTML = '<div class="d3box">' + html + '</div>'; }
     function paid(raw, xp) { var g = api.tally(raw, xp); me.played = 1; store(me); return g; }
     function practice(quick) {
       var n = me.n; club(Math.random() < .5 ? 'rac' : 'gee');
-      begin({ pick: me.pick, n: n, quick: quick, title: quick ? G.readsT : G.repsT, done: function (good, avg) {
+      begin({ solo: true, pick: me.pick, n: n, quick: quick, title: quick ? G.readsT : G.repsT, done: function (good, avg) {
         var g = paid(Math.round(good * 10 / Math.max(10, n)), quick ? Math.min(5, n) + good : Math.min(10, n) + good * 3); snd.organ(good / n >= .6);
         sheet('<p class="d3k">' + (quick ? G.readsT : G.repsT) + '</p><h2>' + W.grade(good / n) + '</h2><div class="d3vs"><span class="w"><small>' + (quick ? 'Right' : 'Good plays') + '</small><b>' + good + '</b><small>of ' + n + '</small></span><span><small>' + G.timeT + '</small><b>' + (avg ? avg.toFixed(2) : '–') + '</b><small>seconds</small></span></div>' + habit() + '<p class="rva">+' + g.xp + ' XP. ' + lifetime() + (g.up ? ' Level up: ' + esc(g.up) + '!' : '') + '</p><button class="d3go" data-d="' + (quick ? 'reads' : 'reps') + '">Go again</button><div class="d3two"><button data-d="' + (quick ? 'reps' : 'reads') + '">' + (quick ? G.repsT : G.readsT) + '</button><button data-d="home">Done</button></div>');
       } });
@@ -243,7 +255,7 @@
       playing = false; mode = null; E().d_menu(kit.game, G.mode); hud.innerHTML = ''; menu.className = 'd3m start';
       menu.innerHTML = '<button class="d3x d3back" data-d="quit" aria-label="Back to levels">' + BACK + '</button><h1>' + G.title + '</h1><div class="d3box d3home"><p class="s3q">' + G.q + '</p>' + seg('pick', G.picks, me.pick) +
         '<div class="s3row s3n"><span>How many plays</span><div><button type="button" data-d="less" aria-label="Fewer plays">–</button><b aria-live="polite"></b><button type="button" data-d="more" aria-label="More plays">+</button></div></div>' +
-        '<button class="d3go" data-d="reps">' + G.repsT + '<small>' + G.repsS + '</small></button><button class="d3big" data-d="reads"><b>' + G.readsT + '</b><small></small></button><div class="d3two"><button data-d="quick"><b>' + (glove ? 'Play' : 'Race') + ' a rival</b><small>' + beaten() + ' of 18 beaten</small></button><button data-d="lobby"><b>Team Lobby</b><small>Play for prizes</small></button></div><button class="d3me" data-d="how">How to play <u>Show me</u></button>' + (me.reps ? '<p class="s3life">' + lifetime() + '</p>' : '') + '</div>'; amount(0);
+        '<button class="d3go" data-d="reps">' + G.repsT + '<small>' + G.repsS + '</small></button><button class="d3big" data-d="reads"><b>' + G.readsT + '</b><small></small></button><div class="d3two"><button data-d="quick"><b>' + (glove ? 'Play' : 'Race') + ' a rival</b><small>' + beaten() + ' of 18 beaten</small></button><button data-d="lobby"><b>Team Lobby</b><small>Play for prizes</small></button></div><button class="d3me" data-d="how">How to play <u>Show me</u></button>' + (me.reps ? '<button class="d3me s3life" data-d="report">' + lifetime() + ' <u>' + (glove ? 'Your plays' : 'Your reads') + '</u></button>' : '') + '</div>'; amount(0);
     }
     function amount(by) {
       me.n = Math.max(5, Math.min(MOST, me.n + by)); if (by) store(me); var s = me.n * G.per, t = Math.max(1, Math.round(s / 60)), q = menu.querySelector.bind(menu); q('.s3n b').textContent = me.n; q('[data-d=less]').disabled = me.n <= 5; q('[data-d=more]').disabled = me.n >= MOST; q('[data-d=reads] small').textContent = me.n + G.readsS + 'about ' + t + (t === 1 ? ' minute' : ' minutes');
@@ -251,7 +263,7 @@
     function how() { sheet('<header class="lbh"><button type="button" class="lbx" data-d="home" aria-label="Back">' + BACK + '</button><div><h2>How to play</h2></div></header><ol class="g3how">' + W.how(glove).map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ol><button class="d3go" data-d="reps">Start</button>'); }
     el.addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-d]'); if (!b || !draw && b.dataset.d !== 'quit' && b.dataset.d !== 'retry') return; var d = b.dataset.d.split(':'), v = +d[1]; api.S.ctx();
-      var does = { quit: quit, retry: go, stop: function () { if (lob) { lob.close(); lob = null; } setup(); }, mute: function () { api.S.setMuted(!api.S.muted); mute(); }, ready: function () { E().d_ready(kit.game); }, nextrep: nextRep, how: how,
+      var does = { quit: quit, retry: go, stop: function () { if (lob) { lob.close(); lob = null; } setup(); }, mute: function () { api.S.setMuted(!api.S.muted); mute(); }, ready: function () { E().d_ready(kit.game); }, nextrep: nextRep, how: how, report: report, watch: function () { redo(1); }, redo: function () { redo(2); }, skip: function () { E().d_skip(kit.game); },
         reps: function () { practice(false); }, reads: function () { practice(true); }, quick: function () { meet(RO.random({ not: foe && foe.id, by: G.skill })); }, face: function () { meet(RO.get(d[1])); }, match: playMatch, league: league, lobby: lobby, home: setup, pick: function () { me.pick = v; store(me); setup(); }, each: function () { me.m = v; store(me); meet(foe); }, more: function () { amount(5); }, less: function () { amount(-5); } }[d[0]]; if (does) does();
     });
     cv.addEventListener('webglcontextlost', function (ev) { ev.preventDefault(); if (gone) return; cancelAnimationFrame(raf); playing = false; draw = null; sorry('lost'); });
