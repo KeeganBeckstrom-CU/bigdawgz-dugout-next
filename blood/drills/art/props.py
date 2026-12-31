@@ -146,6 +146,6 @@ def towel():
         for i in range(n):a=j*(n+1)+i;F+=[(a,a+n+1,a+1),(a+1,a+n+1,a+n+2)]
     P=np.array(P);N=np.array(N);F=np.array(F);add(P,N,F,col=(.80,.80,.82),rough=.95,kind='cloth');add(P-[0,0,.004],-N,F[:,::-1],col=(.80,.80,.82),rough=.95,kind='cloth')
 towel();done('towel')
-def cap():
-    for k in(1,):pass
+# a cap off his head, upside down with the end of the brim at 0,0,0 and the crown out in front (+z)
+kd_=np.load(W+'/kid.npz');rg=json.load(open(W+'/rig.json'))['parts']['cap'];tt=kd_['T'][rg[0]//3:(rg[0]+rg[1])//3];uu,iv=np.unique(tt,return_inverse=True);P=kd_['P'][uu]*1.0;N=kd_['N'][uu]*1.0;tt=iv.reshape(-1,3);br=P[P[:,2].argmax()];P=(P-[0,br[1],br[2]-.02])*[-1,-1,1];N=N*[-1,-1,1];P[:,2]*=-1;P[:,0]*=-1;N[:,2]*=-1;N[:,0]*=-1;tt=tt[:,::-1];add(P,N,tt,col=(1,1,1),rough=.9,kind='team');add(P-N*.0015,-N,tt[:,::-1],col=(1,1,1),rough=.95,kind='team');done('capoff')
 v=np.concatenate(V);t=np.concatenate(T);assert len(v)<65536,len(v);open(W+'/props.bin','wb').write(v.tobytes()+t.astype('<u2').tobytes());json.dump(dict(nv=len(v),nt=int(t.size),things=IX),open(W+'/props.json','w'));print(len(v),len(t),len(IX))
