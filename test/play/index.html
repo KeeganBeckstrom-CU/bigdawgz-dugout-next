@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../assets/test-mode.js"></script><meta name="robots" content="noindex"><meta name="bp-build" content="20261231215910">
+<head><script src="../assets/test-mode.js"></script><meta name="robots" content="noindex"><meta name="bp-build" content="20261231222020">
 <meta charset="utf-8">
 <script src="../assets/peek.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -30,6 +30,7 @@
     <a class="t3d" href="fx.html?g=glove3"><img src="../assets/arcade/diamond3d/cover-glove.webp" alt=""><em>3D</em><span><b>Gold Glove</b><small>Make the right play</small></span></a>
     <a class="t3d" href="fx.html?g=bases3"><img src="../assets/arcade/diamond3d/cover-bases.webp" alt=""><em>3D</em><span><b>Run the Bases</b><small>Read the ball</small></span></a>
     <a class="t3d" href="fx.html?g=derby3"><img src="../assets/arcade/derby3d/cover.webp" alt=""><em>3D</em><span><b>Home Run Derby</b><small>Beat 18 rivals</small></span></a>
+    <p class="tday" role="status"></p>
   </nav>
   <p class="legend"><span class="pips"><i class="on"></i><i class="on"></i><i></i><i></i></span> Lights show the levels you've finished: Easy, Medium, Hard, Expert.</p>
   <div id="hub"></div>
@@ -37,6 +38,7 @@
 </div>
 <script src="../assets/sound.js"></script>
 <script src="../assets/profile.js"></script><script src="../assets/rules.js"></script><script src="../assets/team-sync.js"></script>
+<script src="../assets/arcade/today.js"></script><script>BPToday.hub(document.querySelector('.top3d'));addEventListener('pageshow',function(e){if(e.persisted)BPToday.hub(document.querySelector('.top3d'))});</script>
 <script src="../assets/arcade/data.js"></script>
 <script src="../assets/arcade/golden.js"></script>
 <script src="../assets/arcade/next.js"></script>

@@ -31,6 +31,12 @@ pub const E_THROUGH: u32 = 17
 pub const E_RUN: u32 = 18
 pub const E_FLY: u32 = 19
 pub const E_SHOWN: u32 = 20
+/// The hitter squares around.
+pub const E_SQUARE: u32 = 21
+/// The runner on first takes off, with a man on third.
+pub const E_STEAL: u32 = 22
+/// The man on third breaks for home.
+pub const E_FOUR: u32 = 23
 
 /// Where the ball is: off the bat, thrown, in somebody's hands, or lying loose.
 pub const B_BAT: u32 = 0
@@ -61,6 +67,8 @@ pub const J_NONE: u32 = 0
 const TAG: f32 = 0.18
 const FOOT: f32 = 0.72
 const GET_GOING: f32 = 0.46
+/// From the catcher's glove to letting it go.
+pub const POP: f32 = 0.72
 
 @repr(C) @derive(Copy)
 pub struct Runner {
@@ -159,6 +167,17 @@ pub struct Play {
     /// How much closer than usual their coach will cut it when he sends a runner, in seconds.
     pub nerve: f32,
     pub call_at: u32,
+    /// He is bunting: the corners come in, second base covers first, the shortstop has the lead runner.
+    pub bunt: u32,
+    /// First and third, and the man on first steals: no ball is hit. The man on third stays (1), breaks on the throw (2),
+    /// or reads it and goes once it is through (3).
+    pub steal: u32,
+    /// How long the man stealing had been running when the catcher got the pitch.
+    pub jump: f32,
+    /// How far in front of second the man who can cut it stands.
+    pub cut_far: f32,
+    /// When the throw got to him.
+    pub cut_t: f32,
     pub events: u32,
     pub log: [u32; 8],
     pub quiet: u32,
@@ -378,8 +397,20 @@ pub fn give_jobs(mut p: Play, h: Hit) {
         p.job[man] = J_CUT
         p.cut_man = man.to_u32()
     }
+    if p.bunt != 0 && c < LEFT {
+        p.job = [J_NONE; 9]
+        p.job[SECOND] = 1
+        p.job[SHORT] = if p.run[2].on == 1 { 3 } else { 2 }
+        // the catcher stays home if he can; third base goes back to his bag if it isn't his
+        p.job[CATCHER] = 4
+        if c == CATCHER { p.job[PITCHER] = 4 }
+        if p.run[2].on != 1 { p.job[THIRD] = 3 }
+    }
     p.job[c] = J_BALL
 }
+
+/// How far in the corners are by the time he bunts it.
+pub fn charge_spot(i: u64) -> V3 { if i == FIRST { v3(9.6, 0.0, -10.8) } else { v3(-9.2, 0.0, -10.6) } }
 
 /// Where somebody covering `base` stands: at the bag, on the side the ball comes from.
 pub fn cover_spot(base: u32, from: V3) -> V3 {
@@ -394,6 +425,8 @@ pub fn cover_spot(base: u32, from: V3) -> V3 {
 pub fn cut_spot(p: Play) -> V3 {
     let to = bag(p.cut_to)
     let d = flat(less(p.chase_p, to))
+    // a step behind the mound, in front of second
+    if p.steal != 0 { return flat(add(to, times(unit(d), p.cut_far))) }
     flat(add(to, times(unit(d), if p.relay != 0 { size(d) * 0.55 } else { clamp(size(d) * 0.34, 9.0, 16.0) })))
 }
 
@@ -449,6 +482,48 @@ pub fn off_the_bat(mut p: Play, h: Hit) {
     give_jobs(mut p, h)
     send_all(mut p)
     tell(mut p, E_CRACK)
+}
+
+/// How far a man gets in `t` seconds from a standing start, and how fast he is going.
+pub fn sprint(top: f32, t: f32) -> (f32, f32) {
+    let k = 1.0 - std.f32.exp(0.0 - std.f32.max(t, 0.0) / GET_GOING)
+    (top * (std.f32.max(t, 0.0) - GET_GOING * k), top * k)
+}
+
+/// The pitch is in the catcher's glove and the man on first is on his way to second.
+pub fn off_the_pitch(mut p: Play) {
+    p.t = 0.0
+    p.state = B_HELD
+    p.holder = CATCHER.to_u32()
+    p.held_t = 0.0
+    p.chaser = CATCHER.to_u32()
+    p.chase_t = 0.0
+    p.chase_p = v3(0.0, 0.0, 0.9)
+    p.chase_air = 0
+    p.posed = 1
+    p.job = [J_NONE; 9]
+    p.job[CATCHER] = 4
+    p.job[FIRST] = 1
+    p.job[SHORT] = 2
+    p.job[THIRD] = 3
+    p.job[SECOND] = J_CUT
+    p.job[CENTER] = J_BACKUP
+    p.cut_man = SECOND.to_u32()
+    let (far, v) = sprint(p.run[1].top, p.jump)
+    p.run[1].s = PATH + p.run[1].lead + far
+    p.run[1].v = v
+    p.run[1].act = H_GO
+    p.run[1].act_t = p.jump
+    p.run[1].goal = 2
+    for i in 0..9 {
+        if i.to_u32() == p.me_man || i == CATCHER || i == PITCHER { continue }
+        let s = if i == CENTER { v3(0.0, 0.0, -44.0) } else if p.job[i] == J_NONE { p.men[i].at } else { job_spot(p, i) }
+        let far_ = gap(s, p.men[i].at)
+        if far_ > 0.3 { send_after(mut p.men[i], s, clamp(far_ / 1.25, 3.2, 5.6), if p.job[i] <= 4 || i == SECOND { F_CATCH } else { F_READY }, facing(s, p.chase_p), 0.10) }
+    }
+    // the pitcher gets out of the way of the throw, on the first-base side
+    send_after(mut p.men[PITCHER], v3(2.5, 0.0, -13.4), 3.4, F_READY, facing(v3(2.5, 0.0, -13.4), bag(3)), 0.15)
+    throw_to(mut p, CATCHER, 2, POP)
 }
 
 /// It got by him: the next man goes after it.
@@ -576,7 +651,8 @@ pub fn worth(p: Play, man: u64, ready: f32, mut out: [f32; 5]) {
     for b in 0..5 { out[b] = 0.0 }
     for b in 1..5 {
         if m[b] < -0.05 { continue }
-        let c = chance(m[b])
+        // a bunt is an out they are giving away: the lead runner only when he is out by plenty
+        let c = chance(if p.bunt != 0 && (b == 2 || b == 3) { m[b] - 0.40 } else { m[b] })
         let far = gap(p.men[man].at, bag(b.to_u32()))
         if two {
             out[b] = c * (3.0 - far * 0.008)
@@ -763,6 +839,9 @@ fn run_ball(mut p: Play, h: Hit) {
             if size(flat(p.ball)) > size(p.men[c].at) + 1.0 {
                 tell(mut p, E_THROUGH)
                 chase_again(mut p, h, p.me_man)
+            } else if p.bunt != 0 && p.t > p.chase_t + 1.8 {
+                // he never went and got it
+                chase_again(mut p, h, p.me_man)
             }
         }
         return
@@ -824,6 +903,7 @@ fn meets_cut(mut p: Play) -> bool {
     let off = size(less(to, times(d, dot(to, d))))
     p.cut_off = off
     p.cut_done = 1
+    p.cut_t = p.t
     if p.cut_plan == 0 || off > 1.6 { return false }
     p.cut_done = 2
     p.men[c].pace = 0.0
@@ -978,6 +1058,15 @@ pub fn set_act(mut p: Play, i: u64, act: u32, goal: u32) {
 pub fn run_smart(mut p: Play, h: Hit, i: u64) {
     let r = p.run[i]
     if r.on != 1 || r.act == H_SLIDE { return }
+    if p.steal != 0 && i == 3 && r.act != H_GO {
+        if p.steal == 1 { return }
+        if p.steal == 2 { if p.t > POP + 0.14 { set_act(mut p, 3, H_GO, 4); tell(mut p, E_FOUR) }; return }
+        // he reads it: nothing until it is past the man who can cut it
+        if p.throws == 0 || p.cut_done == 0 { return }
+        if p.cut_done == 2 { if r.act != H_ON { set_act(mut p, 3, H_BACK, 3) }; return }
+        if p.t > p.cut_t + r.react - 0.22 && to_spare(p, 3, 4) > 0.22 { set_act(mut p, 3, H_GO, 4) }
+        return
+    }
     if i == 0 && r.act == H_HOLD {
         if p.t > 0.26 { set_act(mut p, 0, H_GO, 1) }
         return
@@ -1058,7 +1147,7 @@ fn dress_runners(mut p: Play) {
     for i in 0..4 {
         let r = p.run[i]
         let k = HITTER + i
-        if r.on == 0 { p.men[k].on = 0; continue }
+        if r.on == 0 { if p.steal == 0 || i != 0 { p.men[k].on = 0 }; continue }
         if r.on == 2 && p.t > r.out_t + 1.2 { continue }
         if i == 0 && r.act == H_HOLD { continue }
         p.men[k].at = on_line(r)
@@ -1097,6 +1186,8 @@ pub fn play_tick(mut p: Play, h: Hit) {
     p.t += dt
     if p.over != 0 { p.over_t += dt }
     run_ball(mut p, h)
+    // the man on third creeps down the line while the throw is in the air
+    if p.steal != 0 && p.cut_far > 12.0 && p.throws == 1 && p.cut_done == 0 { p.run[3].lead = 7.4 }
     if p.over == 0 { for i in 0..4 { if i.to_u32() != p.me_run { run_smart(mut p, h, i) } } }
     for i in 0..4 { run_one(mut p, i, dt) }
     if p.over == 0 { check_outs(mut p) }

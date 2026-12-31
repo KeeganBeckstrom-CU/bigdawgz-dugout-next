@@ -360,3 +360,25 @@ test "the job decides what a ground ball is worth" {
     assert did_job(J_IN, R_FLY, left, 260.0) && !did_job(J_HARD, R_FLY, left, 260.0)
     assert !did_job(J_BATTLE, R_LOOK, left, 0.0)
 }
+
+test "swinging and moving at random still ends every round and every at-bat" {
+    for k in 0..24 {
+        let g = blank()
+        g.hand = v3(-0.5, 1.8, -14.2)
+        g.eye = v3(0.0, 1.6, 4.0)
+        g.fov = 0.7
+        g.real = (k % 2).to_u32()
+        start(mut g, (k / 2 % 4).to_u32(), (k % 3 % 2).to_u32(), 10, (k * 97 + 5).to_u32())
+        let r = (k * 577 + 3).to_u32()
+        for i in 0..60000 {
+            if g.phase == OVER { break }
+            step(mut g, 1.0 / 60.0)
+            if i % 5 != 0 { continue }
+            r = (r % 60_000 * 31_013 + 7_919) % 65_521
+            let u = r.to_f32() / 65_521.0
+            if u < 0.08 { swing(mut g) } else if u < 0.2 { slide(mut g, u - 0.14, 0.14 - u) } else if u < 0.23 && (g.phase == REPORT || g.phase == BRIEF) { go_on(mut g) }
+            assert g.balls <= 4 && g.strikes <= 3
+        }
+        assert g.phase == OVER
+    }
+}

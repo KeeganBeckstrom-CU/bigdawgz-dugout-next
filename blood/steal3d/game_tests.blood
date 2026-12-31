@@ -487,3 +487,36 @@ test "the move he misses most comes up more, and only where he asked to practice
     }
     assert more > 300 && more < 480 && plain_ < 100
 }
+/// Presses anything at any time. Returns whether all the reps still ended.
+fn mashed(base: u32, level: u32, seed: u32) -> bool {
+    let g = blank()
+    start(mut g, level, base, 8, 0, seed)
+    let r = seed * 31 + 7
+    for i in 0..30000 {
+        step(mut g, 1.0 / 60.0)
+        if g.phase == CALL { next(mut g) }
+        if g.phase == OVER { return true }
+        if i % 9 != 0 { continue }
+        let k = roll(mut r)
+        if k < 0.06 { go(mut g, 0.0) } else if k < 0.16 { back(mut g, 0.0) } else if k < 0.40 { lead_step(mut g, true) } else if k < 0.50 { lead_step(mut g, false) } else if k < 0.54 { shuffle(mut g) } else if k < 0.60 { slide(mut g) }
+    }
+    false
+}
+test "pressing anything at any time still ends every rep" {
+    for base in 1..4 {
+        for k in 0..12 { assert mashed(base.to_u32(), (k % 4).to_u32(), (k * 173 + 9).to_u32()) }
+    }
+}
+test "going back before he moves only means starting the lead over" {
+    let g = blank()
+    start(mut g, 1, 1, 5, 0, 77)
+    for _i in 0..3000 { step(mut g, 1.0 / 60.0); if g.phase == SET { break } }
+    for _k in 0..4 { lead_step(mut g, true) }
+    for _j in 0..60 { step(mut g, 1.0 / 60.0) }
+    assert g.phase == SET && g.x > 1.5
+    back(mut g, 0.0)
+    for _m in 0..80 { step(mut g, 1.0 / 60.0) }
+    if g.moved_at < 0.0 { assert can_step(g) }
+    finish(mut g)
+    assert g.phase == CALL
+}
