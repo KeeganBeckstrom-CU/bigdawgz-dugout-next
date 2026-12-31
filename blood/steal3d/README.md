@@ -19,6 +19,7 @@ Test: `blood test` here. Build:
 The moves follow real ones, and `check()` in `art/moves.py` stops a bake where a foot does something it can't do.
 - **Righty, runner on first (or lefty, runner on third):** back foot first is a pickoff, a quick jump turn or a slower step back. Front heel first is home.
 - **Lefty, runner on first:** the leg lift looks the same either way. Front foot swings back past the rubber: he has to go home. It stays in front and steps at you: pickoff. On harder levels he also snaps one over off his back foot.
+- **Lefty with a good move:** 1 in 5 lefties at first on Easy, up to about half on Expert. He looks home and hangs the foot over the rubber, and his pitch and his pickoff are the same picture (`HUNG`, within 2 cm) until late. `check()` holds him to the balk rule: any part of the foot past the back edge means he pitches, and his step has to gain more ground toward first than toward home. MLB rule 6.02(a)(1) comment and the umpire manual's balk regulations, baseballrulesacademy.com.
 - **Runner on second:** back foot pops and he spins, or an inside move, where the knee comes up like a pitch and he keeps turning.
 
 Jumps are timed from the moment the feet tell you, not from his first twitch. Leaving before that is marked as a guess and kept out of the average.
