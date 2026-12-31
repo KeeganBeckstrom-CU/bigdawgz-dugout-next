@@ -163,11 +163,13 @@
       c.beginPath(); c.moveTo(X0(0), Y0(0)); c.lineTo(X0(15.1), Y0(-15.1)); c.lineTo(X0(0), Y0(-30.2)); c.lineTo(X0(-15.1), Y0(-15.1)); c.closePath(); c.stroke();
       function dot(x, z, r, f, ring) { c.beginPath(); c.arc(X0(x), Y0(z), r, 0, 7); c.fillStyle = f; c.fill(); if (ring) { c.lineWidth = 4; c.strokeStyle = ring; c.stroke(); } }
       if (whole) { [[15.1, -15.1], [0, -30.2], [-15.1, -15.1]].forEach(function (b) { dot(b[0], b[1], 6, '#fff'); }); for (i = 0; i < 9; i++) { q = INFO + i * 8; dot(O[q + 3], O[q + 4], 8, '#b9c4e6'); } }
-      for (i = 9; i < 13; i++) { q = INFO + i * 8; if (O[q + 7] !== 1 || H[K.phase] < 3 && i === 9) continue; var you = !glove && i === 9 + H[K.spot]; dot(O[q + 3], O[q + 4], whole ? you ? 13 : 10 : 15, whole ? look.ta : '#ff8a70', you || !whole ? '#fff' : ''); }
+      for (i = 9; i < 13; i++) { q = INFO + i * 8; if (O[q + 7] !== 1 || H[K.phase] < 3 && i === 9) continue; var you = !glove && i === 9 + H[K.spot]; var off = glove && i === 12 && lv < 3 && W.off(); dot(O[q + 3], O[q + 4], whole ? you ? 13 : 10 : off ? 22 : 15, whole ? look.ta : off ? '#ff3b2f' : '#ff8a70', you || !whole ? '#fff' : ''); }
       if (glove) { q = INFO + H[K.spot] * 8; dot(O[q + 3], O[q + 4], 14, look.ta, '#121017'); } if (H[K.phase] === 3) dot(H[K.ballX], H[K.ballZ], whole ? 8 : 10, '#fff', '#121017');
     }
     function event(k) {
       if (k === 16) { ui.card.className = 's3card'; ui.card.innerHTML = ''; ui.call.className = 'd3call'; stick.x = stick.id === null ? 0 : stick.x; }
+      if (k === 16) W.four(false); if (k === 23 && glove) { W.four(true); snd.step(.8); }
+      if (k === 22) { call(glove ? 'He’s going!' : 'He’s stealing!', 'low'); snd.step(.6); }
       if (k === 21) { call('Bunt!', 'low'); snd.step(.6); }
       if (k === 1 && H[K.mph] < 40 && W.bunt()) snd.pop(); else if (k === 1) { snd.crack(Math.min(1, H[K.mph] / 75)); if (navigator.vibrate) try { navigator.vibrate(18); } catch (x) {} } if (k === 2) snd.step(.35); if (k === 3) snd.pop(); if (k === 4 || k === 10) snd.throwIt(); if (k === 11 || k === 18) snd.step(.7); if (k === 12) snd.step(1); if (k === 8 || k === 9) snd.slide(); if (k === 7) snd.step(1.2);
       if (k === 5) { var m = H[K.made]; if (H[K.quick]) return; var who = H[K.callWho], at = H[K.callAt], own = !glove && who === H[K.spot]; if (!glove && !own) { call(at ? 'Teammate out at ' + BAG[at] : 'Batter’s out', 'low'); return; } call(m > 2 ? 'Triple play' : m > 1 && glove ? 'Double play' : at ? 'Out at ' + BAG[at] : 'Caught', glove ? 'pp' : 'bad'); if (glove) { snd.roar(m > 1 ? 1 : .5); state.flash = m > 1 ? .7 : .3; } else snd.groan(); }
