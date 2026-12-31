@@ -21,7 +21,7 @@ THUMB=((6.2,2.2,.8),(11.2,8,1.6),(14.2,14.5,3.0),(14.6,19.8,5.0))
 K=np.array([1,1,1.45])
 def glove(P):
     Q=P*K;q=lambda pts:[np.array(x)*K for x in pts]
-    st=[chainsdf(Q,q(s),(2.35,2.42,2.38,1.85)) for s in STALL];fing=smin(st,.35)
+    st=[chainsdf(Q,q(s),(2.45,2.58,2.62,2.15)) for s in STALL];fing=smin(st,.55);fing=np.maximum(fing,-np.minimum.reduce([cap(Q,(np.array(STALL[i][1])*.5+np.array(STALL[i+1][1])*.5+[0,2,1.9])*K,(np.array(STALL[i][3])*.5+np.array(STALL[i+1][3])*.5+[0,0,1.9])*K,.35,.45) for i in range(3)]))
     th=chainsdf(Q,q(THUMB),(2.9,2.7,2.5,1.9))
     palm=[cap(Q,(5.6,2.0,.2),(4.6,10,-.4),2.9,2.4),cap(Q,(-5.6,1.4,.3),(-5.6,10,-.4),3.1,2.4),cap(Q,(0,3,-1.2),(0,11,-1.4),3.4,2.6),cap(Q,(2.8,4,-1.2),(3,11,-1.4),2.8,2.4),cap(Q,(-2.8,4,-1.2),(-3,11,-1.4),2.8,2.4),cap(Q,(5.2,.8,.4),(-5.2,.4,.5),2.5,2.7)]
     pm=smin(palm,1.6)

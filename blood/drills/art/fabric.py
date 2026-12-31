@@ -88,15 +88,19 @@ def sim(M,O,V,CI,CV,B,BNm,BI,BV,cand,E,L,BD,LB,pin,soft,reach,thick,ns,floor,win
             for i in range(nv):
                 for k in range(3):v[i,k]=(x[i,k]-px[i,k])/dt*.9992
         if f>=0:
-            A=np.zeros((3,3));I=np.zeros((3,3))
+            A=np.zeros((3,3));I=np.zeros((3,3));N_=np.zeros((3,3));J_=np.zeros((3,3))
             for i in range(nv):
                 A[:]=0
                 for k in range(CI.shape[1]):
                     w=CV[i,k]
                     if w>0:A+=w*M[f,CI[i,k]]
-                if np.abs(np.linalg.det(A))<.05:
-                    for a in range(3):A[a,a]+=.25
-                inv3(A,I);dx=x[i,0]-s1[i,0];dy=x[i,1]-s1[i,1];dz=x[i,2]-s1[i,2]
+                # undo the skinning, gently where the joint has folded flat (armpit, groin), so a small push never turns into a spike
+                for a in range(3):
+                    for b in range(3):N_[a,b]=A[0,a]*A[0,b]+A[1,a]*A[1,b]+A[2,a]*A[2,b]+(.03 if a==b else 0.)
+                inv3(N_,J_)
+                for a in range(3):
+                    for b in range(3):I[a,b]=(J_[a,0]*A[b,0]+J_[a,1]*A[b,1]+J_[a,2]*A[b,2])*1.03
+                dx=x[i,0]-s1[i,0];dy=x[i,1]-s1[i,1];dz=x[i,2]-s1[i,2]
                 for a in range(3):U[f,i,a]=I[a,0]*dx+I[a,1]*dy+I[a,2]*dz
     return U
 def run(M,P,ns=6,pre=90):

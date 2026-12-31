@@ -10,14 +10,23 @@ for n,T_,m in(('jersey',A.TB,1),('pants',A.TB,2),('belt',A.TB,13),('shoes',A.TB,
 # short hair: a stack of thin shells over the scalp, each a little further out
 q=np.array([f if len(f)==4 else f+[f[0]] for f in F],dtype=int);hs=skinpart(headF,14)
 def hairmask(R):
-    x,y,z=np.abs(R[:,0]),R[:,1],R[:,2];line=np.interp(z,[-.08,-.03,.02,.055,.085,.115,.16],[1.640,1.645,1.690,1.700,1.722,1.768,1.785])
-    m=np.clip((y-line)/.012,0,1);ear=(x>.070)&(z>.012)&(z<.066)&(y<1.742);m[ear]=0;return m
+    x,y,z=np.abs(R[:,0]),R[:,1],R[:,2];line=np.interp(z,[-.08,0,.014,.062,.070,.080,.092,.147],[1.638,1.652,1.705,1.720,1.698,1.698,1.738,1.785])
+    m=np.clip((y-line+.004)/.014,0,1);er=np.hypot((y-1.703)/.031,(z-.040)/.022);m=np.where(x>.060,m*np.clip((er-.9)/.25,0,1),m);return m
 hm=hairmask(hs['R']);keep=(hm[hs['Tr']]>0).any(1);t=hs['Tr'][keep];u,inv=np.unique(t,return_inverse=True);t=inv.reshape(-1,3);L=[];NL=9
 for k in range(NL):
     d=.0012+k*.0016;fr=k/(NL-1);dr=np.array([0,-1,-.35])*(fr**2)*.004
     L.append(dict(P=hs['P'][u]+hs['N'][u]*d*(.4+.6*hm[u][:,None])+dr,N=hs['N'][u],uv=np.c_[np.full(len(u),fr),hm[u]],W=hs['W'][u],Tr=t,mat=np.full(len(u),14.),R=hs['R'][u]))
 parts['hair']=merge(L)
 g=onhand('glove');parts['glove']=g;parts['mitt']=onhand('mitt')
+# the belt, the pants' waistband and the shirt's tuck all follow one ring of weights, so nothing gaps when he bends
+pq,pw=parts['pants']['P'],parts['pants']['W'];k=(pq[:,1]>.795)&(pq[:,1]<.862);ringA=np.arctan2(pq[k,0],pq[k,2]-.01);ringW=pw[k]
+def ring(P):
+    a=np.arctan2(P[:,0],P[:,2]-.01);o=np.zeros((len(P),ringW.shape[1]))
+    for i in range(len(P)):d=np.angle(np.exp(1j*(ringA-a[i])));w=np.exp(-(d/.22)**2);o[i]=w@ringW/w.sum()
+    return o
+parts['belt']['W']=ring(parts['belt']['P'])
+for n,f in(('pants',lambda y:np.clip((y-.765)/.05,0,1)),('jersey',lambda y:np.clip((.925-y)/.05,0,1))):
+    P=parts[n]['P'];b=(f(P[:,1])*(np.abs(P[:,0])<.2))[:,None];parts[n]['W']=parts[n]['W']*(1-b)+ring(P)*b
 def ao(P,N,T_,ex=None,res=.009,rays=128):
     XP=np.vstack([P]+([ex[0]] if ex else []));XT=np.vstack([T_]+([ex[1]+len(P)] if ex else []))
     S_=np.vstack([XP[XT].mean(1),XP[XT[:,0]],XP[XT[:,1]],XP[XT[:,2]],XP[XT[:,:2]].mean(1),XP[XT[:,1:]].mean(1)]);r=np.random.RandomState(1);a_=np.zeros(len(P));b_=np.zeros(len(P))

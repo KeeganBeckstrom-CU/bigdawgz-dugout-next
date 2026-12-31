@@ -1,6 +1,6 @@
 """Packs the simulated cloth. Every fold in every clip is a mix of a small set of shared fold shapes; a clip only keeps how much of each. python drape.py basis | [ids]"""
 import numpy as np,os,sys,glob,gzip,struct
-W=os.environ.get('WORK','/home/user/w');OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../test/assets/drill3d/');D=np.load(W+'/cloth.npz');kind=D['kind'];NC=(44,40);G=[np.where(kind==k)[0] for k in(0,1)]
+W=os.environ.get('WORK','/home/user/w');OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../test/assets/drill3d/');D=np.load(W+'/cloth.npz');kind=D['kind'];NC=(64,56);G=[np.where(kind==k)[0] for k in(0,1)]
 def basis():
     fs=sorted(glob.glob(W+'/sim/*.npy'));r=np.random.RandomState(1);X=[];per=max(6,min(60,6000//len(fs)))
     for f in fs:a=np.load(f,mmap_mode='r');X.append(np.array(a[np.sort(r.choice(len(a),min(per,len(a)),False))],'f4')/10)   # mm
@@ -21,7 +21,7 @@ def pack(ids,o=None):
             out+=[L[1+j*2],L[2+j*2]]
             if ok:
                 X=np.load(W+'/sim/%s_%d.npy'%(id,j)).astype('f4')/10-mean
-                for k,g in enumerate(G):Y=X[:,g].reshape(len(X),-1);c=np.round(Y@Pi[k]*8);e.append(np.sqrt(((Y-c/8@Bs[k])**2).mean()*3));out.append(dl(c))
+                for k,g in enumerate(G):Y=X[:,g].reshape(len(X),-1);c=np.round(Y@Pi[k]);e.append(np.sqrt(((Y-c@Bs[k])**2).mean()*3));out.append(dl(c))
         out+=L[1+men*2:];z=gzip.compress(np.concatenate(out).astype('<i2').tobytes(),9);open(OUT+'clips/%s.bin'%id,'wb').write(z);print(id,len(z)//1024,'KB off',np.round(e,1),flush=True)
 if __name__=='__main__':
     a=sys.argv[1:]

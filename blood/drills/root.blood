@@ -138,7 +138,7 @@ pub fn c_cloth(clip: [i16], man: u32, time: f32, rest: [f32], amount: [f32], tri
         let top = c < shirt.to_u64()
         let from: u64 = if top { 0 } else { first }
         let to = if top { first } else { points }
-        let a = one(clip, at, w, c) * amount[c] * 0.000125
+        let a = one(clip, at, w, c) * amount[c] * 0.001
         for i in from..to {
             let p = base + (i - from) * 3
             out[i * 8] += a * shapes[p].to_f32()

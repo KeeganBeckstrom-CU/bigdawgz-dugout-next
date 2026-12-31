@@ -135,6 +135,35 @@ def K(t,_b=None,**k):
     d=dict(D0) if _b is None else dict(_b)
     for x in k:assert x in D0,x
     d.update(k);return t,d
+def spring(x,w=16.,z=.62,lead=1.):
+    """x as a heavy thing would follow it: carries past a little and settles. Shifted so it still arrives on time"""
+    x=np.asarray(x,float);y=np.empty_like(x);p=x[0]+0;v=np.zeros_like(p,dtype=float);n=len(x);k=int(round(lead*2*z/w*FPS));h=1/FPS/2
+    for i in range(n):
+        u=x[min(i+k,n-1)]
+        for _ in(0,1):v=v+(w*w*(u-p)-2*z*w*v)*h;p=p+v*h
+        y[i]=p
+    return y
+def drift_(t,f,seed):
+    """slow wandering, never the same twice: about 1 high, f times a second"""
+    q=np.random.RandomState(int(seed*7+f*31)%99991);n=int(t[-1]*f)+5;k=q.uniform(-1,1,n);x=t*f+1;i=x.astype(int);u=x-i;a,b,c,d=k[(i-1)%n],k[i%n],k[(i+1)%n],k[(i+2)%n];return b+.5*u*(c-a+u*(2*a-5*b+4*c-d+u*(3*(b-c)+d-a)))
+def weigh(o,F,t,life,seed):
+    """what makes a posed body move like a heavy one: hips go first and carry past, chest and shoulders trail, weight goes over the foot
+    that's down before the other one lifts, and every landing gives a little"""
+    from scipy.ndimage import gaussian_filter1d as gf
+    n=len(t);o['hip']=spring(o['hip'],17,.66,1.25);o['yaw']=spring(o['yaw'],17,.64,1.3);o['roll']=spring(o['roll'],15,.6);o['pitch']=spring(o['pitch'],15,.66,1.1);o['twist']=spring(o['twist'],13.5,.60,.85);o['bend']=spring(o['bend'],13,.62,.85);o['side']=spring(o['side'],12.5,.6,.8);o['shrug']=spring(o['shrug'],12,.6,.8)
+    up={}
+    for s in 'LR':v=np.linalg.norm(np.gradient(F[s][0],axis=0),axis=1)*FPS;up[s]=np.clip((v-.12)/.25,0,1)
+    d={s:1-up[s] for s in 'LR'};tot=d['L']+d['R'];ok=tot>.5;mid=(F['L'][0]+F['R'][0])/2;cop=np.where(ok[:,None],(F['L'][0]*d['L'][:,None]+F['R'][0]*d['R'][:,None])/np.maximum(tot,.5)[:,None],mid);sh=(cop-mid)*[1,0,1];m=np.linalg.norm(sh,axis=1)[:,None];sh=sh*np.minimum(1,.16/np.maximum(m,1e-6));sh=np.vstack([sh[min(9,n-1):],np.repeat(sh[-1:],min(9,n-1),0)])
+    o['hip']=o['hip']+gf(sh,9,axis=0,mode='nearest')*.42;o['roll']=o['roll']+gf(sh[:,0],8,mode='nearest')*14
+    y=np.zeros(n)
+    for s in 'LR':
+        for f in range(1,n):
+            if up[s][f]<.5<=up[s][f-1]:
+                a=max(0,f-60);z=np.linalg.norm((F[s][0][f]-F[s][0][a])*[1,0,1]);k=np.arange(n-f)/FPS;y[f:]-=min(z,.8)*.055*np.exp(-k*8)*np.sin(k*19)
+    o['hip'][:,1]+=gf(y,2)
+    if life:
+        L=life;o['hip']=o['hip']+np.c_[drift_(t,.45,seed+1)*.0045,drift_(t,.6,seed+2)*.0016,drift_(t,.5,seed+3)*.0045]*L
+        for c,f,a in(('yaw',.6,.9),('twist',.8,1.0),('bend',.7,.8),('side',.55,.8),('roll',.45,.5)):o[c]=o[c]+drift_(t,f,seed+len(c)*3+f)*a*L
 def body(ks,t,life=1.,seed=0):
     """hips, spine: matrices for the first four bones"""
     T=[k[0] for k in ks];S=[k[1] for k in ks];o={c:pch(T,[s[c] for s in S],t)[:,0] for c in NUM};o['hip']=pch(T,[s['hip'] for s in S],t);ph=seed*1.7
@@ -151,7 +180,9 @@ def assist(k,off,bat):
 def keys(*ks,life=1.,off=None,seed=0,bat=None,look=None,ball=None,smooth=0,tune=True):
     """bat: which hands hold it, 'LR', 'L' or 'R'. look: a (frames,3) path to watch, used by keys whose look is 'ball'"""
     ks=sorted(ks,key=lambda k:k[0]);ks=[assist(k,off,bat) for k in ks] if tune else ks;n=int(round(ks[-1][0]*FPS))+1;t=np.arange(n)/FPS;T,S,o,br,sw=body(ks,t,life,seed);nk=len(ks);off=off or {'L':PALM['L'],'R':PALM['R']}
-    F={s:feet(T,S,s,t) for s in 'LR'};Q=np.zeros((n,24,4));RT=np.zeros((n,3));BM=[];hips=o['hip'];miss=0;mt=(0,'')
+    F={s:feet(T,S,s,t) for s in 'LR'}
+    if nk>1 and tune:weigh(o,F,t,life,seed)
+    Q=np.zeros((n,24,4));RT=np.zeros((n,3));BM=[];hips=o['hip'];miss=0;mt=(0,'')
     # pass 1: trunk
     for i in range(n):
         H=eul(o['yaw'][i],o['pitch'][i],o['roll'][i]);M=[np.eye(3)]*24;M[0]=H
@@ -170,14 +201,22 @@ def keys(*ks,life=1.,off=None,seed=0,bat=None,look=None,ball=None,smooth=0,tune=
     if bat:
         bp=path('bp');bdv=np.array([[nrm(dirn(s['bd'],yaw[i],C[i])) for i in range(n)] for s in S]);bd=pcv(T,bdv,t);bd/=np.linalg.norm(bd,axis=1)[:,None]
     for s in 'LR':
-        if not(bat and s in bat):tg[s]=path('h'+s)
+        if not(bat and s in bat):
+            tg[s]=path('h'+s)
+            if nk>1 and tune:
+                q=path('h'+('R' if s=='L' else 'L'));K_=[min(n-1,int(round(x*FPS))) for x in T];free=[np.linalg.norm(tg[s][k]-q[k])>.30 for k in K_]
+                for j in range(nk-1):
+                    a_,b_=K_[j],K_[j+1];dv=tg[s][b_]-tg[s][a_];L_=np.linalg.norm(dv)
+                    if b_-a_<6 or L_<.12 or not(free[j] and free[j+1]):continue
+                    w_=ii[a_:b_]==j;m_=(tg[s][a_]+tg[s][b_])/2-(P3[a_]+P3[b_])/2;m_=m_*[1,.35,1];m_=m_-dv*(m_@dv)/L_**2;f_=np.arange(a_,b_)
+                    if np.linalg.norm(m_)>.05:tg[s][f_]+=nrm(m_)*np.sin(np.pi*e[a_:b_])[:,None]**2*min(.13*L_,.075)*w_[:,None]
         po[s]=dpath('e'+s)
     Lk=[]
     for i in range(n):
         hdp=P3[i]+C[i]@np.array([0,.40,.06]);v=[]
         for k in((ii[i],) if nk==1 else (ii[i],ii[i]+1)):
             l=S[k]['look'];v.append(nrm(look[min(i,len(look)-1)]-hdp) if l=='ball' and look is not None else np.array([0,0,1.]) if l=='ball' else nrm(np.array(l[1:],float)-hdp) if l[0]=='w' else nrm(dirn(l,yaw[i],C[i])))
-        w=0 if nk==1 else ss(min(1,u[i]*1.25));f=nrm(v[0]*(1-w)+v[-1]*w) if v[0]@v[-1]>-.8 else (v[-1] if w>.5 else v[0]);Lk.append(f)
+        w=0 if nk==1 else ss(min(1,max(u[i]*1.25,(i/FPS-T[ii[i]]+.02)/.42)));f=nrm(v[0]*(1-w)+v[-1]*w) if v[0]@v[-1]>-.8 else (v[-1] if w>.5 else v[0]);Lk.append(f)
     Lk=gf(np.array(Lk),4.4,axis=0,mode='nearest')
     for i in range(n):
         M=BM[i];f=nrm(C[i].T@Lk[i]);az=np.clip(np.arctan2(f[0],f[2]),-1.35,1.35);el=np.clip(np.arcsin(np.clip(f[1],-1,1)),-1.1,1.0);f=C[i]@np.array([np.sin(az)*np.cos(el),np.sin(el),np.cos(az)*np.cos(el)])
