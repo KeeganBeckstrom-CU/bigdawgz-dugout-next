@@ -1,0 +1,20 @@
+/// Steal or Stay: a race between the runner and two throws. Times are in seconds, leads in feet.
+namespace arcade
+
+/// Feet between the bases on a 12U field.
+const BASES: f64 = 70.0
+
+/// How much time the runner beats the tag by going to second; below zero he is out.
+/// `jump` is how long after the pitcher's first move he left, `slide` how far from the perfect
+/// slide spot he went down, in feet (negative is too soon).
+pub fn steal_margin(lead: f64, jump: f64, slide: f64, delivery: f64, pop: f64, speed: f64) -> f64 {
+    let run = jump + 0.35 + (BASES - lead) / speed
+    let cost = if slide < 0.0 { 0.0 - slide * 0.05 } else { slide * 0.035 }
+    let clean = if std.f64.abs(slide) <= 1.5 { 0.08 } else { 0.0 }
+    delivery + pop + clean - run - std.f64.min(cost, 0.45)
+}
+
+/// How much time the runner beats a pickoff by diving back to first.
+pub fn back_margin(lead: f64, react: f64, throw: f64) -> f64 {
+    throw - react - lead / 21.0
+}

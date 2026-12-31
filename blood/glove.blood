@@ -1,0 +1,40 @@
+/// Gold Glove: hops, dives and where the throw goes.
+namespace arcade
+
+/// Fills `out` with (across %, down %, hop height %) for a grounder that heads for `aim` and ends
+/// at `spot`. When those differ it takes a bad hop at `turn` (0 to 1) of the way in.
+pub fn grounder(aim: f64, spot: f64, turn: f64, hops: f64, mut out: [f64]) {
+    let n = out.len() / 3
+    if n < 2 { return }
+    for i in 0..n {
+        let t = i.to_f64() / (n - 1).to_f64()
+        let bent = if t <= turn { 0.0 } else { (t - turn) / (1.0 - turn) }
+        out[i * 3] = 49.0 + (aim - 49.0) * t + (spot - aim) * bent
+        out[i * 3 + 1] = 41.0 + 38.0 * t
+        let hop = std.f64.abs(std.f64.sin(t * 3.141592653589793 * hops)) * (6.0 - t * 4.0)
+        let kick = if spot != aim && t > turn { std.f64.sin(bent * 3.141592653589793) * 9.0 } else { 0.0 }
+        out[i * 3 + 2] = std.f64.max(hop, kick)
+    }
+}
+
+/// What the glove did: 0 through, 1 clean, 2 diving stop. `dive` is -1 left, 0 none, 1 right.
+pub fn fielded(at: f64, ball: f64, reach: f64, dive: f64) -> u32 {
+    let gap = ball - at
+    if std.f64.abs(gap) <= reach { return if dive == 0.0 { 1 } else { 2 } }
+    if dive != 0.0 && gap * dive > 0.0 && std.f64.abs(gap) <= reach + 17.0 { return 2 }
+    0
+}
+
+/// The best base to throw to (1, 2, 3, or 4 for home).
+pub fn best_base(first: bool, second: bool, third: bool, outs: u32, infield_in: bool) -> u32 {
+    if outs >= 2 { return if first { 2 } else { 1 } }
+    if first && second && third { return 4 }
+    if first { return 2 }
+    if third && infield_in { return 4 }
+    1
+}
+
+/// Seconds the relay beats the batter to first by, when the pivot was `late` seconds off.
+pub fn relay_margin(late: f64, dove: bool, level: u32) -> f64 {
+    0.3 - std.f64.abs(late) - if dove { 0.06 } else { 0.0 } - level.to_f64() * 0.04
+}

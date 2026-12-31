@@ -1,0 +1,66 @@
+/* The new versions of Home Run Derby, Steal or Stay, Ace and Gold Glove (next.js) */
+.pkmode a{display:flex;flex-direction:column;align-items:center;gap:1px;padding:9px 6px;border-radius:16px;background:rgba(40,20,8,.3);box-shadow:inset 0 0 0 2px #a8703f;color:#fbe9cc;text-decoration:none}
+.pkmode a b{font-weight:700;font-size:16px}.pkmode a small{font-weight:500;font-size:12px;color:#ffe3a8}
+.nxrig{position:absolute;pointer-events:none;transform:translateY(-100%);filter:drop-shadow(0 6px 4px rgba(40,20,8,.35))}
+.nxrig img{display:block;width:100%;height:auto}
+.nxp.down{filter:none}
+.nxonfire{animation:nxfl .5s ease-in-out infinite alternate}
+@keyframes nxfl{from{filter:drop-shadow(0 0 5px #ffb52e) drop-shadow(0 -4px 8px #ff6a1e)}to{filter:drop-shadow(0 0 9px #ffe27a) drop-shadow(0 -8px 14px #ff3d1e)}}
+.chipz .nxhot{background:#e8541e;color:#fff}.chipz .nxgh{background:rgba(214,196,255,.94);color:#3b2160}
+.chipz .mph + span{margin-top:0}
+.sbx .k small{white-space:nowrap}
+/* derby */
+.nxzone{position:absolute;border-radius:8px;box-shadow:inset 0 0 0 2px rgba(255,244,220,.75);pointer-events:none}
+.nxpci{position:absolute;z-index:6;aspect-ratio:1.7;transform:translate(-50%,-50%);border-radius:50%;border:3px solid #ffe27a;background:rgba(255,226,122,.16);box-shadow:0 0 0 2px rgba(74,42,20,.6);pointer-events:none}
+.nxpci i{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;background:#ffe27a;box-shadow:0 0 0 2px #4a2a14}
+.nxspot{position:absolute;width:9%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:3px dashed #fff4dc;pointer-events:none}
+.nxspot.off{border-color:#ff6a55}
+.nxring{position:absolute;z-index:3;width:17%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:4px solid #ffe27a;box-shadow:0 0 14px 3px rgba(255,211,90,.8),inset 0 0 12px rgba(255,211,90,.6);pointer-events:none;animation:nxpulse .9s ease-in-out infinite alternate}
+@keyframes nxpulse{to{transform:translate(-50%,-50%) scale(1.14);opacity:.7}}
+.fworld .nxring{width:14%}
+.nxworld{transform-origin:0 0}
+.nxghost{opacity:.6;width:2.4%!important;background:#b9a2f2!important}
+.nxworld .ball{width:2.4%}
+.nxfireball{box-shadow:0 0 10px 5px #ff8a3d,0 0 20px 9px rgba(255,80,20,.6)}
+.trail.hot{background:#ff7a2e}
+.nxworld .trail{width:1.6%}
+.nxslow::after{content:"";position:absolute;inset:0;z-index:8;pointer-events:none;box-shadow:inset 0 0 70px 24px rgba(30,14,4,.7)}
+/* steal */
+.nxcam{position:absolute;inset:0;transform-origin:0 0}
+.nxcam > .bgi{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.nxbag{position:absolute;width:11%;aspect-ratio:2.1;transform:translate(-50%,-50%);background:#fff4dc;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.nxpatch{position:absolute;width:17%;aspect-ratio:2.6;transform:translate(-50%,-50%);border-radius:50%;background:rgba(255,211,90,.6);box-shadow:0 0 0 3px #ffe27a}
+.nxlens{position:absolute;right:4%;top:14%;z-index:7;width:31%;text-align:center;pointer-events:none}
+.nxlens div{position:relative;width:100%;aspect-ratio:1;border-radius:50%;overflow:hidden;background:#d98a48;box-shadow:0 0 0 4px #5a3418,0 0 0 7px #ffd35a,0 8px 16px rgba(40,20,8,.45)}
+.nxlens img{position:absolute;bottom:8%;left:50%;height:170%;width:auto;margin-left:-31%}
+.nxlens img.kick{margin-left:-39%}.nxlens img.release{height:135%;margin-left:-52%}
+.nxlens span{display:inline-block;margin-top:9px;padding:3px 10px;border-radius:999px;background:rgba(59,36,20,.9);font-weight:600;font-size:12.5px;white-space:nowrap}
+.nxflinch{animation:nxsh .16s linear 3}
+@keyframes nxsh{50%{margin-left:1.6%}}
+.nxsteal .coach{top:14%}
+.nxdust{position:absolute;width:12px;height:12px;border-radius:50%;background:rgba(226,170,110,.85);pointer-events:none;z-index:4;animation:nxdu .85s ease-out forwards}
+@keyframes nxdu{to{transform:translate(var(--dx),var(--dy)) scale(2.2);opacity:0}}
+/* ace */
+.nxmind{position:absolute;right:3%;top:37%;z-index:7;width:39%;padding:8px 11px;border-radius:16px;background:rgba(59,36,20,.9);box-shadow:inset 0 0 0 2px #a8703f;opacity:0;transition:opacity .2s;pointer-events:none}
+.nxmind.on{opacity:1}.nxmind.hot{box-shadow:inset 0 0 0 2.5px #ff8a3d}
+.nxmind b{display:block;font-weight:600;font-size:13px;line-height:1.2}
+.nxmind span{display:flex;align-items:center;gap:6px;margin-top:5px}
+.nxmind small{width:62px;font-size:12px;font-weight:500;color:#ffe3a8}
+.nxmind i{flex:1;height:8px;border-radius:6px;background:#1f130a;overflow:hidden}
+.nxmind u{display:block;height:100%;border-radius:6px;background:#c9905a}
+.nxmind .top u{background:#ffd35a}.nxmind.hot .top u{background:#ff6a3d}
+/* glove */
+.nxp.dive{transition:left .22s ease-out}
+.nxp.dive img{transition:transform .18s ease-out}
+.nxring.closing{z-index:8;animation:nxclose var(--close) linear forwards;border-color:#fff4dc}
+@keyframes nxclose{from{transform:translate(-50%,-50%) scale(3)}to{transform:translate(-50%,-50%) scale(.8)}}
+/* arcade page */
+.nxtry{margin:18px 0 16px}
+.nxtry .cards{margin-top:0}
+.nxtry a.nxcard{position:relative;display:flex;flex-direction:column;gap:3px;padding:12px;border-radius:18px;color:#fbe9cc;text-decoration:none;background:linear-gradient(180deg,#8a5530,#6b3f1e);box-shadow:inset 0 0 0 2.5px #ffd35a,0 6px 14px rgba(40,20,8,.35)}
+.nxtry .nxcard:active{transform:scale(.97)}
+.nxtry .nxcard img{width:52px;height:52px;object-fit:contain}
+.nxtry .nxcard b{font-weight:700;font-size:16.5px;line-height:1.1}
+.nxtry .nxcard small{font-size:13px;line-height:1.3}
+html.simple .nxtry a.nxcard{background:var(--n1,#23160d);box-shadow:none;border:1px solid var(--nl,#a8703f);border-radius:16px;color:inherit}
+@media (prefers-reduced-motion: reduce){.nxring,.nxonfire{animation:none}.nxonfire{filter:drop-shadow(0 0 8px #ff8a1e)}}

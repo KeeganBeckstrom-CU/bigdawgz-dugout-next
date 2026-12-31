@@ -1,0 +1,68 @@
+/// What the web page can call. Everything is a plain number or a list of them.
+namespace arcade
+
+@export("a_contact")
+pub fn a_contact(early: f64, dx: f64, dy: f64, window: f64, reach: f64, mph: f64, mut out: [f64]) {
+    if out.len() < 3 { return }
+    let h = contact(early, dx, dy, window, reach, mph)
+    out[0] = h.ev
+    out[1] = h.la
+    out[2] = h.spray
+}
+
+@export("a_flight")
+pub fn a_flight(ev: f64, la: f64, spray: f64, mut out: [f64]) -> f64 {
+    flight(Hit { ev, la, spray }, mut out)
+}
+
+@export("a_homer")
+pub fn a_homer(feet: f64, target: u32, on_fire: u32) -> u32 { homer_points(feet, target != 0, on_fire != 0) }
+
+@export("a_steal")
+pub fn a_steal(lead: f64, jump: f64, slide: f64, delivery: f64, pop: f64, speed: f64) -> f64 {
+    steal_margin(lead, jump, slide, delivery, pop, speed)
+}
+
+@export("a_back")
+pub fn a_back(lead: f64, react: f64, throw: f64) -> f64 { back_margin(lead, react, throw) }
+
+@export("a_remember")
+pub fn a_remember(mut m: [f64], pitch: u32, row: f64, col: f64) { remember(mut m, pitch.to_u64(), row, col) }
+
+@export("a_expects")
+pub fn a_expects(m: [f64], pitch: u32) -> f64 { expects(m, pitch.to_u64()) }
+
+@export("a_swing")
+pub fn a_swing(m: [f64], pitch: u32, row: f64, col: f64, balls: u32, strikes: u32, level: u32) -> f64 {
+    if m.len() < MEMORY { return 0.0 }
+    swing_chance(m, pitch.to_u64(), row, col, balls, strikes, level)
+}
+
+@export("a_touch")
+pub fn a_touch(m: [f64], pitch: u32, row: f64, col: f64, level: u32) -> f64 {
+    if m.len() < MEMORY { return 0.0 }
+    contact_chance(m, pitch.to_u64(), row, col, level)
+}
+
+@export("a_hit")
+pub fn a_hit(m: [f64], pitch: u32, row: f64, col: f64, level: u32) -> f64 {
+    if m.len() < MEMORY { return 0.0 }
+    hit_chance(m, pitch.to_u64(), row, col, level)
+}
+
+@export("a_grounder")
+pub fn a_grounder(aim: f64, spot: f64, turn: f64, hops: f64, mut out: [f64]) { grounder(aim, spot, turn, hops, mut out) }
+
+@export("a_fielded")
+pub fn a_fielded(at: f64, ball: f64, reach: f64, dive: f64) -> u32 { fielded(at, ball, reach, dive) }
+
+@export("a_base")
+pub fn a_base(first: u32, second: u32, third: u32, outs: u32, infield_in: u32) -> u32 {
+    best_base(first != 0, second != 0, third != 0, outs, infield_in != 0)
+}
+
+@export("a_relay")
+pub fn a_relay(late: f64, dove: u32, level: u32) -> f64 { relay_margin(late, dove != 0, level) }
+
+/// Names every export above so the build keeps them.
+pub fn root() {}
