@@ -49,12 +49,16 @@
   function canvas(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
   var FACE = '"Barlow Condensed","Arial Narrow",Impact,sans-serif', SCRIPT = '"Lobster","Brush Script MT",cursive';
   function fit(g, t, font, size, max) { do { g.font = font.replace('$', size); size -= 2; } while (size > 8 && g.measureText(t).width > max); }
-  function jersey(look, number, name) {
-    var c = canvas(1024, 512), g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-    function put(t, x, y, font, size, max, line) { g.save(); g.translate(x, y); g.scale(1, .667); fit(g, t, font, size, max); g.lineWidth = line; g.strokeStyle = look.ta; g.strokeText(t, 0, 0); g.fillStyle = look.tp; g.fillText(t, 0, 0); g.restore(); }
-    g.save(); g.translate(256, 196); g.rotate(-.09); g.translate(-256, -196); put(look.short, 256, 196, '$px ' + SCRIPT, 104, 262, 6); g.restore();
-    put(String(number), 352, 276, '800 $px ' + FACE, 100, 90, 6);
-    put(name.toUpperCase(), 768, 118, '800 $px ' + FACE, 66, 300, 0.01); put(String(number), 768, 262, '800 $px ' + FACE, 300, 280, 16);
+  /* the front (left half) and back of a jersey. The shirt itself, its trim and the logo on the sleeve are painted in draw.js */
+  function jersey(look, number, name, badge) {
+    var c = canvas(1024, 512), g = c.getContext('2d'), word = ink(look.tp) === '#fff' ? '#ffffff' : '#15121c'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    function put(t, x, y, font, size, max, line) { g.save(); g.translate(x, y); g.scale(1, .667); fit(g, t, font, size, max); if (line) { g.lineWidth = line; g.strokeStyle = look.ta; g.strokeText(t, 0, 0); } g.fillStyle = word; g.fillText(t, 0, 0); g.restore(); }
+    g.save(); g.translate(256, 190); g.rotate(-.1); // the name across the chest, with a tail under it
+    g.beginPath(); g.moveTo(-112, 34); g.quadraticCurveTo(10, 46, 128, 26); g.quadraticCurveTo(20, 62, -112, 34); g.fillStyle = look.ta; g.fill(); put(look.short, 0, 0, '$px ' + SCRIPT, 128, 296, 8); g.restore();
+    put(String(number), 338, 306, '800 $px ' + FACE, 138, 116, 11);
+    if (badge && badge.width) { var k = 142 / Math.max(badge.width, badge.height), w = badge.width * k, h = badge.height * k * .667, e = canvas(1024, 512), q = e.getContext('2d'); // cut out like a stitched patch, with a white edge
+      for (var i = 0; i < 16; i++) q.drawImage(badge, 170 - w / 2 + 6 * Math.cos(i * .3927), 308 - h / 2 + 4 * Math.sin(i * .3927), w, h); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#fff'; q.fillRect(0, 0, 1024, 512); g.drawImage(e, 0, 0); g.drawImage(badge, 170 - w / 2, 308 - h / 2, w, h); }
+    put(name.toUpperCase(), 768, 124, '800 $px ' + FACE, 70, 300, 0); put(String(number), 768, 272, '800 $px ' + FACE, 306, 290, 18);
     return c;
   }
   /* the fans are pictures of 3D people; the lower half of the file says which bits are shirt or cap, to dye in team colors */
@@ -294,7 +298,7 @@
     function rivalCard(p) {
       if (shots[p.id]) return shots[p.id]; var k = club(p), badge = RO.badge(p.team);
       function stand() { var shot = null; try { // no picture (offline, say): the game's own hitter in their uniform
-         draw.picture('jersey', jersey(k, p.num, p.last)); draw.picture('logo', badge); shot = draw.portrait(kit.face, Object.assign({}, state, { team: rgb(k.tp), gold: rgb(k.ta), skin: TINT[p.skin], dark: p.skin > 2 })); } catch (e) {} draw.picture('jersey', jersey(look, me.no, last)); draw.picture('logo', capLogo); return shot; }
+         draw.picture('jersey', jersey(k, p.num, p.last, badge)); draw.picture('logo', badge); shot = draw.portrait(kit.face, Object.assign({}, state, { team: rgb(k.tp), gold: rgb(k.ta), skin: TINT[p.skin], dark: p.skin > 2 })); } catch (e) {} draw.picture('jersey', jersey(look, me.no, last, capLogo)); draw.picture('logo', capLogo); return shot; }
       return shots[p.id] = Promise.all([cardArt(), RO.photo(p.id).catch(stand)]).then(function (r) { var A = r[0], shot = r[1]; return A.ready().then(function () { return shot && A.render(A.list[(p.num + p.first.length) % A.list.length].key, A.photo('rival-' + p.id, shot), { n: p.n, num: p.num, pos: p.pos, yr: new Date().getFullYear() }, A.team({ tp: k.tp, ta: k.ta, name: k.name, logo: badge }), 1.2); }); }).catch(function (e) { if (window.console) console.warn('rival card', e); return null; });
     }
     function bars(p) { return '<dl class="rvb">' + RO.stats.map(function (t) { return '<div><dt>' + t[1] + '</dt><dd><i style="width:' + p[t[0]] + '%"></i></dd><b>' + p[t[0]] + '</b></div>'; }).join('') + '</dl>'; }
@@ -347,7 +351,7 @@
       sheet('<h2>Your hitter</h2><div class="d3row"><span>Bats</span><div class="d3seg"><button data-d="bat:0" aria-pressed="' + !me.lefty + '">Right</button><button data-d="bat:1" aria-pressed="' + !!me.lefty + '">Left</button></div></div>' +
         '<div class="d3row"><span>Number</span><div class="d3num"><button data-d="no:-1" aria-label="Lower number">−</button><b>' + me.no + '</b><button data-d="no:1" aria-label="Higher number">+</button></div></div><div class="d3row"><span>Hitter</span><div class="d3sk">' + SKIN.map(function (c, i) { return '<button data-d="skin:' + i + '" style="background:' + c + '" aria-label="Skin tone ' + (i + 1) + '" aria-pressed="' + (i === me.skin) + '"></button>'; }).join('') + '</div></div><button class="d3go" data-d="home">Done</button>');
     }
-    function dress() { state.skin = TINT[me.skin]; state.dark = me.skin > 2; draw.picture('jersey', jersey(look, me.no, last)); mine = null; store(me); }
+    function dress() { state.skin = TINT[me.skin]; state.dark = me.skin > 2; draw.picture('jersey', jersey(look, me.no, last, capLogo)); mine = null; store(me); }
     el.addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-d]'); if (!b || !draw && b.dataset.d !== 'quit' && b.dataset.d !== 'retry') return; var d = b.dataset.d.split(':'), v = +d[1]; api.S.ctx();
       if (d[0] === 'quit') return quit(); if (d[0] === 'retry') return go();
@@ -362,7 +366,7 @@
       var loaded = loader(menu, look, src), mb = document.querySelector('meta[name="bp-build"]'), art = ['skin1', 'skin2', 'cloth', 'bits', 'grass', 'fans'];
       Promise.all([load(), picture(src), fonts].concat(art.map(function (n) { return picture(HERE + n + '.webp?b=' + (mb ? mb.content : '')); }))).then(function (r) {
         if (gone || !api.alive(tok)) return leave(); logo = r[1]; var pic = {}; art.forEach(function (n, i) { if (!r[3 + i]) throw new Error(n); pic[n] = r[3 + i]; }); var lc = canvas(256, 256); if (logo) { var k = 246 / Math.max(logo.width, logo.height); lc.getContext('2d').drawImage(logo, 128 - logo.width * k / 2, 128 - logo.height * k / 2, logo.width * k, logo.height * k); }
-        capLogo = lc; if (draw) return; draw = new window.Derby3DDraw(cv, { assets: kit.mesh, keep: !!window.__keep, pics: { logo: lc, jersey: jersey(look, me.no, last), coach: jersey(look, 42, 'Coach'), fans: crowd(look, pic.fans), skin1: pic.skin1, skin2: pic.skin2, cloth: pic.cloth, bits: pic.bits, grass: pic.grass, wall: wall(look, logo), led: ribbon(look), sign: sign(look, logo), screen: board(look, logo, { big: 'HOME RUN DERBY', sub: look.name.toUpperCase() }) } });
+        capLogo = lc; if (draw) return; draw = new window.Derby3DDraw(cv, { assets: kit.mesh, keep: !!window.__keep, pics: { logo: lc, jersey: jersey(look, me.no, last, lc), coach: jersey(look, 42, 'Coach', lc), fans: crowd(look, pic.fans), skin1: pic.skin1, skin2: pic.skin2, cloth: pic.cloth, bits: pic.bits, grass: pic.grass, wall: wall(look, logo), led: ribbon(look), sign: sign(look, logo), screen: board(look, logo, { big: 'HOME RUN DERBY', sub: look.name.toUpperCase() }) } });
         size(); loaded(function () { if (gone || !draw) return; setup(); prev = performance.now(); raf = requestAnimationFrame(tick);
         window.__d3 = { kit: kit, state: state, draw: draw, advance: advance, start: playRound, hold: function () { cancelAnimationFrame(raf); el.dataset.fixed = 1; }, auto: function (v) { kit.e.d_auto(kit.game, v); }, card: function () { return mine || makeCard(); }, get H() { return H; }, over: roundOver, R: R, meet: function (id) { meet(RO.get(id)); } }; });
       }).catch(sorry);

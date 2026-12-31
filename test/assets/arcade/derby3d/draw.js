@@ -24,7 +24,7 @@
         for(int i=0;i<4;i++){int k=int(aB[i])*3;a+=uB[k]*aW[i];b+=uB[k+1]*aW[i];c+=uB[k+2]*aW[i];}
         vec3 w=vec3(dot(a,p),dot(b,p),dot(c,p));vN=vec3(dot(a.xyz,n),dot(b.xyz,n),dot(c.xyz,n));w.x*=uFlip;vN.x*=uFlip;
         vW=w;vR=p.xyz;vT=aT/4096.;vM=aP.w;vA=aN.w;gl_Position=uVP*vec4(w,1.);}`, LIGHT + `
-      in vec3 vW,vN,vR;in vec2 vT;in float vM,vA;out vec4 o;uniform vec3 uEye,uSkin,uTeam,uGold;uniform sampler2D uJersey,uLogo,uSkinT,uCloth,uBits;uniform highp samplerCube uEnv;uniform float uFlip,uRecv,uBare,uGear;
+      in vec3 vW,vN,vR;in vec2 vT;in float vM,vA;out vec4 o;uniform vec3 uEye,uSkin,uTeam,uGold;uniform sampler2D uJersey,uLogo,uSkinT,uCloth,uBits;uniform highp samplerCube uEnv;uniform float uFlip,uRecv,uBare,uGear,uAway;
       vec3 bump(vec3 n,float h){vec3 a=dFdx(vW),b=dFdy(vW),r1=cross(b,n),r2=cross(n,a);float d=dot(a,r1);vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(d)*n-g);}
       vec3 mapped(vec3 n,vec2 q){vec3 a=dFdx(vW),b=dFdy(vW);vec2 s=dFdx(vT),t=dFdy(vT);float d=s.x*t.y-s.y*t.x;if(abs(d)<1e-14)return n;vec3 T=(a*t.y-b*s.y)/d,B=(b*s.x-a*t.x)/d;T=normalize(T-n*dot(n,T));B=normalize(B-n*dot(n,B));return normalize(n*sqrt(max(1.-dot(q,q),.12))+T*q.x+B*q.y);}
       float ridge(vec2 p){float k=noise(p)*2.-1.;return 1.-abs(k);}
@@ -35,17 +35,18 @@
         if(m==0){vec3 k=texture(uSkinT,uv).rgb;c=k*k*uSkin;wrap=.30;sss=c*vec3(.60,.17,.08)*.34;rough=.50+.14*noise(vR.xy*260.);n=bump(n,noise(vR.xy*900.+vR.z*700.)*.00045*far);
           float sw=smoothstep(.35,.0,c.g)*.0;rough-=sw;}
         else if(m==1){vec3 k=texture(uCloth,uv).rgb;n=mapped(n,(k.xy*2.-1.)*1.75);vec2 q=vec2(vR.x*5.+vR.z*4.+vR.y*3.,vR.y*13.-ax*9.);n=bump(n,(ridge(q)*.0036+ridge(q*2.3+4.)*.0014)*far);cav=mix(.55,1.,k.b);
-          vec2 t=vec2(vR.z<.02?.75-vR.x:.25+vR.x,(vR.y-.85)/.75);vec4 j=texture(uJersey,vec2(uFlip>0.?t.x:(t.x<.5?.5-t.x:1.5-t.x),1.-t.y));j.rgb*=j.rgb;c=vec3(.60,.60,.585);
+          vec2 t=vec2(vR.z<.02?.75-vR.x:.25+vR.x,(vR.y-.85)/.75);vec4 j=texture(uJersey,vec2(uFlip>0.?t.x:(t.x<.5?.5-t.x:1.5-t.x),1.-t.y));j.rgb*=j.rgb;c=uTeam*.92;float torso=smoothstep(.215,.205,ax);c=mix(c,uGold*.9,torso*smoothstep(.030,.028,abs(vR.z-.012)+max(vR.y-1.20,0.)*.22)*step(.10,ax)*step(vR.y,1.335));
           float arm=smoothstep(.205,.225,ax);if(ax<.215)c=mix(c,j.rgb,j.a);
-          vec2 sl=vec2(ax,vR.y)-vec2(.186,1.44);float dn=dot(sl,normalize(vec2(.62,-.78)));c=mix(c,uTeam,smoothstep(.128,.130,dn)*arm);c=mix(c,uGold,arm*smoothstep(.120,.1215,dn)*smoothstep(.1295,.128,dn));
-          float pipe=step(.02,vR.z)*(smoothstep(.0045,.0035,abs(ax-.017)));c=mix(c,uTeam,pipe);
+          vec2 sl=vec2(ax,vR.y)-vec2(.186,1.44);float dn=dot(sl,normalize(vec2(.62,-.78)));c=mix(c,uGold*.9,arm*smoothstep(.108,.1095,dn));c=mix(c,vec3(.62),arm*smoothstep(.1125,.114,dn)*smoothstep(.1215,.120,dn));
+          vec2 pq=vec2(-sign(vR.x)*(vR.z-.004)*uFlip,dn-.050)/.112;if(arm>.5&&dot(sl,vec2(.78,.62))>.0&&length(pq)<.5){float r=length(pq);c=mix(uGold*.9,vec3(.62),smoothstep(.45,.44,r));vec4 l=texture(uLogo,pq/.78+.5);if(r<.42)c=mix(c,l.rgb*l.rgb,l.a);}
+          float pipe=step(.02,vR.z)*(smoothstep(.0045,.0035,abs(ax-.017)))*(ax<.215?1.-j.a:1.);c=mix(c,uGold*.9,pipe);
           if(vR.z>.02){vec2 b=vec2(ax,fract((vR.y-1.03)/.082)-.5);b.y*=.082;float bt=smoothstep(.0062,.0052,length(b));c=mix(c,vec3(.62,.60,.55),bt);n=normalize(n+vec3(0,.6,0)*bt*smoothstep(.003,.006,length(b)));}
-          float neck=length(vec2(ax*.95,(vR.z-.015)*1.05));c=mix(c,uTeam,smoothstep(.100,.096,neck)*step(1.44,vR.y));
+          float neck=length(vec2(ax*.95,(vR.z-.015)*1.05));c=mix(c,uGold*.9,smoothstep(.104,.101,neck)*smoothstep(.092,.095,neck)*step(vR.z<.02?1.505:1.44,vR.y));
           float wv=sin(vR.x*2600.)*sin(vR.y*2600.);c*=1.+.05*wv*clamp(3.-D,0.,1.);rough=.86;f0=.035;wrap=.18;}
         else if(m==2){vec3 k=texture(uCloth,uv).rgb;n=mapped(n,(k.xy*2.-1.)*1.9);vec2 q=vec2(vR.x*7.+vR.z*7.,vR.y*12.+vR.z*5.);n=bump(n,(ridge(q)*.0042*(.5+.5*smoothstep(.75,.5,vR.y))+ridge(q*2.1)*.0014)*far);cav=mix(.6,1.,k.b);
-          c=vec3(.60,.60,.605);float sd=smoothstep(.0125,.0105,abs(vR.z-.012+(.5-vR.y)*.028))*step(.09,ax);c=mix(c,uTeam,sd);c=mix(c,uGold,smoothstep(.0155,.0145,abs(vR.z-.012+(.5-vR.y)*.028))*step(.09,ax)*(1.-sd));
+          c=mix(vec3(.60,.60,.605),vec3(.30,.31,.325),uAway);float sw=abs(vR.z-.012+(.5-vR.y)*.028),sd=smoothstep(.0155,.0135,sw)*step(.09,ax);c=mix(c,uGold*.9,smoothstep(.0225,.0210,sw)*step(.09,ax));c=mix(c,uTeam,sd);
           float dirt=smoothstep(.36,.10,vR.y)*fbm(vR.xy*26.+vR.z*19.);c=mix(c,vec3(.42,.27,.17),dirt*.42);rough=.84;f0=.035;wrap=.18;}
-        else if(m==13){c=vec3(.022,.020,.026);rough=.34;f0=.05;n=bump(n,noise(vec2(vT.x*900.,vT.y*90.))*.0006*far);if(vR.z>.05&&ax<.026){float r=max(ax-.020,abs(vR.y-1.012)-.013);if(r<0.){c=r>-.0045?vec3(.62,.60,.56):vec3(.03);f0=r>-.0045?.75:.05;rough=.25;}}
+        else if(m==13){c=uTeam*.45;rough=.34;f0=.05;n=bump(n,noise(vec2(vT.x*900.,vT.y*90.))*.0006*far);if(vR.z>.05&&ax<.026){float r=max(ax-.020,abs(vR.y-1.012)-.013);if(r<0.){c=r>-.0045?vec3(.62,.60,.56):vec3(.03);f0=r>-.0045?.75:.05;rough=.25;}}
           if(ax>.055&&ax<.062||ax>.12&&ax<.127)c=vec3(.55);}
         else if(m==4){vec3 k=texture(uBits,uv).rgb;float l=dot(k*k,vec3(.4,.4,.2));c=mix(vec3(.012),vec3(.80),smoothstep(.05,.62,l));c=mix(c,uTeam*.8,smoothstep(.02,.07,l)*smoothstep(.22,.10,l)*.55);rough=.42;f0=.05;if(vR.y<.012)c*=.4;}
         else if(m==5){float seam=smoothstep(.06,.0,abs(fract(vR.x*31.+vR.z*17.)-.5));c=mix(uGold*.92,vec3(.80),step(.5,fract(vR.y*17.+vR.z*11.))*.0);float wr=smoothstep(.60,.585,ax*1.0)*.0;c=mix(c,uTeam,wr);c*=.82+.3*fbm(vR.zy*150.);n=bump(n,(noise(vR.zy*420.)*.0007+noise(vR.xz*90.)*.0016)*far);rough=.52;c*=1.-.25*seam;}
@@ -400,7 +401,7 @@ if (!s.blur) glows(1); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.dep
       }
       use('player'); lit(o, s); bind('uCloth', T.cloth, 3); bind('uBits', T.bits, 4); bind('uEnv', env, 5, gl.TEXTURE_CUBE_MAP); gl.bindVertexArray(geo.players);
       function people(list) { list.forEach(function (m) {
-        var g = m.near ? m.mesh : m.far; bind('uLogo', T[m.logo || 'logo'], 1); bind('uJersey', T[m.jersey], 0); bind('uSkinT', m.dark ? T.skin2 : T.skin1, 2); f1('uFlip', m.flip); f1('uRecv', m.lit ? 1 : 0); f1('uBare', m.bare ? 1 : 0); f1('uGear', m.gear ? 1 : 0); v3('uSkin', m.skin); v3('uTeam', m.team); v3('uGold', m.gold);
+        var g = m.near ? m.mesh : m.far; bind('uLogo', T[m.logo || 'logo'], 1); bind('uJersey', T[m.jersey], 0); bind('uSkinT', m.dark ? T.skin2 : T.skin1, 2); f1('uFlip', m.flip); f1('uRecv', m.lit ? 1 : 0); f1('uBare', m.bare ? 1 : 0); f1('uGear', m.gear ? 1 : 0); f1('uAway', m.away ? 1 : 0); v3('uSkin', m.skin); v3('uTeam', m.team); v3('uGold', m.gold);
         gl.uniform4fv(U('uB'), o.subarray(m.at, m.at + 288)); gl.drawElements(gl.TRIANGLES, g[1], gl.UNSIGNED_SHORT, g[0] * 2);
       }); }
       people(s.men);
