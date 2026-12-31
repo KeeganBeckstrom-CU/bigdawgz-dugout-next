@@ -142,7 +142,9 @@ fn aim_bat(g: Game, mut out: [f32]) {
     let y = unit(v3(0.96 * side, 0.13 - 0.42 * clamp(1.0 - g.aim_y, 0.0, 0.6), 0.10))
     let z = unit(cross(y, v3(0.0, 1.0, 0.0)))
     let x = cross(y, z)
-    let at = less(v3(g.aim_x, g.aim_y, PLATE_Z + 0.1), times(y, 0.70))
+    // out of sight when there is nothing to aim
+    let up: f32 = if g.real == 2 { -40.0 } else { g.aim_y }
+    let at = less(v3(g.aim_x, up, PLATE_Z + 0.1), times(y, 0.70))
     let m: [f32; 12] = [x.x, y.x, z.x, at.x, x.y, y.y, z.y, at.y, x.z, y.z, z.z, at.z]
     for i in 0..12 { out[O_AIM + i] = m[i] }
 }
