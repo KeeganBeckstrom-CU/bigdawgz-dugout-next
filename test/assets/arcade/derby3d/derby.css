@@ -81,9 +81,14 @@ body.d3on{overflow:hidden}
 .d3vs span{border-radius:12px;background:rgba(255,255,255,.08);padding:10px 6px}
 .d3vs span.w{background:var(--tm)}
 .d3vs small{display:block;font-size:19px}.d3vs b{font-weight:800;font-size:64px;line-height:1}
-.d3load{text-align:center;font-size:26px}
-.d3load i{display:block;width:180px;height:5px;border-radius:3px;margin:14px auto 0;background:linear-gradient(90deg,transparent,var(--ac),transparent) 0/60% 100% no-repeat rgba(255,255,255,.12);animation:d3l 1.1s linear infinite}
-@keyframes d3l{from{background-position:-150% 0}to{background-position:250% 0}}
+.d3m.d3ld{display:block;padding:0;overflow:hidden;background:var(--tm)}
+.ldb{position:absolute;left:0;right:0;top:50%;height:min(34vw,170px);transform:translateY(-50%);background:var(--dk)}
+.ldb i,.ldr{position:absolute;inset:0;transition:transform 2.4s cubic-bezier(.15,.6,.3,1);will-change:transform}
+.ldb i{background:var(--ac);transform:translateX(-112%)}.ldr{transform:translateX(-24%)}
+.ldb img{position:absolute;left:0;top:50%;height:148%;max-width:62vw;object-fit:contain;transform:translate(-50%,-50%)}
+.ldb.run i{transform:translateX(-36%)}.ldb.run .ldr{transform:translateX(64%)}
+.ldb.out i,.ldb.out .ldr{transition:transform .5s cubic-bezier(.5,0,.8,.5)}.ldb.out i{transform:translateX(0)}.ldb.out .ldr{transform:translateX(140%)}
+@media (prefers-reduced-motion:reduce){.ldb i,.ldr{transition:none}.ldb.run i{transform:translateX(-50%)}.ldb.run .ldr{transform:translateX(50%)}}
 .d3ff,.d3sw{pointer-events:none;opacity:0;position:absolute;border:0;cursor:pointer;transition:opacity .15s,transform .12s}
 .d3ff{left:12px;bottom:calc(env(safe-area-inset-bottom) + 14px);width:96px;height:96px;border-radius:50%;background:rgba(12,10,28,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:18px!important;touch-action:manipulation}
 .d3ff.on{opacity:1;pointer-events:auto}.d3ff.go{background:var(--ac);color:#1c1030!important}
