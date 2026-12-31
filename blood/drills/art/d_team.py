@@ -80,8 +80,9 @@ def flip_keys(c,t,x,z,d,feet,style='palm',G=None,follow=.5,low=0):
         h0=hip+[0,.20,0]-d*.08+np.array([0,0,.26]);h1=hip+[0,.24,0]+d*.44+np.array([0,0,.20]);h2=hip+[0,.27,0]+d*.50+np.array([0,0,.16]);o0=(W_(d*.4+np.array([0,-.2,.9])),W_(d+np.array([0,0,-.1])));o1=(W_(d*.5+np.array([0,-.5,.6])),W_(d));o2=(W_(d*.8+np.array([0,-.5,.4])),W_(d*.6+np.array([0,-.8,0])));e=(-1,.6,.0)
     if style=='back':b0=b;b=lambda **k:b0(**{**dict(yaw=yw*.12,eR=e,look=W_(np.array([hip[0],1.0,hip[2]])+d*3)),**k})
     E_=dict(eR=e) if style!='back' else {}
+    if style=='palm':E_.update(hL=W_(hip+[0,-.02+low*.3,0]+d*.22-rt*.12),oL=(W_(d*.75+np.array([0,-.65,0])),W_(rt+np.array([0,.25,0])-d*.3)),eL=(.9,.1,-.5))     # glove tucked by the front hip, out of the way
     n1=hip+d*follow;ff=dict(fL=tuple(np.array(fl)+d*follow*(1.25 if (np.array(fl)-fr)@d<0 else .35)),fR=tuple(np.array(fr)+d*follow*(1.25 if (np.array(fl)-fr)@d>=0 else .35)))
-    return [K(t-.22,b(hR=W_(h0),oR=o0,**E_)),K(t,b(hR=W_(h1),oR=o1,**E_)),K(t+.12,b(hR=W_(h2),oR=o2,sR='open',**E_)),K(t+.62,b(**{**dict(hip=tuple(n1+[0,.08,0]),pitch=12,bend=10,hR=W_(n1+[0,.40,0]+d*.40+rt*.12),oR=o2,sR='relax',yaw=yw*.7,**ff),**E_}),first='L' if (np.array(fl)-fr)@d<0 else 'R')]
+    return [K(t-.22,b(hR=W_(h0),oR=o0,**E_)),K(t,b(hR=W_(h1),oR=o1,**E_)),K(t+.12,b(hR=W_(h2),oR=o2,sR='open',**E_)),K(t+.62,b(**{**dict(hip=tuple(n1+[0,.08,0]),pitch=12,bend=10,hR=W_(n1+[0,.40,0]+d*.40+rt*.12),oR=o2,sR='relax',yaw=yw*.7,**ff),**{**E_,**(dict(hL=W_(n1+[0,.10,0]+d*.22-rt*.14)) if style=='palm' else {})}}),first='L' if (np.array(fl)-fr)@d<0 else 'R')]
 def base_man(c,T,x,z,deg,seed=6,h=1.1,style=None,no=12):
     """comes to the bag and shows two hands"""
     return catcher_of(c,T,h,seed=seed).move(x=x,z=z,deg=deg)
@@ -99,7 +100,7 @@ def f9b():return flipplay('back',(-1,.0),2.6,('Second base: field it out front w
 @clip('v37','Power Flip From Second')
 def v37():
     x=.95;pre=[K(0,P(READYG,0,-.6)),K(.35,P(READYG,0,-.6)),K(1.30,P(FOREH,x,0,tL=40),first='R'),K(1.6,P(FOREH,x,0,tL=40))]
-    return flipplay('dart',(-1,.05),4.4,('You’re moving away from the base. Reach and field it.','Stay low. Push off your left leg and dart your fingers at your partner’s chest.','Quick and firm, not a lob. 8 reps.'),((x+.30,0,.18),(x-.42,0,.05)),pose=FOREH,x=x,pre=pre,skin=0,low=.10,fl=.34,follow=.5,t=.78,az=(36,0),az3=(-8,20),up=.34)
+    return flipplay('dart',(-1,.05),4.4,('You’re moving away from the base. Reach and field it.','Stay low. Push off your left leg and dart your fingers at your partner’s chest.','Quick and firm, not a lob. 8 reps.'),((x+.30,0,.18),(x-.42,0,.05)),pose=FOREH,x=x,pre=pre,skin=0,low=.10,fl=.34,follow=.5,t=.78,az=(36,0),az3=(162,-34),up=.34)
 @clip('v36','Palm-Up Flip')
 def v36():
     # three in a triangle; each catches, points a foot, flips and follows
@@ -107,7 +108,7 @@ def v36():
     def one_(c,seed):
         # facing +z; the toss comes from +30 on one side, the flip goes to -30
         sr=np.radians(30);frm=np.array([np.sin(sr),0,np.cos(sr)]);to=np.array([-np.sin(sr),0,np.cos(sr)]);b=P(READYG,0,0,hip=(0,.70,-.04),pitch=14,bend=12,hL=(.12,.98,.36),hR=(-.10,.96,.36));g=P(CATCH,0,0,20,hip=(0,.70,0),hL=(.05,1.02,.44),hR=(-.07,1.0,.42),look=('w',*(frm*2+[0,1.0,0])))
-        rel=c+hold_;ks=[K(0,b),K(max(.05,c-.4),b),K(c,g),K(c+.12,g,sL='g_mid',hL=(.05,.95,.34),hR=(-.03,.95,.34)),K(c+.42,P(UPB,0,0,hip=(0,.66,-.02),look=('w',*(to*2+[0,1.0,0]))))]+flip_keys(c,rel,0,0,(to[0],to[2]),((-.06,0,.42),(-.14,0,-.08)),'palm',follow=.30)
+        rel=c+hold_;ks=[K(0,b),K(max(.05,c-.4),b),K(c,g),K(c+.12,g,sL='g_mid',hL=(.05,.95,.34),hR=(-.03,.95,.34)),K(c+.42,P(UPB,0,0,hip=(0,.66,-.02),look=('w',*(to*2+[0,1.0,0]))))]+flip_keys(c,rel,0,0,(to[0],to[2]),((-.06,0,.42),(-.14,0,-.08)),'palm',follow=.30,low=-.09)
         ks+=[K(rel+1.25,b)];ks.append(K(max(T,ks[-1][0]+.1),b));return cut(keys(*ks,off=GO,seed=seed),0,T),rel
     cs=[c0+per*i for i in range(3)];acts=[]
     for i in range(3):
@@ -119,6 +120,6 @@ def v36():
     B.fly(c0-fl,c0,p0=fr,rps=.4)
     for i in range(2):B.fly(seq[i][1],seq[i+1][0],rps=.4)
     e=min(T-.02,seq[2][1]+fl);B.fly(seq[2][1],e,A[0].hand('L',POCKET)[int(e*FPS)],rps=.4);B.held(e,T,A[0],'L',off=POCKET);B.off_(0,c0-fl)
-    return dict(men=[MAN(A[0],skin=1),MAN(A[1],no=12,skin=0),MAN(A[2],no=4,skin=2)],things=[B],floor='dirt',shots=[S(c0-.35,c0+.55,4.4,62,'Three players in a triangle. Catch the toss with two hands.',SLOW,el=9,who=[0]),S(c0+.5,acts[0][1]+.4,5.6,-64,'Point your front foot at your target. Flip it palm up, chest high.',SLOW,el=9,who=[0],hold=.5,trail=dict(p=path(A[0]),t=(acts[0][1]-.2,acts[0][1]+.1))),S(c0-.4,seq[2][1]+.6,None,24,'Follow your flip. Then the next player goes.',FULL,el=16),S(c0-.4,c0+2.2,None,70,'Follow your flip. Then the next player goes.',FULL,el=14)])
+    return dict(men=[MAN(A[0],skin=1),MAN(A[1],no=12,skin=0),MAN(A[2],no=4,skin=2)],things=[B],floor='dirt',shots=[S(c0-.35,c0+.55,4.4,62,'Three players in a triangle. Catch the toss with two hands.',SLOW,el=9,who=[0]),S(c0+.5,acts[0][1]+.4,5.6,-146,'Point your front foot at your target. Flip it palm up, chest high.',SLOW,el=9,who=[0],hold=.5,trail=dict(p=path(A[0]),t=(acts[0][1]-.2,acts[0][1]+.1))),S(c0-.4,seq[2][1]+.6,None,24,'Follow your flip. Then the next player goes.',FULL,el=16),S(c0-.4,c0+2.2,None,70,'Follow your flip. Then the next player goes.',FULL,el=14)])
 if __name__=='__main__':
     import sys;build(sys.argv[1:])

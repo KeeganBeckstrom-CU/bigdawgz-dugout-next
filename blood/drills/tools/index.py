@@ -4,9 +4,11 @@ H=os.path.dirname(os.path.abspath(__file__));R=H+'/../../../test/';D=json.load(o
 ORDER=['throw','pitch','hit','field','of','catch','run','arm','ath','fun'];o=[]
 for f in glob.glob(R+'assets/drill3d/clips/*.json'):
     j=json.load(open(f));d=D['drills'][j['drill']];b=open(f[:-5]+'.bin','rb').read();o.append(dict(id=j['id'],d=j['drill'],n=j['name'],l=j['len'],c=d['c'],v='%x'%(zlib.crc32(b+json.dumps(j['steps']).encode())&0xffffff),**({'note':N[j['id']]} if j['id'] in N else {})))
+for x in o:
+    # a video that held several drills, or steps that only said "follow the video": this clip gets its own steps
+    if x['id']!=x['d'] or x['id'] in ('a6','a8'):x['steps']=list(dict.fromkeys(q[2] for q in json.load(open(R+'assets/drill3d/clips/%s.json'%x['id']))['steps']))+(['5 throws, medium effort.'] if x['id']=='a6' else [])
 key=lambda x:(ORDER.index(x['c']) if x['c'] in ORDER else 99,x['d'][0],int(''.join(q for q in x['d'] if q.isdigit())),x['id']);o.sort(key=key);use={x['d'] for x in o};cnt={}
 for x in o:cnt[x['d']]=cnt.get(x['d'],0)+1
 left=[dict(id=k,n=v['n'],v=v['v']) for k,v in D['drills'].items() if v['v'] and k not in use];none=[dict(id=k,n=v['n']) for k,v in D['drills'].items() if not v['v'] and k not in use]
-json.dump
 open(R+'drill-review/clips.js','w').write('window.DR='+json.dumps(dict(cat={k:D['cat'][k] for k in ORDER},clips=o,drills={k:dict(n=D['drills'][k]['n'],steps=D['drills'][k]['steps'],cues=D['drills'][k]['cues'],eq=D['drills'][k]['eq'],v=D['drills'][k]['v']) for k in use},left=left,none=none),ensure_ascii=False,separators=(',',':'))+';\n')
 print(len(o),'clips for',len(use),'drills; left alone',[x['id'] for x in left],'no video, no clip',[x['id'] for x in none])

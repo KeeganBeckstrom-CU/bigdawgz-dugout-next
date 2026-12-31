@@ -63,8 +63,12 @@ def p9():
     fb=keys(K(0,P(GDN,sL='g_mid',sR='ball')),K(.7,P(UPB,sR='ball')),K(1.3,P(STAND,hR=(-.18,.9,.24),sR='ball',yaw=30)),K(1.75,P(STAND,hR=(-.24,.66,-.1),sR='ball',yaw=20,fL=(.12,0,.26))),K(2.0,P(STAND,hR=(-.05,.92,.44),oR=((0,-.1,1),(0,1,.2)),sR='ball',yaw=14,fL=(.12,0,.26))),K(2.15,P(STAND,hR=(-.04,1.2,.44),sR='open',yaw=14,fL=(.12,0,.26))),K(3.4,P(STAND,yaw=14,fL=(.12,0,.26))),off=GO).move(x=2.4,z=5.2,deg=-32)
     P_,M=R_.fk();t=np.arange(n)/FPS;w=ss((t-1.6)/.35)*ss((3.1-t)/.3);g=P_[:,3]+np.array([.38,.12,.10]);gc=R_.hand('L',POCKET);a=refit(R_,hL=(g,None,w),off=GO);a.shape=shapes(n,[(0,'g_mid'),(1.8,'g_open'),(c+.06,'g_mid')],[(0,'relax')]);B=Thing('ball',n);B.held(0,2.0,fb,'R');B.held(c,a.T,a,'L',pocket=True);B.fly(2.0,c,rps=1)
     return dict(men=[MAN(a,skin=2),MAN(fb,no=3,skin=0)],things=[B,at('base',0,0,8.2)],floor='dirt',chalk=[[.24,-3,.24,8.0]],shots=[S(0,1.5,5,-66,'Ball to the right side? Sprint on a direct angle toward first.',SLOW,el=10,who=[0],follow=(0,0,.4),room=1.1),S(1.4,2.55,6,-60,'Show your glove. Take the throw early and touch the inside of the bag.',SLOW,el=10,who=[0],follow=(.3,.05,.3),room=1.35),S(2.4,3.3,2.6,-60,'Get out of the runner’s way, ready to throw.',SLOW,el=10,who=[0],follow=True,room=1.15),S(0,3.3,None,-155,'Direct angle, full sprint.',FULL,el=14,who=[0],follow=(.5,.1,1.4),room=1.7)])
-@clip('p11','Pitch Grips and Backspin Flips')
-def p11():
+# two drills in one video, so two clips
+@clip('p11a','Find Your Pitch Grips','p11')
+def p11a():return grips(0)
+@clip('p11b','Backspin Flips on Your Back','p11')
+def p11b():return grips(1)
+def grips(which):
     g=lambda s:P(STAND,sL='relax',hL=(.20,.84,.10),sR=s,**SHOW);k=keys(K(0,g('ball')),K(1.4,g('ball')),K(1.7,g('two')),K(3.0,g('two')),K(3.3,g('change')),K(4.6,g('change')));n1=k.T
     LY=BOX(hip=(0,.125,0),pitch=-88,bend=2,fL=(.12,0,.48),fR=(-.12,0,.48),tL=4,tR=-4,kL=(.1,1,.2),kR=(-.1,1,.2),hL=('w',.30,.05,-.10),hR=('w',-.13,.52,-.36),oR=(('w',0,1,.1),('w',0,-.1,1)),eR=('w',-.6,0,.8),sL='relax',sR='ball',look='ball')
     r=.7;ks=[K(0,LY)]
@@ -72,7 +76,9 @@ def p11():
     f=lambda lk:keys(*ks,look=lk);B0=np.repeat([[-.13,1.0,-.36]],10,0);l=f(B0);A=join(k,l,mix=.02);B=Thing('ball',A.n);d=A.T-l.T;B.held(0,d+r,A);T2=Thing('ball',A.n).held(1.55,3.05,A,q=R.from_rotvec(HF['R'][3]*np.pi/2).as_quat());m_=slice(int(1.55*FPS),int(3.05*FPS));B.q[m_]=T2.q[m_]
     for i in range(2):t=d+i*1.5;B.held(t+1.36,min(A.T,t+1.5+r),A);B.fly(t+r,t+1.36,rps=9,spin=(1,0,0))
     s=A.hand('R',FBALL['R'])[60];kw=dict(el=34,at=tuple(s),dist=.95,fov=17,drift=8)
-    return dict(men=[dict(a=A,hat='none',skin=0)],things=[B],set='room',shots=[S(0,1.4,3,8,'Four-seam: two fingers across the horseshoe seam.','Four-seam',**kw),S(1.6,3.0,3,8,'Two-seam: fingers along the narrow seams.','Two-seam',**kw),S(3.2,4.5,3,8,'Changeup: middle fingers on top, deeper in the hand.','Changeup',**kw),S(d+.1,d+1.45,4,-70,'Lie on your back and flick it straight up. Watch for clean backspin.',SLOW,el=10,balls=True),S(d+.05,d+2.9,None,-40,'20 flips.',FULL,el=14,balls=True)])
+    if which==0:G=[S(0,1.4,4,8,'Four-seam: two fingers across the horseshoe seam.','Four-seam',**kw),S(1.6,3.0,4,8,'Two-seam: fingers along the narrow seams.','Two-seam',**kw),S(3.2,4.5,4,8,'Changeup: middle fingers on top, deeper in the hand.','Changeup',**kw),S(0,4.5,None,12,'Now find all three without looking.',FULL,el=8,at=(0,1.0,.1),dist=2.6,fov=26)]
+    else:G=[S(d+.1,d+1.45,5,-70,'Lie on your back. Hold a four-seam grip above your chest.',SLOW,el=10,balls=True),S(d+.1,d+1.45,5,-20,'Flick it straight up off your fingertips. Watch the seams for clean backspin.',SLOW,el=16,balls=True),S(d+.05,d+2.9,None,-52,'It should come straight back to your hand. 20 flips.',FULL,el=14,balls=True)]
+    return dict(men=[dict(a=A,hat='none',skin=0 if which==0 else 1)],things=[B],set='room',shots=G)
 @clip('v19','Downhill Stride: Land in a Line')
 def v19():
     a=pa((.45,2.25,3.6),(2.25,2.251,.4));a.root=a.root.copy();P_,M=a.fk();t=np.arange(a.n)/FPS;r=ramp((.45,2.25,3.6),(2.25,2.251,.4));up=.17*(1-ss((r-1.25)/.33));f=P_[:,BI('footR')]+np.c_[0*t,.17*(1-ss((r-1.68)/.4)),0*t];l=P_[:,BI('footL')]+np.c_[0*t,.17*(1-ss((r-1.2)/.36)),0*t];a=refit(a,feet={'L':l,'R':f},hips=a.root+np.c_[0*t,up,0*t])
@@ -97,7 +103,7 @@ def v20():
 def split_hold(id,name,say,mk,skin=0,**kw):
     @clip(id,name)
     def f():
-        ks,r,lead=mk();a=throw(keys(*ks,off=GO),r,lead,kw.get('end',.9),ramp=kw.get('ramp',(.3,.4)));return deliver(a,say,z=kw.get('z',9),fl=kw.get('fl',.42),skin=skin,rubber=False,split=r-kw.get('cut',.55),secs=kw.get('secs',(5,5.6)),az=kw.get('az',(-80,-86)),catch=False,things=[at('net',0,0,kw.get('z',9)+.1,180)],target=(0,.95),dirt=[])
+        ks,r,lead=mk();a=throw(keys(*ks,off=GO),r,lead,kw.get('end',.9),ramp=kw.get('ramp',(.3,.4)));T=min(a.T,r+1.0);d=deliver(a,say,z=kw.get('z',9),fl=kw.get('fl',.42),skin=skin,rubber=False,split=r-kw.get('cut',.55),secs=kw.get('secs',(5,5.6)),az=kw.get('az',(-80,-86)),catch=False,shots=None,things=[at('net',0,0,kw.get('z',9)+.1,180)],target=(0,.95),dirt=[]);d['shots'][-1]=S(0,T,None,-22,say[2],FULL,el=8,who=[0]);return d
 T_ARMS=dict(hL=(.50,1.10,.12),hR=(-.36,1.22,-.10),oR=((.2,1,.2),(0,.1,-1)),eR=(-1,.05,-.1),oL=None)
 SP=lambda **k:sideways(**{**dict(fR=(0,0,-.40),fL=(.02,0,.42),tL=-6,tR=-80,hip=(0,.665,.02),yaw=-76),**k})
 def _v22():

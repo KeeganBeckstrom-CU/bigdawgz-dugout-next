@@ -37,8 +37,8 @@ def rally(pl,z,base,kind='roll',bare=False,flight=.5,back=.42,hold=.55,ball='bal
     for i,p in enumerate(pl):
         bs=base[i] if isinstance(base,list) else base;r=t;c=r+flight;cs.append(c);o=c+hold;rs.append(o);bk=o+back;ev.append((r,bk));nx=base[min(i+1,len(pl)-1)] if isinstance(base,list) else base
         u={**p,'hip':(p['hip'][0]*.7,min(p['hip'][1]+.10,.8),p['hip'][2]),'pitch':p['pitch']*.7,'bend':p['bend']*.7,'yaw':p['yaw']*.3,'look':(0,-.1,1),'oL':UPB['oL'],'hL':(.08,tossh-.04,.24),'sL':'g_mid' if not bare else 'relax','hR':(-.04,tossh,.27),'oR':None,'sR':'ball','eR':(-1,-.3,-.3)}
-        ks+=[K(r+.06,bs),K(c-.05,p),K(c,p),K(c+.09,p,sL='g_mid' if not bare else p['sL'],sR='ball' if bare else p['sR']),K(o-.22,u,hR=(-.14,tossh-.05,.12)),K(o,u,hR=(-.08,tossh+.02,.46),oR=((0,-.1,1),(0,1,.2))),K(o+.12,u,hR=(-.07,tossh+.18,.50),oR=((0,.5,1),(0,1,-.3)),sR='open'),K(o+.42,nx)];t=bk+gap
-    T=ks[-1][0]+T_;ks.append(K(T,ks[-1][1]));T=max(T,ev[-1][1]+.3);ks.append(K(T+.01,ks[-1][1]));off=None if bare else GO;sd='R' if bare else 'L';pk=FBALL['R'] if bare else POCKET;G=keys(*ks,off=off,look=np.repeat([[0,.05,2.]],2,0));H=face(keys(*helper2(ev,T,up=up),seed=3),z);n=G.n;B=Thing(ball,n);la=G.hand(sd,pk)
+        ks+=[K(r+.06,bs),K(c-.05,p),K(c,p),K(c+.09,p,sL='g_mid' if not bare else 'ball' if bare=='L' else p['sL'],sR='ball' if bare and bare!='L' else p['sR']),K(o-.22,u,hR=(-.14,tossh-.05,.12)),K(o,u,hR=(-.08,tossh+.02,.46),oR=((0,-.1,1),(0,1,.2))),K(o+.12,u,hR=(-.07,tossh+.18,.50),oR=((0,.5,1),(0,1,-.3)),sR='open'),K(o+.42,nx)];t=bk+gap
+    T=ks[-1][0]+T_;ks.append(K(T,ks[-1][1]));T=max(T,ev[-1][1]+.3);ks.append(K(T+.01,ks[-1][1]));off=None if bare else GO;sd='L' if bare=='L' or not bare else 'R';pk=(FBALL['L'] if bare=='L' else FBALL['R']) if bare else POCKET;G=keys(*ks,off=off,look=np.repeat([[0,.05,2.]],2,0));H=face(keys(*helper2(ev,T,up=up),seed=3),z);n=G.n;B=Thing(ball,n);la=G.hand(sd,pk)
     def fill(a):
         prev=0
         for (r,bk),c,o in zip(ev,cs,rs):
@@ -46,7 +46,8 @@ def rally(pl,z,base,kind='roll',bare=False,flight=.5,back=.42,hold=.55,ball='bal
             if kind=='roll':u=l-q;u[1]=0;D=np.linalg.norm(u);u/=D;g=q+u*min(.5,D*.3);g[1]=.037;B.fly(r,r+.1,g,rps=2);B.roll(r+.1,c,l,hop=hop)
             elif kind=='bounce':u=q-l;u[1]=0;D=np.linalg.norm(u);u/=D;b=l+u*min(bz*.4,.3);b[1]=.037;k=.78;B.fly(r,r+(c-r)*k,b,rps=2);B.fly(r+(c-r)*k,c,l,rps=3)
             else:B.fly(r,c,l,rps=2)
-            if bare:B.held(c,o,a,'R')
+            if bare=='L':B.held(c,o-.34,a,'L');B.held(o-.34,o,a,'R');B.swap(c+.10,o-.24,a,'L',a,'R',oa=FBALL['L'])
+            elif bare:B.held(c,o,a,'R')
             else:B.held(c,o-.34,a,'L',off=POCKET);B.held(o-.34,o,a,'R');B.swap(c+.10,o-.24,a,'L',a,'R')
             B.fly(o,bk,H.hand('R',FBALL['R'])[int(round(bk*FPS))],rps=2);prev=bk
         B.held(prev,T,H,'R')
@@ -62,12 +63,16 @@ def rshots(a,cs,say,az=(40,48,60),T=None,secs=(4.6,4.6,4.4),el=(8,8,12),who=None
     q=[]
     for i,c in enumerate(cs[:len(say)-1]):q.append(S(c-.55,c+.35,secs[min(i,2)],az[min(i,len(az)-2)],say[i],SLOW,el=el[0],who=[0],hold=.5,pad=pad))
     q.append(S(0,T or min(a.T,cs[-1]+ends),None,az[-1],say[-1],FULL,el=el[2],balls=True));return q
-@clip('f12','Bare Hand, Then Glove')
-def f12():
-    a,p,B,cs=rally([KST,KFO,KBA],2.3,KB,bare=True,ball='tennis');g,p2,B2,cs2=rally([KG,KGF,KGB],2.3,KNEE,ball='tennis');d=a.T;A=join(a,g,mix=.02);H=join(p,p2,mix=.02);n=A.n;k=n-B2.n;C=Thing('tennis',n)
-    for z,b in((0,B),(k,B2)):C.p[z:z+b.n]=b.p[:n-z];C.q[z:z+b.n]=b.q[:n-z];C.on[z:z+b.n]=1
-    q=k/FPS;m=dict(a=A,skin=1,hand='none')
-    return dict(men=[m,dict(a=H,no=12,skin=0)],things=[C,at('pad',0,0,-.12)] if 0 else [C],floor='dirt',shots=[S(cs[0]-.5,cs[0]+.3,3.4,40,'No glove first. Catch it out front with soft hands.','Bare hand: straight on',el=9,who=[0],hold=.4),S(cs[1]-.5,cs[1]+.3,3.0,30,'Then to your throwing-hand side.','Bare hand: forehand',el=9,who=[0],hold=.4),S(cs[2]-.5,cs[2]+.3,3.0,30,'Then reach across your body.','Bare hand: backhand',el=9,who=[0],hold=.4),S(0,cs[2]+1.0,None,64,'5 of each. Then put your glove on and do it again.',FULL,el=12,balls=True)])
+# bare hand first, then the glove: two clips, so each one is easy to follow. The bare hand is his glove hand.
+def soft(d,**k):return dict(KG,sL='open',sR='relax',hR=(-.14,.34,.18),oR=None)|d
+@clip('f12a','Bare-Hand Grounders on Your Knees','f12')
+def f12a():
+    a,p,B,cs=rally([soft({}),soft({k:v for k,v in KGF.items() if k in('hip','yaw','hL','oL')}),soft({k:v for k,v in KGB.items() if k in('hip','yaw','hL','oL','eL')})],2.3,dict(KNEE,sL='open'),bare='L',ball='tennis')
+    return dict(men=[dict(a=a,skin=1,hand='none'),dict(a=p,no=12,skin=0)],things=[B],floor='dirt',shots=[S(cs[0]-.5,cs[0]+.3,3.4,40,'No glove. Use your glove hand. Catch it out front with soft fingers.','Straight on',el=9,who=[0],hold=.4),S(cs[1]-.5,cs[1]+.3,3.0,40,'Now to your glove side.','Forehand',el=9,who=[0],hold=.4),S(cs[2]-.5,cs[2]+.3,3.0,30,'Now reach across your body.','Backhand',el=9,who=[0],hold=.4),S(0,cs[2]+1.0,None,64,'5 straight on, 5 forehand, 5 backhand.',FULL,el=12,balls=True)])
+@clip('f12b','Same Grounders, Glove On','f12')
+def f12b():
+    a,p,B,cs=rally([KG,KGF,KGB],2.3,KNEE,ball='tennis')
+    return dict(men=[MAN(a,skin=1),dict(a=p,no=12,skin=0)],things=[B],floor='dirt',shots=[S(cs[0]-.5,cs[0]+.3,3.4,40,'Put your glove on. Same soft hands, out front.','Straight on',el=9,who=[0],hold=.4),S(cs[1]-.5,cs[1]+.3,3.0,40,'Glove side. Reach out and let it come to you.','Forehand',el=9,who=[0],hold=.4),S(cs[2]-.5,cs[2]+.3,3.0,30,'Turn the glove over and reach across.','Backhand',el=9,who=[0],hold=.4),S(0,cs[2]+1.0,None,64,'5 straight on, 5 forehand, 5 backhand.',FULL,el=12,balls=True)])
 SR=P(READYG,look='ball');GL=P(GDN,.32,0,);GR=P(GDN,-.32,0)
 @clip('f13','Side-to-Side Pick-Up Grounders')
 def f13():a,p,B,cs=rally([P(GDN,.62),P(GDN,-.62),P(GDN,.62)],2.6,[P(READYG,0),P(READYG,.35),P(READYG,-.35)],flight=.85,hold=.62,gap=.3);return dict(men=[MAN(a,skin=2),dict(a=p,no=12,skin=1)],things=[B],floor='dirt',shots=rshots(a,cs[:3],('Shuffle to your left. Beat the ball to the spot and field it out front.','Toss it back, then shuffle right for the next one.','20 total. Keep your feet moving.'),ends=.5))

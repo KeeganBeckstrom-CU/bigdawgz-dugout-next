@@ -80,11 +80,11 @@ def late(h,k,n):
     Q=np.concatenate([np.repeat(h.Q[:1],k,0),h.Q])[:n];r=np.concatenate([np.repeat(h.root[:1],k,0),h.root])[:n];s=np.concatenate([np.repeat(h.shape[:1],k,0),h.shape])[:n];return Act(Q,r,s,off=h.off)
 # ---------- throwing ----------
 BZ=.20
-PWR=sideways(yaw=-88,fR=(-.02,0,BZ),fL=(.0,0,BZ+.66),tL=-22,pR=0,hip=(0,.66,BZ+.30),pitch=4,bend=4,hL=(.44,1.10,.14),oL=((1,.1,.1),(0,-.4,1)),eL=(.2,1,.1),hR=(-.34,1.26,-.04),oR=((-.1,1,-.2),(-.3,.1,-1)),eR=(-.8,.5,-.2),sL='g_mid',sR='ball')
+PWR=sideways(yaw=-88,fR=(-.02,0,BZ),fL=(.0,0,BZ+.66),tL=-22,pR=0,hip=(0,.70,BZ+.28),pitch=4,bend=4,hL=(.44,1.10,.14),oL=((1,.1,.1),(0,-.4,1)),eL=(.2,1,.1),hR=(-.34,1.26,-.04),oR=((-.1,1,-.2),(-.3,.1,-1)),eR=(-.8,.5,-.2),sL='g_mid',sR='ball')
 def popthrow(c,rel,cat=None,settle=.65,preset=False):
     """catch in the stance, right foot replaces, left foot at the target, throw"""
     e=cat or P(CR,**MID);g=P(e,sL='g_mid',hip=(0,.44,-.04),yaw=e['yaw']-14,hL=(-.02,.66,.30),hR=(-.07,.64,.28),sR='open',oL=UPB['oL'],oR=UPB['oR'],look=('w',0,1.2,12))
-    q=sideways(yaw=-58,fR=(-.03,.0,BZ),tR=-78,fL=(.20,0,.12),tL=0,pL=30,hip=(.0,.58,.12),hL=(-.02,.92,.24),hR=(-.07,.92,.24));return [K(c,e),K(c+.12,g),K(c+.30,q,first='R',lift=.6)]+stepthrow(rel-.42,rel,.66,(-.03,BZ),settle=settle)[1:]
+    q=sideways(yaw=-58,fR=(-.03,.0,BZ),tR=-78,fL=(.22,.0,.16),tL=-8,pL=24,hip=(-.02,.68,.12),kL=(.45,0,1),kR=(-1,0,.55),hL=(-.02,.92,.24),hR=(-.07,.92,.24));return [K(c,e),K(c+.12,g),K(c+.30,q,first='R',lift=.6)]+stepthrow(rel-.42,rel,.66,(-.03,BZ),settle=settle)[1:]
 def catchthrow(pre,c,rel,z=6.4,say=(),skin=0,r0=.45,shots=None,ball='ball',tk=None,lead=None,floor='dirt',end=1.0,kind='toss',fl=.44,man={},turn=0,ramp=(.16,.28),**kw):
     ks=pre+(tk or popthrow(c,rel));c2=rel+fl;T=max(c2+end,ks[-1][0]+.1);ks.append(K(T,ks[-1][1]));n=int(round(T*FPS))+1;g=glove_at(ks,c,MO_,MPOCKET);h=pad(join(face(feeder(kind,r0,c+.1,seed=6),z),face(catcher_of(c2-c-.1,T-c-.1,1.12,seed=6),z),mix=.3),n);B=Thing(ball,n);B.held(0,r0,h,'R');B.fly(r0,c,g,rps=3);a0=keys(*ks,off=MO_,look=B.p.copy());a=throw(a0,rel,lead or min(.46,rel-c-.16),.6,turn,ramp=ramp);k=int((c+.14)*FPS);a.shape[:k,3:]=a0.shape[:k,3:]
     B.held(c,c+.16,a,'L',off=MPOCKET);B.held(c+.28,rel-.012,a,'R');B.swap(c+.14,c+.30,a,'L',a,'R',oa=MPOCKET);B.held(c2,T,h,'L',off=POCKET);B.fly(rel-.012,c2,rps=14,spin=(-1,0,0))
@@ -95,12 +95,12 @@ def ready(c,b=None,**k):r=P(b or CR,hL=(.10,.36,.40),oL=((-.15,.4,1),(-.4,-.4,.8
 @clip('c3','Quick Feet to Throw to Second')
 def c3():
     m=P(CR,hL=(.02,.50,.42),oL=UPB['oL'],sL='g_mid',hR=(-.08,.46,.36),oR=UPB['oR'],sR='ball',look=('w',0,1.2,12));ks=[K(0,m),K(.8,m)]
-    q=sideways(yaw=-58,fR=(-.03,.0,BZ),tR=-78,fL=(.20,0,.12),tL=0,pL=30,hip=(.0,.58,.12),hL=(-.02,.92,.24),hR=(-.07,.92,.24));ks+=[K(1.06,q,first='R',lift=.6),K(1.34,PWR),K(1.95,PWR),K(2.75,m),K(3.2,m)];d=3.2;rel=d+.88;ks+=[K(d+.26,q,first='R',lift=.6)]+stepthrow(rel-.42,rel,.66,(-.03,BZ))[1:];T=rel+1.3;ks.append(K(T,ks[-1][1]));a0=keys(*ks,off=MO_);a=throw(a0,rel,.46,.6,ramp=(.16,.28));k=int((rel-.46)*FPS);a.shape[:k,3:]=a0.shape[:k,3:]
+    q=sideways(yaw=-58,fR=(-.03,.0,BZ),tR=-78,fL=(.22,.0,.16),tL=-8,pL=24,hip=(-.02,.68,.12),kL=(.45,0,1),kR=(-1,0,.55),hL=(-.02,.92,.24),hR=(-.07,.92,.24));ks+=[K(1.06,q,first='R',lift=.6),K(1.34,PWR),K(1.95,PWR),K(2.75,m),K(3.2,m)];d=3.2;rel=d+.88;ks+=[K(d+.26,q,first='R',lift=.6)]+stepthrow(rel-.42,rel,.66,(-.03,BZ))[1:];T=rel+1.3;ks.append(K(T,ks[-1][1]));a0=keys(*ks,off=MO_);a=throw(a0,rel,.46,.6,ramp=(.16,.28));k=int((rel-.46)*FPS);a.shape[:k,3:]=a0.shape[:k,3:]
     n=a.n;c2=rel+.44;h=pad(face(catcher_of(c2,T,1.05,seed=6),6.4),n);B=Thing('ball',n);B.held(0,rel-.012,a,'R');B.held(c2,T,h,'L',off=POCKET);B.fly(rel-.012,c2,rps=14,spin=(-1,0,0))
     return dict(men=[CM(a,skin=1),dict(a=h,no=6,skin=0,hand='glove')],things=[B,at('base',0,0,6.1)],floor='dirt',shots=[S(.6,1.14,4.8,34,'Right foot replaces: it lands under your middle.',SLOW,el=9,who=[0],hold=.5),S(1.0,1.6,4.6,-78,'Left foot goes to the target. Elbows up, ready to throw.',SLOW,el=6,who=[0],hold=.7),S(.5,2.2,None,-40,'10 reps without a throw.',FULL,el=9,who=[0]),S(d-.1,T-.2,None,-150,'Then 5 with a throw.',FULL,el=11,balls=True),S(d-.1,rel+.6,None,-74,'Then 5 with a throw.',FULL,el=8,who=[0])])
 @clip('v64','Catcher Footwork Standing Up')
 def v64():
-    q=sideways(yaw=-58,fR=(-.03,.0,BZ),tR=-78,fL=(.20,0,.12),tL=0,pL=30,hip=(.0,.60,.12),hL=(-.02,.94,.24),hR=(-.07,.94,.24),sR='open');m=P(CR,**MID,look=(0,.05,1));w=P(PWR,sR='open');ks=[K(0,m),K(.7,m)];t=.7
+    q=sideways(yaw=-58,fR=(-.03,.0,BZ),tR=-78,fL=(.22,.0,.16),tL=-8,pL=24,hip=(-.02,.68,.12),kL=(.45,0,1),kR=(-1,0,.55),hL=(-.02,.94,.24),hR=(-.07,.94,.24),sR='open');m=P(CR,**MID,look=(0,.05,1));w=P(PWR,sR='open');ks=[K(0,m),K(.7,m)];t=.7
     for i in range(3):ks+=[K(t+.26,q,first='R',lift=.6),K(t+.54,w),K(t+1.05,w),K(t+1.75,m),K(t+2.05,m)];t+=2.05
     a=keys(*ks,off=MO_);return dict(men=[CM(a,skin=0)],floor='dirt',shots=[S(.5,1.3,5.2,20,'From your stance, move your feet into throwing position.',SLOW,el=7,hold=.3),S(2.6,3.5,5.2,-80,'Side to the target, both elbows up.',SLOW,el=5,hold=.7),S(.3,a.T,None,-36,'No ball first. 10 reps.',FULL,el=9)])
 @clip('v65','Shoulder Switch')
@@ -115,7 +115,7 @@ def v66():
     return catchthrow([K(0,b),K(c-.4,b)],c,rel,z=5.6,say=('Start on your knees. Catch it out front.','Turn your shoulders, get your elbow up, and throw over the top.','10 throws.'),skin=1,tk=tk,fl=.40)
 @clip('v67','The Dunk')
 def v67():
-    c=1.05;e=P(CR,**MID)|{'hR':(-.14,.56,.30),'oR':((0,1,.3),(.8,-.1,.5)),'sR':'open'};pr=P(e,hL=(.08,.42,.42));rel=c+.95;q=sideways(yaw=-58,fR=(-.03,.0,BZ),tR=-78,fL=(.20,0,.12),tL=0,pL=30,hip=(.0,.58,.12),hL=(-.04,.92,.22),hR=(-.08,.94,.22))
+    c=1.05;e=P(CR,**MID)|{'hR':(-.14,.56,.30),'oR':((0,1,.3),(.8,-.1,.5)),'sR':'open'};pr=P(e,hL=(.08,.42,.42));rel=c+.95;q=sideways(yaw=-58,fR=(-.03,.0,BZ),tR=-78,fL=(.22,.0,.16),tL=-8,pL=24,hip=(-.02,.68,.12),kL=(.45,0,1),kR=(-1,0,.55),hL=(-.04,.92,.22),hR=(-.08,.94,.22))
     tk=[K(c,e),K(c+.20,P(e,sL='g_mid',hip=(0,.42,-.08),hL=(-.07,.62,.27),oL=((-.7,.6,.3),(-.7,.1,-.7)),hR=(-.13,.60,.24),oR=((.2,1,.3),(.7,.0,.6)))),K(c+.42,q,first='R',lift=.6)]+stepthrow(rel-.42,rel,.66,(-.03,BZ))[1:]
     return catchthrow([K(0,pr),K(c-.4,pr)],c,rel,skin=0,tk=tk,say=('','',''),shots=lambda a,c,rel,T:[S(c-.45,c+.12,4.4,24,'Bare hand ready by the mitt, fingers up.',SLOW,el=6,who=[0],hold=.4),S(c-.05,c+.42,5.0,-22,'Bring the glove to your hand and dunk the ball in.',SLOW,el=6,fit=[(-.5,.2,.1),(.35,1.15,.3)],hold=.5),S(c+.2,rel+.55,3.8,-84,'Come up ready to throw.',SLOW,el=6,who=[0],trail=arc_(a,rel-.22,rel+.2)),S(.1,T-.2,None,-150,'15 reps.',FULL,el=11,balls=True)])
 @clip('v68','Preset Shuffle and Throw')

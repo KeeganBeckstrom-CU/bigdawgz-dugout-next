@@ -11,7 +11,7 @@ def bshots(a,say,az=(22,60,158),el=(6,7,8),fit=None,tag='Slow'):
 UPF=[(-.62,.68,-.2),(.62,.68,-.2),(-.62,2.02,.3),(.62,2.02,.3)]
 @clip('v5','Band Pull-Apart Y')
 def v5():
-    o=dict(oL=((.25,1,.1),(0,-.1,1)),oR=((-.25,1,.1),(0,-.1,1)),eL=(1,-.2,-.5),eR=(-1,-.2,-.5));A=P(UP,hL=('c',.19,.56,.20),hR=('c',-.19,.56,.20),**o);Z=P(UP,hL=('c',.50,.46,.06),hR=('c',-.50,.46,.06),bend=-3,**o);a=k3(A,Z);return ex(a,bshots(a,('Arms up in a Y with a light band in your hands.','Pull it apart, then come back slowly.','Squeeze your shoulder blades. 2 sets of 10.'),fit=[(-.6,.7,0),(.6,.7,0),(-.6,2.12,0),(.6,2.12,0)]),lines=[band(hp('L'),hp('R'))],man=dict(skin=1))
+    o=dict(oL=((.25,1,.1),(0,-.1,1)),oR=((-.25,1,.1),(0,-.1,1)),eL=(1,-.2,-.5),eR=(-1,-.2,-.5));A=P(UP,hL=('c',.27,.66,.14),hR=('c',-.27,.66,.14),**o);Z=P(UP,hL=('c',.50,.56,.05),hR=('c',-.50,.56,.05),bend=-3,**o);a=k3(A,Z);return ex(a,bshots(a,('Arms up in a Y with a light band in your hands.','Pull it apart, then come back slowly.','Squeeze your shoulder blades. 2 sets of 10.'),fit=[(-.6,.7,0),(.6,.7,0),(-.6,2.12,0),(.6,2.12,0)]),lines=[band(hp('L'),hp('R'))],man=dict(skin=1))
 @clip('v6','Band No-Money')
 def v6():
     e=dict(eL=(.25,-1,-.5),eR=(-.25,-1,-.5));A=P(UP,hL=(.17,1.05,.33),hR=(-.17,1.05,.33),oL=((0,.0,1),(0,1,0)),oR=((0,.0,1),(0,1,0)),**e);Z=P(UP,hL=(.44,1.06,.19),hR=(-.44,1.06,.19),oL=((.85,0,.5),(0,1,0)),oR=((-.85,0,.5),(0,1,0)),bend=0,**e);a=k3(A,Z);return ex(a,bshots(a,('Elbows bent and tucked in, palms up, band in both hands.','Turn your hands out to the sides.','Elbows stay glued to your ribs. 2 sets of 10.'),az=(16,52,-36),el=(8,12,20),fit=UPF),lines=[band(hp('L'),hp('R'))],man=dict(skin=0))

@@ -64,13 +64,13 @@ def v43():
         for d,h,w in wp:
             t+=d;ks.append(K(t,st,**h,sR='ball' if w=='R' or ho=='R' else 'open',sL='g_open' if w=='R' else 'g_mid'))
             if w!=ho:ev.append((t,w));ho=w
-    low=P(READYG,hip=(0,.47,-.10),pitch=26,bend=26,fL=(.36,0,.06),fR=(-.36,0,-.06),look=(0,-.7,.7));t+=.45;f8=[(.40,dict(hR=(-.10,0.45,.26),oR=((.3,-.7,-.4),(.6,.2,.2)),hL=(.42,0.47,-.02),oL=((-.4,-.8,.1),(-.8,.1,.1))),'R'),(.34,dict(hR=(.02,0.41,.02),oR=((.4,-.5,-.8),(.9,.1,0)),hL=(.20,0.41,-.10),oL=((-.7,-.6,.2),(-.6,.2,.6))),'L'),(.34,dict(hL=(.46,0.47,.10),oL=((-.1,-.8,.4),(-1,0,0)),hR=(-.36,0.49,.0),oR=((.3,-.8,.1),(1,.1,.1))),'L'),(.34,dict(hL=(.10,0.43,.28),oL=((-.4,-.7,-.3),(-.6,.2,.0)),hR=(-.36,0.47,-.04),oR=((.4,-.8,.1),(.8,.1,.1))),'L'),(.34,dict(hL=(-.02,0.41,.04),oL=((-.4,-.5,-.8),(-.9,.1,0)),hR=(-.18,0.41,-.10),oR=((.7,-.6,.2),(.6,.2,.6))),'R'),(.34,dict(hR=(-.46,0.47,.10),oR=((.1,-.8,.4),(1,0,0)),hL=(.36,0.49,.0),oL=((-.3,-.8,.1),(-1,.1,.1))),'R')]
+    low=P(READYG,hip=(0,.54,-.20),pitch=34,bend=34,fL=(.38,0,.04),fR=(-.38,0,-.04),look=(0,-.45,.9),sL='g_open');t+=.45;f8=[(.40,dict(hR=(-.10,0.45,.26),oR=((.3,-.7,-.4),(.6,.2,.2)),hL=(.42,.38,-.02),oL=((-.4,-.8,.1),(-.8,.1,.1))),'R'),(.34,dict(hR=(.02,.33,.02),oR=((.4,-.5,-.8),(.9,.1,0)),hL=(.20,.33,-.10),oL=((-.7,-.6,.2),(-.6,.2,.6))),'L'),(.34,dict(hL=(.46,.38,.10),oL=((-.1,-.8,.4),(-1,0,0)),hR=(-.36,.44,.0),oR=((.3,-.8,.1),(1,.1,.1))),'L'),(.34,dict(hL=(.10,.36,.28),oL=((-.4,-.7,-.3),(-.6,.2,.0)),hR=(-.36,.38,-.04),oR=((.4,-.8,.1),(.8,.1,.1))),'L'),(.34,dict(hL=(-.02,.33,.04),oL=((-.4,-.5,-.8),(-.9,.1,0)),hR=(-.18,.33,-.10),oR=((.7,-.6,.2),(.6,.2,.6))),'R'),(.34,dict(hR=(-.46,.38,.10),oR=((.1,-.8,.4),(1,0,0)),hL=(.36,.44,.0),oL=((-.3,-.8,.1),(-1,.1,.1))),'R')]
     t0=t
     for rep in range(2):
         for d,h,w in f8:
             t+=d;ks.append(K(t,low,**h,sR='ball' if w=='R' or ho=='R' else 'open',sL='g_open' if w=='R' else 'g_mid'))
             if w!=ho:ev.append((t,w));ho=w
-    ks.append(K(t+.5,b,**L((.10,.72,.36)),**R_((-.06,.72,.38)),sR='ball',sL='g_open'));a=keys(*ks,off=GO);n=a.n;B=Thing('ball',n);T=a.T
+    ks.append(K(t+.5,b,**L((.10,.72,.36)),**R_((-.06,.72,.38)),sR='ball',sL='g_open'));a=keys(*ks,off=GO,tune=False);n=a.n;B=Thing('ball',n);T=a.T
     for i,(s,w) in enumerate(ev):e=ev[i+1][0] if i+1<len(ev) else T;B.held(s,e,a,w,off=POCKET if w=='L' else None)
     for s,w in ev[1:]:B.swap(s-.07,s+.07,a,'L' if w=='R' else 'R',a,w)
     return dict(men=[MAN(a,skin=1)],things=[B],floor=None,shots=[S(.3,1.9,5.6,24,'Move the ball from hand to glove, around your back.',SLOW,el=9),S(t0-.1,t0+2.1,6.0,10,'Now a figure 8 through your legs. Eyes up when you can.',SLOW,el=8),S(.2,T-.2,None,-20,'Make up your own moves. 2 minutes.',FULL,el=9)])

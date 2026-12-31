@@ -113,9 +113,20 @@ def v13():
 def v21():
     r=1.7;b=sideways(fR=(-.04,0,-.40),fL=(.04,0,.40),tL=-8,tR=-60,yaw=-50,hip=(0,.68,.0),pR=10);ks=[K(0,b),K(.6,b),K(r-.5,b,yaw=-66,hip=(0,.675,-.06)),K(r-.15,b,yaw=-46,hip=(0,.675,.10),pR=26),K(r,b,yaw=-2,pitch=6,hip=(0,.68,.18),pR=44,tR=-40),K(r+.25,b,yaw=12,pitch=14,hip=(0,.69,.25),pR=52,tR=-26),K(r+1.0,b,yaw=4,pitch=8,hip=(0,.69,.18),pR=46,hR=(-.18,.88,.26),sR='relax')]
     return catchplay(ks,r,('Start split, front side lined up with the target.','Feel the arm lead and the body follow.','Easy effort, 10 throws.'),z=7,skin=1,pt=dict(skin=0),speed=.9,lead=.6)
-@clip('v16','Throw Like Your Position')
-def v16():
-    # infielder version: field, shuffle, throw
-    c=.9;r=2.35;ks=[K(0,GDN,look=(0,-.6,1)),K(c-.3,GDN,look=(0,-.6,1)),K(c,P(UPB,hip=(0,.60,-.02))),K(c+.38,sideways(fR=(-.06,0,.06),fL=(.04,0,.40),hip=(0,.70,.20))),K(c+.66,sideways(fR=(-.02,0,.42),fL=(.04,0,.66),hip=(0,.72,.52))),*stepthrow(r-.42,r,.64,(-.02,.42))];a=throw(keys(*ks,off=GO),r,.5,.6,ramp=(.2,.3));d=catchplay(None,r,('Start every rep with the ball in your glove, the way your position gets it.','Infielders: field, shuffle, throw. Practice the transfer every time.','Outfielders and catchers: use your own footwork.'),act=a,z=9,fl=.5,skin=2,pt=dict(skin=1),split=1.55,catch=.5);B=d['things'][0];B.held(0,.9,a,'L',pocket=True);return d
+# "Throw like your position" is three drills in one, so it is three clips
+@clip('v16a','Throw Like an Infielder','v16')
+def v16a():
+    c=.9;r=2.35;ks=[K(0,GDN,look=(0,-.6,1)),K(c-.3,GDN,look=(0,-.6,1)),K(c,P(UPB,hip=(0,.60,-.02))),K(c+.38,sideways(fR=(-.06,0,.06),fL=(.04,0,.40),hip=(0,.70,.20))),K(c+.66,sideways(fR=(-.02,0,.42),fL=(.04,0,.66),hip=(0,.72,.52))),*stepthrow(r-.42,r,.64,(-.02,.42))];a=throw(keys(*ks,off=GO),r,.5,.6,ramp=(.2,.3));d=catchplay(None,r,('Start with the ball in your glove, down in your fielding position.','Bring it up to your chest, shuffle toward your target and throw.','Field, shuffle, throw. Same transfer every time. 10 throws.'),act=a,z=9,fl=.5,skin=2,pt=dict(skin=1),split=1.55,catch=.5);B=d['things'][0];B.held(0,.9,a,'L',pocket=True);return d
+@clip('v16b','Throw Like an Outfielder','v16')
+def v16b():
+    from d_team2 import PCH,PDN
+    r=2.35;c=.55;p=P(PCH,0,-.42,sL='g_mid',look=(0,.35,1),fL=(.13,0,-.30),fR=(-.13,0,-.62),pR=22,hip=(0,.745,-.44));q=P(PDN,0,-.30,fL=(.13,0,-.02),fR=(-.13,0,-.52),pR=40,hip=(0,.74,-.16),yaw=-10,look=('w',0,1.2,12),sR='ball')
+    ks=[K(0,p),K(c,p),K(c+.42,q,first='L',lift=.7),K(c+.80,sideways(fR=(-.02,.18,.36),fL=(.06,.10,.34),pL=34,tL=-30,tR=-70,yaw=-60,hip=(.02,.84,.40),lift=0)),K(c+1.06,sideways(fR=(.0,0,.76),fL=(.05,.12,1.02),tR=-88,yaw=-86,hip=(.02,.71,.80))),*stepthrow(r-.42,r,.70,(0,.76))]
+    a=throw(keys(*ks,off=GO),r,.5,.6,ramp=(.2,.3));d=catchplay(None,r,('Start as if you just caught a fly ball: ball in your glove, up high, moving forward.','Take it to your chest, hop onto your back foot and throw over the top.','Catch, hop, throw. Get your body going toward the target. 10 throws.'),act=a,z=11,fl=.62,skin=1,split=c+.62,catch=.3,h=1.2);B=d['things'][0];B.held(0,c+.40,a,'L',pocket=True);d['shots'][0].fit=[(-.3,0,-.75),(.3,1.98,.45)];return d
+@clip('v16c','Throw Like a Catcher','v16')
+def v16c():
+    from d_catch import CR,MID,CM,popthrow
+    c=.8;r=c+.86;ks=[K(0,P(CR,**MID)),K(c-.1,P(CR,**MID))]+popthrow(c,r);T=max(r+1.35,ks[-1][0]+.1);ks.append(K(T,ks[-1][1]));k0=keys(*ks,off=MO_);a=throw(k0,r,.46,.6,ramp=(.16,.28));k=int((c+.14)*FPS);a.shape[:k,3:]=k0.shape[:k,3:]
+    d=catchplay(None,r,('Start in your stance with the ball in your mitt.','Right foot replaces, left foot to the target. Take the ball out by your chest.','Up and throw, quick feet first. 10 throws.'),act=a,z=9,fl=.5,skin=0,pt=dict(skin=2),split=c+.30,catch=c+.28,floor='dirt');B=d['things'][0];B.held(0,c+.16,a,'L',off=MPOCKET);B.swap(c+.14,c+.30,a,'L',a,'R',oa=MPOCKET);d['men'][0]=CM(a,skin=0);return d
 if __name__=='__main__':
     import sys;build(sys.argv[1:])

@@ -62,11 +62,21 @@ def slide(z0,t0,t1,side=1,pop=None,z1=None,T=None,hand=None):
     return ks
 HEL=dict(hat='helmet',hand='none')
 FOUL=lambda x,z0=-3,z1=22:[x,z0,x,z1]
+def swingrun(run,cutat=.40,mix=.34):
+    """a swing, the bat dropped, and off to first. run starts at 0,0 toward +z. Returns the act, the bat, when he hits it, when the run starts"""
+    from d_hit import sw;a=sw(.25);c=a.con;e=c+cutat;w=cut(a,0,e).move(deg=45);w.bat=None;b0=held_bat(a.move(deg=45));k=int(e*FPS)
+    w=w.move(z=-w.root[-1,2]-.05,x=-w.root[-1,0]);b=a.move(deg=45);d=w.root[0]-b.root[0];o=join(w,run,mix=mix);n=o.n;B=Thing('bat',n);kr=int((c+.30)*FPS);B.p[:kr]=b0.p[:kr]+d;B.q[:kr]=b0.q[:kr];B.on[:]=1
+    q0=R.from_quat(B.q[kr-1]);ax=q0.apply([0,1,0]);C=B.p[kr-1]+ax*.40;h=nrm([ax[0],0,ax[2]]);h=nrm(np.array([-1,0,-.5])) if np.hypot(ax[0],ax[2])<.2 else h;ang=np.arccos(np.clip(ax@h,-1,1));rv=nrm(np.cross(ax,h))*ang if ang>1e-3 else np.zeros(3);v=np.array([-1.0,.3,-.5]);tf=(v[1]+np.sqrt(v[1]**2+2*9.8*(C[1]-.035)))/9.8
+    for i in range(kr,n):
+        t=(i-kr+1)/FPS;u=min(t/tf,1);s_=t-tf;p=C+v*min(t,tf);p[1]=max(.035,C[1]+v[1]*t-4.9*t*t) if t<tf else .035+(.10*abs(np.sin(min(s_/.24,1)*np.pi)) if s_<.24 else 0)
+        if s_>0:p=p+np.array([v[0],0,v[2]])*.22*(1-np.exp(-s_*5))
+        q=R.from_rotvec(rv*u)*q0;q=R.from_euler('y',40*(min(t,tf)+max(0,.2*(1-np.exp(-max(s_,0)*5)))),degrees=True)*q;B.q[i]=q.as_quat();B.p[i]=p-q.apply([0,1,0])*.40
+    return o,B,c,w.T-mix
 @clip('r1','Run Through First')
 def r1():
     a=runpath([(0,0),(0,3.2),(0,9.3),(.05,13.2),(.35,15.2)],[0,1.05,2.45,3.4,4.5],still=P(STAND,yaw=0,fL=(.12,0,.22),fR=(-.12,0,-.20),pR=20,hip=(0,.68,.06),pitch=16,sL='relax',hL=(.2,.8,.2),hR=(-.2,.7,-.1)),end=P(STAND,sL='relax',hip=(0,.70,0),fL=(.18,0,.12),fR=(-.18,0,-.08),pitch=12,hL=(.25,.8,.2),hR=(-.25,.8,.2)),shape=('relax','relax'));t=np.arange(a.n)/FPS
-    B=(0,0,9.62);P_=a.fk()[0];f=P_[:,[BI('toeL'),BI('toeR')]];hit=np.linalg.norm(f-np.array([0,.05,9.55]),axis=-1).min(1).argmin()/FPS;lk=np.c_[0*t,0*t+1.0,P_[:,0,2]+8];r=ss((t-3.0)/.3)*ss((4.4-t)/.3);q=P_[:,5]+np.c_[-5+0*t,0*t-.3,1.5+0*t];lk=lk*(1-r[:,None])+q*r[:,None];a2=refit(a,look=(lk,np.clip(r+.6,0,1)));a2.shape=a.shape
-    return dict(men=[dict(a=a2,skin=1,**HEL)],things=[at('base',*B)],set='field',floor='dirt',chalk=[[.22,-2,.22,16]],shots=[S(0,1.5,4.2,-60,'Drop the bat and sprint. Arms pump straight ahead.',SLOW,follow=(0,0,.3)),S(1.7,2.75,5,-66,'Hit the front of the base. Don’t jump and don’t slow down.',SLOW,el=7,follow=(0,0,.5),room=1.15),S(2.75,4.4,3.6,-48,'Run through, then break down and look right for the ball.',SLOW,follow=(0,0,.2)),S(0,4.4,None,-168,'Full speed through the bag.',FULL,el=12,follow=(0,0,1.6),room=1.5)])
+    B=(0,0,9.62);P_=a.fk()[0];f=P_[:,[BI('toeL'),BI('toeR')]];hit=np.linalg.norm(f-np.array([0,.05,9.55]),axis=-1).min(1).argmin()/FPS;lk=np.c_[0*t,0*t+1.0,P_[:,0,2]+8];r=ss((t-3.0)/.3)*ss((4.4-t)/.3);q=P_[:,5]+np.c_[-5+0*t,0*t-.3,1.5+0*t];lk=lk*(1-r[:,None])+q*r[:,None];a2=refit(a,look=(lk,np.clip(r+.6,0,1)));a2.shape=a.shape;a2,bt,c,d=swingrun(a2)
+    return dict(men=[dict(a=a2,skin=1,**HEL)],things=[at('base',*B),bt],set='field',floor='dirt',chalk=[[.22,-2,.22,16]],shots=[S(c-.45,d+1.0,5.4,-58,'Swing, drop the bat and sprint. Arms pump straight ahead.',SLOW,follow=(0,0,.25),room=1.15),S(d+1.7,d+2.75,4.4,-66,'Hit the front of the base. Don’t jump and don’t slow down.',SLOW,el=7,follow=(0,0,.5),room=1.15),S(d+2.75,d+4.4,3.4,-48,'Run through, then break down and look right for the ball.',SLOW,follow=(0,0,.2)),S(c-.5,d+4.4,None,-168,'Swing, drop it, and full speed through the bag. 5 reps.',FULL,el=12,follow=(0,0,1.6),room=1.5)])
 @clip('r2','Round First for a Double')
 def r2():
     b=(0,8.2);a=runpath([(.0,-1.6),(-.05,1.8),(-1.05,5.0),(-.30,8.02),(3.0,9.25),(6.2,9.0)],[0,.95,1.75,2.5,3.35,4.15],still=P(STAND,sL='relax',fL=(.12,0,.2),fR=(-.12,0,-.2),hip=(0,.7,.05),pitch=12),v1=3.8,shape=('relax','relax'))
