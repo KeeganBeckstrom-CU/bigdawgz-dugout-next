@@ -166,6 +166,10 @@ pub struct Play {
     pub loft: f32,
     /// How much closer than usual their coach will cut it when he sends a runner, in seconds.
     pub nerve: f32,
+    /// The one runner he is sending. 0 for all of them.
+    pub bold: u32,
+    /// Where the outfielder throws it. 0 for the base his cutoff man lines up.
+    pub aim_to: u32,
     pub call_at: u32,
     /// He is bunting: the corners come in, second base covers first, the shortstop has the lead runner.
     pub bunt: u32,
@@ -388,7 +392,7 @@ pub fn give_jobs(mut p: Play, h: Hit) {
     if p.cut_to != 0 && c >= LEFT {
         // home: third base lines up throws from left, first base the rest. third: the shortstop. second: whoever is on that side.
         let right_ = c == RIGHT || c == CENTER && !left
-        let man = if p.cut_to == 4 { if c == LEFT { THIRD } else { FIRST } } else if p.relay == 0 { SHORT } else if right_ { SECOND } else { SHORT }
+        let man = if p.cut_to == 4 { if c == LEFT { THIRD } else { FIRST } } else if p.relay == 0 && p.cut_to == 3 { SHORT } else if right_ { SECOND } else { SHORT }
         p.job[FIRST] = 1
         p.job[THIRD] = 3
         p.job[SHORT] = 2
@@ -839,7 +843,7 @@ fn run_ball(mut p: Play, h: Hit) {
             if size(flat(p.ball)) > size(p.men[c].at) + 1.0 {
                 tell(mut p, E_THROUGH)
                 chase_again(mut p, h, p.me_man)
-            } else if p.bunt != 0 && p.t > p.chase_t + 1.8 {
+            } else if p.bunt != 0 && p.t > p.chase_t + 1.8 || c >= LEFT && p.t > p.chase_t + 3.2 {
                 // he never went and got it
                 chase_again(mut p, h, p.me_man)
             }
@@ -932,7 +936,7 @@ fn think_(mut p: Play) {
     let m = p.holder.to_u64()
     if p.men[m].pace > 0.0 { p.think = 0.05; return }
     let ready = std.f32.max(p.t + 0.25, p.held_t + p.transfer)
-    if p.cut_man != NOBODY && m >= LEFT && p.throws == 0 { return throw_to(mut p, m, p.cut_to, ready - p.t) }
+    if m >= LEFT && p.throws == 0 && (p.aim_to != 0 || p.cut_man != NOBODY) { return throw_to(mut p, m, if p.aim_to != 0 { p.aim_to } else { p.cut_to }, ready - p.t) }
     let w: [f32; 5] = [0.0; 5]
     worth(p, m, ready, mut w)
     let b = best_of(w)
@@ -1058,6 +1062,7 @@ pub fn set_act(mut p: Play, i: u64, act: u32, goal: u32) {
 pub fn run_smart(mut p: Play, h: Hit, i: u64) {
     let r = p.run[i]
     if r.on != 1 || r.act == H_SLIDE { return }
+    let nerve: f32 = if p.bold == 0 || p.bold.to_u64() == i { p.nerve } else { 0.0 }
     if p.steal != 0 && i == 3 && r.act != H_GO {
         if p.steal == 1 { return }
         if p.steal == 2 { if p.t > POP + 0.14 { set_act(mut p, 3, H_GO, 4); tell(mut p, E_FOUR) }; return }
@@ -1076,7 +1081,7 @@ pub fn run_smart(mut p: Play, h: Hit, i: u64) {
     if r.act == H_GO {
         let left = r.goal.to_f32() * PATH - r.s
         // one more, if there is time for it and the base ahead is clear
-        if left < 7.5 && r.goal < 4 && (i != 0 || p.chaser.to_u64() >= LEFT || p.state == B_LOOSE) && clear_ahead(p, i, r.goal + 1) && to_spare(p, i, r.goal + 1) > 0.40 - p.nerve { p.run[i].goal += 1; return }
+        if left < 7.5 && r.goal < 4 && (i != 0 || p.chaser.to_u64() >= LEFT || p.state == B_LOOSE) && clear_ahead(p, i, r.goal + 1) && to_spare(p, i, r.goal + 1) > 0.40 - nerve { p.run[i].goal += 1; return }
         // it was caught: get back
         if r.must_tag != 0 { set_act(mut p, i, H_BACK, r.base); return }
         if r.goal > 1 && left < 2.75 && left > 1.6 && r.slid == 0 && ball_due(p, r.goal) - p.t < 1.3 && !(r.goal == 4 && forced(p, i) && false) { start_slide(mut p, i) }
@@ -1084,7 +1089,7 @@ pub fn run_smart(mut p: Play, h: Hit, i: u64) {
     }
     if i == 0 {
         // on first after a hit: go if they throw it away
-        if r.act == H_ON && r.over <= 0.0 && clear_ahead(p, 0, r.base + 1) && to_spare(p, 0, r.base + 1) > 0.9 - p.nerve { set_act(mut p, 0, H_GO, r.base + 1) }
+        if r.act == H_ON && r.over <= 0.0 && clear_ahead(p, 0, r.base + 1) && to_spare(p, 0, r.base + 1) > 0.9 - nerve { set_act(mut p, 0, H_GO, r.base + 1) }
         return
     }
     if r.must_tag != 0 { set_act(mut p, i, H_BACK, r.base); return }
@@ -1111,7 +1116,7 @@ pub fn run_smart(mut p: Play, h: Hit, i: u64) {
         return
     }
     if p.caught != 0 && r.act == H_ON && p.state == B_HELD {
-        if p.t > p.held_t + 0.10 && clear_ahead(p, i, next) && to_spare(p, i, next) > 0.12 { set_act(mut p, i, H_GO, next) }
+        if p.t > p.held_t + 0.10 && clear_ahead(p, i, next) && to_spare(p, i, next) > 0.12 - nerve { set_act(mut p, i, H_GO, next) }
         return
     }
     if p.caught != 0 { if r.act != H_ON && to_spare(p, i, next) < 0.5 { set_act(mut p, i, H_BACK, r.base) }; return }
@@ -1121,7 +1126,7 @@ pub fn run_smart(mut p: Play, h: Hit, i: u64) {
     let c = p.chaser.to_u64()
     let behind = p.state == B_BAT && c < LEFT && (i == 2 && p.chase_p.x > 2.5 || i == 3 && p.infield_in == 0 && size(flat(p.chase_p)) > 21.0 && c != THIRD)
     let lean: f32 = if behind { 0.75 } else { 0.0 }
-    if clear_ahead(p, i, next) && to_spare(p, i, next) + lean > 0.22 - p.nerve { set_act(mut p, i, H_GO, next); return }
+    if clear_ahead(p, i, next) && to_spare(p, i, next) + lean > 0.22 - nerve { set_act(mut p, i, H_GO, next); return }
     if p.state == B_HELD && p.holder.to_u64() < LEFT && p.rel_t <= 0.0 && r.act != H_ON { set_act(mut p, i, H_BACK, r.base); return }
     // he can see it will be played in front of him, so he is already leaning back
     if p.state == B_BAT && p.chaser.to_u64() < LEFT && p.t > p.chase_t - 0.40 && r.act != H_ON { set_act(mut p, i, H_BACK, r.base); return }
