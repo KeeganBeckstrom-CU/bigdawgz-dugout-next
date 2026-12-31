@@ -1,0 +1,63 @@
+/// Ace: hitters who remember what they have seen.
+namespace arcade
+
+/// What one hitter remembers, as numbers JavaScript can keep between pitches: a weight for each
+/// kind of pitch (fastball, changeup, curveball), then the row and column he expects, then how
+/// many pitches he has seen.
+pub const MEMORY: u64 = 6
+
+/// Files one pitch. Older pitches fade, so three of the same in a row crowds out everything else.
+pub fn remember(mut m: [f64], pitch: u64, row: f64, col: f64) {
+    if pitch > 2 || m.len() < MEMORY { return }
+    for i in 0..3 { m[i] = m[i] * 0.6 }
+    m[pitch] += 1.0
+    let blend = if m[5] == 0.0 { 1.0 } else { 0.45 }
+    m[3] += (row - m[3]) * blend
+    m[4] += (col - m[4]) * blend
+    m[5] += 1.0
+}
+
+/// How sure he is that `pitch` is coming, 0 to 1. A new hitter leans fastball.
+pub fn expects(m: [f64], pitch: u64) -> f64 {
+    if pitch > 2 || m.len() < MEMORY { return 0.0 }
+    let lean: [f64; 3] = [0.7, 0.25, 0.15]
+    (m[pitch] + lean[pitch]) / (m[0] + m[1] + m[2] + 1.1)
+}
+
+/// How close a spot is to where he is looking, 0 to 1.
+fn sees_spot(m: [f64], row: f64, col: f64) -> f64 {
+    if m[5] < 2.0 { return 0.3 }
+    let dr = row - m[3]
+    let dc = col - m[4]
+    std.f64.clamp(1.0 - std.f64.sqrt(dr * dr + dc * dc) / 2.5, 0.0, 1.0)
+}
+
+fn strike(row: f64, col: f64) -> bool { row > 0.5 && row < 3.5 && col > 0.5 && col < 3.5 }
+
+/// The chance he swings.
+pub fn swing_chance(m: [f64], pitch: u64, row: f64, col: f64, balls: u32, strikes: u32, level: u32) -> f64 {
+    let inside = strike(row, col)
+    let p = if inside { 0.5 } else { 0.14 }
+    p += expects(m, pitch) * if inside { 0.3 } else { 0.12 }
+    if strikes == 2 { p += if inside { 0.25 } else { 0.18 } }
+    if balls == 3 && !inside { p -= 0.12 }
+    if !inside { p -= level.to_f64() * 0.02 }
+    std.f64.clamp(p, 0.03, 0.97)
+}
+
+/// The chance a swing touches the ball.
+pub fn contact_chance(m: [f64], pitch: u64, row: f64, col: f64, level: u32) -> f64 {
+    let p = if strike(row, col) { 0.38 } else { 0.12 }
+    p += (expects(m, pitch) - 0.35) * 0.75
+    p += sees_spot(m, row, col) * 0.18
+    if row == 2.0 && col == 2.0 { p += 0.18 }
+    p += level.to_f64() * 0.04
+    std.f64.clamp(p, 0.05, 0.96)
+}
+
+/// The chance a fair ball is a hit: he drives what he was waiting for.
+pub fn hit_chance(m: [f64], pitch: u64, row: f64, col: f64, level: u32) -> f64 {
+    let p = 0.12 + expects(m, pitch) * 0.45 + level.to_f64() * 0.03
+    if row == 2.0 && col == 2.0 { p += 0.15 }
+    std.f64.clamp(p, 0.08, 0.85)
+}

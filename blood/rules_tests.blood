@@ -1,0 +1,79 @@
+namespace arcade
+
+fn carry(early: f64, dy: f64) -> f64 {
+    let out: [f64; 40] = [0.0; 40]
+    flight(contact(early, 0.0, dy, 0.1, 2.0, 60.0), mut out)
+}
+
+test "a perfect swing leaves the park and a sloppy one does not" {
+    assert carry(0.0, 0.0) > 200.0
+    assert carry(0.0, 0.0) < 290.0
+    assert carry(0.06, 0.8) < 200.0
+}
+
+test "missing by too much is a miss" {
+    assert contact(0.11, 0.0, 0.0, 0.1, 2.0, 60.0).ev == 0.0
+    assert contact(0.0, 1.5, 1.5, 0.1, 2.0, 60.0).ev == 0.0
+}
+
+test "under the ball goes up, on top goes down, early pulls it" {
+    assert contact(0.0, 0.0, 1.0, 0.1, 2.0, 60.0).la > 40.0
+    assert contact(0.0, 0.0, 0.0 - 1.4, 0.1, 2.0, 60.0).la < 0.0
+    assert contact(0.0 - 0.05, 0.0, 0.0, 0.1, 2.0, 60.0).spray < 0.0
+}
+
+test "a flight starts at the bat and ends on the grass" {
+    let out: [f64; 40] = [0.0; 40]
+    let feet = flight(Hit { ev: 75.0, la: 28.0, spray: 0.0 }, mut out)
+    assert out[2] == 3.0
+    assert out[38] == 0.0
+    assert std.f64.abs(out[37] - feet) < 0.001
+}
+
+test "fire and targets pay more" {
+    assert homer_points(205.0, false, false) == 10
+    assert homer_points(400.0, true, true) == 70
+}
+
+test "a good lead and jump steals second; a slow jump does not" {
+    assert steal_margin(12.0, 0.25, 0.0, 1.35, 2.35, 19.0) > 0.0
+    assert steal_margin(12.0, 0.9, 0.0, 1.35, 2.35, 19.0) < 0.0
+    assert steal_margin(12.0, 0.25, 0.0 - 6.0, 1.35, 2.35, 19.0) < steal_margin(12.0, 0.25, 0.0, 1.35, 2.35, 19.0)
+}
+
+test "a bigger lead is harder to get back from" {
+    assert back_margin(8.0, 0.3, 0.95) > 0.0
+    assert back_margin(16.0, 0.3, 0.95) < 0.0
+}
+
+test "the fourth fastball in a row gets hit; the changeup after it fools him" {
+    let m: [f64; 6] = [0.0; 6]
+    let fresh = contact_chance(m, 0, 1.0, 1.0, 0)
+    for _ in 0..3 { remember(mut m, 0, 1.0, 1.0) }
+    assert expects(m, 0) > 0.75
+    assert contact_chance(m, 0, 1.0, 1.0, 0) > fresh + 0.15
+    assert contact_chance(m, 1, 3.0, 3.0, 0) < fresh - 0.2
+}
+
+test "a bad hop ends where it says and a true one never bends" {
+    let out: [f64; 30] = [0.0; 30]
+    grounder(60.0, 72.0, 0.7, 3.0, mut out)
+    assert std.f64.abs(out[27] - 72.0) < 0.001
+    grounder(60.0, 60.0, 0.7, 3.0, mut out)
+    assert std.f64.abs(out[27] - 60.0) < 0.001
+}
+
+test "a dive only helps toward the ball" {
+    assert fielded(50.0, 55.0, 8.0, 0.0) == 1
+    assert fielded(50.0, 70.0, 8.0, 0.0) == 0
+    assert fielded(50.0, 70.0, 8.0, 1.0) == 2
+    assert fielded(50.0, 70.0, 8.0, 0.0 - 1.0) == 0
+}
+
+test "throws go where the coach would want them" {
+    assert best_base(false, false, false, 0, false) == 1
+    assert best_base(true, false, false, 1, false) == 2
+    assert best_base(true, true, true, 1, false) == 4
+    assert best_base(false, false, true, 1, true) == 4
+    assert best_base(false, true, false, 2, false) == 1
+}

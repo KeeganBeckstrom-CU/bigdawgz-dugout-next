@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../assets/test-mode.js"></script><meta name="robots" content="noindex"><meta name="bp-build" content="20261227172539">
+<head><script src="../assets/test-mode.js"></script><meta name="robots" content="noindex"><meta name="bp-build" content="20261231022053">
 <meta charset="utf-8">
 <script src="../assets/peek.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -11,6 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/arcade/arcade.css">
+<link rel="stylesheet" href="../assets/arcade/next.css">
 <link rel="stylesheet" href="../assets/team-colors.css">
 <script>window.ZTC_STYLE = 'full';</script><script src="../assets/team-colors.js"></script>
 <link rel="stylesheet" href="../assets/simple.css"><link rel="stylesheet" href="../assets/night.css">
@@ -26,11 +27,19 @@
   <div class="hubtitle"><img src="../assets/img/ball.png" alt=""><div><h1>Arcade</h1><p>Get smarter while you have fun.</p></div></div>
   <p class="legend"><span class="pips"><i class="on"></i><i class="on"></i><i></i><i></i></span> Lights show the levels you've finished: Easy, Medium, Hard, Expert.</p>
   <div id="hub"></div>
+  <section class="nxtry" id="nxtry" aria-label="Try the new versions"></section>
 </div>
 <script src="../assets/sound.js"></script>
 <script src="../assets/profile.js"></script><script src="../assets/rules.js"></script><script src="../assets/team-sync.js"></script>
 <script src="../assets/arcade/data.js"></script>
 <script src="../assets/arcade/golden.js"></script>
+<script src="../assets/arcade/next.js"></script>
+<script>
+/* new versions sit in their own strip, so the game list and old scores stay as they were */
+document.getElementById('nxtry').innerHTML = '<h2 class="grp"><b>Try the new versions</b></h2><div class="cards">' + NEXT_GAMES.map(function (g) {
+  return '<a class="nxcard" href="fx.html?g=' + g.key + '"><img src="../assets/img/games/' + g.icon + '.png" alt=""><b>' + g.name + '</b><small>' + g.blurb + '</small></a>';
+}).join('') + '</div>';
+</script>
 <script>
 (function () {
   var A = window.ARC, p = Profile.data;

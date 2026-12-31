@@ -66,6 +66,9 @@ with sync_playwright() as p:
     T('golden game pays double',g.locator('.endp .xpwon.gold em').count()==1 and g.evaluate("Profile.data.xp")-x0==20)
     g.locator('[data-a="levels"]').click(); W(g,400); g.locator('[data-a="mode:rundown"]').click(); W(g,400); g.locator('[data-a="lv:0"]').click(); W(g,600); g.locator('#nx').click(); W(g,1500); T('fielder side runs',g.evaluate("__pk.mode")=='field' and g.locator('#pkt').is_visible())
     # throwing lock
+    g.goto(B+'play/'); W(g,700); T('new versions strip has 4 games',g.locator('.nxcard').count()==4)
+    for nk in ['derby2','steal2','ace2','glove2']:
+        g.goto(B+'play/fx.html?g='+nk); W(g,500); g.locator('[data-a="lv:0"]').click(); W(g,900); T('new '+nk+' starts',g.evaluate('!!window.__nx') and g.locator('.stage .ctrl button').count()>0)
     g.goto(B+'bullpen/'); W(g,900); T('throwing hidden',g.evaluate("DRL.D.filter(d=>d.c=='throw').length")==0); g.goto(B+'bullpen/?1#program'); W(g,900); T('program link blocked',g.evaluate("location.hash")!='#program')
     g.locator('#q').fill('crow hop'); W(g,500); T('throwing not in search','Crow Hop' not in g.inner_text('#app'))
     g.goto(B+'bullpen/?2'); W(g,700)

@@ -1,0 +1,7 @@
+/// The rules behind the upgraded Arcade games, built to WebAssembly for the phone.
+Package {
+    name: "arcade"
+    entry: "arcade.root"
+    caps: []
+    ffi: Ffi { symbols: ["a_*"] }
+}
