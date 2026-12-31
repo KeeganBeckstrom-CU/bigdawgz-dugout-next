@@ -67,7 +67,14 @@ with sync_playwright() as p:
     g.locator('[data-a="levels"]').click(); W(g,400); g.locator('[data-a="mode:rundown"]').click(); W(g,400); g.locator('[data-a="lv:0"]').click(); W(g,600); g.locator('#nx').click(); W(g,1500); T('fielder side runs',g.evaluate("__pk.mode")=='field' and g.locator('#pkt').is_visible())
     # throwing lock
     g.goto(B+'play/'); W(g,700); T('new versions strip has 4 games',g.locator('.nxcard').count()==4)
-    for nk in ['derby2','steal2','ace2','glove2']:
+    g.goto(B+'play/fx.html?g=derby3'); W(g,500); g.locator('[data-a="lv:0"]').click()
+    try: g.wait_for_function('!!window.__d3||!!document.querySelector(".d3 [data-d=retry]")',timeout=40000)
+    except Exception: pass
+    T('3D derby loads',g.evaluate('!!window.__d3'))
+    if g.evaluate('!!window.__d3'):
+        g.evaluate("__d3.hold();__d3.draw.frame=()=>{};__d3.start(0);__d3.auto(1);(()=>{for(let i=0;i<40000&&__d3.H[0]!=6;i++)__d3.advance(1/60)})()"); T('3D derby plays a round',g.evaluate('__d3.H[0]')==6 and g.evaluate('__d3.H[2]')>0)
+        W(g,1300); T('3D derby shows the standings',g.locator('.d3tab li').count()==8); g.locator('.d3 [data-d=quit]').count()
+    for nk in ['steal2','ace2','glove2']:
         g.goto(B+'play/fx.html?g='+nk); W(g,500); g.locator('[data-a="lv:0"]').click(); W(g,900); T('new '+nk+' starts',g.evaluate('!!window.__nx') and g.locator('.stage .ctrl button').count()>0)
     g.goto(B+'bullpen/'); W(g,900); T('throwing hidden',g.evaluate("DRL.D.filter(d=>d.c=='throw').length")==0); g.goto(B+'bullpen/?1#program'); W(g,900); T('program link blocked',g.evaluate("location.hash")!='#program')
     g.locator('#q').fill('crow hop'); W(g,500); T('throwing not in search','Crow Hop' not in g.inner_text('#app'))

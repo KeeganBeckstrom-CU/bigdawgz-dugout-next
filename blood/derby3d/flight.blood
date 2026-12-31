@@ -1,0 +1,121 @@
+/// Real baseball flight: gravity, air drag and the lift that spin gives a ball.
+namespace derby3d
+
+pub const G: f32 = 9.81
+pub const MPH: f32 = 0.44704
+pub const FEET: f32 = 3.28084
+const BALL_R: f32 = 0.0366
+// half * air density * area / mass, for a regulation ball at sea level on a warm night
+const AIR: f32 = 0.0171
+
+/// One small step. `spin` points along the axis the ball turns about, in radians a second.
+pub fn fly(mut p: V3, mut v: V3, spin: V3, dt: f32) {
+    let s = std.f32.max(size(v), 0.1)
+    let w = size(spin)
+    let ratio = BALL_R * w / s
+    let lift = ratio / (0.4 + 2.32 * ratio)
+    let drag: f32 = 0.33 + 0.05 * ease(45.0, 30.0, s)
+    let a = times(v, 0.0 - AIR * drag * s)
+    let m = if w > 0.1 { times(cross(times(spin, 1.0 / w), v), AIR * lift * s) } else { v3(0.0, 0.0, 0.0) }
+    let acc = add(add(a, m), v3(0.0, 0.0 - G, 0.0))
+    p = add(p, add(times(v, dt), times(acc, dt * dt * 0.5)))
+    v = add(v, times(acc, dt))
+}
+
+/// How a swing met the ball.
+@repr(C) @derive(Copy, Eq, Show)
+pub struct Contact {
+    /// Off the bat, miles an hour. 0 is a miss.
+    pub ev: f32,
+    /// Up from level, degrees.
+    pub la: f32,
+    /// Left (-) or right (+) of dead center, degrees.
+    pub spray: f32,
+    /// How square the aim was, 0 to 1.
+    pub aim: f32,
+    /// How good the timing was, 0 to 1.
+    pub timing: f32,
+}
+
+/// What a level forgives.
+@repr(C) @derive(Copy, Eq, Show)
+pub struct Bat {
+    /// Seconds off that still make decent contact.
+    pub window: f32,
+    /// Size of the aiming circle, meters.
+    pub reach: f32,
+    /// Best exit speed, mph.
+    pub power: f32,
+}
+
+/// `late` is seconds behind perfect (negative is early). `dx`, `dy` are how far the ball was from
+/// the middle of the aiming circle. `pull` is -1 for a right-handed hitter, 1 for a lefty.
+pub fn meet(late: f32, dx: f32, dy: f32, bat: Bat, pull: f32) -> Contact {
+    let ex = dx / (bat.reach * 1.35)
+    let ey = dy / bat.reach
+    let off = ex * ex + ey * ey
+    let t = late / bat.window
+    if off > 2.9 || std.f32.abs(t) > 2.5 { return Contact { ev: 0.0, la: 0.0, spray: 0.0, aim: 0.0, timing: 0.0 } }
+    let aim = std.f32.exp(0.0 - off * 0.62)
+    let timing = std.f32.exp(0.0 - t * t * 0.62)
+    let square = aim * timing
+    let ev = 58.0 + (bat.power - 58.0) * (0.12 + 0.88 * square)
+    Contact {
+        ev,
+        la: clamp(27.5 + ey * 21.0 + std.f32.abs(t) * 1.5, -28.0, 74.0),
+        spray: clamp(pull * (0.0 - t * 19.0 + 5.0) + ex * 4.0, -75.0, 75.0),
+        aim,
+        timing,
+    }
+}
+
+/// Start speed and spin for a ball hit that way.
+pub fn launch(c: Contact) -> (V3, V3) {
+    let rad: f32 = std.f32.PI / 180.0
+    let s = c.ev * MPH
+    let up = std.f32.sin(c.la * rad)
+    let flat = std.f32.cos(c.la * rad)
+    let sx = std.f32.sin(c.spray * rad)
+    let sz = 0.0 - std.f32.cos(c.spray * rad)
+    let v = v3(s * flat * sx, s * up, s * flat * sz)
+    // undercut balls back up harder; hooked balls turn toward the line
+    let back = clamp(140.0 + (c.la - 15.0) * 5.0, -120.0, 330.0)
+    let side = v3(0.0 - sz, 0.0, sx)
+    let spin = add(times(side, back), v3(0.0, 0.0 - c.spray * 1.6, 0.0))
+    (v, spin)
+}
+
+/// Where a ball would come down on flat ground, in feet, and how high it got.
+pub fn carry(from: V3, v0: V3, spin: V3) -> (f32, f32) {
+    let p = from
+    let v = v0
+    let top: f32 = 0.0
+    let t: f32 = 0.0
+    while p.y > 0.0 && t < 12.0 {
+        fly(mut p, mut v, spin, 0.01)
+        top = std.f32.max(top, p.y)
+        t += 0.01
+    }
+    (std.f32.sqrt(p.x * p.x + p.z * p.z) * FEET, top * FEET)
+}
+
+/// Throws from `from` so the ball crosses the plate's front at `to`. Aims, looks where it went,
+/// corrects, a few times over. Returns the velocity and how long it takes.
+pub fn throw_to(from: V3, to: V3, mph: f32, spin: V3) -> (V3, f32) {
+    let aim = to
+    let v0 = v3(0.0, 0.0, 0.0)
+    let took: f32 = 0.0
+    for _i in 0..6 {
+        v0 = times(unit(less(aim, from)), mph * MPH)
+        let p = from
+        let v = v0
+        let t: f32 = 0.0
+        while p.z < to.z && t < 3.0 {
+            fly(mut p, mut v, spin, 0.004)
+            t += 0.004
+        }
+        aim = v3(aim.x + to.x - p.x, aim.y + to.y - p.y, aim.z)
+        took = t
+    }
+    (v0, took)
+}

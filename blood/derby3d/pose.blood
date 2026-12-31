@@ -1,0 +1,92 @@
+/// Moves the players. The swing and the pitch are motion capture of real ones; this blends the
+/// recorded frames and hands the page one matrix per bone.
+namespace derby3d
+
+pub const BONES: u64 = 24
+/// Frames in the swing recording, and the frame where bat meets ball.
+pub const SWING_FRAMES: u64 = 208
+pub const CONTACT_FRAME: f32 = 144.0
+pub const PITCH_FRAMES: u64 = 284
+pub const RELEASE_FRAME: f32 = 202.0
+
+const PARENT: [u64; 24] = [0, 0, 1, 2, 3, 4, 3, 6, 7, 8, 8, 3, 11, 12, 13, 13, 0, 16, 17, 18, 0, 20, 21, 22]
+
+fn quat(q: [i16], at: u64) -> Q4 {
+    let k: f32 = 1.0 / 32000.0
+    Q4 { x: q[at].to_f32() * k, y: q[at + 1].to_f32() * k, z: q[at + 2].to_f32() * k, w: q[at + 3].to_f32() * k }
+}
+
+fn spot(p: [f32], at: u64) -> V3 { v3(p[at], p[at + 1], p[at + 2]) }
+
+/// Everything one body needs for a frame.
+pub struct Pose { pub root: V3, pub bat: V3, pub turn: Vec<Q4> }
+
+/// The swing at `frame`, with `high` from 0 (low pitch) to 1 (high pitch).
+pub fn swing_pose(pos: [f32], rot: [i16], frame: f32, high: f32) -> Pose {
+    let f = clamp(frame, 0.0, SWING_FRAMES.to_f32() - 1.01)
+    let i = f.to_u64()
+    let t = f - i.to_f32()
+    let h = clamp(high, 0.0, 1.0) * 2.0
+    let va: u64 = if h < 1.0 { 0 } else { 1 }
+    let vt = h - va.to_f32()
+    let at = frame_of(va, i)
+    let up = SWING_FRAMES
+    let two = mix(spot(pos, at * 6), spot(pos, (at + 1) * 6), t)
+    let too = mix(spot(pos, (at + up) * 6), spot(pos, (at + up + 1) * 6), t)
+    let ba = mix(spot(pos, at * 6 + 3), spot(pos, (at + 1) * 6 + 3), t)
+    let bb = mix(spot(pos, (at + up) * 6 + 3), spot(pos, (at + up + 1) * 6 + 3), t)
+    let turns: Vec<Q4> = []
+    for b in 0..25 {
+        let k = (at * 25 + b) * 4
+        let k2 = ((at + up) * 25 + b) * 4
+        let p = blend(quat(rot, k), quat(rot, k + 100), t)
+        let q = blend(quat(rot, k2), quat(rot, k2 + 100), t)
+        turns.push(blend(p, q, vt))
+    }
+    Pose { root: mix(two, too, vt), bat: mix(ba, bb, vt), turn: turns }
+}
+
+fn frame_of(variant: u64, frame: u64) -> u64 { variant * SWING_FRAMES + frame }
+
+pub fn pitch_pose(pos: [f32], rot: [i16], frame: f32) -> Pose {
+    let f = clamp(frame, 0.0, PITCH_FRAMES.to_f32() - 1.01)
+    let i = f.to_u64()
+    let t = f - i.to_f32()
+    let turns: Vec<Q4> = []
+    for b in 0..BONES {
+        let k = (i * BONES + b) * 4
+        turns.push(blend(quat(rot, k), quat(rot, k + BONES * 4), t))
+    }
+    Pose { root: mix(spot(pos, i * 3), spot(pos, i * 3 + 3), t), bat: v3(0.0, 0.0, 0.0), turn: turns }
+}
+
+pub fn blend_pose(a: Pose, b: Pose, t: f32) -> Pose {
+    let turns: Vec<Q4> = []
+    for i in 0..a.turn.len() { turns.push(blend(a.turn[i], b.turn[i], t)) }
+    Pose { root: mix(a.root, b.root, t), bat: mix(a.bat, b.bat, t), turn: turns }
+}
+
+/// Writes a 3x4 matrix per bone at `out[at..]`, moved by `place`. Returns where the right hand is.
+pub fn write_bones(p: Pose, joints: [f32], place: V3, mut out: [f32], at: u64) -> V3 {
+    let spots: Vec<V3> = [add(p.root, place)]
+    let hand = place
+    for b in 0..BONES {
+        let q = p.turn[b]
+        if b > 0 {
+            let up = PARENT[b]
+            spots.push(add(spots[up], turn(p.turn[up], less(spot(joints, b * 3), spot(joints, up * 3)))))
+        }
+        write_bone(q, less(spots[b], turn(q, spot(joints, b * 3))), mut out, at + b * 12)
+        if b == 15 { hand = add(spots[b], turn(q, less(spot(joints, 72), spot(joints, 45)))) }
+    }
+    hand
+}
+
+pub fn write_bone(q: Q4, t: V3, mut out: [f32], at: u64) {
+    if out.len() < at + 12 { return }
+    let x = turn(q, v3(1.0, 0.0, 0.0))
+    let y = turn(q, v3(0.0, 1.0, 0.0))
+    let z = turn(q, v3(0.0, 0.0, 1.0))
+    let m: [f32; 12] = [x.x, y.x, z.x, t.x, x.y, y.y, z.y, t.y, x.z, y.z, z.z, t.z]
+    for i in 0..12 { out[at + i] = m[i] }
+}

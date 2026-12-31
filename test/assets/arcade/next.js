@@ -90,167 +90,6 @@
   function ghostGet(lv) { try { return JSON.parse(localStorage.getItem('bp-derby-ghost') || '{}')[lv] || null; } catch (e) { return null; } }
   function ghostPut(lv, g) { try { var a = JSON.parse(localStorage.getItem('bp-derby-ghost') || '{}'); a[lv] = g; localStorage.setItem('bp-derby-ghost', JSON.stringify(a)); } catch (e) {} }
 
-  function derby(api, lv) {
-    var G = api.G, tok = G.tok, S = api.S, sfx = api.sfx, R = api.R, el = api.el;
-    var st = api.stage('bg-bat.jpg');
-    var maxOuts = [10, 8, 7, 3][lv], outs = 0, hr = 0, pts = 0, longest = 0, streak = 0, fire = false, n = 0, log = [], ghost = ghostGet(lv), aimed = false;
-    var win = [.26, .2, .155, .125][lv], reach = [2.7, 2.3, 1.9, 1.6][lv];
-    var bat = el('div', 'batcam'); st.insertBefore(bat, G.hud);
-    var bring = el('div', 'nxring'); bat.appendChild(bring);
-    var pitcher = player(api, bat, 'opp-p-set.png', 49.5, 52.8, 7.5, 'Pitcher');
-    var zone = el('div', 'nxzone'); zone.style.cssText = 'left:' + (ZN.x - ZN.w) + '%;top:' + (ZN.y - ZN.h) + '%;width:' + ZN.w * 2 + '%;height:' + ZN.h * 2 + '%'; bat.appendChild(zone);
-    var spot = el('div', 'nxspot'); bat.appendChild(spot); show(spot, false);
-    var rig = hitter(api, bat, 19.5, 85.5, 31, 'You, in the box');
-    var ball = el('div', 'ball spin'); bat.appendChild(ball); show(ball, false);
-    var pci = el('div', 'nxpci', '<i></i>'); bat.appendChild(pci);
-    var flash = el('div', 'flash'); bat.appendChild(flash);
-    var cam = el('div', 'fieldcam', '<div class="fworld nxworld"><img class="parkimg" src="' + api.IMG + 'park.jpg" alt="The whole field"></div><div class="statcard"></div>'); st.insertBefore(cam, G.hud);
-    var fw = cam.firstChild, sc = cam.lastChild, fring = el('div', 'nxring'), fsh = el('div', 'shadow'), gball = el('div', 'ball nxghost'), fball = el('div', 'ball');
-    fsh.style.cssText += ';width:2.4%;height:1%'; [fring, fsh, gball, fball].forEach(function (e) { fw.appendChild(e); });
-
-    var aim = { x: ZN.x, y: ZN.y }, tgt = TARGETS[1], live = false, busy = false, t0 = 0, dur = 0, kind = '', mph = 0, end = null, path = null, inZone = true;
-    function hud() {
-      var gp = ghost ? (ghost.log[Math.min(n, ghost.log.length) - 1] || [0])[0] : 0, d = pts - gp;
-      G.hud.innerHTML = hudBox([['Points', pts], ['HR', hr], maxOuts > 5 ? ['Outs', outs + '/' + maxOuts] : ['Outs', api.dots(outs, maxOuts, 'o'), 1]],
-        [fire ? ['On fire! 2×', 'nxhot'] : ['Streak ' + streak + ' of 3', '']].concat(ghost ? [['Ghost ' + gp + (n ? ' · ' + (d > 0 ? 'up ' + d : d < 0 ? 'down ' + -d : 'tied') : ''), 'nxgh']] : [['Longest ' + longest + ' ft', '']]));
-    }
-    function setAim(x, y) { aim.x = clamp(x, ZN.x - 17, ZN.x + 17); aim.y = clamp(y, ZN.y - 14, ZN.y + 12); at(pci, aim.x, aim.y); }
-    function light() { tgt = api.pick(TARGETS); at(bring, tgt.bx, tgt.by); at(fring, tgt.x, tgt.y); }
-    pci.style.width = reach * 7.5 + '%';
-    setAim(aim.x, aim.y); light(); hud();
-
-    /* slide anywhere: the bat moves with the finger, so the finger never covers the ball */
-    var last = null;
-    st.addEventListener('pointerdown', function (e) { if (e.target.closest('button')) return; last = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
-    st.addEventListener('pointermove', function (e) {
-      if (G.over || e.target.closest('button') && !last) return;
-      var r = st.getBoundingClientRect();
-      if (e.pointerType === 'mouse') { aimed = true; return setAim((e.clientX - r.left) / r.width * 100, (e.clientY - r.top) / r.height * 100); }
-      if (!last || last.id !== e.pointerId) return;
-      aimed = true; setAim(aim.x + (e.clientX - last.x) / r.width * 125, aim.y + (e.clientY - last.y) / r.height * 125); last.x = e.clientX; last.y = e.clientY;
-    });
-    function lift(e) { if (last && last.id === e.pointerId) last = null; }
-    st.addEventListener('pointerup', lift); st.addEventListener('pointercancel', lift);
-    G.ctrl.innerHTML = '<button class="bigbtn" id="act">Pitch!</button>';
-    var act = document.getElementById('act'); press(act, function () { if (live) swing(); else pitch(); });
-    st.tabIndex = -1;
-    st.addEventListener('keydown', function (e) { var k = { ArrowLeft: [-2, 0], ArrowRight: [2, 0], ArrowUp: [0, -1.3], ArrowDown: [0, 1.3] }[e.key]; if (k) { e.preventDefault(); aimed = true; setAim(aim.x + k[0], aim.y + k[1]); } });
-
-    api.coach('<b>Slide your finger</b> anywhere to aim the bat, then tap <b>SWING!</b> when the ball gets to you. Hit the glowing target for bonus points.' + (ghost ? ' You’re racing the ghost of your best round.' : ''), '', 6000);
-    api.crowd(3, .08);
-
-    async function pitch() {
-      if (live || busy || G.over) return; busy = true; api.coachOff(); act.disabled = true; act.textContent = 'Wait…';
-      kind = api.pick(lv >= 2 ? ['Fastball', 'Fastball', 'Changeup', 'Curveball'] : ['Fastball', 'Fastball', 'Changeup']);
-      mph = api.RI.apply(null, { Fastball: [56, 64], Changeup: [45, 50], Curveball: [46, 51] }[kind]) + lv * 2;
-      inZone = Math.random() < [.86, .78, .68, .62][lv];
-      var spread = [.55, .8, .92, .95][lv], x = ZN.x + R(-1, 1) * ZN.w * spread, y = ZN.y + R(-1, 1) * ZN.h * spread;
-      if (!inZone) { var side = api.pick(kind === 'Curveball' ? ['lo', 'away'] : ['hi', 'lo', 'away']); if (side === 'away') x = ZN.x + ZN.w * 1.75; else y = ZN.y + ZN.h * (side === 'hi' ? -2 : 1.95); }
-      end = { x: x, y: y };
-      path = function (t) { var s = .2 / (1 - .8 * t), w = (s - .2) / .8, bx = lerp(51.6, x, w), by = lerp(45.2, y, w); if (kind === 'Curveball') by -= Math.sin(w * Math.PI) * 5; return { x: bx, y: by, s: s * 1.55 }; };
-      if (lv === 0) api.callout(kind, '', 'coming');
-      if (lv === 0) { at(spot, x, y); show(spot, true); spot.className = 'nxspot' + (inZone ? '' : ' off'); }
-      await api.wait(lv === 0 ? 700 : 320); if (!api.alive(tok)) return;
-      pitcher.set('opp-p-kick.png'); await api.wait(520); if (!api.alive(tok)) return;
-      pitcher.set('opp-p-release.png'); rig.set('rb-load.png'); if (lv === 1) api.callout(kind, '');
-      dur = 46 / (mph * 1.467) * [2.5, 2.2, 1.8, 1.55][lv];
-      ball.style.setProperty('--spin', (kind === 'Fastball' ? 80 : 200) + 'ms');
-      live = true; act.disabled = false; act.textContent = 'SWING!'; t0 = performance.now();
-      G.timers.push(setTimeout(function () { pitcher.set('opp-p-set.png'); }, 600));
-      (function step() {
-        if (!live || !api.alive(tok)) return; var t = (performance.now() - t0) / 1000 / dur;
-        if (t > 1.08) return take();
-        var p = path(Math.min(1.04, t)); show(ball, true); at(ball, p.x, p.y); ball.style.transform = 'translate(-50%,-50%) scale(' + p.s + ')'; requestAnimationFrame(step);
-      })();
-    }
-    function clear() { live = false; show(ball, false); show(spot, false); act.disabled = true; act.textContent = '…'; }
-    function out() { outs++; streak = 0; if (fire) { fire = false; rig.classList.remove('nxonfire'); } }
-    function take() {
-      clear(); rig.set('rb-stance.png'); sfx.pop();
-      if (!inZone) { sfx.good(); api.callout('BALL', 'gold', 'Good take!'); api.coach('Good eye. <b>Great hitters swing at strikes.</b>', 'good'); api.learn('Take pitches out of the zone. Only swing at strikes.'); return next(900); }
-      if (lv >= 2) { out(); log.push([pts]); n++; sfx.bad(); api.callout('STRIKE!', 'bad', 'Called strike · out'); api.coach('That was a strike. On ' + api.LVN[lv] + ', <b>a strike you take is an out</b>.', 'bad'); }
-      else { api.callout('STRIKE!', 'bad', 'Called'); api.coach('Right over the plate. Get the bat there early and swing.', 'bad'); }
-      next(1000);
-    }
-    async function swing() {
-      if (!live) return;
-      var late = (performance.now() - t0) / 1000 - dur * .96, r = st.getBoundingClientRect(), bw = r.width * .042 * 1.5;
-      var dx = (aim.x - end.x) / 100 * r.width / bw, dy = (aim.y - end.y) / 100 * r.height / bw;
-      clear(); n++;
-      rig.set('rb-contact.png'); G.timers.push(setTimeout(function () { rig.set('rb-finish.png'); }, 140)); S.tone(300, .18, 'sine', .05, 0, 120);
-      var h = rules.contact(late, dx, dy, win, reach, mph);
-      if (!h.ev) {
-        out(); log.push([pts]); sfx.bad(); var off = Math.abs(late) >= win, el2 = late < 0 ? 'early' : 'late';
-        api.callout(!inZone ? 'CHASED!' : 'SWING AND A MISS', 'bad', off ? (late < 0 ? 'Too early' : 'Too late') : 'The bat was ' + (Math.abs(dy) > Math.abs(dx) ? (dy > 0 ? 'under it' : 'over it') : 'off to the side'));
-        api.coach(!inZone ? 'That one was out of the zone. <b>Let it go</b> and make the pitcher throw a strike.' : off ? (el2 === 'early' && kind === 'Changeup' ? 'You were way early on a <b>changeup</b>. It’s slower: let it travel.' : 'Your timing was ' + el2 + '. ' + (el2 === 'late' ? 'Start your swing sooner.' : 'Wait a hair longer.')) : 'Good timing, but the bat missed the spot. <b>Slide it to the ball</b> before you swing.', 'bad', 3800);
-        api.learn(!inZone ? 'Chasing a ball out of the zone gives the pitcher an easy out.' : kind === 'Changeup' && el2 === 'early' && off ? 'A changeup looks like a fastball but comes in slower. Wait on it.' : 'Watch the ball all the way to the bat.');
-        return next(1100);
-      }
-      at(flash, end.x, end.y); flash.classList.remove('on'); void flash.offsetWidth; flash.classList.add('on'); sfx.crack(); buzz(30); api.crowd(1.2, .12);
-      await api.wait(150); if (!api.alive(tok)) return;
-      await flyOut(h, late);
-    }
-    function follow(p, z, s) { if (reduce) return; var tx = clamp(50 - p.x * s, 100 - 100 * s, 0), ty = clamp(44 - (p.y - z * .1) * s, 100 - 100 * s, 0); fw.style.transform = 'translate(' + tx + '%,' + ty + '%) scale(' + s + ')'; }
-    async function flyOut(h, late) {
-      var f = rules.flight(h), P = f.pts, T = P[P.length - 1].t, foul = Math.abs(h.spray) > 45, over = -1;
-      for (var i = 1; i < P.length && !foul; i++) { var q = fpt(P[i].x, P[i].y); if (q.y < wallY(q.x)) { if (P[i].z > 7) over = i; break; } }
-      var isHR = over >= 0, wall = !isHR && i < P.length && !foul, stopAt = wall ? P[i].t : T, land = fpt(P[P.length - 1].x, P[P.length - 1].y);
-      var hit = isHR && Math.abs(land.x - tgt.x) < 6.5, feet = Math.round(f.feet), big = isHR && (feet >= 245 || hit);
-      var gh = ghost && ghost.log[n - 1] && ghost.log[n - 1][1] ? rules.flight({ ev: ghost.log[n - 1][1], la: ghost.log[n - 1][2], spray: ghost.log[n - 1][3] }).pts : null;
-      sc.className = 'statcard'; cam.classList.add('on'); st.classList.add('fieldon'); show(fball, true); show(fsh, true); show(gball, !!gh); fball.classList.toggle('nxfireball', fire);
-      function pos(A, t) { var k = 0; while (k < A.length - 2 && A[k + 1].t < t) k++; var a = A[k], b = A[k + 1], u = clamp((t - a.t) / Math.max(.001, b.t - a.t), 0, 1); return { x: lerp(a.x, b.x, u), y: lerp(a.y, b.y, u), z: lerp(a.z, b.z, u) }; }
-      if (isHR) G.timers.push(setTimeout(function () { if (api.alive(tok)) api.crowd(3, .3); }, T * 450));
-      await new Promise(function (res) {
-        var t = 0, prev = performance.now(), nt = 0;
-        (function step() {
-          if (!api.alive(tok)) return; var now = performance.now(), dt = Math.min(.05, (now - prev) / 1000); prev = now;
-          var slow = big && !reduce && t > T * .62 && t < T * .97; st.classList.toggle('nxslow', slow);
-          t += dt * (slow ? .42 : 1.35); var p = pos(P, Math.min(t, stopAt)), g = fpt(p.x, p.y);
-          at(fsh, g.x, g.y); at(fball, g.x, g.y - p.z * .2); fball.style.transform = 'translate(-50%,-50%) scale(' + (1 + p.z / 45) + ')';
-          if (gh) { var q2 = pos(gh, t), g2 = fpt(q2.x, q2.y); at(gball, g2.x, g2.y - q2.z * .2); }
-          follow(g, p.z * 2, slow ? 2.5 : lerp(2.1, 1.65, clamp(t / T, 0, 1)));
-          if ((nt += dt) > .035) { nt = 0; var tr = el('i', 'trail' + (fire ? ' hot' : '')); at(tr, g.x, g.y - p.z * .2); fw.appendChild(tr); setTimeout(function () { tr.remove(); }, 520); }
-          if (t < stopAt) requestAnimationFrame(step); else res();
-        })();
-      });
-      if (!api.alive(tok)) return; st.classList.remove('nxslow'); show(gball, false);
-      var res, tip, la = Math.round(h.la), got = 0, wasFire = fire;
-      if (isHR) {
-        got = rules.homer(feet, hit, fire); pts += got; hr++; streak++; longest = Math.max(longest, feet); show(fball, false); show(fsh, false);
-        res = hit ? 'BULLSEYE!' : 'HOME RUN!'; tip = hit ? 'Off the <b>' + tgt.n + '</b>! That’s 15 bonus points.' : la >= 20 && la <= 35 ? 'That’s the sweet spot: <b>' + la + '°</b> with a hard swing.' : 'Got enough of it!';
-        api.fireworks(fw, land.x, Math.min(land.y, wallY(land.x) - 2), 36); if (hit) api.fireworks(fw, tgt.x, tgt.y, 40); sfx.cheer(); buzz([30, 40, 60]);
-        if (streak === 3) { fire = true; rig.classList.add('nxonfire'); tip = 'Three in a row. <b>Your bat is on fire!</b> Homers count double until you miss one.'; }
-        api.learn('Home runs come from hitting the ball square, with the barrel just under the middle.');
-      } else {
-        out();
-        if (foul) { res = 'FOUL BALL'; tip = 'You were ' + (late < 0 ? 'early and pulled it foul.' : 'late and pushed it foul.') + ' Only homers count here.'; }
-        else if (wall) { res = 'OFF THE WALL!'; tip = 'So close! Square it up a little better and it’s gone.'; }
-        else if (la <= 10) { res = 'GROUND BALL'; tip = 'The bat was <b>on top</b> of the ball. Slide it down a touch.'; api.learn('Hit the top of the ball and it goes down. Ground balls can’t leave the park.'); }
-        else if (la > 45) { res = 'POP-UP'; tip = 'The bat was <b>too far under</b> the ball. Slide it up a touch.'; api.learn('Get too far under the ball and it goes up, not out.'); }
-        else { res = 'FLY BALL'; tip = Math.abs(late) > win * .45 ? 'Good spot, but you were <b>' + (late < 0 ? 'early' : 'late') + '</b>. Better timing makes it go farther.' : 'Good timing. Put the <b>middle of the bat</b> on it for more power.'; }
-      }
-      log.push([pts, h.ev, h.la, h.spray]);
-      api.callout(res, isHR ? 'gold' : 'bad', isHR ? feet + ' ft · +' + got + (wasFire ? ' (2×)' : '') : foul ? '' : feet + ' ft');
-      sc.innerHTML = '<div><small>Exit velo</small><b>' + Math.round(h.ev) + '<i>mph</i></b></div><div><small>Launch</small><b>' + la + '<i>°</i></b></div><div><small>Distance</small><b>' + (foul ? '—' : feet) + '<i>ft</i></b></div>'; sc.className = 'statcard on';
-      hud(); api.coach(tip, isHR ? 'good' : '', 4200);
-      await api.wait(isHR ? 2300 : 2000); if (!api.alive(tok)) return;
-      cam.classList.remove('on'); st.classList.remove('fieldon'); show(fball, false); show(fsh, false); next(250);
-    }
-    function next(ms) {
-      hud();
-      G.timers.push(setTimeout(function () {
-        if (!api.alive(tok)) return; rig.set('rb-stance.png');
-        if (outs >= maxOuts) {
-          var beat = ghost && pts > ghost.pts; if (pts > 0 && (!ghost || beat)) ghostPut(lv, { pts: pts, log: log });
-          return api.finish(pts, Math.min(60, hr * 5 + 4), hr + ' home run' + (hr === 1 ? '' : 's'), ['Longest ' + longest + ' ft'].concat(ghost ? [beat ? 'You beat your ghost!' : 'Ghost: ' + ghost.pts + ' points'] : pts ? ['Your ghost is saved for next time'] : []));
-        }
-        light(); busy = false; act.disabled = false; act.textContent = 'Pitch!';
-        if (n === 2 && lv < 2) api.coach('Go for the glowing <b>' + tgt.n + '</b>. ' + tgt.how, '', 3600); else if (!aimed && n === 1) api.coach('Try sliding your finger to <b>move the bat</b> onto the ball.', '', 3200);
-      }, ms));
-    }
-    window.__nx = { get live() { return live; }, get end() { return end; }, get inZone() { return inZone; }, get f() { return (performance.now() - t0) / 1000 / dur; }, aim: setAim, get s() { return { pts: pts, hr: hr, outs: outs, fire: fire, streak: streak, tgt: tgt.n, n: n }; }, cheat: function (o) { if ('streak' in o) streak = o.streak; if ('outs' in o) outs = o.outs; } };
-  }
-
   /* =========================================================
      STEAL OR STAY: you're on first. Watch his feet.
      ========================================================= */
@@ -557,8 +396,6 @@
 
   /* ---------- plug in ---------- */
   var DEF = {
-    derby2: { old: 'derby', run: derby, name: 'Home Run Derby', icon: 'derby', blurb: 'Aim the bat, time the swing, hit the targets and catch fire.', unit: 'points',
-      lv: ['10 outs. Slow pitches, and a ring shows where the ball is going.', '8 outs. Faster, and you find the ball yourself.', '7 outs. Curveballs, and a strike you take is an out.', '3 outs. Fastest pitches, smallest bat.'] },
     steal2: { old: 'steal', oldPage: 'game', run: steal, name: 'Steal or Stay', icon: 'steal', blurb: 'Take a lead, read the pitcher’s feet, then steal second or dive back.', unit: 'points',
       lv: ['8 leads. Slow pitcher, slow throws.', '8 leads. He fakes once in a while.', '10 leads, 3 outs. More fakes, and sometimes he skips the leg kick.', 'One out ends it. Quick, sneaky pitcher.'] },
     ace2: { old: 'ace', run: ace, name: 'Ace', icon: 'ace', blurb: 'The hitters remember what you throw. Keep them guessing.', unit: 'outs',
@@ -566,7 +403,7 @@
     glove2: { old: 'glove', run: glove, name: 'Gold Glove', icon: 'glove', blurb: 'Bad hops, diving stops and double plays.', unit: 'outs made',
       lv: ['10 grounders. Big glove, mostly true hops.', '10 grounders. Faster, with some bad hops.', '12 grounders. Lots of bad hops. 3 errors and you’re done.', 'Keep going until your first error.'] }
   };
-  window.NEXT_GAMES = Object.keys(DEF).map(function (k) { return { key: k, name: DEF[k].name, icon: DEF[k].icon, blurb: DEF[k].blurb }; });
+  window.NEXT_GAMES = [{ key: 'derby3', name: 'Home Run Derby', icon: 'derby', blurb: 'All new in 3D. A real ballpark at night, 8 sluggers, 1 champion.' }].concat(Object.keys(DEF).map(function (k) { return { key: k, name: DEF[k].name, icon: DEF[k].icon, blurb: DEF[k].blurb }; }));
   window.FX_EXTRA = window.FX_EXTRA || {};
   Object.keys(DEF).forEach(function (k) {
     var d = DEF[k], old = (d.oldPage || 'fx') + '.html?g=' + d.old;

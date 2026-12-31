@@ -1,0 +1,411 @@
+/// One round of the derby, frame by frame. The page passes the same `Game` back every frame.
+namespace derby3d
+
+pub const MENU: u32 = 0
+pub const READY: u32 = 1
+pub const WINDUP: u32 = 2
+pub const PITCH: u32 = 3
+pub const FLIGHT: u32 = 4
+pub const AFTER: u32 = 5
+pub const OVER: u32 = 6
+
+/// What just happened, for sound and words.
+pub const E_READY: u32 = 1
+pub const E_RELEASE: u32 = 2
+pub const E_SWING: u32 = 3
+pub const E_CONTACT: u32 = 4
+pub const E_MISS: u32 = 5
+pub const E_TAKE: u32 = 6
+pub const E_GONE: u32 = 7
+pub const E_LAND: u32 = 8
+pub const E_OUT: u32 = 9
+pub const E_FOUL: u32 = 10
+pub const E_BOARD: u32 = 11
+pub const E_OVER: u32 = 12
+pub const E_BOOM: u32 = 13
+
+const PLATE_Z: f32 = -0.42
+/// From the tap to the bat reaching the ball.
+pub const SWING_TIME: f32 = 0.13
+const TRAIL: u64 = 48
+
+@repr(C)
+pub struct Game {
+    pub phase: u32,
+    pub level: u32,
+    pub lefty: u32,
+    pub seed: u32,
+    pub swings: u32,
+    pub homers: u32,
+    pub streak: u32,
+    pub gold: u32,
+    pub swung: u32,
+    pub gone: u32,
+    pub landed: u32,
+    pub fair: u32,
+    pub events: u32,
+    pub log: [u32; 8],
+    pub auto: u32,
+    pub mercy: u32,
+    /// Gold balls already hit out this round.
+    pub golds: u32,
+    pub t: f32,
+    pub clock: f32,
+    pub aim_x: f32,
+    pub aim_y: f32,
+    pub ball: V3,
+    pub vel: V3,
+    pub spin: V3,
+    pub to: V3,
+    pub due: f32,
+    pub mph: f32,
+    pub tap: f32,
+    pub hit: Contact,
+    pub late: f32,
+    pub feet: f32,
+    pub top: f32,
+    pub best: f32,
+    pub slow: f32,
+    pub since: f32,
+    pub bat_f: f32,
+    pub old_f: f32,
+    pub fade: f32,
+    pub high: f32,
+    pub arm_f: f32,
+    pub cheer: f32,
+    pub splash: V3,
+    pub splash_t: f32,
+    pub eye: V3,
+    pub look: V3,
+    pub fov: f32,
+    pub shake: f32,
+    pub boom: f32,
+    pub next_spark: u32,
+    pub hand: V3,
+    pub trail: [V3; 48],
+    pub trail_n: u32,
+}
+
+/// What each level throws and forgives.
+@derive(Copy)
+struct Level { mph: f32, spread: f32, bat: Bat, help: f32, move_: f32 }
+
+fn level_of(n: u32) -> Level {
+    match n {
+        0 => Level { mph: 47.0, spread: 0.10, bat: Bat { window: 0.074, reach: 0.21, power: 112.0 }, help: 0.45, move_: 0.0 }
+        1 => Level { mph: 55.0, spread: 0.17, bat: Bat { window: 0.056, reach: 0.165, power: 111.0 }, help: 0.2, move_: 0.0 }
+        2 => Level { mph: 64.0, spread: 0.23, bat: Bat { window: 0.045, reach: 0.135, power: 111.0 }, help: 0.0, move_: 60.0 }
+        _ => Level { mph: 75.0, spread: 0.28, bat: Bat { window: 0.036, reach: 0.115, power: 111.0 }, help: 0.0, move_: 150.0 }
+    }
+}
+
+/// 0 to 1, a new one each time.
+fn roll(mut g: Game) -> f32 {
+    g.seed = (g.seed % 60_000 * 31_013 + 7_919) % 65_521
+    g.seed.to_f32() / 65_521.0
+}
+
+fn tell(mut g: Game, what: u32) {
+    g.log[(g.events % 8).to_u64()] = what
+    g.events += 1
+}
+
+pub fn start(mut g: Game, level: u32, lefty: u32, swings: u32, seed: u32) {
+    g.level = level
+    g.lefty = lefty
+    g.swings = swings
+    g.seed = seed % 60_000 + 11
+    g.homers = 0
+    g.streak = 0
+    g.golds = 0
+    g.best = 0.0
+    g.aim_x = 0.0
+    g.aim_y = 0.8
+    g.bat_f = 70.0
+    g.fade = 1.0
+    g.arm_f = 44.0
+    ready(mut g)
+}
+
+fn ready(mut g: Game) {
+    g.phase = READY
+    g.t = 0.0
+    g.swung = 0
+    g.gone = 0
+    g.landed = 0
+    g.trail_n = 0
+    g.slow = 0.0
+    g.gold = if g.swings == 1 { 1 } else { 0 }
+    if g.bat_f > 100.0 {
+        g.old_f = g.bat_f
+        g.fade = 0.0
+    }
+    g.bat_f = 60.0
+    g.ball = v3(0.0, -5.0, -15.0)
+    tell(mut g, E_READY)
+}
+
+/// The hitter's thumb moved, in screen heights.
+pub fn slide(mut g: Game, dx: f32, dy: f32) {
+    let tall = 2.0 * std.f32.tan(g.fov * 0.5) * (g.eye.z - PLATE_Z)
+    g.aim_x = clamp(g.aim_x + dx * tall, -0.5, 0.5)
+    g.aim_y = clamp(g.aim_y - dy * tall, 0.35, 1.3)
+}
+
+pub fn swing(mut g: Game) {
+    if g.phase != PITCH || g.swung != 0 { return }
+    if g.t > g.due + 0.12 { return }
+    g.swung = 1
+    g.tap = g.t
+    tell(mut g, E_SWING)
+}
+
+fn deliver(mut g: Game) {
+    let l = level_of(g.level)
+    let x = (roll(mut g) * 2.0 - 1.0) * l.spread
+    let y = 0.80 + (roll(mut g) * 2.0 - 1.0) * l.spread * 1.1
+    // every extra gold ball comes in a little harder
+    let speed = l.mph * (0.96 + 0.08 * roll(mut g)) + 4.0 * std.f32.min(g.golds.to_f32(), 8.0)
+    let turnr = (roll(mut g) * 2.0 - 1.0) * l.move_
+    g.to = v3(x, y, PLATE_Z)
+    g.spin = v3(-110.0, turnr, 0.0)
+    g.ball = g.hand
+    g.mph = speed
+    let (v, took) = throw_to(g.ball, g.to, speed, g.spin)
+    g.vel = v
+    g.due = took
+    g.phase = PITCH
+    g.t = 0.0
+    g.trail_n = 0
+    tell(mut g, E_RELEASE)
+}
+
+fn connect(mut g: Game) {
+    let l = level_of(g.level)
+    let late = g.tap + SWING_TIME - g.due
+    let dx = (g.to.x - g.aim_x) * (1.0 - l.help)
+    let dy = (g.to.y - g.aim_y) * (1.0 - l.help)
+    let fire: f32 = if g.streak >= 3 { 3.0 } else { 0.0 }
+    // and the arms get tired
+    let tired = 1.7 * std.f32.max(g.golds.to_f32() - 2.0, 0.0)
+    let bat = Bat { power: l.bat.power + fire - tired, ..l.bat }
+    let h = meet(late, dx, dy, bat, if g.lefty != 0 { 1.0 } else { -1.0 })
+    g.hit = h
+    g.late = late
+    if g.swings > 0 { g.swings -= 1 }
+    if h.ev <= 0.0 {
+        g.feet = 0.0
+        g.streak = 0
+        g.phase = AFTER
+        g.t = 0.0
+        g.mercy = 0
+        tell(mut g, E_MISS)
+        return
+    }
+    let (v, s) = launch(h)
+    g.vel = v
+    g.spin = s
+    g.ball = v3(g.ball.x, std.f32.max(g.ball.y, 0.3), std.f32.max(g.ball.z, -1.6))
+    let (far, top) = carry(g.ball, v, s)
+    g.feet = far
+    g.top = top
+    g.fair = if std.f32.abs(h.spray) < 45.0 { 1 } else { 0 }
+    g.phase = FLIGHT
+    g.t = 0.0
+    g.since = 0.0
+    g.trail_n = 0
+    g.shake = h.ev / 110.0
+    if h.aim * h.timing > 0.8 { g.slow = 0.42 }
+    tell(mut g, E_CONTACT)
+}
+
+fn fly_ball(mut g: Game, dt: f32) {
+    let n: u64 = (dt / 0.004).to_u64() + 1
+    let h = dt / n.to_f32()
+    for _i in 0..n {
+        if g.landed == 1 { return }
+        fly(mut g.ball, mut g.vel, g.spin, h)
+        let deg = bearing(g.ball)
+        let r = std.f32.sqrt(g.ball.x * g.ball.x + g.ball.z * g.ball.z)
+        let out = r - fence(deg)
+        let inside = std.f32.abs(deg) <= 45.0
+        if inside && out > 0.0 && g.gone == 0 {
+            if g.ball.y > WALL_H {
+                g.gone = 1
+                g.homers += 1
+                g.streak += 1
+                g.best = std.f32.max(g.best, g.feet)
+                tell(mut g, E_GONE)
+            } else {
+                // off the wall
+                let nrm = unit(v3(0.0 - g.ball.x, 0.0, 0.0 - g.ball.z))
+                let into = dot(g.vel, nrm)
+                if into < 0.0 { g.vel = times(add(g.vel, times(nrm, 0.0 - into * 1.5)), 0.5) }
+                g.spin = v3(0.0, 0.0, 0.0)
+            }
+        }
+        if g.gone == 1 && g.ball.z < BOARD_Z && g.ball.z > BOARD_Z - 2.0 && g.ball.y > BOARD_LO && g.ball.y < BOARD_HI && std.f32.abs(g.ball.x - BOARD_X) < BOARD_W {
+            touch_down(mut g, E_BOARD)
+            return
+        }
+        let floor = if inside && out > 0.0 { seats_at(deg, out) } else if !inside && g.ball.z > -72.0 && std.f32.abs(deg) > 52.0 && r > 40.0 { 6.0 } else { 0.0 }
+        if g.ball.y < floor + 0.04 && g.vel.y < 0.0 {
+            if g.gone == 1 || floor > 1.0 {
+                touch_down(mut g, E_LAND)
+                return
+            }
+            // bounces and rolls on the grass
+            if g.since == 0.0 { g.since = 0.001 }
+            g.ball = v3(g.ball.x, 0.04, g.ball.z)
+            g.vel = v3(g.vel.x * 0.72, 0.0 - g.vel.y * 0.42, g.vel.z * 0.72)
+            g.spin = v3(0.0, 0.0, 0.0)
+        }
+    }
+}
+
+fn touch_down(mut g: Game, what: u32) {
+    g.landed = 1
+    g.since = 0.001
+    g.splash = g.ball
+    g.splash_t = 0.0
+    g.vel = v3(0.0, 0.0, 0.0)
+    if g.gone == 1 {
+        g.boom = if g.feet > 430.0 || g.gold == 1 || g.streak >= 3 { 2.6 } else { 1.5 }
+    }
+    tell(mut g, what)
+}
+
+/// Moves everything on by `real` seconds.
+pub fn step(mut g: Game, real: f32) {
+    let rate: f32 = if g.slow > 0.0 { 0.16 } else { 1.0 }
+    if g.slow > 0.0 { g.slow = std.f32.max(0.0, g.slow - real) }
+    let dt = real * rate
+    g.t += dt
+    g.clock += real
+    g.shake = g.shake * std.f32.exp(0.0 - real * 7.0)
+    g.splash_t += dt
+    g.fade = std.f32.min(1.0, g.fade + real * 1.8)
+    let want: f32 = if g.gone == 1 && g.phase != READY { 1.0 } else if g.phase == FLIGHT && g.feet > 340.0 { 0.65 } else { 0.12 + 0.06 * std.f32.min(g.streak.to_f32(), 4.0) }
+    g.cheer += (want - g.cheer) * (1.0 - std.f32.exp(0.0 - real * if want > g.cheer { 5.0 } else { 0.8 }))
+    match g.phase {
+        READY => {
+            stand(mut g, dt)
+            if g.arm_f > 60.0 { g.arm_f = 44.0 }
+            if g.t > 0.75 {
+                g.phase = WINDUP
+                g.t = 0.0
+            }
+        }
+        WINDUP => {
+            stand(mut g, dt)
+            g.arm_f += dt * 126.0
+            if g.arm_f >= RELEASE_FRAME { deliver(mut g) }
+        }
+        PITCH => {
+            g.arm_f = std.f32.min(g.arm_f + dt * 126.0, 282.0)
+            let n: u64 = 3
+            for _i in 0..n { fly(mut g.ball, mut g.vel, g.spin, dt / 3.0) }
+            if g.auto != 0 && g.swung == 0 && g.t >= g.due - SWING_TIME {
+                g.aim_x = g.to.x + 0.02
+                g.aim_y = g.to.y - 0.01
+                swing(mut g)
+            }
+            if g.swung != 0 {
+                let k = clamp((g.t - g.tap) / SWING_TIME, 0.0, 1.0)
+                g.bat_f = std.f32.max(g.bat_f, 120.0 + (CONTACT_FRAME - 120.0) * k)
+                g.high = g.high + (clamp((g.aim_y - 0.58) / 0.56, 0.0, 1.0) - g.high) * k
+                if g.t >= g.tap + SWING_TIME { connect(mut g) }
+            } else {
+                // step into it so the front foot lands just before a perfect swing
+                let k = clamp(g.t / std.f32.max(g.due - SWING_TIME, 0.1), 0.0, 1.0)
+                g.bat_f = std.f32.max(g.bat_f, 90.0 + 29.0 * k)
+                if g.t > g.due + 0.22 {
+                    g.phase = AFTER
+                    g.t = 0.0
+                    tell(mut g, E_TAKE)
+                }
+            }
+        }
+        FLIGHT => {
+            follow_through(mut g, dt)
+            fly_ball(mut g, dt)
+            if g.since > 0.0 { g.since += dt }
+            let enough: f32 = if g.gone == 1 { 1.0 } else { 0.9 }
+            if g.since > enough || g.t > 8.0 || (g.fair == 0 && g.t > 2.0) {
+                if g.gone == 0 {
+                    g.streak = 0
+                    tell(mut g, if g.fair == 1 { E_OUT } else { E_FOUL })
+                }
+                g.phase = AFTER
+                g.t = 0.0
+            }
+        }
+        AFTER => {
+            follow_through(mut g, dt)
+            if g.landed == 0 && g.ball.z < 14.0 && g.swung != 0 && g.gone == 0 && g.hit.ev <= 0.0 { fly(mut g.ball, mut g.vel, g.spin, dt) }
+            let hold: f32 = if g.gone == 1 { 2.3 } else if g.swung == 0 { 0.5 } else { 1.0 }
+            if g.t > hold { next_pitch(mut g) }
+        }
+        _ => {
+            stand(mut g, dt)
+            g.arm_f = 44.0
+        }
+    }
+    if g.phase == PITCH || g.phase == FLIGHT { leave_trail(mut g) }
+}
+
+fn next_pitch(mut g: Game) {
+    if g.gold == 1 && g.gone == 1 {
+        g.swings = 1
+        g.golds += 1
+    }
+    g.arm_f = 44.0
+    if g.swings == 0 {
+        g.phase = OVER
+        g.t = 0.0
+        g.old_f = g.bat_f
+        g.fade = 0.0
+        g.bat_f = 60.0
+        tell(mut g, E_OVER)
+    } else {
+        ready(mut g)
+    }
+}
+
+fn stand(mut g: Game, _dt: f32) {
+    // an easy rock back and forth
+    g.bat_f = 60.0 + 14.0 * std.f32.sin(g.clock * 1.7)
+    g.high = 0.5
+}
+
+fn follow_through(mut g: Game, dt: f32) {
+    if g.swung == 0 { return }
+    let left = 204.0 - g.bat_f
+    g.bat_f += std.f32.min(dt * 125.0, std.f32.max(left, 0.0) * dt * 6.0 + 0.05 * dt)
+}
+
+fn leave_trail(mut g: Game) {
+    let last = TRAIL - 1
+    for i in 0..last { g.trail[last - i] = g.trail[last - i - 1] }
+    g.trail[0] = g.ball
+    if g.trail_n < TRAIL.to_u32() { g.trail_n += 1 }
+}
+
+/// How many home runs a computer slugger hits in a round of `swings`.
+pub fn rival(level: u32, swings: u32, power: f32, seed: u32) -> u32 {
+    let base: [f32; 4] = [0.22, 0.34, 0.46, 0.58]
+    let p = base[(level % 4).to_u64()] + power * 0.14
+    let n: u32 = 0
+    let s = seed % 60_000 + 3
+    let left = swings
+    let tries: u32 = 0
+    while left > 0 && tries < 40 {
+        s = (s % 60_000 * 31_013 + 7_919) % 65_521
+        let out = s.to_f32() / 65_521.0 > p
+        if !out { n += 1 }
+        // the same last-swing rule the player gets
+        if left > 1 || out { left -= 1 }
+        tries += 1
+    }
+    n
+}
