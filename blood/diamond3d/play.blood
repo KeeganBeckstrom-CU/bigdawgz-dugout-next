@@ -182,6 +182,18 @@ pub struct Play {
     pub cut_far: f32,
     /// When the throw got to him.
     pub cut_t: f32,
+    /// A rundown: the base he left, or 0. Then the two men in it, how early they throw, which way he is going,
+    /// how long he has been about to turn, and how far off he was at the last throw against how far he should have been.
+    pub pickle: u32,
+    pub pk_men: [u32; 2],
+    pub pk_early: f32,
+    pub pk_dir: f32,
+    pub pk_seen: f32,
+    pub pk_gap: f32,
+    pub pk_right: f32,
+    /// How often one of them drops a throw, and the luck behind it.
+    pub pk_drop: f32,
+    pub pk_luck: u32,
     pub events: u32,
     pub log: [u32; 8],
     pub quiet: u32,
@@ -1148,7 +1160,7 @@ pub fn clear_ahead(p: Play, i: u64, base: u32) -> bool {
 }
 
 /// How everybody running looks.
-fn dress_runners(mut p: Play) {
+pub fn dress_runners(mut p: Play) {
     for i in 0..4 {
         let r = p.run[i]
         let k = HITTER + i
@@ -1187,6 +1199,7 @@ fn h_up(p: Play) -> bool { p.ball.y > 1.2 }
 
 /// One sixtieth of a second.
 pub fn play_tick(mut p: Play, h: Hit) {
+    if p.pickle != 0 { return pickle_tick(mut p) }
     let dt: f32 = 1.0 / 60.0
     p.t += dt
     if p.over != 0 { p.over_t += dt }

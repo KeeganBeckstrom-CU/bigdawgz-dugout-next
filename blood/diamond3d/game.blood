@@ -47,6 +47,12 @@ pub const F_NO_CUT: u32 = 17
 pub const F_SHOULD_GO: u32 = 18
 /// From the outfield: nobody out, but nobody took an extra base either.
 pub const F_KEPT: u32 = 19
+/// Rundowns: tagged him, he got to the next base, he got back.
+pub const F_TAGGED: u32 = 31
+pub const F_ESCAPED: u32 = 32
+pub const F_GOT_BACK: u32 = 33
+pub const R_ESCAPED: u32 = 35
+pub const R_CAUGHT: u32 = 36
 
 /// How the ball came up.
 pub const HOP_ROLL: u32 = 1
@@ -262,6 +268,12 @@ fn set_field(mut g: Game, outs: u32, close: bool) {
     p.bold = 0
     p.bunt = 0
     p.steal = 0
+    p.pickle = 0
+    p.pk_gap = 0.0
+    p.pk_right = 0.0
+    p.pk_early = 0.0
+    p.pk_drop = 0.0
+    p.pk_luck = 1
     p.jump = 0.0
     p.cut_far = 11.5
     p.cut_t = 0.0
@@ -398,6 +410,16 @@ fn price(made: u32, runs: u32, along: f32, outs: u32) -> f32 {
 
 /// Runs the whole play ahead with everybody doing his job.
 fn foresee(mut g: Game, me: u32) -> bool {
+    if g.p.pickle != 0 {
+        g.par_made = 1
+        g.par_runs = 0
+        g.par_caught = 0
+        g.par_go = 1
+        g.par_t = 0.0
+        g.par_throw = 0
+        g.my_job = if g.mode == GLOVE { J_RUNDOWN } else { 0 }
+        return true
+    }
     let q = g.p
     q.quiet = 1
     q.me_man = NOBODY
@@ -600,6 +622,33 @@ fn cut_scene(mut g: Game, mut r: u32, outs: u32) -> bool {
     false
 }
 
+pub const L_PICKLE: u32 = 19
+
+/// Somebody is hung up between bases. Most of the time the ball is on the side he was going to, so he gets run back.
+fn pickle_scene(mut g: Game, mut r: u32, outs: u32) {
+    let l = level_of(g.level)
+    let me = g.spot.to_u64()
+    let base: u32 = if g.mode == BASES { g.spot } else if me == THIRD { 3 } else { 1 }
+    g.mask = if base == 1 { 1 } else { 4 }
+    set_field(mut g, outs, false)
+    let front = if base == 3 { CATCHER } else if g.mode == GLOVE && me == SECOND { SECOND } else { SHORT }
+    let side: u32 = if roll(mut r) < 0.78 { 1 } else { 0 }
+    let v = if side == 1 { between(mut r, -1.5, 1.5) } else { between(mut r, -1.0, 1.0) }
+    caught_between(mut g.p, base, if base == 1 { FIRST } else { THIRD }, front, side, between(mut r, 8.5, 12.5), v)
+    let i = base.to_u64()
+    let lv = std.num.min(g.level, 3).to_u64()
+    let late: [f32; 4] = [0.46, 0.38, 0.30, 0.24]
+    let soon: [f32; 4] = [2.4, 1.9, 1.4, 1.0]
+    let wide: [f32; 4] = [2.6, 2.3, 2.0, 1.7]
+    g.p.run[i].react = if g.mode == GLOVE { late[lv] } else { 0.28 }
+    g.p.run[i].top = if g.mode == GLOVE { l.legs * 0.92 } else { 5.9 }
+    let drops: [f32; 4] = [0.26, 0.20, 0.15, 0.11]
+    g.p.pk_drop = if g.mode == GLOVE { 0.0 } else { drops[lv] }
+    g.p.pk_luck = (roll(mut r) * 60000.0).to_u32() + 1
+    // the fielders in Run the Bases throw it too soon; the better they are, the less
+    g.p.pk_early = if g.mode == GLOVE { 0.6 } else { between(mut r, soon[lv], soon[lv] + wide[lv]) }
+}
+
 pub const O_FLY: u32 = 15
 pub const O_TAG: u32 = 16
 pub const O_HIT: u32 = 17
@@ -725,15 +774,15 @@ fn glove_scene(mut g: Game, mut r: u32) {
     let l = level_of(g.level)
     let first_ = me == FIRST
     // twenty chances in the hat; each position has its own
-    let hat: [u32; 20] = if first_ { [1, 11, 2, 12, 3, 4, 13, 7, 2, 11, 9, 8, 12, 3, 10, 11, 6, 1, 13, 7] }
-        else if me == THIRD { [1, 5, 3, 13, 12, 8, 4, 5, 10, 7, 3, 2, 9, 11, 6, 12, 13, 4, 5, 7] }
-        else { [1, 2, 11, 3, 12, 14, 4, 11, 7, 3, 13, 10, 5, 12, 9, 6, 14, 2, 13, 4] }
+    let hat: [u32; 20] = if first_ { [1, 11, 2, 12, 3, 4, 13, 7, 2, 11, 9, 8, 12, 3, 10, 11, 6, 19, 13, 7] }
+        else if me == THIRD { [1, 5, 3, 13, 12, 8, 4, 5, 10, 7, 3, 2, 9, 11, 6, 12, 13, 19, 5, 7] }
+        else { [1, 2, 11, 3, 12, 14, 4, 11, 7, 3, 13, 10, 5, 12, 9, 6, 14, 19, 13, 4] }
     // a run of reps goes through the hat without repeating much
     let at_ = (g.seed + g.rep * 7) % 20
     let lesson = hat[at_.to_u64()]
     if g.focus != 0 && (g.seed + g.rep * 3) % 5 < 2 { for k in 0..20 { if hat[k] == g.focus { lesson = g.focus } } }
     if g.level == 0 && lesson == L_RANGE && g.rep < 3 { lesson = L_ROUTINE }
-    if g.quick != 0 && (lesson == L_COVER || lesson == L_POP || lesson == L_CUT || lesson == L_CORNERS || lesson == L_BUNT && (me == SECOND || me == SHORT)) { lesson = if at_ % 2 == 0 { L_TWO } else { L_IN } }
+    if g.quick != 0 && (lesson == L_COVER || lesson == L_POP || lesson == L_CUT || lesson == L_CORNERS || lesson == L_PICKLE || lesson == L_BUNT && (me == SECOND || me == SHORT)) { lesson = if at_ % 2 == 0 { L_TWO } else { L_IN } }
     g.lesson = lesson
     let u = roll(mut r)
     let outs: u32 = if roll(mut r) < 0.5 { 0 } else { 1 }
@@ -749,6 +798,7 @@ fn glove_scene(mut g: Game, mut r: u32) {
     if lesson == L_POP { g.mask = if u < 0.4 { 1 } else if u < 0.7 { 4 } else { 3 } }
     if lesson == L_LINER { g.mask = if u < 0.6 { 1 } else { 2 } }
     if lesson == L_COVER { g.mask = if first_ { if u < 0.6 { 0 } else { 2 } } else if me == THIRD { 3 } else { 1 } }
+    if lesson == L_PICKLE { return pickle_scene(mut g, mut r, outs) }
     if lesson == L_CUT && cut_scene(mut g, mut r, outs) { return }
     if lesson == L_CORNERS && corners_scene(mut g, mut r, outs) { return }
     if lesson == L_CORNERS { lesson = L_TWO; g.lesson = lesson; g.mask = 1 }
@@ -807,21 +857,24 @@ pub const B_SHALLOW: u32 = 44
 pub const B_INFIELD_IN: u32 = 50
 pub const B_POP: u32 = 51
 pub const B_CORNERS: u32 = 52
+pub const B_PICKLE: u32 = 53
 
 fn bases_scene(mut g: Game, mut r: u32) {
     let l = level_of(g.level)
     let b = g.spot
     let hat: [u32; 16] = if b == 0 { [22, 21, 23, 22, 24, 21, 22, 23, 21, 22, 24, 23, 22, 21, 23, 22] }
-        else if b == 1 { [30, 22, 32, 31, 36, 35, 23, 30, 51, 22, 32, 24, 31, 36, 35, 23] }
+        else if b == 1 { [30, 22, 32, 31, 36, 35, 23, 30, 51, 22, 32, 24, 31, 36, 35, 53] }
         else if b == 2 { [40, 41, 22, 43, 31, 30, 36, 44, 41, 35, 32, 40, 36, 24, 43, 41] }
-        else { [50, 41, 43, 31, 52, 44, 30, 50, 36, 35, 41, 51, 40, 52, 36, 22] }
+        else { [50, 41, 43, 31, 52, 44, 30, 50, 36, 35, 41, 51, 40, 52, 53, 22] }
     let lesson = hat[((g.seed + g.rep * 5) % 16).to_u64()]
     if g.focus != 0 && (g.seed + g.rep * 3) % 5 < 2 { for k in 0..16 { if hat[k] == g.focus { lesson = g.focus } } }
     if g.quick != 0 && lesson == B_CORNERS { lesson = B_FRONT }
+    if g.quick != 0 && lesson == B_PICKLE { lesson = if b == 1 { B_FORCE } else { B_BEHIND } }
     if g.quick != 0 && b == 0 { lesson = if lesson == B_RUN_OUT { B_SINGLE } else { lesson } }
     g.lesson = lesson
     let outs: u32 = if roll(mut r) < 0.5 { 0 } else { 1 }
     if lesson == B_TWO_OUT { outs = 2 }
+    if lesson == B_PICKLE { return pickle_scene(mut g, mut r, outs) }
     let u = roll(mut r)
     g.mask = if b == 0 { 0 } else if b == 1 { if u < 0.75 { 1 } else { 5 } } else if b == 2 { if lesson == B_FORCE { if u < 0.75 { 3 } else { 7 } } else if lesson == B_BEHIND || lesson == B_FRONT || u < 0.65 { 2 } else { 3 } } else if lesson == B_FORCE { 7 } else { if u < 0.7 || lesson == B_INFIELD_IN || lesson == B_FRONT { 4 } else { 5 } }
     if lesson == B_CORNERS {
@@ -914,6 +967,14 @@ fn bases_scene(mut g: Game, mut r: u32) {
 
 pub fn ready(mut g: Game) {
     if g.phase != SCENE { return }
+    if g.p.pickle != 0 {
+        g.phase = LIVE
+        g.t = 0.0
+        g.my_job = if g.mode == GLOVE { J_RUNDOWN } else { 0 }
+        g.spot_on = 0
+        if g.p.holder == g.spot && g.mode == GLOVE { g.had = 1 }
+        return tell(mut g.p, E_PICKLE)
+    }
     g.phase = WIND
     g.t = 0.0
     g.clock = 0.0
@@ -1078,7 +1139,8 @@ pub fn dive(mut g: Game, side: f32) {
 
 fn move_me(mut g: Game, dt: f32) {
     let me = g.spot.to_u64()
-    if g.p.holder == g.spot && g.p.state == B_HELD { g.vx = 0.0; g.vz = 0.0; if g.dive_t >= 0.0 { g.dive_t += dt }; return }
+    if g.p.pickle != 0 && g.p.over != 0 { return }
+    if g.p.holder == g.spot && g.p.state == B_HELD && g.p.pickle == 0 { g.vx = 0.0; g.vz = 0.0; if g.dive_t >= 0.0 { g.dive_t += dt }; return }
     let f = front_of(g)
     if g.dive_t >= 0.0 {
         g.dive_t += dt
@@ -1122,6 +1184,7 @@ fn move_me(mut g: Game, dt: f32) {
 /// Glove work: when the ball is about to reach him he goes to get it, and how it came up decides how clean it is.
 fn field_it(mut g: Game) {
     let me = g.spot.to_u64()
+    if g.p.pickle != 0 { return rundown(mut g) }
     if g.p.state == B_LOOSE && g.p.chaser == g.spot {
         if gap(g.p.ball, g.p.men[me].at) < 1.0 && g.p.t > g.p.t1 && g.dive_t < 0.0 {
             strike(mut g.p.men[me], G_LOW.to_f32(), 0.15)
@@ -1202,6 +1265,14 @@ fn field_it(mut g: Game) {
     weigh(mut g)
 }
 
+/// In a rundown: `best` lights up when it is time to throw.
+fn rundown(mut g: Game) {
+    let holds = g.p.state == B_HELD && g.p.holder == g.spot
+    if holds { g.had = 1 }
+    let other = if side_of(g.p, g.spot) == 0 { g.p.pickle + 1 } else { g.p.pickle }
+    g.best = if holds && now_(g.p, 0.7) { other } else { 0 }
+}
+
 /// What each throw would be worth from here, as he gets it.
 fn weigh(mut g: Game) {
     let me = g.spot.to_u64()
@@ -1245,6 +1316,15 @@ fn ahead(mut g: Game) {
 /// The player picks a base. Before he has the ball it is his plan, and he throws there the moment he can.
 pub fn throw_it(mut g: Game, base: u32) {
     if g.phase != LIVE || g.mode != GLOVE || base < 1 || base > 4 || g.p.over != 0 { return }
+    if g.p.pickle != 0 {
+        let other = if side_of(g.p, g.spot) == 0 { g.p.pickle + 1 } else { g.p.pickle }
+        if g.p.state != B_HELD || g.p.holder != g.spot || g.p.rel_t > 0.0 || base != other { return tell(mut g.p, E_STEP) }
+        g.threw = base
+        g.threw_t = g.p.t - g.p.held_t
+        g.threw2 += 1
+        dart(mut g.p, g.spot.to_u64())
+        return tell(mut g.p, E_GO)
+    }
     let holds = g.p.state == B_HELD && g.p.holder == g.spot
     if !holds {
         // a second tap on the same base: let it go after all
@@ -1275,6 +1355,7 @@ pub fn go(mut g: Game, ago: f32) {
     let r = mine(g)
     if r.on != 1 || r.act == H_SLIDE || g.p.over != 0 { return }
     note(mut g, 1, ago)
+    if g.p.pickle != 0 && r.act == H_GO { return }
     if r.act == H_GO {
         if r.goal < 4 && (r.goal - r.base <= 1) { g.p.run[i].goal += 1; tell(mut g.p, E_STEP) }
         return
@@ -1305,7 +1386,7 @@ pub fn back(mut g: Game, ago: f32) {
 pub fn halfway(mut g: Game) {
     if g.mode != BASES || g.phase != LIVE || g.quick != 0 { return }
     let i = g.spot.to_u64()
-    if i == 0 || mine(g).act == H_GO || mine(g).base != mine(g).start { return }
+    if g.p.pickle != 0 || i == 0 || mine(g).act == H_GO || mine(g).base != mine(g).start { return }
     note(mut g, 3, 0.0)
     set_act(mut g.p, i, H_HALF, mine(g).base)
     tell(mut g.p, E_STEP)
@@ -1318,7 +1399,7 @@ pub fn slide(mut g: Game) {
 }
 
 pub fn can_slide(g: Game) -> bool {
-    if g.mode != BASES || g.phase != LIVE || g.quick != 0 { return false }
+    if g.mode != BASES || g.phase != LIVE || g.quick != 0 || g.p.pickle != 0 { return false }
     let r = mine(g)
     let left = r.goal.to_f32() * PATH - r.s
     r.on == 1 && r.act == H_GO && r.goal == r.base + 1 && left < 9.0 && left > 0.6 && !(g.spot == 0 && r.goal == 1)
@@ -1351,7 +1432,7 @@ pub fn wants_go(g: Game) -> bool {
 
 /// 1 keep going, 2 stop at the bag, 3 get down, 4 get back.
 fn run_coach(mut g: Game) {
-    if g.mode != BASES { return }
+    if g.mode != BASES || g.p.pickle != 0 { return }
     let r = mine(g)
     let sign: u32 = 0
     if r.on == 1 && r.act == H_GO {
@@ -1448,6 +1529,10 @@ fn judge_out(mut g: Game) {
 fn judge_glove(mut g: Game) {
     let p = g.p
     if g.quick == 0 && g.spot.to_u64() >= LEFT { return judge_out(mut g) }
+    if p.pickle != 0 {
+        if p.over == 0 || p.over_t < 0.8 { return }
+        return verdict(mut g, if p.made > 0 { F_TAGGED } else if p.run[p.pickle.to_u64()].base > p.pickle { F_ESCAPED } else { F_GOT_BACK }, p.made > 0)
+    }
     if g.quick != 0 {
         if g.p.state == B_HELD && g.p.holder == g.spot && g.had == 0 { g.had = 1; weigh(mut g) }
         if g.threw != 0 { return verdict(mut g, if fine_choice(g, g.threw) { F_OUT } else { F_WRONG }, fine_choice(g, g.threw)) }
@@ -1491,6 +1576,11 @@ fn judge_bases(mut g: Game) {
         return
     }
     let r = mine(g)
+    if p.pickle != 0 {
+        if p.over == 0 || p.over_t < 0.8 { return }
+        // that is long enough for anybody behind him to move up
+        return verdict(mut g, if r.on == 2 { R_CAUGHT } else { R_ESCAPED }, r.on != 2 || p.throws >= (if g.level < 2 { 3 } else { 2 }))
+    }
     if r.on == 2 {
         if p.t < r.out_t + 0.7 { return }
         if r.how == BY_DOUBLED { return verdict(mut g, R_DOUBLED, false) }
@@ -1625,6 +1715,21 @@ fn bot(mut g: Game) {
     if g.phase == SCENE && g.t > 0.3 { return ready(mut g) }
     if g.phase == CALL && g.quick == 0 && g.p.t > g.called_t + 0.3 { return next(mut g) }
     if g.phase != LIVE || g.p.t < slow { return }
+    if g.p.pickle != 0 {
+        if g.mode == BASES {
+            let d = get_away(g.p)
+            if d > 0.0 && g.p.pk_dir < 0.0 && g.p.t > g.p.t0 + slow { go(mut g, 0.0) }
+            if d < 0.0 && g.p.pk_dir > 0.0 && g.p.t > g.p.t0 + slow { back(mut g, 0.0) }
+            return
+        }
+        let holds = g.p.state == B_HELD && g.p.holder == g.spot
+        if holds && g.best != 0 && g.p.t > g.p.held_t + 0.15 { throw_it(mut g, g.best) }
+        let d = flat(less(if holds { g.p.men[HITTER + g.p.pickle.to_u64()].at } else { post(g.p, side_of(g.p, g.spot)) }, g.p.men[g.spot.to_u64()].at))
+        let k = std.f32.min(1.0, size(d) * 1.4) / std.f32.max(size(d), 0.01)
+        g.stick_x = d.x * k
+        g.stick_z = d.z * k
+        return
+    }
     if g.mode == GLOVE {
         if g.quick == 0 && g.spot_on != 0 && g.had == 0 {
             let at = g.p.men[g.spot.to_u64()].at
