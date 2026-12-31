@@ -13,8 +13,19 @@ def shapes(n,L,R_):
             a[f0:]=X(ks[i-1][1]);b[f0:]=X(ks[i][1]);m[f0:]=np.clip((np.arange(f0,n)-f0)/max(1,f-f0),0,1)
         out+=[a,b,m]
     return np.stack(out,1)
+def legdown(b):
+    """the recorded pitcher kicks his lift leg out straight. Here the foot hangs under the knee, then goes down and out, low to the ground"""
+    P,M=b.fk();n=b.n;t=np.arange(n)/FPS;L=BI('footL');t0,t1=.56,1.60;i0,i1=int(t0*FPS),int(t1*FPS)
+    A=pch([t0,.70,.82,.93,1.05,1.17,1.28,1.40,1.50,t1],np.array([P[i0,L],(.04,.32,.14),(-.24,.45,.21),(-.34,.54,.27),(-.35,.53,.33),(-.33,.42,.45),(-.28,.28,.62),(-.19,.17,.81),(-.10,.115,.94),P[i1,L]]),t)
+    w=ss(np.clip((t-t0)/.10,0,1))*ss(np.clip((t1-t)/.05,0,1));A=P[:,L]*(1-w[:,None])+gf(A,3,axis=0)*w[:,None];Q=b.Q.copy();F0,F1=M[int(.34*FPS)],M[int(1.62*FPS)]
+    for i in range(i0,i1):
+        m=[x.copy() for x in M[i]];p=P[i,BI('thighL')];u=ss((t[i]-1.02)/.5);pole=np.array([-.55,.75,.35])*(1-u)+np.array([-.45,.35,.6])*u;po=P[i,BI('shinL')]-(p+P[i,L])/2;pole=nrm(pole)*w[i]+nrm(po)*(1-w[i]);limb(m,p,'thighL','shinL','footL',A[i],pole,m[0])
+        v=ss((t[i]-.95)/.6);hang=R.from_euler('x',22*np.sin(np.pi*np.clip((t[i]-.6)/1.0,0,1)),degrees=True).as_matrix()
+        for b_ in('footL','toeL'):k=BI(b_);g=slerp(F0[k],F1[k],v)@hang;m[k]=slerp(M[i,k],g,w[i])
+        for b_ in('thighL','shinL','footL','toeL'):Q[i,BI(b_)]=R.from_matrix(m[BI(b_)]).as_quat()
+    o=Act(Q,b.root,b.shape,b.bat,b.off);return o
 def _pitch():
-    b=moc('124_01',236,520).move(deg=18);P,_=b.fk();p=P[FPS:int(1.42*FPS),BI('footR')].mean(0);b.root=b.root-[p[0],0,p[2]];b._P=None;b.off=GO;return b
+    b=moc('124_01',236,520).move(deg=18);P,_=b.fk();p=P[FPS:int(1.42*FPS),BI('footR')].mean(0);b.root=b.root-[p[0],0,p[2]];b._P=None;b.off=GO;return legdown(b)
 PITCH=_pitch();PREL=1.735           # back foot at 0,0; stride foot lands near 0,0,1.0
 def pitchact(t0=0.,t1=2.33):
     a=cut(PITCH,t0,t1);r=PREL-t0;a.shape=shapes(a.n,[(0,'g_mid')],[(0,'ball'),(r+.05,'open',.05),(r+.3,'relax',.2)]);a.rel=r;return a
