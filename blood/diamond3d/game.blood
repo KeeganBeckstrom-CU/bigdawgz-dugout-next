@@ -45,6 +45,8 @@ pub const F_LET_GO: u32 = 15
 pub const F_OFFLINE: u32 = 16
 pub const F_NO_CUT: u32 = 17
 pub const F_SHOULD_GO: u32 = 18
+/// From the outfield: nobody out, but nobody took an extra base either.
+pub const F_KEPT: u32 = 19
 
 /// How the ball came up.
 pub const HOP_ROLL: u32 = 1
@@ -150,6 +152,16 @@ pub struct Game {
     pub cut_best: u32,
     /// How close to home the other team's runners ended up, so stopping the lead runner is worth more.
     pub par_deep: f32,
+    /// The same, for every runner added up.
+    pub par_sum: f32,
+    /// In the outfield: how each throw would turn out, played ahead.
+    pub vals: [f32; 5],
+    /// Nobody can be thrown out: the base a coach would want it at, one ahead of the lead runner. 0 when the throw matters more.
+    pub rule: u32,
+    /// The camera behind an outfielder: what it follows, how far it has looked up, and how low it has dropped.
+    pub mid: V3,
+    pub tilt: f32,
+    pub lift: f32,
     pub h: Hit,
     pub p: Play,
 }
@@ -246,6 +258,8 @@ fn set_field(mut g: Game, outs: u32, close: bool) {
     p.cut_off = 0.0
     p.loft = 0.042
     p.nerve = 0.0
+    p.aim_to = 0
+    p.bold = 0
     p.bunt = 0
     p.steal = 0
     p.jump = 0.0
@@ -347,9 +361,9 @@ pub fn begin(mut g: Game) {
     g.called_t = 0.0
     g.cut = 1
     if g.mode == GLOVE {
-        // a mix goes around the infield, so nobody sits at one position
-        let turn_: [u32; 4] = [4, 3, 5, 2]
-        g.spot = if g.pick == 9 { turn_[(s % 4).to_u64()] } else { g.pick }
+        // a mix goes around the field, so nobody sits at one position
+        let turn_: [u32; 7] = [4, 7, 3, 6, 5, 8, 2]
+        g.spot = if g.pick == 9 { turn_[(s % 7).to_u64()] } else { g.pick }
         glove_scene(mut g, mut r)
     } else {
         g.spot = if g.pick == 9 { s % 4 } else { g.pick }
@@ -367,6 +381,19 @@ pub fn begin(mut g: Game) {
     } else if g.quick == 0 { g.p.me_run = g.spot }
     g.phase = SCENE
     tell(mut g.p, E_REP)
+}
+
+/// How much the runners still on base are worth to the other team.
+fn far_along(q: Play) -> f32 {
+    let n: f32 = 0.0
+    for k in 0..4 { if q.run[k].on == 1 { n += if q.run[k].base == 3 { 0.95 } else if q.run[k].base == 2 { 0.30 } else { 0.0 } } }
+    n
+}
+
+/// How a play turned out for the defense: outs first, then runs, then how far the rest got.
+fn price(made: u32, runs: u32, along: f32, outs: u32) -> f32 {
+    if outs + made >= 3 { return 6.0 - runs.to_f32() * 1.1 }
+    made.to_f32() * 2.0 - runs.to_f32() * 1.1 - along
 }
 
 /// Runs the whole play ahead with everybody doing his job.
@@ -392,6 +419,7 @@ fn foresee(mut g: Game, me: u32) -> bool {
     g.par_runs = q.runs
     g.par_caught = q.caught
     g.par_deep = 0.0
+    g.par_sum = far_along(q)
     for k in 0..4 { if q.run[k].on == 1 { g.par_deep = std.f32.max(g.par_deep, if q.run[k].base == 3 { 0.95 } else if q.run[k].base == 2 { 0.3 } else { 0.0 }) } }
     g.par_throw = if q.throws > 0 { q.thrown[0] } else { 0 }
     if me != NOBODY {
@@ -572,8 +600,128 @@ fn cut_scene(mut g: Game, mut r: u32, outs: u32) -> bool {
     false
 }
 
+pub const O_FLY: u32 = 15
+pub const O_TAG: u32 = 16
+pub const O_HIT: u32 = 17
+pub const O_GAP: u32 = 18
+
+/// Tries the throw to every base and keeps the best one. Returns by how much it beats the next best.
+fn best_throw(mut g: Game) -> (f32, bool) {
+    let top: f32 = -99.0
+    let next_: f32 = -99.0
+    let best: u32 = 0
+    let gets = false
+    g.vals = [-99.0; 5]
+    for b in 2..5 {
+        g.p.cut_to = b.to_u32()
+        g.p.aim_to = b.to_u32()
+        let _run = foresee(mut g, NOBODY)
+        let s = price(g.par_made, g.par_runs, g.par_sum, g.p.outs)
+        g.vals[b] = s
+        if s > top { next_ = top; top = s; best = b.to_u32(); gets = g.par_made > g.par_caught } else { next_ = std.f32.max(next_, s) }
+    }
+    g.p.cut_to = best
+    g.p.aim_to = best
+    (top - next_, gets)
+}
+
+/// Where it goes when nobody can be thrown out: one base ahead of the man who could still move up.
+fn ahead_of(mask: u32, air: bool) -> u32 {
+    if air { return if has(mask, 3) { 4 } else if has(mask, 2) { 3 } else { 2 } }
+    if has(mask, 1) { 3 } else { 2 }
+}
+
+/// One hit to the outfield, and a throw with a clear answer.
+fn out_scene(mut g: Game, mut r: u32, outs: u32, lesson: u32, clear: f32) -> bool {
+    let me = g.spot.to_u64()
+    let u = roll(mut r)
+    let lv = std.num.min(g.level, 3).to_u64()
+    let o = outs
+    if lesson == O_FLY { if u < 0.35 { o = 2; g.mask = 1 + (roll(mut r) * 6.9).to_u32() } else { g.mask = 0 } }
+    else if lesson == O_TAG { g.mask = if u < 0.40 { 4 } else if u < 0.65 { 2 } else if u < 0.85 { 6 } else { 5 } }
+    else if lesson == O_HIT { g.mask = if u < 0.20 { 0 } else if u < 0.55 { 1 } else if u < 0.85 { 2 } else { 3 } }
+    else { g.mask = if u < 0.5 { 0 } else { 1 } }
+    set_field(mut g, o, false)
+    g.rule = 0
+    let at = g.p.men[me].at
+    let most: [f32; 4] = [7.5, 10.5, 13.5, 16.0]
+    // most throws from out here keep a runner where he is; some of them get him
+    let assist = roll(mut r) < 0.42
+    let hope = g.mask != 0 && roll(mut r) < 0.65
+    let least: [f32; 4] = [1.2, 0.8, 0.45, 0.2]
+    for k in 0..260 {
+        let up: f32 = 0.0
+        let speed: f32 = 0.0
+        let side: f32 = 0.0
+        if lesson == O_FLY || lesson == O_TAG {
+            up = between(mut r, 0.52, 1.02)
+            speed = between(mut r, 24.0, 36.0)
+            side = between(mut r, 0.0 - most[lv], most[lv]) * 0.8
+        } else if lesson == O_HIT {
+            up = if roll(mut r) < 0.6 { between(mut r, -0.08, 0.10) } else { between(mut r, 0.14, 0.34) }
+            speed = between(mut r, 22.0, 33.0)
+            side = between(mut r, -6.0, 6.0)
+        } else {
+            up = between(mut r, 0.10, 0.40)
+            speed = between(mut r, 31.0, 39.0)
+            side = between(mut r, 8.0, 17.0) * (if roll(mut r) < 0.5 { -1.0 } else { 1.0 })
+        }
+        let az = aim(at, side)
+        if std.f32.abs(az) > 0.72 { continue }
+        hit_it(mut g.h, speed, az, up, 0, roll(mut r))
+        g.p.cut_to = 0
+        g.p.aim_to = 0
+        g.p.nerve = 0.0
+        let (who, when, b, air) = gather(g.p, g.h, 0.0, NOBODY)
+        if who != g.spot { continue }
+        let far = gap(b, at)
+        if lesson == O_FLY || lesson == O_TAG {
+            // hung up long enough for him to get there
+            if !air || g.h.up < 0.4 || far > most[lv] || when - 0.56 - std.f32.max(0.0, far - 0.85) / 5.7 < least[lv] { continue }
+            if lesson == O_FLY && far < 2.5 && k < 40 { continue }
+            if lesson == O_FLY { g.p.cut_to = 2; g.p.aim_to = 2; let _run = foresee(mut g, NOBODY); return true }
+        } else {
+            if air || when > (if lesson == O_GAP { 6.2 } else { 4.4 }) || lesson == O_HIT && far > 13.0 || lesson == O_GAP && far < 9.0 { continue }
+        }
+        // their coach is sending people today
+        g.p.bold = if roll(mut r) < 0.25 { 0 } else if has(g.mask, 3) { 3 } else if has(g.mask, 2) { 2 } else if has(g.mask, 1) { 1 } else { 0 }
+        g.p.nerve = if assist { between(mut r, 0.2, if lesson == O_TAG { 1.9 } else { 2.6 }) } else { between(mut r, 0.0, 0.5) }
+        let (by, gets) = best_throw(mut g)
+        if !assist {
+            // the everyday one: get it in, ahead of the lead runner
+            let to = ahead_of(g.mask, air)
+            let top = g.vals[g.p.aim_to.to_u64()]
+            if gets || g.vals[to.to_u64()] < top - 0.02 { continue }
+            g.p.cut_to = to
+            g.p.aim_to = to
+            g.rule = to
+            return true
+        }
+        let sure = by >= clear && (gets || k > 130)
+        // second base is the answer often enough on its own
+        if sure && (g.p.aim_to != 2 || !hope || k > 170) { return true }
+    }
+    false
+}
+
+fn out_ball(mut g: Game, mut r: u32) {
+    let hat: [u32; 20] = [15, 17, 16, 18, 17, 15, 16, 17, 18, 15, 17, 16, 15, 17, 16, 18, 17, 15, 16, 17]
+    let at_ = (g.seed + g.rep * 7) % 20
+    let lesson = hat[at_.to_u64()]
+    if g.focus >= O_FLY && g.focus <= O_GAP && (g.seed + g.rep * 3) % 5 < 2 { lesson = g.focus }
+    if g.level == 0 && g.rep < 2 { lesson = if g.rep == 0 { O_FLY } else { O_HIT } }
+    // a catch is not a decision
+    if g.quick != 0 && lesson == O_FLY { lesson = if at_ % 2 == 0 { O_HIT } else { O_TAG } }
+    let outs: u32 = if roll(mut r) < 0.5 { 0 } else { 1 }
+    g.lesson = lesson
+    if out_scene(mut g, mut r, outs, lesson, 0.24) { return }
+    g.lesson = if g.quick != 0 { O_HIT } else { O_FLY }
+    let _plain = out_scene(mut g, mut r, outs, g.lesson, -1.0)
+}
+
 fn glove_scene(mut g: Game, mut r: u32) {
     let me = g.spot.to_u64()
+    if me >= LEFT { return out_ball(mut g, mut r) }
     let l = level_of(g.level)
     let first_ = me == FIRST
     // twenty chances in the hat; each position has its own
@@ -942,7 +1090,7 @@ fn move_me(mut g: Game, dt: f32) {
         g.vz = 0.0
         return
     }
-    let most: f32 = if g.reach_t > 0.0 { 2.6 } else { 5.0 }
+    let most: f32 = if g.reach_t > 0.0 { if me >= LEFT { 3.6 } else { 2.6 } } else if me >= LEFT { 6.0 } else { 5.0 }
     let wx = g.stick_x * most
     let wz = g.stick_z * most
     let a = 15.0 * dt
@@ -1046,6 +1194,8 @@ fn field_it(mut g: Game) {
         return
     }
     let transfer: f32 = if diving { 1.30 } else if hop == HOP_AIR { 0.52 } else if g.how == HOW_BACK { 0.84 } else if g.how == HOW_FORE { 0.74 } else { 0.62 }
+    // from out there he takes a crow hop into it
+    if me >= LEFT { transfer += 0.22 }
     takes_it(mut g.p, me, transfer)
     g.had = 1
     if hop == HOP_AIR { fly_out(mut g.p) }
@@ -1058,12 +1208,38 @@ fn weigh(mut g: Game) {
     let at = g.p.held_t + g.p.transfer
     worth(g.p, me, at, mut g.worths)
     plays(g.p, me, at, mut g.spare)
+    if me >= LEFT { ahead(mut g) }
     if g.threw == 0 { g.best = best_of(g.worths) } else { g.best2 = best_of(g.worths) }
     if g.want != 0 {
         let w = g.want
         g.want = 0
         throw_it(mut g, w)
     }
+}
+
+/// From the outfield the right throw is the one that turns out best, so it plays each of them ahead from here.
+fn ahead(mut g: Game) {
+    let low: f32 = 99.0
+    let top: f32 = -99.0
+    g.vals = [-99.0; 5]
+    let to = if g.p.cut_to != 0 { g.p.cut_to } else { 2 }
+    for b in 2..5 {
+        let q = g.p
+        q.quiet = 1
+        q.me_man = NOBODY
+        q.mind = NOBODY
+        q.aim_to = b.to_u32()
+        for _i in 0..900 {
+            play_tick(mut q, g.h)
+            if q.over != 0 { break }
+        }
+        g.vals[b] = price(q.made, q.runs, far_along(q), q.outs)
+        low = std.f32.min(low, g.vals[b])
+        // when it makes no difference, where the cutoff man is
+        if g.vals[b] > top + (if b.to_u32() == to { -0.02 } else { 0.02 }) { top = g.vals[b]; if g.threw == 0 { g.best = b.to_u32() } }
+    }
+    for b in 2..5 { g.worths[b] = g.vals[b] - low + 0.3 }
+    g.worths[1] = 0.0
 }
 
 /// The player picks a base. Before he has the ball it is his plan, and he throws there the moment he can.
@@ -1228,6 +1404,8 @@ fn verdict(mut g: Game, why: u32, ok: bool) {
 
 /// Close enough to the best throw to count as a good one.
 pub fn fine_choice(g: Game, b: u32) -> bool {
+    if g.spot.to_u64() >= LEFT && g.quick != 0 && g.rule != 0 { return b == g.best }
+    if g.spot.to_u64() >= LEFT { return b != 0 && g.vals[b.to_u64()] >= g.vals[g.best.to_u64()] - 0.16 }
     if b == 0 || g.best == 0 { return b == g.best }
     if b == g.best { return true }
     let two = g.p.outs == 2
@@ -1248,12 +1426,33 @@ fn judge_cut(mut g: Game) {
     verdict(mut g, if g.want != 0 && p.cut_off > 1.6 { F_OFFLINE } else { F_NO_CUT }, false)
 }
 
+/// In the outfield: catch it if it can be caught, then the throw that keeps everybody where he is, or gets somebody.
+fn judge_out(mut g: Game) {
+    let p = g.p
+    let got = g.hop == HOP_AIR && g.had == 1
+    let left_ = false
+    for i in 0..4 { if p.run[i].on == 1 { left_ = true } }
+    if got && (!left_ || p.outs + p.made >= 3) { if p.t > p.held_t + 0.8 { verdict(mut g, if p.made >= 2 { F_TWO } else { F_CAUGHT }, true) }; return }
+    if g.had != 0 && g.threw == 0 && p.state == B_HELD && p.holder == g.spot && p.t > p.held_t + 3.2 { return verdict(mut g, F_NOTHROW, false) }
+    if p.over == 0 || p.over_t < 0.55 { return }
+    if g.had == 0 { return verdict(mut g, if g.par_caught != 0 { F_DROPPED } else { F_THROUGH }, false) }
+    if g.par_caught != 0 && !got { return verdict(mut g, F_DROPPED, false) }
+    if g.threw == 0 { return verdict(mut g, F_NOTHROW, false) }
+    let end = price(p.made, p.runs, far_along(p), p.outs)
+    let good = end >= g.vals[g.best.to_u64()] - 0.35
+    if !fine_choice(g, g.threw) && end < g.vals[g.best.to_u64()] - 0.05 { return verdict(mut g, F_WRONG, false) }
+    if good { return verdict(mut g, if got && p.made >= 2 { F_TWO } else if !got && p.made >= 1 { F_OUT } else { F_KEPT }, true) }
+    verdict(mut g, if g.bobbled != 0 { F_BOBBLE } else { F_LATE }, false)
+}
+
 fn judge_glove(mut g: Game) {
     let p = g.p
+    if g.quick == 0 && g.spot.to_u64() >= LEFT { return judge_out(mut g) }
     if g.quick != 0 {
         if g.p.state == B_HELD && g.p.holder == g.spot && g.had == 0 { g.had = 1; weigh(mut g) }
         if g.threw != 0 { return verdict(mut g, if fine_choice(g, g.threw) { F_OUT } else { F_WRONG }, fine_choice(g, g.threw)) }
         if g.had != 0 && p.t > p.held_t + (if g.level == 0 { 2.2 } else if g.level == 1 { 1.6 } else { 1.2 }) { return verdict(mut g, F_NOTHROW, false) }
+        if p.over != 0 && p.over_t > 0.5 { verdict(mut g, F_NOTHROW, false) }
         return
     }
     if p.over == 0 || p.over_t < 0.55 { return }

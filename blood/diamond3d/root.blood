@@ -9,7 +9,7 @@ pub fn d_unpack(packed: [u8], mut out: [u8]) -> u32 {
     all.len().to_u32()
 }
 
-/// `mode` 1 Gold Glove, 2 Run the Bases. `pick` is a position (2 first, 3 second, 4 short, 5 third), a base (0 to 3), or 9 for a mix.
+/// `mode` 1 Gold Glove, 2 Run the Bases. `pick` is a position (2 first, 3 second, 4 short, 5 third, 6 left, 7 center, 8 right), a base (0 to 3), or 9 for a mix.
 @export("d_start")
 pub fn d_start(mut g: Game, mode: u32, level: u32, pick: u32, reps: u32, quick: u32, seed: u32) { start(mut g, mode, level, pick, reps, quick, seed) }
 
@@ -114,7 +114,7 @@ pub fn d_frame(mut g: Game, dt: f32, aspect: f32, joints: [f32], roots: [f32], t
     let far = size(less(g.p.ball, g.eye))
     let seen = g.p.state != B_HELD || g.phase == WIND || g.p.rel_t > 0.0 || g.mode == GLOVE && g.p.holder == g.spot && g.phase != SCENE
     let head: [f32; 12] = [
-        g.p.ball.x, g.p.ball.y, g.p.ball.z, if seen && g.phase != MENU { std.f32.max(0.0366, far * 0.0044 * g.fov) } else { 0.0 },
+        g.p.ball.x, g.p.ball.y, g.p.ball.z, if seen && g.phase != MENU { std.f32.max(0.0366, far * (if g.mode == GLOVE && g.spot.to_u64() >= LEFT { 0.0078 } else { 0.0044 }) * g.fov) } else { 0.0 },
         g.clock * 30.0, 0.0, 0.25, 0.0, 0.0, 0.0, 99.0, 1.0,
     ]
     for i in 0..12 { out[52 + i] = head[i] }
@@ -174,7 +174,7 @@ fn write_hud(g: Game, mut out: [f32]) {
     let live = g.mode == BASES && g.phase == LIVE && r.on == 1 && p.over == 0 && r.act != H_SLIDE
     let holds = p.state == B_HELD && p.holder == g.spot
     let up_there = p.state == B_BAT && g.h.first > p.t && g.h.up > 0.10
-    let hud: [f32; 115] = [
+    let hud: [f32; 118] = [
         g.phase.to_f32(), g.mode.to_f32(), g.rep.to_f32(), g.reps.to_f32(), g.good.to_f32(), g.spot.to_f32(), g.quick.to_f32(), g.lesson.to_f32(), g.mask.to_f32(), p.outs.to_f32(),
         p.t, p.made.to_f32(), p.runs.to_f32(), g.par_made.to_f32(), g.par_base.to_f32(), g.par_caught.to_f32(), g.par_go.to_f32(), g.par_t, g.par_throw.to_f32(), p.infield_in.to_f32(),
         g.why.to_f32(), g.ok.to_f32(), bx, by, if g.phase == LIVE { g.spot_on.to_f32() } else { 0.0 }, rx, ry, std.f32.abs(rx2 - rx),
@@ -186,9 +186,9 @@ fn write_hud(g: Game, mut out: [f32]) {
         p.events.to_f32(), p.log[0].to_f32(), p.log[1].to_f32(), p.log[2].to_f32(), p.log[3].to_f32(), p.log[4].to_f32(), p.log[5].to_f32(), p.log[6].to_f32(), p.log[7].to_f32(),
         d.x, d.z, g.h.speed * 2.23694, p.state.to_f32(), p.holder.to_f32(), flag(holds && p.rel_t <= 0.0 && p.over == 0), g.want.to_f32(), g.bobbled.to_f32(), g.missed.to_f32(), g.there_t, g.moved_t, p.throws.to_f32(),
         p.thrown[0].to_f32(), p.thrown[1].to_f32(), p.held_t, flag(up_there), g.dive_t, p.ball.x, p.ball.z, p.ball.y, p.caught.to_f32(), g.answer.to_f32(), flag(wants_go(g)), g.h.up,
-        p.third.to_f32(), p.over.to_f32(), p.chase_t, g.t, size(flat(p.chase_p)) * FEET, g.show.to_f32(), p.call_who.to_f32(), p.call_at.to_f32(), p.cut_to.to_f32(), g.cut_best.to_f32(), p.cut_done.to_f32(), p.cut_off * FEET, 0.0,
+        p.third.to_f32(), p.over.to_f32(), p.chase_t, g.t, size(flat(p.chase_p)) * FEET, g.show.to_f32(), p.call_who.to_f32(), p.call_at.to_f32(), p.cut_to.to_f32(), g.cut_best.to_f32(), p.cut_done.to_f32(), p.cut_off * FEET, g.lift, g.spot_x, g.spot_z, g.rule.to_f32(),
     ]
-    for i in 0..115 { out[O_HUD + i] = hud[i] }
+    for i in 0..118 { out[O_HUD + i] = hud[i] }
 }
 
 /// Keeps every export in the build.
