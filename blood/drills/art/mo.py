@@ -259,9 +259,28 @@ def assist(k,off,bat):
         if a.miss<.006:break
         d['pitch']=d['pitch']+2.2;d['bend']=min(d['bend']+2.4,58);h=list(d['hip']);h[1]=max(h[1]-.012,.16);d['hip']=tuple(h)
     return t,d
+DROPS=[];STEPS=[]
+def shuffle(ks):
+    """nobody covers four feet in one step. When both feet have further to go than a step, this puts the steps in between, with the feet coming a little closer together each time"""
+    num=lambda v:v is not None and not isinstance(v,str) and all(isinstance(x,(int,float,np.floating,np.integer)) for x in (v if isinstance(v,(tuple,list,np.ndarray)) else (v,)))
+    o=[ks[0]]
+    for (t0,a),(t1,b) in zip(ks[:-1],ks[1:]):
+        fa,fb=[np.array([d['fL'],d['fR']],float) for d in(a,b)];mv=fb-fa;mid=np.linalg.norm(mv.mean(0)[[0,2]]);far=np.linalg.norm(mv[:,[0,2]],axis=1).min()
+        if max(fa[:,1].max(),fb[:,1].max())<.005 and mid>.55 and far>.4 and b['lift']>=.9 and b['first']!='both' and min(a['hip'][1],b['hip'][1])>.36:
+            n=min(int(np.ceil(mid/.46)),max(1,int((t1-t0)/.17)))
+            for j in range(1,n):
+                f=j/n;d=dict(a if f<.5 else b)
+                for k in d:
+                    if num(a[k]) and num(b[k]) and np.shape(a[k])==np.shape(b[k]):
+                        v=np.asarray(a[k],float)*(1-f)+np.asarray(b[k],float)*f;d[k]=tuple(v) if v.ndim else float(v)
+                L=np.array([d['fL'],d['fR']]);c=L.mean(0);w=np.linalg.norm((L[0]-L[1])[[0,2]]);g=min(1,.44/max(w,.01));d['fL'],d['fR']=[tuple(c+(x-c)*g) for x in L];d['first']=b['first'];d['hip']=(d['hip'][0],max(d['hip'][1],.56),d['hip'][2]);o.append((t0+(t1-t0)*f,d))
+            if n>1:STEPS.append((round(t0,2),round(t1-t0,2),round(float(mid),2),n))
+            elif mid>.7:STEPS.append((round(t0,2),round(t1-t0,2),round(float(mid),2),'TOO QUICK'))
+        o.append((t1,b))
+    return o
 def keys(*ks,life=1.,off=None,seed=0,bat=None,look=None,ball=None,smooth=0,tune=True):
     """bat: which hands hold it, 'LR', 'L' or 'R'. look: a (frames,3) path to watch, used by keys whose look is 'ball'"""
-    ks=sorted(ks,key=lambda k:k[0]);ks=[assist(k,off,bat) for k in ks] if tune else ks;n=int(round(ks[-1][0]*FPS))+1;t=np.arange(n)/FPS;T,S,o,br,sw=body(ks,t,life,seed);nk=len(ks);off=off or {'L':PALM['L'],'R':PALM['R']}
+    ks=sorted(ks,key=lambda k:k[0]);ks=shuffle(ks) if tune and len(ks)>1 else ks;ks=[assist(k,off,bat) for k in ks] if tune else ks;n=int(round(ks[-1][0]*FPS))+1;t=np.arange(n)/FPS;T,S,o,br,sw=body(ks,t,life,seed);nk=len(ks);off=off or {'L':PALM['L'],'R':PALM['R']}
     F={s:feet(T,S,s,t) for s in 'LR'}
     if nk>1 and tune:weigh(o,F,t,life,seed)
     Q=np.zeros((n,24,4));RT=np.zeros((n,3));BM=[];hips=o['hip'];miss=0;mt=(0,'')
@@ -273,9 +292,9 @@ def keys(*ks,life=1.,off=None,seed=0,bat=None,look=None,ball=None,smooth=0,tune=
     an={s:[foot(F[s][0][i],F[s][1][i],F[s][2][i],s) for i in range(n)] for s in 'LR'};drop=np.zeros(n)
     for i in range(n):
         for s in 'LR':
-            j=hips[i]+BM[i][0]@(BH[BI('thigh'+s)]-BH[0]);a=an[s][i][0];L=sum(LEN[s])*.996;hz=np.hypot(j[0]-a[0],j[2]-a[2]);yy=np.sqrt(max(L*L-hz*hz,0));drop[i]=max(drop[i],j[1]-(a[1]+yy)) if F[s][0][i][1]<.06 else drop[i]
+            j=hips[i]+BM[i][0]@(BH[BI('thigh'+s)]-BH[0]);a=an[s][i][0];L=sum(LEN[s])*.996;hz=np.hypot(j[0]-a[0],j[2]-a[2]);yy=np.sqrt(max(L*L-hz*hz,0));drop[i]=max(drop[i],(j[1]-(a[1]+yy))*np.clip((.045-F[s][0][i][1])/.03,0,1))   # a foot that only hovers doesn't pull him down
     from scipy.ndimage import gaussian_filter1d as gf,maximum_filter1d as mf
-    drop=np.minimum(gf(mf(drop,9),4),.4);hips=hips-np.c_[0*drop,np.maximum(drop,0),0*drop]
+    drop=np.minimum(gf(mf(drop,9),4),.4);DROPS.append((float(drop.max()),float(t[int(drop.argmax())])));hips=hips-np.c_[0*drop,np.maximum(drop,0),0*drop]
     P3=np.array([fk5(BM[i],hips[i])[3] for i in range(n)]);C=np.array([BM[i][3] for i in range(n)]);yaw=o['yaw']
     def path(c):return pcv(T,np.array([[ref(s[c],hips[i],yaw[i],C[i],P3[i]) for i in range(n)] for s in S]),t)
     def dpath(c):return pcv(T,np.array([[dirn(s[c],yaw[i],C[i]) for i in range(n)] for s in S]),t)

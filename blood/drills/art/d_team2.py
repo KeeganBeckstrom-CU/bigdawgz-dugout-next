@@ -70,16 +70,16 @@ def v42():
     a,c,men,th_,T=around([(.45,-3.6),(-.35,-3.05),(-.95,-2.1),(-.75,-1.05)],[0,.75,1.45,2.1],(.0,.0,28),.62,None,cones=[(.30,-2.9),(-.28,-2.1),(-.12,-1.2)],skin=1,z=5.4,after=None);return dict(men=men,things=th_,floor='dirt',shots=[S(.1,1.9,5,140,'Ready step, then round the ball. Go around the cones, not at the ball.',SLOW,el=22,who=[0]),S(1.6,c+.45,5.4,52,'Right foot, left foot, field it out front.',SLOW,el=10,who=[0],hold=.5),S(0,T-.1,None,-150,'Finish with your body moving toward first base.',FULL,el=20,balls=True),S(0,T-.1,None,36,'Finish with your body moving toward first base.',FULL,el=16,who=[0])])
 @clip('v35','Rolled Ball on the Line')
 def v35():
-    c=1.75;rel=c+1.2;ks=[K(0,P(READYG,.05,-1.5)),K(.45,P(READYG,.05,-1.5)),K(.95,P(READYG,-.62,-.95,10),first='R'),K(1.3,P(READYG,-.55,-.45,16),first='L'),K(c-.14,P(GDN,0,0,14),first='R'),K(c,P(GDN,0,0,14))]+fun_(c,14)
+    c=1.75;rel=c+1.2;ks=[K(0,P(READYG,.05,-1.5)),K(.35,P(READYG,.05,-1.5)),K(.90,P(READYG,-.62,-.95,10),first='R'),K(1.17,P(READYG,-.55,-.45,16),first='L'),K(c-.14,P(GDN,0,0,14),first='R'),K(c,P(GDN,0,0,14))]+fun_(c,14)
     return play(ks,c,rel,(-.02,.42),('Step off the line and get around the ball.','Field it, then fire your feet back through toward your target.','10 reps. Never field it flat-footed on the line.'),skin=0,chalk=[[0,-4,0,8]],az=(150,-58),el=(16,9,16),gap=.5,z=7)
 def fun_(c,yaw=0,x=0,z=0):
     p=P(GDN,x,z,yaw);g=P(GDN,x,z,yaw,sL='g_mid',hR=(.02,.13,.43));return [K(c+.12,g),K(c+.45,P(UPB,x,z,yaw,fL=GDN['fL'],fR=GDN['fR']))]
 def chain(spots,go,skin,dt=(.95,.16,.42),throwpos=False,first=.4):
     """from ball to ball: spots [(x,z,yaw)], go: [(x,z)] path point before each"""
-    ks=[K(0,P(READYG,*go[0])),K(first,P(READYG,*go[0]))];t=first;cs=[]
+    ks=[K(0,P(READYG,*go[0])),K(first,P(READYG,*go[0]))];t=first;cs=[];at_=go[0];far=lambda a,b,lo:max(lo,.40*float(np.hypot(b[0]-a[0],b[1]-a[1])))
     for i,s in enumerate(spots):
-        for w in go[1:] if i==0 else via(spots[i-1],s):t+=.42;ks.append(K(t,P(READYG,w[0],w[1],w[2] if len(w)>2 else s[2],hip=(0,.60,-.02))))
-        t+=.36;ks.append(K(t,P(GDN,*s),first='R'));t+=.14;ks.append(K(t,P(GDN,*s)));cs.append(t);t+=.14;ks.append(K(t,P(GDN,*s,sL='g_mid',hR=(.02,.13,.43))));t+=.34;ks.append(K(t,P(UPB,*s,fL=GDN['fL'],fR=GDN['fR'])))
+        for w in go[1:] if i==0 else via(spots[i-1],s):t+=far(at_,w,.42);at_=w;ks.append(K(t,P(READYG,w[0],w[1],w[2] if len(w)>2 else s[2],hip=(0,.60,-.02))))
+        t+=far(at_,s,.40);at_=s;ks.append(K(t,P(GDN,*s),first='R'));t+=.14;ks.append(K(t,P(GDN,*s)));cs.append(t);t+=.14;ks.append(K(t,P(GDN,*s,sL='g_mid',hR=(.02,.13,.43))));t+=.34;ks.append(K(t,P(UPB,*s,fL=GDN['fL'],fR=GDN['fR'])))
         if throwpos:
             x,z,y=s;r=ry(y);w=lambda a,b:(lambda v:(v[0]+x,0,v[2]+z))(r@[a,0,b]);t+=.42;h=w(0,.60);tp=dict(sideways(),hL=(.44,1.10,.14),hR=(-.40,1.14,-.06),oL=None,yaw=-82+y,tL=-62+y,tR=-88+y,fR=w(-.02,.42),fL=w(.0,.96),hip=(h[0],.71,h[2]),look=('w',*(r@np.array([0,1.2,12]))));ks.append(K(t,tp,first='R'));t+=.30;ks.append(K(t,tp))
     ks.append(K(t+.5,ks[-1][1]));return ks,cs
