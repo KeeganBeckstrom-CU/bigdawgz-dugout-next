@@ -1,0 +1,58 @@
+/// The runner's eyes. While he is reading the pitcher nothing moves and nothing zooms.
+namespace steal3d
+
+/// How much of the scene the eyes take in, top to bottom, in radians.
+fn wide(g: Game, aspect: f32) -> f32 {
+    let tall = aspect < 0.8
+    if g.phase == SIGN {
+        let far = size(less(g.men[COACH].at, g.eye))
+        return clamp((if tall { 3.0 } else { 2.45 }) / std.f32.max(far, 1.0), 0.05, if tall { 0.95 } else { 0.72 })
+    }
+    if watching(g) { return if tall { 0.35 } else { 0.28 } }
+    if tall { 0.98 } else { 0.70 }
+}
+
+/// Reading the pitcher or the plate, not running.
+pub fn watching(g: Game) -> bool { g.phase == MENU || g.phase == OVER || g.act == R_LEAD || g.quick != 0 }
+
+fn eyes_on(g: Game) -> V3 {
+    let mound = v3(0.0, 0.70, RUBBER + 0.1)
+    if g.phase == SIGN { return add(g.men[COACH].at, v3(0.0, 1.12, 0.0)) }
+    if watching(g) {
+        // once the ball leaves his hand, look to the plate
+        if g.arm == A_HOME && g.phase != MOVE && g.moved_at >= 0.0 {
+            let c = v3(0.0, 0.55, 0.6)
+            return if g.dirt != 0 && g.plate_at > 0.0 && g.kick > 4.0 { mix(c, v3(g.ball.x, 0.5, g.ball.z), 0.7) } else { c }
+        }
+        return mound
+    }
+    let ahead_ = bag(g.base + 1)
+    let d = ahead(g.base)
+    if g.act == R_BACK || g.slid == 2 || (g.act == R_ON && g.x < 5.0) { return add(less(bag(g.base), times(d, 3.0)), v3(0.0, 0.30, 0.0)) }
+    let left = PATH - g.x
+    add(add(ahead_, v3(0.0, 0.45, 0.0)), times(d, clamp(3.0 - left, 0.0, 2.0)))
+}
+
+pub fn aim_eyes(mut g: Game, dt: f32, aspect: f32) {
+    let at = on_path(g.base, g.x)
+    let speed = std.f32.abs(g.v)
+    let bob = clamp(speed / TOP, 0.0, 1.0)
+    let step_ = g.clock * (6.0 + 13.0 * bob)
+    let high = 1.40 - (if g.phase == SIGN { 0.0 } else { 0.14 })
+    let eye = v3(at.x, high + std.f32.abs(std.f32.sin(step_)) * 0.055 * bob, at.z)
+    // on the ground, his eyes are wherever his head is
+    if g.slid != 0 { eye = mix(eye, add(g.men[ME].eyes, v3(0.0, 0.05, 0.0)), ease(0.0, 0.30, g.act_t)) }
+    let want = eyes_on(g)
+    if g.cut != 0 {
+        g.eye = eye
+        g.look = want
+        g.fov = wide(g, aspect)
+        g.cut = 0
+        return
+    }
+    g.eye = eye
+    let quick_ = 1.0 - std.f32.exp(0.0 - dt * (if watching(g) { 9.0 } else { 7.5 }))
+    g.look = mix(g.look, want, quick_)
+    let f = wide(g, aspect)
+    g.fov += (f - g.fov) * (1.0 - std.f32.exp(0.0 - dt * 6.0))
+}

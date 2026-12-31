@@ -1,0 +1,43 @@
+/// Where each pose starts in moves.bin and how many frames it has. Written by art/bake.py.
+namespace steal3d
+
+pub const C_IDLE: u64 = 0
+pub const C_IDLE2: u64 = 1
+pub const C_CAP: u64 = 2
+pub const C_NOSE: u64 = 3
+pub const C_EAR: u64 = 4
+pub const C_CHEST: u64 = 5
+pub const C_BELT: u64 = 6
+pub const C_ARM1: u64 = 7
+pub const C_ARM2: u64 = 8
+pub const C_LEG: u64 = 9
+pub const C_CLAP1: u64 = 10
+pub const C_CLAP2: u64 = 11
+pub const P_SET: u64 = 12
+pub const P_SIGN: u64 = 13
+pub const P_OFF: u64 = 14
+pub const F_READY: u64 = 15
+pub const F_HOLD: u64 = 16
+pub const F_CATCH: u64 = 17
+pub const F_TAG: u64 = 18
+pub const F_TAG_N: u64 = 28
+pub const F_READY2: u64 = 46
+pub const F_STAND: u64 = 47
+pub const K_CROUCH: u64 = 48
+pub const K_READY: u64 = 49
+pub const K_BLOCK: u64 = 50
+pub const K_SCOOP: u64 = 51
+pub const K_TAG: u64 = 52
+pub const R_SLIDE: u64 = 53
+pub const R_SLIDE_N: u64 = 19
+pub const R_DIVE: u64 = 72
+pub const R_DIVE_N: u64 = 19
+pub const RUN: u64 = 91
+pub const RUN_N: u64 = 25
+pub const PITCH: u64 = 116
+pub const PITCH_N: u64 = 94
+pub const BAT: u64 = 210
+pub const BAT_N: u64 = 2
+pub const POSES: u64 = 212
+/// How far one running stride carries, in meters.
+pub const STRIDE: f32 = 2.820

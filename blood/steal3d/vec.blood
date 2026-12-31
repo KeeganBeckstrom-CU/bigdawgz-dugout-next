@@ -1,0 +1,83 @@
+/// Small 3D helpers. Meters; x to right field, y up, z toward the backstop (center field is -z).
+namespace steal3d
+
+@repr(C) @derive(Copy, Eq, Show)
+pub struct V3 { pub x: f32, pub y: f32, pub z: f32 }
+
+@repr(C) @derive(Copy, Eq, Show)
+pub struct Q4 { pub x: f32, pub y: f32, pub z: f32, pub w: f32 }
+
+pub fn v3(x: f32, y: f32, z: f32) -> V3 { V3 { x, y, z } }
+pub fn add(a: V3, b: V3) -> V3 { V3 { x: a.x + b.x, y: a.y + b.y, z: a.z + b.z } }
+pub fn less(a: V3, b: V3) -> V3 { V3 { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z } }
+pub fn times(a: V3, k: f32) -> V3 { V3 { x: a.x * k, y: a.y * k, z: a.z * k } }
+pub fn dot(a: V3, b: V3) -> f32 { a.x * b.x + a.y * b.y + a.z * b.z }
+pub fn cross(a: V3, b: V3) -> V3 {
+    V3 { x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x }
+}
+pub fn size(a: V3) -> f32 { std.f32.sqrt(dot(a, a)) }
+pub fn unit(a: V3) -> V3 { times(a, 1.0 / std.f32.max(size(a), 0.000001)) }
+pub fn mix(a: V3, b: V3, t: f32) -> V3 { add(times(a, 1.0 - t), times(b, t)) }
+
+pub fn clamp(x: f32, lo: f32, hi: f32) -> f32 { std.f32.max(lo, std.f32.min(hi, x)) }
+/// 0 before `a`, 1 after `b`, eased between.
+pub fn ease(a: f32, b: f32, x: f32) -> f32 {
+    let t = clamp((x - a) / (b - a), 0.0, 1.0)
+    t * t * (3.0 - 2.0 * t)
+}
+
+/// Turns `v` by the unit quaternion `q`.
+pub fn turn(q: Q4, v: V3) -> V3 {
+    let u = V3 { x: q.x, y: q.y, z: q.z }
+    let t = times(cross(u, v), 2.0)
+    add(add(v, times(t, q.w)), cross(u, t))
+}
+
+/// Blends two rotations the short way round.
+pub fn blend(a: Q4, b: Q4, t: f32) -> Q4 {
+    let d = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w
+    let k = if d < 0.0 { 0.0 - t } else { t }
+    let j = 1.0 - t
+    let x = a.x * j + b.x * k
+    let y = a.y * j + b.y * k
+    let z = a.z * j + b.z * k
+    let w = a.w * j + b.w * k
+    let n = 1.0 / std.f32.max(std.f32.sqrt(x * x + y * y + z * z + w * w), 0.000001)
+    Q4 { x: x * n, y: y * n, z: z * n, w: w * n }
+}
+
+/// Writes projection * view, column by column, at `out[at..at + 16]`.
+pub fn look_through(eye: V3, target: V3, fov: f32, aspect: f32, mut out: [f32], at: u64) {
+    let f = unit(less(target, eye))
+    let r = unit(cross(f, v3(0.0, 1.0, 0.0)))
+    let u = cross(r, f)
+    let near: f32 = 0.25
+    let far: f32 = 1200.0
+    let h = 1.0 / std.f32.tan(fov * 0.5)
+    let w = h / aspect
+    let a = (far + near) / (near - far)
+    let b = 2.0 * far * near / (near - far)
+    write_view(r, u, f, eye, w, h, a, b, 1.0, mut out, at)
+}
+
+/// The same for a lamp: a box `half` wide around `target`, no perspective.
+pub fn look_flat(eye: V3, target: V3, half: f32, depth: f32, mut out: [f32], at: u64) {
+    let f = unit(less(target, eye))
+    let r = unit(cross(f, v3(0.0, 1.0, 0.0)))
+    let u = cross(r, f)
+    write_view(r, u, f, eye, 1.0 / half, 1.0 / half, 0.0 - 2.0 / depth, 0.0 - 1.0, 0.0, mut out, at)
+}
+
+fn write_view(r: V3, u: V3, f: V3, eye: V3, w: f32, h: f32, a: f32, b: f32, persp: f32, mut out: [f32], at: u64) {
+    if out.len() < at + 16 { return }
+    let tx = 0.0 - dot(r, eye)
+    let ty = 0.0 - dot(u, eye)
+    let tz = dot(f, eye)
+    let rows: [f32; 16] = [
+        r.x * w, u.x * h, 0.0 - f.x * a, f.x * persp,
+        r.y * w, u.y * h, 0.0 - f.y * a, f.y * persp,
+        r.z * w, u.z * h, 0.0 - f.z * a, f.z * persp,
+        tx * w, ty * h, tz * a + b, 1.0 - persp - tz * persp,
+    ]
+    for i in 0..16 { out[at + i] = rows[i] }
+}

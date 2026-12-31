@@ -86,7 +86,18 @@ with sync_playwright() as p:
         T('quick match has a result and is saved',g.locator('.d3vs').count()==1 and g.evaluate("(r=>r.w+r.l)(ROSTER.rec('derby3','moose'))")==1)
         g.locator('[data-d=home]').click(); g.locator('[data-d=lobby]').click(); W(g,900); T('the team lobby opens',g.locator('.lbc').count()==1 and g.locator('[data-l^="join:"]').count()>=1)
         g.locator('[data-l="new:now"]').click(); g.locator('[data-l=make]').click(); W(g,400); T('a player can open a room',g.locator('[data-l=start]').count()==1); g.locator('[data-l=leave]').click(); W(g,300); g.locator('.d3 [data-d=quit]').count()
-    for nk in ['steal2','ace2','glove2']:
+    g.goto(B+'play/fx.html?g=steal2'); W(g,900); T('the old Steal or Stay link opens the new one','g=steal3' in g.url); g.locator('[data-a="lv:1"]').click()
+    try: g.wait_for_function('!!window.__s3||!!document.querySelector(".d3 [data-d=retry]")',timeout=40000)
+    except Exception: pass
+    T('3D Steal or Stay loads',g.evaluate('!!window.__s3'))
+    if g.evaluate('!!window.__s3'):
+        g.evaluate("__s3.hold();__s3.draw.play=()=>{};window.s3run=()=>{__s3.advance(1/60);for(let i=0;i<40000&&__s3.H[__s3.K.phase]!=6;i++)__s3.advance(1/60)};0")
+        for n,w in [(1,'first'),(2,'second'),(3,'third')]:
+            g.locator('[data-d="base:%d"]'%n).click(); g.locator('[data-d=reads]').click(); g.evaluate("__s3.auto(400);s3run()"); W(g,900); T('Steal or Stay quick reads from '+w,'Right reads' in g.inner_text('.d3')); g.locator('[data-d=home]').click()
+        g.locator('[data-d="base:0"]').click(); g.locator('[data-d=reps]').click(); g.evaluate("__s3.auto(400);s3run()"); W(g,900); T('Steal or Stay plays ten full reps',g.evaluate('__s3.H[__s3.K.phase]')==6 and 'of 10' in g.inner_text('.d3')); g.locator('[data-d=home]').click()
+        g.locator('[data-d=quick]').click(); W(g,300); g.locator('[data-d=match]').click(); g.evaluate("__s3.auto(400);s3run()"); W(g,900); T('Steal or Stay races a rival and saves it',g.evaluate("Object.values(ROSTER.players.map(p=>ROSTER.rec('steal3',p.id))).reduce((a,r)=>a+(r?r.w+r.l:0),0)")==1); g.locator('[data-d=home]').click()
+        g.locator('[data-d=lobby]').click(); W(g,900); T('Steal or Stay has a team lobby',g.locator('.lbc').count()==1)
+    for nk in ['ace2','glove2']:
         g.goto(B+'play/fx.html?g='+nk); W(g,500); g.locator('[data-a="lv:0"]').click(); W(g,900); T('new '+nk+' starts',g.evaluate('!!window.__nx') and g.locator('.stage .ctrl button').count()>0)
     g.goto(B+'bullpen/'); W(g,900); T('throwing hidden',g.evaluate("DRL.D.filter(d=>d.c=='throw').length")==0); g.goto(B+'bullpen/?1#program'); W(g,900); T('program link blocked',g.evaluate("location.hash")!='#program')
     g.locator('#q').fill('crow hop'); W(g,500); T('throwing not in search','Crow Hop' not in g.inner_text('#app'))

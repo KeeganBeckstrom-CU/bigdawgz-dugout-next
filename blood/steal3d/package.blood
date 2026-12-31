@@ -1,0 +1,8 @@
+/// Steal or Stay: signs, leads, reads, races and every player on the field, built to WebAssembly.
+/// The web page only draws what this hands it.
+Package {
+    name: "steal3d"
+    entry: "steal3d.root"
+    caps: []
+    ffi: Ffi { symbols: ["s_*"] }
+}
