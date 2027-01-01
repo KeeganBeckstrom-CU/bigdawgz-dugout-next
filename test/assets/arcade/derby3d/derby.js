@@ -51,13 +51,13 @@
   function fit(g, t, font, size, max) { do { g.font = font.replace('$', size); size -= 2; } while (size > 8 && g.measureText(t).width > max); }
   /* the front (left half) and back of a jersey. The shirt itself, its trim and the logo on the sleeve are painted in draw.js */
   function jersey(look, number, name, badge) {
-    var c = canvas(1024, 512), g = c.getContext('2d'), word = ink(look.tp) === '#fff' ? '#ffffff' : '#15121c'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    var c = canvas(1024, 512), g = c.getContext('2d'), word = ink(look.tp) === '#fff' ? '#d6d2c9' : '#15121c'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
     function put(t, x, y, font, size, max, line) { g.save(); g.translate(x, y); g.scale(1, .667); fit(g, t, font, size, max); if (line) { g.lineWidth = line; g.strokeStyle = look.ta; g.strokeText(t, 0, 0); } g.fillStyle = word; g.fillText(t, 0, 0); g.restore(); }
     g.save(); g.translate(256, 190); g.rotate(-.1); // the name across the chest, with a tail under it
     g.beginPath(); g.moveTo(-112, 34); g.quadraticCurveTo(10, 46, 128, 26); g.quadraticCurveTo(20, 62, -112, 34); g.fillStyle = look.ta; g.fill(); put(look.short, 0, 0, '$px ' + SCRIPT, 128, 296, 8); g.restore();
     put(String(number), 338, 306, '800 $px ' + FACE, 138, 116, 11);
     if (badge && badge.width) { var k = 142 / Math.max(badge.width, badge.height), w = badge.width * k, h = badge.height * k * .667, e = canvas(1024, 512), q = e.getContext('2d'); // cut out like a stitched patch, with a white edge
-      for (var i = 0; i < 16; i++) q.drawImage(badge, 170 - w / 2 + 6 * Math.cos(i * .3927), 308 - h / 2 + 4 * Math.sin(i * .3927), w, h); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#fff'; q.fillRect(0, 0, 1024, 512); g.drawImage(e, 0, 0); g.drawImage(badge, 170 - w / 2, 308 - h / 2, w, h); }
+      for (var i = 0; i < 16; i++) q.drawImage(badge, 170 - w / 2 + 6 * Math.cos(i * .3927), 308 - h / 2 + 4 * Math.sin(i * .3927), w, h); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#d6d2c9'; q.fillRect(0, 0, 1024, 512); g.drawImage(e, 0, 0); g.drawImage(badge, 170 - w / 2, 308 - h / 2, w, h); }
     put(name.toUpperCase(), 768, 124, '800 $px ' + FACE, 70, 300, 0); put(String(number), 768, 272, '800 $px ' + FACE, 306, 290, 18);
     return c;
   }

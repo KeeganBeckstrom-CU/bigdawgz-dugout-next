@@ -414,7 +414,7 @@ pub fn begin(mut g: Game) {
     if g.mode == GLOVE {
         // a mix goes around the field, so nobody sits at one position
         let turn_: [u32; 9] = [4, 7, 3, 0, 6, 1, 5, 8, 2]
-        g.spot = if g.pick == 9 { turn_[((if g.flow != 0 { g.seed + g.frame } else { s }) % 9).to_u64()] } else { g.pick }
+        g.spot = if g.pick == 9 { turn_[((if g.flow == 1 { g.seed + g.frame } else { s }) % 9).to_u64()] } else { g.pick }
         glove_scene(mut g, mut r)
         if g.lesson == L_POP && (g.mask == 3 || g.mask == 7) && g.p.outs < 2 { g.p.infly = 1 }
     } else {
@@ -1288,6 +1288,9 @@ pub const END_FIVE: u32 = 5
 
 /// Starts an inning in trouble, or a trip from the batter's box.
 fn new_frame(mut g: Game) {
+    g.f_runs = 0
+    g.f_last = 99
+    if g.flow == 2 { return }
     let r = (g.seed + g.frame * 977 + 41) % 60_000 + 3
     let _warm = roll(mut r)
     let c = (roll(mut r) * 7.99).to_u64()
@@ -1296,8 +1299,6 @@ fn new_frame(mut g: Game) {
     g.f_mask = if g.mode == BASES { 0 } else if g.level < 2 { soft[c] } else { hard[c] }
     g.f_outs = if g.mode == BASES && roll(mut r) < 0.4 { 1 } else { 0 }
     g.f_spot = 0
-    g.f_runs = 0
-    g.f_last = 99
 }
 
 /// Whether this situation can come up with the runners and outs there are.
@@ -2163,12 +2164,13 @@ fn watch(mut g: Game) {
 pub fn next(mut g: Game) {
     if g.phase != CALL { return }
     g.show = 0
-    if g.flow != 0 { return next_up(mut g) }
+    if g.flow == 1 { return next_up(mut g) }
     if g.rep + 1 >= g.reps {
         g.phase = OVER
         tell(mut g.p, E_DONE)
         return
     }
+    g.f_last = g.lesson
     g.rep += 1
     begin(mut g)
 }
@@ -2225,7 +2227,7 @@ fn tick(mut g: Game, dt: f32) {
     }
     if g.show == 1 { if g.phase == LIVE { watch(mut g) }; return }
     if g.phase == LIVE { if g.mode == GLOVE { judge_glove(mut g) } else { judge_bases(mut g) } }
-    if g.flow != 0 && g.phase == CALL && g.show == 0 { settle(mut g) }
+    if g.flow == 1 && g.phase == CALL && g.show == 0 { settle(mut g) }
     if g.quick != 0 && g.phase == CALL && g.p.t > g.called_t + (if g.ok != 0 { 1.1 } else { 2.6 }) { next(mut g) }
 }
 
