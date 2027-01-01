@@ -59,7 +59,7 @@ fn blank() -> Game {
         hand: v3(0.0, 0.0, 0.0),
         trail: [v3(0.0, 0.0, 0.0); 48],
         trail_n: 0,
-        real: 0, balls: 0, strikes: 0, job: 0, change: 0, zone: 0, result: 0, good: 0, pulled: 0, square: 0.0,
+        real: 0, only: 0, balls: 0, strikes: 0, job: 0, change: 0, zone: 0, result: 0, good: 0, pulled: 0, square: 0.0,
     }
 }
 
@@ -505,5 +505,34 @@ test "the camera holds still on a bunt" {
         step(mut g, 1.0 / 60.0)
         aim_camera(mut g, 1.0 / 60.0, 0.6)
         assert(size(less(g.eye, at)) < 0.02)
+    }
+}
+
+test "a player who picks what to work on gets only those at-bats, and never the same runner job twice in a row" {
+    for only in 1..4 {
+        let g = blank()
+        g.hand = v3(-0.5, 1.8, -14.2)
+        g.real = 1
+        g.auto = 1
+        g.only = only.to_u32()
+        start(mut g, only.to_u32() % 2, 0, 24, 41)
+        let seen: u32 = 0
+        let last: u32 = 99
+        let was: u32 = 0
+        for _i in 0..90000 {
+            if g.phase == OVER { break }
+            // the first at-bat is already up after start
+            if seen == 0 { assert g.job != J_HARD }
+            step(mut g, 1.0 / 60.0)
+            if g.phase == BRIEF && was != BRIEF {
+                seen += 1
+                if only == 1 { assert g.job == J_BUNT }
+                if only == 2 { assert g.job == J_SCORE || g.job == J_MOVE || g.job == J_IN || g.job == J_RUN; assert g.job != last }
+                if only == 3 { assert g.job == J_BATTLE && g.strikes == 2 }
+                last = g.job
+            }
+            was = g.phase
+        }
+        assert g.phase == OVER && seen >= 23
     }
 }
