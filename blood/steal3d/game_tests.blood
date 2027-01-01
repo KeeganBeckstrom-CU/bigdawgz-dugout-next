@@ -820,3 +820,14 @@ test "breaking on a pickoff is usually an out, and never a good read" {
         assert(out_ * 10 >= n * 6)
     }
 }
+
+test "waiting to see the throw isn't a quick read, except on Easy" {
+    for base in 1..3 {
+        let (easy, _a, _b) = play_out(0, base.to_u32(), 20, 1, 900, 911)
+        let (hard, _c, _d) = play_out(2, base.to_u32(), 20, 1, 900, 911)
+        let (sharp, _e, _f) = play_out(3, base.to_u32(), 20, 1, 500, 911)
+        assert easy.good >= 18
+        assert hard.good == 0
+        assert sharp.good == 20
+    }
+}
