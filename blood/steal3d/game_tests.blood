@@ -966,3 +966,42 @@ test "the delayed steal drill rewards reading the throw back, not one button or 
     let (late, _d) = lobs(3, 0, 1.1, 44)
     assert late == 0
 }
+
+/// A delayed steal on the throw back, going `after` seconds past when it shows (or as soon as the pitch is caught, when negative; 9 never goes).
+fn on_the_lob(level: u32, kind: u32, after: f32, seed: u32) -> Game {
+    let g = one(1, P_KICK, DELAY, 0, 0.0, 11.0)
+    g.level = level
+    g.rep_seed = seed
+    g.lob = kind
+    g.lob_at = 0.0
+    g.lob_wait = 0.6
+    for _i in 0..1200 {
+        step(mut g, 1.0 / 60.0)
+        if g.arm == A_HOME { shuffle(mut g) }
+        let now = if after < 0.0 { g.caught_at > 0.0 } else { g.lob_at > 0.0 && g.t >= g.lob_at + after }
+        if now && g.act == R_LEAD { go(mut g, 0.0) }
+        if g.act == R_RUN && PATH - g.x < 2.8 { slide(mut g) }
+        if g.phase == CALL { break }
+    }
+    assert g.phase == CALL
+    g
+}
+
+test "on the throw back he goes if the catcher lobs it and stays if he looks" {
+    for lv in 0..4 {
+        for k in 1..6 {
+            let l = lv.to_u32()
+            let s = (k * 37).to_u32()
+            let good = on_the_lob(l, 1, 0.45, s)
+            assert good.why == STOLE && good.ok == 1
+            let asleep = on_the_lob(l, 1, 9.0, s)
+            assert asleep.why == MISSED_SIGN && asleep.ok == 0
+            let held = on_the_lob(l, 2, 9.0, s)
+            assert held.why == HELD && held.ok == 1
+            let ran = on_the_lob(l, 2, 0.3, s)
+            assert ran.why == TIPPED && ran.ok == 0 && ran.safe == 0
+            let guess = on_the_lob(l, 1, -1.0, s)
+            assert guess.why == TIPPED && guess.ok == 0
+        }
+    }
+}
