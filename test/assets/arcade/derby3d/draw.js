@@ -137,7 +137,9 @@
         dc=mix(dc,dc*vec3(.82,.78,.76),track);vec3 c=mix(g,dc,dirt);
         // chalk
         float cw=.05,ch=0.;float rough=.72+.45*noise(p*46.);
-        float line=max(IN(abs(a),cw)*IN(-b,-1.35),IN(abs(b),cw)*IN(-a,-1.35))*IN(r,fence(45.)-.2);
+        // each line is only as soft as it is across, and thins out far away instead of fanning open
+        vec2 lf=vec2(fwidth(a),fwidth(b))+.002,lw=max(vec2(cw),lf*.6),la=clamp((lw-abs(vec2(a,b)))/lf+.5,0.,1.)*min(vec2(1.),1.5*cw/lw);
+        float line=max(la.x*IN(-b,-1.35),la.y*IN(-a,-1.35))*step(r,fence(45.)-.2);
         vec2 q=vec2(abs(p.x)-.99,p.y+.2);float bx=max(abs(q.x)-.61,abs(q.y)-.92);ch=max(line,IN(abs(bx),cw*.8));c=mix(c,vec3(.86),ch*clamp(rough,0.,1.)*.93);
         // the plate
         float pl=max(abs(p.x)-.216,max(-p.y-.432,p.y-.0));pl=max(pl,(abs(p.x)+p.y)*.7071-.0);float ph=IN(pl,.0),pr=IN(pl,.03);c=mix(c,vec3(.05),pr*.8);c=mix(c,vec3(.93)*(.93+.1*noise(p*30.)),ph);
