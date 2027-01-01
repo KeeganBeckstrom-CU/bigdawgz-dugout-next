@@ -69,7 +69,7 @@ def x1g():
 # ---------- strength ----------
 @clip('x5a','Strength Circuit: Squats','x5')
 def x5a():
-    u=P(UPW,fL=(.19,0,0),fR=(-.19,0,0),tL=16,tR=-16,hL=(.20,1.05,.34),hR=(-.20,1.05,.34),eL=(.6,-1,0),eR=(-.6,-1,0));d=P(u,hip=(0,.40,-.27),pitch=36,bend=8,hL=(.17,.92,.42),hR=(-.17,.92,.42),kL=(.45,.1,1),kR=(-.45,.1,1),look=(0,.0,1));a=keys(*cyc([d,d,u,u],[1.15,.25,.85,.2],6,first=u),tune=False)
+    u=P(UPW,fL=(.19,0,0),fR=(-.19,0,0),tL=16,tR=-16,hL=(.20,1.05,.34),hR=(-.20,1.05,.34),eL=(.6,-1,0),eR=(-.6,-1,0));d=P(u,hip=(0,.40,-.27),pitch=36,bend=8,hL=(.12,.70,.44),hR=(-.12,.70,.44),kL=(.45,.1,1),kR=(-.45,.1,1),look=(0,.0,1));a=keys(*cyc([d,d,u,u],[1.15,.25,.85,.2],6,first=u),tune=False)
     return ex(a,sh((.3,4.0,88,5,'Feet shoulder width. Sit back like there’s a chair behind you.','Slow'),(4.0,8.2,24,7,'Heels down, chest up. Knees point over your toes.','Slow'),(8.2,a.T,64,6,'10 squats.','Full speed')),man=dict(skin=1))
 @clip('x5b','Strength Circuit: Push-Ups','x5')
 def x5b():
@@ -77,11 +77,11 @@ def x5b():
     return ex(a,sh((.3,3.8,88,5,'Hands a little wider than your shoulders. Body straight.','Slow'),(3.8,7.8,42,9,'Chest almost to the floor, elbows back, then push up.','Slow'),(7.8,a.T,112,8,'8 push-ups. Knees on the floor is okay.','Full speed')),things=[at('mat',0,0,-.45)],man=dict(skin=0))
 @clip('x5c','Strength Circuit: Reverse Lunges','x5')
 def x5c():
-    u=P(UPW,hL=(.16,1.06,.24),hR=(-.16,1.06,.24),eL=(.6,-1,0),eR=(-.6,-1,0));L=P(u,fL=(.11,0,-.72),pL=54,kL=(0,-.5,1),fR=(-.10,0,.02),hip=(-.01,.45,-.30),pitch=6);R_=P(u,fR=(-.11,0,-.72),pR=54,kR=(0,-.5,1),fL=(.10,0,.02),hip=(.01,.45,-.30),pitch=6);a=keys(*cyc([L,L,u,u,R_,R_,u,u],[1.0,.2,.85,.15]*2,3,first=u),tune=False)
+    u=P(UPW,hL=(.16,1.06,.24),hR=(-.16,1.06,.24),eL=(.6,-1,0),eR=(-.6,-1,0));L=P(u,fL=(.11,0,-.72),pL=54,kL=(0,-.5,1),fR=(-.10,0,.02),hip=(-.01,.45,-.30),pitch=6,hL=(.13,.74,.03),hR=(-.13,.74,.03));R_=P(u,fR=(-.11,0,-.72),pR=54,kR=(0,-.5,1),fL=(.10,0,.02),hip=(.01,.45,-.30),pitch=6,hL=(.13,.74,.03),hR=(-.13,.74,.03));a=keys(*cyc([L,L,u,u,R_,R_,u,u],[1.0,.2,.85,.15]*2,3,first=u),tune=False)
     return ex(a,sh((.3,4.7,88,5,'Step straight back and drop your back knee toward the floor.','Slow'),(4.7,9.1,30,7,'Front heel stays down. Stay tall.','Slow'),(9.1,a.T,58,6,'Push through your front foot to stand. 8 each leg.','Slow')),man=dict(skin=2))
 @clip('x5d','Strength Circuit: Glute Bridges','x5')
 def x5d():
-    d=BOX(hip=(0,.13,.0),pitch=-90,bend=0,fL=(.12,0,.44),fR=(-.12,0,.44),tL=4,tR=-4,kL=(.05,1,.3),kR=(-.05,1,.3),hL=W_(.27,.03,.02),hR=W_(-.27,.03,.02),oL=((.1,0,1),(0,-1,0)),oR=((-.1,0,1),(0,-1,0)),eL=(1,-.2,0),eR=(-1,-.2,0),sL='open',sR='open',look=(0,1,.35),lift=.1);u=P(d,hip=(0,.35,.03),pitch=-114,bend=6);a=keys(*cyc([u,u,d,d],[.8,.8,.9,.2],5,first=d),tune=False)
+    d=BOX(hip=(0,.105,.0),pitch=-91,bend=0,fL=(.12,0,.44),fR=(-.12,0,.44),tL=4,tR=-4,kL=(.05,1,.3),kR=(-.05,1,.3),hL=W_(.27,.03,.02),hR=W_(-.27,.03,.02),oL=((.1,0,1),(0,-1,0)),oR=((-.1,0,1),(0,-1,0)),eL=(1,-.2,0),eR=(-1,-.2,0),sL='open',sR='open',look=(0,1,.0),lift=.1);u=P(d,hip=(0,.31,.03),pitch=-121,bend=0,look=(0,1,-.25));a=keys(*cyc([u,u,d,d],[.8,.8,.9,.2],5,first=d),tune=False)
     return ex(a,sh((.3,3.4,88,6,'On your back, knees bent, feet flat.','Slow'),(3.4,8.0,122,8,'Push through your heels and lift your hips. Squeeze.','Slow'),(8.0,a.T,66,12,'Straight line from knees to shoulders. 10 reps.','Slow')),things=[at('mat',0,0,-.35)],man=dict(skin=1))
 @clip('x6','Jump Rope')
 def x6():

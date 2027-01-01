@@ -18,8 +18,8 @@ _C={}
 def cyc(k):
     if k not in _C:_C[k]=cycle(*dict(run=('127_07',0),jog=('09_01',0),easy=('02_03',0))[k])
     return _C[k]
-def runpath(pts,ts,still=None,end=None,v0=0,v1=0,lean=1.,phase=0,n=None,shape=('g_mid','relax'),arms=1.,cap_=None):
-    """pts: [(x,z)] and when he is at each. Starts and stops from the pose `still`. Faces along the path"""
+def runpath(pts,ts,still=None,end=None,v0=0,v1=0,lean=1.,phase=0,n=None,shape=('g_mid','relax'),arms=1.,cap_=None,chop=1.):
+    """chop: under 1 for short, quick steps. pts: [(x,z)] and when he is at each. Starts and stops from the pose `still`. Faces along the path"""
     p=np.array(pts,float);L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))];C=CubicSpline(L,p) if len(p)>2 else (lambda s,k=0:p[0]+np.outer(np.asarray(s)/L[-1],p[1]-p[0]) if k==0 else np.tile((p[1]-p[0])/L[-1],(len(np.atleast_1d(s)),1)))
     T=ts[-1];n=int(round(T*FPS))+1;t=np.arange(n)/FPS;S=CubicSpline(ts,L,bc_type=((1,v0),(1,v1))) if len(ts)>2 else None
     if len(ts)>2:
@@ -27,18 +27,20 @@ def runpath(pts,ts,still=None,end=None,v0=0,v1=0,lean=1.,phase=0,n=None,shape=('
     else:
         u=t/T;d=L[-1];m0,m1=v0*T,v1*T;s=(u**3-2*u**2+u)*m0+(3*u**2-2*u**3)*d+(u**3-u**2)*m1
     s=np.maximum.accumulate(np.clip(s,0,L[-1]));v=gf(np.gradient(s,1/FPS),5);xz=C(s);tg=C(s,1) if len(p)>2 else C(s,1);hd=np.unwrap(np.arctan2(tg[:,0],tg[:,1]));hd=gf(hd,10,mode='nearest')
-    A,B=cyc('jog'),cyc('run');w=ss((v-2.2)/2.4);st=np.interp(v,[0,1,2.,2.8,4.5,6.5],[.7,1.05,1.6,2.05,B['D'],B['D']*1.18]);ph=(phase+np.cumsum(v/st)/FPS)%1;f=ph*NPH
+    A,B=cyc('jog'),cyc('run');w=ss((v-2.2)/2.4);st=np.interp(v,[0,1,2.,2.8,4.5,6.5],[.7,1.05,1.6,2.05,B['D'],B['D']*1.18])*chop;ph=(phase+np.cumsum(v/st)/FPS)%1;f=ph*NPH
     q=qst(sample(A['Q'],f,True),sample(B['Q'],f,True),w);y=sample(A['y'],f)*(1-w)+sample(B['y'],f)*w;x=sample(A['x'],f)*(1-w)+sample(B['x'],f)*w;z=sample(A['z'],f)*(1-w)+sample(B['z'],f)*w
     ac=gf(np.gradient(v,1/FPS),14);om=np.gradient(hd,1/FPS);bank=np.degrees(np.arctan(gf(v*om,10)/9.8))*.8;pit=np.clip(ac*1.9,-14,15)*lean
-    g=ss(np.clip(v/1.5,0,1))
+    g=ss(np.clip(v/1.5,0,1))*(1 if chop==1 else chop+.12)
     def pose(b):
         k=keys(K(0,b),K(.02,b),off=GO,tune=False);return k
     a0=pose(still or STAND);a1=pose(end or still or STAND);sw=ss((t-T*.35)/(T*.3));qs0=qs(np.repeat(a0.Q[:1],n,0),np.repeat(a1.Q[:1],n,0),sw);y0=a0.root[0,1]*(1-sw)+a1.root[0,1]*sw
-    TL=R.from_euler('XZ',np.c_[pit,-bank],degrees=True);Q=np.zeros((n,24,4))
+    TL=R.from_euler('XZ',np.c_[pit,-bank],degrees=True);TL0=R.from_euler('XZ',np.c_[pit,0*bank],degrees=True);Q=np.zeros((n,24,4));QU=np.zeros((n,24,4))
     for i in range(24):Q[:,i]=(TL*R.from_quat(q[:,i])).as_quat() if i not in(BI('footL'),BI('footR'),BI('toeL'),BI('toeR')) else q[:,i]
-    Q=qst(qs0,Q,g);Y=R.from_euler('y',hd[:,None]);
+    for i in range(24):QU[:,i]=(TL0*R.from_quat(q[:,i])).as_quat() if i not in(BI('footL'),BI('footR'),BI('toeL'),BI('toeR')) else q[:,i]
+    QU=qst(qs0,QU,g);Q=qst(qs0,Q,g);Y=R.from_euler('y',hd[:,None]);
     for i in range(24):Q[:,i]=(Y*R.from_quat(Q[:,i])).as_quat()
-    off=Y.apply(np.c_[x*g,np.zeros(n),z*g]);rt=np.c_[xz[:,0],y*g+y0*(1-g),xz[:,1]]+off;h=np.zeros((n,6));h[:,[0,1]]=X(shape[0]);h[:,[3,4]]=X(shape[1]);a=Act(Q,rt,h,None,GO);lo=lowest(a);lo=gf(lo,3);a.root[:,1]-=np.where(lo<0,lo,lo*np.clip(1-v/2.2,0,1));a._P=None
+    off=Y.apply(np.c_[x*g,np.zeros(n),z*g]);rt=np.c_[xz[:,0],y*g+y0*(1-g),xz[:,1]]+off;h=np.zeros((n,6));h[:,[0,1]]=X(shape[0]);h[:,[3,4]]=X(shape[1]);a=Act(Q,rt,h,None,GO);up=Act(QU,rt.copy(),h,None,GO);rise=gf(np.maximum(lowest(a)-lowest(up),0),5) if np.abs(bank).max()>4 else 0;a.root[:,1]-=rise;a._P=None;lo=lowest(a);   # leaning into a turn must not lift his feet
+    lo=gf(lo,3);a.root[:,1]-=np.where(lo<0,lo,lo*np.clip(1-v/2.2,0,1));a._P=None
     # feet that are down stay put
     P,M=a.fk();ft={}
     for sd in 'LR':
@@ -53,7 +55,7 @@ def runpath(pts,ts,still=None,end=None,v0=0,v1=0,lean=1.,phase=0,n=None,shape=('
     o=refit(a,feet=ft);o.dist=s;o.v=v;o.xz=xz;o.hd=hd;return o
 def slide(z0,t0,t1,side=1,pop=None,z1=None,T=None,hand=None):
     """keys for a bent-leg slide that starts at z0 (hips) at t0 and stops at z1 at t1; pop: when he is standing. Left foot leads"""
-    F=lambda z,**k:BOX(**{**dict(yaw=0,sL='relax',sR='relax',lift=0,first='both',look=('w',0,.5,z1+3)),**k});S=F(0,hip=(0,.155,0),pitch=-52,bend=16,fL=(.10,.10,.80),pL=-38,kL=(.05,1,.2),fR=(.10,.045,.40),tR=70,pR=62,kR=(-1,.12,.55),hL=(.36,.62,-.02),hR=(-.40,.58,-.06),oL=((.2,1,.1),(0,0,1)),oR=((-.2,1,.1),(0,0,1)),eL=(1,-.4,-.4),eR=(-1,-.4,-.4),sL='open',sR='open')
+    F=lambda z,**k:BOX(**{**dict(yaw=0,sL='relax',sR='relax',lift=0,first='both',look=('w',0,.5,z1+3)),**k});S=F(0,hip=(0,.108,0),pitch=-52,bend=16,fL=(.10,.10,.80),pL=-38,kL=(.05,1,.2),fR=(.10,.035,.40),tR=70,pR=66,kR=(-1,.02,.55),hL=(.36,.62,-.02),hR=(-.40,.58,-.06),oL=((.2,1,.1),(0,0,1)),oR=((-.2,1,.1),(0,0,1)),eL=(1,-.4,-.4),eR=(-1,-.4,-.4),sL='open',sR='open')
     mv=lambda p,z:{**p,'fL':(p['fL'][0],p['fL'][1],p['fL'][2]+z),'fR':(p['fR'][0],p['fR'][1],p['fR'][2]+z),'hip':(p['hip'][0],p['hip'][1],p['hip'][2]+z)};D=z1-z0;ts=np.linspace(0,1,6);ks=[K(t0-.02,F(0,hip=(0,.62,z0-.35),pitch=-12,bend=14,fL=(.10,.16,z0+.20),pL=-10,fR=(-.10,.06,z0-.55),pR=40,kR=(-.4,.3,1),hL=(.36,.92,.1),hR=(-.36,.92,.0)))]
     for u in ts:v=2*u-u*u;ks.append(K(t0+.20+(t1-t0-.20)*u,mv(S,z0+D*v)))
     if pop:
@@ -92,6 +94,6 @@ def v69():
     b=P(STAND,sL='relax',yaw=0,hip=(0,.70,0),bend=20,pitch=12,fL=(.2,0,.12),fR=(-.2,0,-.12));H=keys(K(0,STAND,sL='relax'),K(t0,b,hL=(.05,.8,.42),sL='open',oL=((0,0,1),(-1,.1,0))),K(t1-.05,b,hL=(-.02,.66,.50),sL='open',oL=((0,-.2,1),(-1,.1,0))),K(t1+.15,b,hip=(0,.66,-.06),hL=(-.02,.72,.46),sL='grip',oL=((0,-.1,1),(-1,.1,0))),K(t1+.62,b,hip=(0,.72,-.08),bend=8,pitch=2,hL=(-.05,.98,.40),sL='grip',oL=((0,.1,1),(-1,.1,0))),K(t1+1.2,STAND,sL='relax'),K(a.T,STAND,sL='relax'),seed=4).move(x=hx,z=hz,deg=90)
     # helper on his right, facing +x
     g=H.hand('L',FIST['L']);w=ss((t-t1-.0)/.20)*ss((t1+.85-t)/.25);a2=refit(a,hR=(g+[0.0,.0,0],None,w));s=shapes(n,[(0,'relax')],[(0,'relax'),(t1-.1,'open',.2),(t1+.14,'grip'),(t1+.85,'relax',.2)]);a2.shape=s
-    return dict(men=[dict(a=a2,skin=1,**HEL),dict(a=H,no=12,skin=0)],things=[at('base',0,0,zb+.19)],set='field',floor='grass',shots=[S(0,t0+.1,2.4,66,'A helper stands beside the base with a hand out.',SLOW,el=10,fit=[(-1.1,0,zb-3.2),(.3,1.6,zb+.4)]),S(t0-.1,t1,5.6,72,'Slide in with your bent-leg, figure 4 slide.',SLOW,el=8,who=[0],follow=(-.1,-.15,.4),room=.95),S(t1-.2,t1+1.0,5,58,'Grab the hand and pop up.',SLOW,el=8,fit=[(-1.2,0,zb-1.2),(.4,1.5,zb+.4)]),S(0,t1+1.3,None,40,'Later, do it without help.',FULL,el=12,follow=(-.2,0,.6),room=1.35)])
+    return dict(men=[dict(a=a2,skin=1,**HEL),dict(a=H,no=12,skin=0)],things=[at('base',0,0,zb+.19)],set='field',floor='grass',shots=[S(0,t0+.1,2.4,66,'A helper stands beside the base with a hand out.',SLOW,el=10,fit=[(-1.1,0,zb-3.2),(.3,1.6,zb+.4)]),S(t0-.1,t1,5.6,72,'Slide in with your bent-leg, figure 4 slide.',SLOW,el=8,who=[0],follow=(-.1,-.15,.4),room=.95),S(t1-.2,t1+1.0,5,58,'Grab the hand and pop up.',SLOW,el=8,fit=[(-1.0,0,zb-1.0),(.35,1.5,zb+.3)]),S(0,t1+1.3,None,40,'Later, do it without help.',FULL,el=12,follow=(-.2,0,.6),room=1.35)])
 if __name__=='__main__':
     import sys;build(sys.argv[1:])

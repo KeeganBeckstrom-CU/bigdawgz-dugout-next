@@ -88,7 +88,7 @@ def grips(which):
 @clip('v19','Downhill Stride: Land in a Line')
 def v19():
     a=pa((.45,2.25,3.6),(2.25,2.251,.4));a.root=a.root.copy();P_,M=a.fk();t=np.arange(a.n)/FPS;r=ramp((.45,2.25,3.6),(2.25,2.251,.4));up=.17*(1-ss((r-1.25)/.33));f=P_[:,BI('footR')]+np.c_[0*t,.17*(1-ss((r-1.68)/.4)),0*t];l=P_[:,BI('footL')]+np.c_[0*t,.17*(1-ss((r-1.2)/.36)),0*t];a=refit(a,feet={'L':l,'R':f},hips=a.root+np.c_[0*t,up,0*t])
-    return dict(men=[MAN(a,skin=1)],things=[at('step',-.0,-.15,-.05),floorline(.5,2.0)],set='field',floor='grass',shots=[S(0,2.0,5,-80,'Stand on a slope or a low step, facing your target. No ball.',SLOW),S(1.6,2.45,5,-20,'Stride downhill, nice and slow.',SLOW,el=12,hold=1.2),S(2.0,2.45,3.4,-55,'Did your front foot land on the line?','Check it',el=20,hold=1.6,fit=[(-.3,0,.2),(.3,.5,1.4)]),S(0,4.0,None,-84,'10 slow reps.',FULL)])
+    return dict(men=[MAN(a,skin=1)],things=[at('step',-.0,-.15,-.05),floorline(.5,2.0)],set='field',floor='grass',shots=[S(0,2.0,5,-80,'Stand on a slope or a low step, facing your target. No ball.',SLOW),S(1.6,2.45,5,-20,'Stride downhill, nice and slow.',SLOW,el=12,hold=1.2),S(2.0,2.45,3.4,-55,'Did your front foot land on the line?','Check it',el=20,hold=1.6,fit=[(-.3,0,.2),(.3,.5,1.2)]),S(0,4.0,None,-84,'10 slow reps.',FULL)])
 @clip('v20','Towel Drill')
 def v20():
     a=pa((.45,2.33,1.88));r=a.rel;h=a.hand('R',FIST['R']);t=np.arange(a.n)/FPS;i=int((r+.055)*FPS);tip=h[i]+np.array([0,-.06,.40])
