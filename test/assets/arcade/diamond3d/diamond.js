@@ -377,5 +377,5 @@
     bases3: { name: 'Run the Bases', icon: 'bases', blurb: 'You’re the runner. Read the ball off the bat, watch your coach, and take the right base.', unit: 'good reads', lv: ['A map, a coach who calls it out, and you slide by yourself.', 'Better arms. You time the slide.', 'No map. Watch your coach’s arms.', 'Strong arms, quick fielders, no help.'] }
   };
   window.FX_EXTRA = window.FX_EXTRA || {};
-  Object.keys(DEF).forEach(function (k) { window.FX_EXTRA[k] = { def: DEF[k], run: function (api, lv) { visit(k, api, lv); } }; if (new RegExp('[?&]g=' + k + '\\b').test(location.search)) load().catch(function () {}); });
+  Object.keys(DEF).forEach(function (k) { window.FX_EXTRA[k] = { def: DEF[k], run: function (api, lv) { visit(k, api, lv); } }; if (new RegExp('[?&]g=' + k + '\\b').test(location.search)) B.warm(load); });
 })();
