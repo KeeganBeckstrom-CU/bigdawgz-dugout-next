@@ -106,6 +106,7 @@ pub fn d_frame(
     let place = if walking { v3(-1.2, 0.0, 1.4) } else { v3(0.0, 0.0, 0.0) }
     let now = if walking { walk_pose(walk_at, walk_turn, g.t * 38.0) } else { swing_pose(swing_at, swing_turn, g.bat_f, g.high) }
     let body = if g.fade < 1.0 && !walking { blend_pose(swing_pose(swing_at, swing_turn, g.old_f, g.high), now, ease(0.0, 1.0, g.fade)) } else { now }
+    if g.square > 0.0 && !walking { body = blend_pose(body, bunt_pose(g.high), ease(0.0, 1.0, g.square)) }
     let _hand = write_bones(body, joints, place, mut out, O_BATTER)
     write_bone(body.turn[24], add(body.bat, place), mut out, O_BAT)
     aim_bat(g, mut out)
@@ -143,7 +144,7 @@ fn aim_bat(g: Game, mut out: [f32]) {
     let z = unit(cross(y, v3(0.0, 1.0, 0.0)))
     let x = cross(y, z)
     // out of sight when there is nothing to aim
-    let up: f32 = if g.real == 2 { -40.0 } else { g.aim_y }
+    let up: f32 = if g.real == 2 || bunting(g) { -40.0 } else { g.aim_y }
     let at = less(v3(g.aim_x, up, PLATE_Z + 0.1), times(y, 0.70))
     let m: [f32; 12] = [x.x, y.x, z.x, at.x, x.y, y.y, z.y, at.y, x.z, y.z, z.z, at.z]
     for i in 0..12 { out[O_AIM + i] = m[i] }

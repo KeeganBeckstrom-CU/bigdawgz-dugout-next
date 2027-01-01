@@ -1,5 +1,5 @@
 /* Home Run Derby 3D: the words over the picture. */
-body.d3on{overflow:hidden}
+body.d3on{overflow:hidden;height:100%}html:has(body.d3on){overflow:hidden;height:100%;overscroll-behavior:none}
 .d3{position:fixed;inset:0;z-index:90;background:#0b0a1a;color:#fff;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;overflow:hidden;overflow:clip;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .d3 *{box-sizing:border-box}
 .d3 button,.d3 a{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
@@ -79,7 +79,7 @@ body.d3on{overflow:hidden}
 .d3tab li.out{color:#948cb4}.d3tab li.me{background:var(--tm);color:#fff}.d3tab li.me i{color:#fff}
 .d3tab li.cut{margin-bottom:9px;position:relative}.d3tab li.cut::after{content:"";position:absolute;left:0;right:0;bottom:-5px;height:2px;background:var(--ac)}
 .d3vs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;text-align:center}
-.d3vs span{border-radius:12px;background:rgba(255,255,255,.08);padding:10px 6px}
+.d3vs span{align-content:center;border-radius:12px;background:rgba(255,255,255,.08);padding:10px 6px}
 .d3vs span.w{background:var(--tm)}
 .d3vs small{display:block;font-size:19px}.d3vs b{font-weight:800;font-size:64px;line-height:1}
 .d3m.d3ld{display:block;padding:0;overflow:hidden;background:var(--tm)}
