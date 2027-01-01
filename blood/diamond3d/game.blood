@@ -171,6 +171,25 @@ pub struct Game {
     pub mid: V3,
     pub tilt: f32,
     pub lift: f32,
+    /// Every play picks up where the last one ended: innings to get out of in the field, trips around the bases on them.
+    pub flow: u32,
+    pub frame: u32,
+    /// The runners, outs and base this play starts with.
+    pub f_mask: u32,
+    pub f_outs: u32,
+    pub f_spot: u32,
+    /// Runs let in this inning and in all; in Run the Bases, `f_total` is how many times he scored.
+    pub f_runs: u32,
+    pub f_total: u32,
+    pub f_clean: u32,
+    /// What the next play will start with, from his first try at this one.
+    pub n_mask: u32,
+    pub n_outs: u32,
+    pub n_spot: u32,
+    pub n_runs: u32,
+    pub n_end: u32,
+    /// The last situation, so the same one doesn't come up twice running.
+    pub f_last: u32,
     pub h: Hit,
     pub p: Play,
 }
@@ -203,6 +222,12 @@ pub fn start(mut g: Game, mode: u32, level: u32, pick: u32, reps: u32, quick: u3
     g.sum_t = 0.0
     g.sum_n = 0
     g.show = 0
+    if g.flow != 0 {
+        g.frame = 0
+        g.f_total = 0
+        g.f_clean = 0
+        new_frame(mut g)
+    }
     begin(mut g)
 }
 
@@ -382,11 +407,11 @@ pub fn begin(mut g: Game) {
     if g.mode == GLOVE {
         // a mix goes around the field, so nobody sits at one position
         let turn_: [u32; 8] = [4, 7, 3, 0, 6, 5, 8, 2]
-        g.spot = if g.pick == 9 { turn_[(s % 8).to_u64()] } else { g.pick }
+        g.spot = if g.pick == 9 { turn_[((if g.flow != 0 { g.seed + g.frame } else { s }) % 8).to_u64()] } else { g.pick }
         glove_scene(mut g, mut r)
         if g.lesson == L_POP && (g.mask == 3 || g.mask == 7) && g.p.outs < 2 { g.p.infly = 1 }
     } else {
-        g.spot = if g.pick == 9 { s % 4 } else { g.pick }
+        g.spot = if g.flow != 0 { g.f_spot } else if g.pick == 9 { s % 4 } else { g.pick }
         bases_scene(mut g, mut r)
     }
     // what a good player gets out of this ball
@@ -561,7 +586,7 @@ fn bunt_ball(mut g: Game, mut r: u32, popped: bool, hard: bool) {
 fn bunt_scene(mut g: Game, mut r: u32, outs: u32) -> bool {
     let u = roll(mut r)
     let me = g.spot.to_u64()
-    g.mask = if u < 0.5 { 1 } else if u < 0.8 { 3 } else { 2 }
+    g.mask = if g.flow != 0 { g.f_mask } else if u < 0.5 { 1 } else if u < 0.8 { 3 } else { 2 }
     set_bunt(mut g, outs)
     for _k in 0..70 {
         // the shortstop only gets a throw when it was bunted too hard
@@ -582,7 +607,7 @@ fn bunt_scene(mut g: Game, mut r: u32, outs: u32) -> bool {
 /// It gets by the catcher with a man on third. The catcher goes after it, and home belongs to the pitcher.
 fn wild_scene(mut g: Game, mut r: u32, outs: u32) -> bool {
     let u = roll(mut r)
-    g.mask = if u < 0.5 { 4 } else if u < 0.75 { 5 } else { 6 }
+    g.mask = if g.flow != 0 { g.f_mask } else if u < 0.5 { 4 } else if u < 0.75 { 5 } else { 6 }
     set_field(mut g, outs, false)
     g.p.wild = 1
     g.p.run[0].on = 0
@@ -598,8 +623,9 @@ fn wild_scene(mut g: Game, mut r: u32, outs: u32) -> bool {
 fn cut_scene(mut g: Game, mut r: u32, outs: u32) -> bool {
     let me = g.spot.to_u64()
     let to: u32 = if me == PITCHER { if roll(mut r) < 0.5 { 3 } else { 4 } } else if me == FIRST || me == THIRD { 4 } else { 3 }
-    let relay = me == SECOND || me == SHORT && roll(mut r) < 0.4
-    g.mask = if to == 4 { if roll(mut r) < 0.7 { 2 } else { 3 } } else if relay { 0 } else { 1 }
+    let relay = me == SECOND || me == SHORT && (if g.flow != 0 { g.f_mask == 0 } else { roll(mut r) < 0.4 })
+    if g.flow != 0 && me == PITCHER { to = if g.f_mask == 1 { 3 } else { 4 } }
+    g.mask = if g.flow != 0 { g.f_mask } else if to == 4 { if roll(mut r) < 0.7 { 2 } else { 3 } } else if relay { 0 } else { 1 }
     // half the time look for one he has to cut
     let hope = roll(mut r) < 0.6
     set_field(mut g, outs, false)
@@ -723,6 +749,7 @@ fn out_scene(mut g: Game, mut r: u32, outs: u32, lesson: u32, clear: f32) -> boo
     else if lesson == O_TAG { g.mask = if u < 0.40 { 4 } else if u < 0.65 { 2 } else if u < 0.85 { 6 } else { 5 } }
     else if lesson == O_HIT { g.mask = if u < 0.20 { 0 } else if u < 0.55 { 1 } else if u < 0.85 { 2 } else { 3 } }
     else { g.mask = if u < 0.5 { 0 } else { 1 } }
+    if g.flow != 0 { o = outs; g.mask = g.f_mask }
     set_field(mut g, o, false)
     g.rule = 0
     let at = g.p.men[me].at
@@ -795,6 +822,10 @@ fn out_ball(mut g: Game, mut r: u32) {
     // a catch is not a decision
     if g.quick != 0 && lesson == O_FLY { lesson = if at_ % 2 == 0 { O_HIT } else { O_TAG } }
     let outs: u32 = if roll(mut r) < 0.5 { 0 } else { 1 }
+    if g.flow != 0 {
+        outs = g.f_outs
+        lesson = pick_lesson(g, mut r, hat)
+    }
     g.lesson = lesson
     if out_scene(mut g, mut r, outs, lesson, 0.24) { return }
     g.lesson = if g.quick != 0 { O_HIT } else { O_FLY }
@@ -817,9 +848,11 @@ fn glove_scene(mut g: Game, mut r: u32) {
     if g.focus != 0 && (g.seed + g.rep * 3) % 5 < 2 { for k in 0..20 { if hat[k] == g.focus { lesson = g.focus } } }
     if g.level == 0 && lesson == L_RANGE && g.rep < 3 { lesson = L_ROUTINE }
     if g.quick != 0 && (lesson == L_COVER || lesson == L_POP || lesson == L_CUT || lesson == L_CORNERS || lesson == L_PICKLE || lesson == L_WILD || lesson == L_BACKUP || lesson == L_BUNT && (me == SECOND || me == SHORT)) { lesson = if at_ % 2 == 0 { L_TWO } else { L_IN } }
+    if g.flow != 0 { lesson = pick_lesson(g, mut r, hat) }
     g.lesson = lesson
     let u = roll(mut r)
     let outs: u32 = if roll(mut r) < 0.5 { 0 } else { 1 }
+    if g.flow != 0 { outs = g.f_outs }
     g.mask = 0
     let close = lesson == L_IN || lesson == L_LOADED && u < 0.6
     if lesson == L_TWO { g.mask = if u < 0.75 { 1 } else { 5 } }
@@ -842,6 +875,11 @@ fn glove_scene(mut g: Game, mut r: u32) {
     if lesson == L_BUNT && bunt_scene(mut g, mut r, outs) { return }
     if lesson == L_BUNT { lesson = L_TWO; g.lesson = lesson; g.mask = 1 }
     if lesson == L_CUT { lesson = L_COVER; g.lesson = lesson; g.mask = if me == THIRD { 3 } else { 1 } }
+    if g.flow != 0 {
+        g.mask = g.f_mask
+        g.p.wild = 0
+        if !fits(g, lesson) { lesson = L_ROUTINE; g.lesson = lesson }
+    }
     set_field(mut g, outs, close)
     let try_: u32 = 0
     while try_ < 26 {
@@ -934,13 +972,20 @@ fn bases_scene(mut g: Game, mut r: u32) {
     if g.quick != 0 && lesson == B_CORNERS { lesson = B_FRONT }
     if g.quick != 0 && lesson == B_PICKLE { lesson = if b == 1 { B_FORCE } else { B_BEHIND } }
     if g.quick != 0 && b == 0 { lesson = if lesson == B_RUN_OUT || lesson == B_STRIKE3 { B_SINGLE } else { lesson } }
+    if g.flow != 0 {
+        let long: [u32; 20] = [0; 20]
+        for k in 0..20 { long[k] = hat[k % 16] }
+        lesson = pick_lesson(g, mut r, long)
+    }
     g.lesson = lesson
     let outs: u32 = if roll(mut r) < 0.5 { 0 } else { 1 }
     if lesson == B_TWO_OUT { outs = 2 }
+    if g.flow != 0 { outs = g.f_outs }
     if lesson == B_PICKLE { return pickle_scene(mut g, mut r, outs) }
     if lesson == B_STRIKE3 { return strike3_scene(mut g, mut r) }
     let u = roll(mut r)
     g.mask = if b == 0 { 0 } else if b == 1 { if u < 0.75 { 1 } else { 5 } } else if b == 2 { if lesson == B_FORCE { if u < 0.75 { 3 } else { 7 } } else if lesson == B_BEHIND || lesson == B_FRONT || u < 0.65 { 2 } else { 3 } } else if lesson == B_FORCE { 7 } else { if u < 0.7 || lesson == B_INFIELD_IN || lesson == B_FRONT { 4 } else { 5 } }
+    if g.flow != 0 { g.mask = g.f_mask }
     if lesson == B_CORNERS {
         set_corners(mut g, outs)
         g.p.cut_far = 14.3
@@ -963,7 +1008,7 @@ fn bases_scene(mut g: Game, mut r: u32) {
         g.mask = 4
     }
     if lesson == B_BUNT {
-        g.mask = if b == 3 { 4 } else if u < 0.6 { if b == 1 { 1 } else { 2 } } else { 3 }
+        g.mask = if g.flow != 0 { g.f_mask } else if b == 3 { 4 } else if u < 0.6 { if b == 1 { 1 } else { 2 } } else { 3 }
         set_bunt(mut g, outs)
         let popped = roll(mut r) < 0.35
         for _k in 0..70 {
@@ -977,6 +1022,11 @@ fn bases_scene(mut g: Game, mut r: u32) {
         g.mask = if b == 1 { 1 } else if b == 2 { 3 } else { 4 }
     }
     if lesson == B_INFLY { g.mask = if u < 0.7 { 3 } else { 7 } }
+    if g.flow != 0 {
+        // whatever had to change, the runners stay put
+        g.mask = g.f_mask
+        if !fits(g, lesson) { lesson = if g.f_outs == 2 { B_TWO_OUT } else { B_LINER }; g.lesson = lesson }
+    }
     set_field(mut g, outs, lesson == B_INFIELD_IN)
     let drops = lesson == B_INFLY && roll(mut r) < 0.45
     if lesson == B_INFLY { g.p.infly = 1 }
@@ -1029,6 +1079,142 @@ fn bases_scene(mut g: Game, mut r: u32) {
             else { g.par_caught == 0 }
         if fair && clear_cut(mut g, b) { break }
     }
+}
+
+// ---------- one play after another ----------
+
+/// How an inning or a trip ended.
+pub const END_OUTS: u32 = 1
+pub const END_SCORED: u32 = 2
+pub const END_OUT: u32 = 3
+pub const END_LEFT: u32 = 4
+/// Five runs in: that is enough for one inning.
+pub const END_FIVE: u32 = 5
+
+/// Starts an inning in trouble, or a trip from the batter's box.
+fn new_frame(mut g: Game) {
+    let r = (g.seed + g.frame * 977 + 41) % 60_000 + 3
+    let _warm = roll(mut r)
+    let c = (roll(mut r) * 7.99).to_u64()
+    let soft: [u32; 8] = [1, 2, 1, 3, 4, 2, 5, 1]
+    let hard: [u32; 8] = [3, 5, 2, 7, 6, 1, 3, 7]
+    g.f_mask = if g.mode == BASES { 0 } else if g.level < 2 { soft[c] } else { hard[c] }
+    g.f_outs = if g.mode == BASES && roll(mut r) < 0.4 { 1 } else { 0 }
+    g.f_spot = 0
+    g.f_runs = 0
+    g.f_last = 99
+}
+
+/// Whether this situation can come up with the runners and outs there are.
+fn fits(g: Game, lesson: u32) -> bool {
+    let m = g.f_mask
+    let two = g.f_outs == 2
+    let (a, b, c) = (has(m, 1), has(m, 2), has(m, 3))
+    let me = g.spot.to_u64()
+    if g.mode == BASES {
+        if lesson == B_STRIKE3 || lesson == B_PICKLE { return false }
+        if g.spot == 0 { return true }
+        if two { return lesson == B_TWO_OUT || lesson == B_SINGLE || lesson == B_GAP }
+        if lesson == B_TWO_OUT { return false }
+        if lesson == B_INFLY { return a && b }
+        if lesson == B_BUNT { return m == 1 || m == 2 || m == 3 || m == 4 }
+        if lesson == B_CORNERS { return m == 5 }
+        if lesson == B_FORCE { return g.spot == 1 || g.spot == 2 && a || m == 7 }
+        if lesson == B_INFIELD_IN { return !(a && b) }
+        if lesson == B_FRONT || lesson == B_BEHIND { return if g.spot == 2 { !a && !c } else { !(a && b) } }
+        return true
+    }
+    if lesson == L_PICKLE { return false }
+    if me >= LEFT {
+        if two || m == 7 { return lesson == O_FLY }
+        if lesson == O_TAG { return b || c }
+        if lesson == O_HIT { return !c }
+        if lesson == O_GAP { return m < 2 }
+        return true
+    }
+    if lesson == L_LAST { return two }
+    if lesson == L_ROUTINE || lesson == L_SLOW || lesson == L_RANGE || lesson == L_POP { return true }
+    if lesson == L_COVER { return if me == FIRST || me == PITCHER { !a } else if me == THIRD { a && b && !two } else { a && !two } }
+    if two { return false }
+    if lesson == L_TWO { return a }
+    if lesson == L_IN { return c && !(a && b) }
+    if lesson == L_THIRD { return m == 3 }
+    if lesson == L_LOADED { return m == 7 }
+    if lesson == L_LINER { return m != 0 }
+    if lesson == L_WILD { return c && m != 7 }
+    if lesson == L_BACKUP { return m == 1 || m == 2 || m == 3 }
+    if lesson == L_CUT { return if me == FIRST || me == THIRD { m == 2 || m == 3 } else if me == SECOND { m == 0 } else { m < 2 } }
+    if lesson == L_BUNT { return m == 1 || m == 2 || m == 3 }
+    if lesson == L_CORNERS { return m == 5 }
+    true
+}
+
+fn pick_lesson(g: Game, mut r: u32, hat: [u32; 20]) -> u32 {
+    let from = (roll(mut r) * 19.99).to_u64()
+    // the plain one only when nothing else fits
+    for k in 0..20 {
+        let l = hat[(from + k * 7) % 20]
+        if l != g.f_last && fits(g, l) && !(g.mode == GLOVE && l == L_ROUTINE && g.f_mask != 0) { return l }
+    }
+    if g.mode == GLOVE { if g.spot.to_u64() >= LEFT { O_FLY } else { L_ROUTINE } } else if g.f_outs == 2 { B_TWO_OUT } else { B_SINGLE }
+}
+
+/// Where everybody is when it is over. Only his first try counts, so a second look never gets here.
+fn settle(mut g: Game) {
+    let p = g.p
+    g.n_outs = std.num.min(p.outs + p.made, 3)
+    g.n_runs = p.runs
+    g.n_mask = 0
+    g.n_spot = 0
+    g.n_end = 0
+    let ahead_: u32 = 4
+    for j in 0..4 {
+        let k = 3 - j
+        let r = p.run[k]
+        if r.on != 1 { continue }
+        // the batter is still up after a steal or a wild pitch
+        if k == 0 && (p.wild != 0 || p.steal != 0) { continue }
+        let b = r.base
+        if (r.act == H_GO || r.act == H_SLIDE) && r.goal > b && r.s - b.to_f32() * PATH > PATH * 0.5 { b += 1 }
+        b = std.num.max(b, 1)
+        if b >= ahead_ { b = ahead_ - 1 }
+        if b == 0 { continue }
+        ahead_ = b
+        g.n_mask += if b == 1 { 1 } else if b == 2 { 2 } else { 4 }
+        if g.mode == BASES && k.to_u32() == g.spot { g.n_spot = b }
+    }
+    if g.mode == GLOVE {
+        if g.n_outs >= 3 { g.n_end = END_OUTS } else if g.f_runs + g.n_runs >= 5 { g.n_end = END_FIVE }
+        return
+    }
+    let me = p.run[g.spot.to_u64()]
+    let third: f32 = 0.0
+    for k in 0..4 { if p.run[k].on == 2 { third = std.f32.max(third, p.run[k].out_t) } }
+    let counts = g.n_outs < 3 || p.runs > 0 && me.touch < third
+    if me.on == 3 { g.n_end = if counts { END_SCORED } else { END_LEFT } } else if me.on == 2 { g.n_end = END_OUT } else if g.n_outs >= 3 { g.n_end = END_LEFT }
+}
+
+fn next_up(mut g: Game) {
+    let last = g.lesson
+    g.f_runs += g.n_runs
+    if g.mode == GLOVE { g.f_total += g.n_runs }
+    if g.n_end != 0 {
+        if g.mode == GLOVE && g.f_runs == 0 { g.f_clean += 1 }
+        if g.n_end == END_SCORED { g.f_total += 1 }
+        if g.frame + 1 >= g.reps {
+            g.phase = OVER
+            return tell(mut g.p, E_DONE)
+        }
+        g.frame += 1
+        new_frame(mut g)
+    } else {
+        g.f_mask = g.n_mask
+        g.f_outs = g.n_outs
+        g.f_spot = g.n_spot
+    }
+    g.f_last = last
+    g.rep += 1
+    begin(mut g)
 }
 
 // ---------- a rep from pitch to verdict ----------
@@ -1663,16 +1849,20 @@ fn judge_bases(mut g: Game) {
         // that is long enough for anybody behind him to move up
         return verdict(mut g, if r.on == 2 { R_CAUGHT } else { R_ESCAPED }, r.on != 2 || p.throws >= (if g.level < 2 { 3 } else { 2 }))
     }
+    // two outs and it's in play: standing there is the one wrong answer
+    let stood = p.outs == 2 && g.spot != 0 && g.first_act != 1
     if r.on == 2 {
         if p.t < r.out_t + 0.7 { return }
+        if stood { return verdict(mut g, R_STOOD, false) }
         if r.how == BY_DOUBLED { return verdict(mut g, R_DOUBLED, false) }
         if r.how == BY_FLY { return verdict(mut g, R_RIGHT, true) }
         // running hard into a play you have to make is good baserunning
-        if g.par_base == 0 && (r.how == BY_FORCE || g.par_go != 0) || g.spot == 0 && r.how == BY_FORCE { return verdict(mut g, R_FORCED, g.go_t < 0.95 || g.spot == 0) }
+        if g.par_base == 0 && (r.how == BY_FORCE || g.par_go != 0) || g.spot == 0 && r.how == BY_FORCE { return verdict(mut g, R_FORCED, g.first_act == 1 && g.go_t < 0.95 || g.spot == 0) }
         return verdict(mut g, R_RAN_INTO, false)
     }
     let settled = r.on == 3 && p.t > r.touch + 0.6 || p.over != 0 && p.over_t > 0.5 || r.act == H_ON && r.over <= 0.0 && p.t > r.touch + 1.4 && p.state == B_HELD && p.holder.to_u64() < LEFT && p.rel_t <= 0.0
     if !settled { return }
+    if stood { return verdict(mut g, R_STOOD, false) }
     let got = if r.on == 3 { 4 } else { r.base }
     if got < g.par_base { return verdict(mut g, R_SHORT, false) }
     if got > g.par_base && g.par_base != 0 { return verdict(mut g, R_BOLD, true) }
@@ -1713,6 +1903,7 @@ fn watch(mut g: Game) {
 pub fn next(mut g: Game) {
     if g.phase != CALL { return }
     g.show = 0
+    if g.flow != 0 { return next_up(mut g) }
     if g.rep + 1 >= g.reps {
         g.phase = OVER
         tell(mut g.p, E_DONE)
@@ -1773,6 +1964,7 @@ fn tick(mut g: Game, dt: f32) {
     }
     if g.show == 1 { if g.phase == LIVE { watch(mut g) }; return }
     if g.phase == LIVE { if g.mode == GLOVE { judge_glove(mut g) } else { judge_bases(mut g) } }
+    if g.flow != 0 && g.phase == CALL && g.show == 0 { settle(mut g) }
     if g.quick != 0 && g.phase == CALL && g.p.t > g.called_t + (if g.ok != 0 { 1.1 } else { 2.6 }) { next(mut g) }
 }
 

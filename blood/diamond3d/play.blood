@@ -1017,7 +1017,8 @@ fn lands(mut p: Play, i: u64, base: u32) {
     }
     if base == 4 {
         p.run[i].on = 3
-        p.runs += 1
+        // nothing counts after the third out
+        if p.outs + p.made < 3 { p.runs += 1 }
         tell(mut p, E_RUN)
     }
 }
