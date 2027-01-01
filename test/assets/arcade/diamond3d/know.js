@@ -13,6 +13,9 @@
   // who takes a pop-up two fielders both call: center, the corner outfielders, short, second, the corners, catcher, pitcher
   var MAN = ['the pitcher', 'the catcher', 'first base', 'second base', 'the shortstop', 'third base', 'the left fielder', 'the center fielder', 'the right fielder'], RANK = [0, 1, 2, 3, 4, 2, 5, 6, 5], NEXT = [[1, 2, 5], [0, 2, 5], [0, 1, 3, 8], [2, 4, 7, 8], [3, 5, 6, 7], [0, 1, 4, 6], [4, 5, 7], [3, 4, 6, 8], [2, 3, 7]];
 
+  /* so the right answer isn't always in the same spot. Lists with an order of their own, like the bases, keep it */
+  function mix(a, rnd) { if (a === YES || /^(None|Nothing|First|Second|Third|.*tay at first|.*tays at first)$/.test(a[0][1])) return a; var k = Math.floor(rnd() * a.length) % a.length; return a.slice(k).concat(a.slice(0, k)); }
+
   var GLOVE = {
     callit: function (s, rnd) {
       var k = s.spot, o = one(NEXT[k], rnd), mine = RANK[k] > RANK[o], top = mine ? k : o, low = mine ? o : k;
@@ -147,7 +150,7 @@
     var T = glove ? GLOVE : BASE;
     return {
       names: glove ? { balk: 'balks and holding runners', smother: 'blocking pitches', look: 'looking the runner back', eat: 'when to hold the ball', stretch: 'bad throws to first', steal: 'who covers on a steal', callit: 'whose pop-up it is', block: 'blocking the base', away: 'throws out of play', early: 'runners who leave early', past: 'running past first', ground: 'where to throw a grounder', cover: 'which base to cover', backup: 'backing up throws', runin: 'running in to back up a base', single: 'where to throw a base hit', catchfly: 'throwing after a fly ball', touch: 'when you need a tag', double: 'doubling off a runner', infly: 'the infield fly rule', run: 'when a run counts', strike3: 'dropped third strikes', wild: 'wild pitches' } : { hit: 'getting hit by the ball', path: 'running around a fielder', pass: 'passing a teammate', side: 'sliding at home', share: 'two runners on one base', steal: 'the ball hit while you’re stealing', juggle: 'tagging up on a bobble', missed: 'missing a base', away: 'throws out of play', past: 'running past first', wide: 'overthrows at first', must: 'when you’re forced', ground: 'grounders in front and behind', line: 'line drives', fly: 'fly balls', two: 'running with two outs', full: 'full counts', touch: 'when they need a tag', infly: 'the infield fly rule', box: 'running to first', run: 'when a run counts', strike3: 'dropped third strikes' },
-      ask: function (s, rnd, lately) { s.glove = glove; lately = lately || []; var L = Object.keys(T).map(function (k) { var x = T[k](s, rnd); if (!x || x.need === false) return null; x.topic = k; return x; }).filter(Boolean), N = L.filter(function (x) { return lately.indexOf(x.topic) < 0; }); var q = N.length ? one(N, rnd) : null; if (q && q.opts.length === 2 && q.opts !== YES && rnd() < .5) q.opts = [q.opts[1], q.opts[0]]; return q; }
+      ask: function (s, rnd, lately) { s.glove = glove; lately = lately || []; var L = Object.keys(T).map(function (k) { var x = T[k](s, rnd); if (!x || x.need === false) return null; x.topic = k; return x; }).filter(Boolean), N = L.filter(function (x) { return lately.indexOf(x.topic) < 0; }); var q = N.length ? one(N, rnd) : null; if (q) q.opts = mix(q.opts, rnd); return q; }
     };
   };
 })();
