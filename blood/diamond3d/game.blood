@@ -57,6 +57,8 @@ pub const F_STALLED: u32 = 66
 /// Throwing to second with nobody there, and pitching with the shortstop out of his spot.
 pub const F_EMPTY: u32 = 73
 pub const F_HOLE: u32 = 74
+/// Holding it was all that was left, because he got there too late for an out that was there.
+pub const F_TOO_LATE: u32 = 75
 pub const F_PAST: u32 = 57
 pub const F_TOOK: u32 = 58
 pub const F_DOWN: u32 = 59
@@ -2135,6 +2137,8 @@ fn bases_scene(mut g: Game, mut r: u32) {
     }
     if lesson == B_TRAIL {
         if trail_scene(mut g, mut r, outs) { return }
+        // asked for as a drill, so keep looking
+        if g.focus == B_TRAIL { for _try in 0..12 { if trail_scene(mut g, mut r, outs) { return } } }
         lesson = B_BEHIND
         g.lesson = lesson
     }
@@ -3196,7 +3200,7 @@ fn judge_glove(mut g: Game) {
     if g.hop == HOP_AIR && g.had == 1 { return verdict(mut g, if made >= 2 { F_TWO } else { F_CAUGHT }, made >= 2 || made >= 1 && (g.par_made < 2 || g.level < 2)) }
     if g.par_caught != 0 && g.had != 1 { return verdict(mut g, F_DROPPED, false) }
     if g.had == 0 { return verdict(mut g, if g.bobbled != 0 { F_BOBBLE } else { F_THROUGH }, false) }
-    if g.threw == 0 && g.p.rel_base == 0 { return if g.best == 0 && g.bobbled == 0 { verdict(mut g, F_HELD, true) } else { verdict(mut g, if g.bobbled != 0 { F_BOBBLE } else { F_NOTHROW }, false) } }
+    if g.threw == 0 && g.p.rel_base == 0 { return if g.best == 0 && g.bobbled == 0 { let lost = g.par_throw != 0 && g.par_made > made && g.hop != HOP_AIR; verdict(mut g, if lost { F_TOO_LATE } else { F_HELD }, !lost) } else { verdict(mut g, if g.bobbled != 0 { F_BOBBLE } else { F_NOTHROW }, false) } }
     if made >= 2 { return verdict(mut g, F_TWO, true) }
     let right = fine_choice(g, g.threw)
     if p.wander != 0 && g.threw == 1 && made >= 1 {

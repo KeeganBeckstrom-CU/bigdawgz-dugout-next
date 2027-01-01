@@ -1853,3 +1853,42 @@ test "the batter is out of the way when a wild pitch brings a play home" {
     }
     assert g.phase == OVER && n > 20
 }
+
+/// How many plays in a round ended holding it: (too late for an out, a smart hold, a smart hold after a run he could have stopped).
+fn holds(level: u32, spot: u32, slow: u32, seed: u32) -> (u32, u32, u32) {
+    let g = blank()
+    g.auto = slow
+    g.their_spd = 70.0
+    g.their_arm = 70.0
+    start(mut g, GLOVE, level, spot, 30, 0, seed)
+    let n: [u32; 3] = [0; 3]
+    let seen: u32 = 999
+    for _i in 0..70_000 {
+        if g.phase == OVER { break }
+        step(mut g, 1.0 / 60.0)
+        if g.phase == CALL && g.rep != seen {
+            seen = g.rep
+            if g.why == F_TOO_LATE { n[0] += 1; assert g.ok == 0 }
+            if g.why == F_HELD { n[1] += 1; if g.par_throw != 0 && g.p.runs > g.par_runs && g.hop != HOP_AIR { n[2] += 1 } }
+        }
+    }
+    assert g.phase == OVER
+    (n[0], n[1], n[2])
+}
+
+test "holding it after a slow start isn't a good play, and a quick player never hears that" {
+    let quick_: u32 = 0
+    let slow_: u32 = 0
+    for s in 0..6 {
+        for l in 1..4 {
+            let (a, _b, c) = holds(l.to_u32(), s.to_u32(), 250, (s * 31 + l * 7).to_u32())
+            quick_ += a
+            assert c == 0
+        }
+        let (a, _b, c) = holds(1, s.to_u32(), 1250, (s * 31 + 7).to_u32())
+        slow_ += a
+        assert c == 0
+    }
+    assert quick_ < 9
+    assert slow_ > 5
+}

@@ -133,7 +133,7 @@ body.d3on{overflow:hidden;height:100%}html:has(body.d3on){overflow:hidden;height
 .d3h.eye .d3pips,.d3h.eye .d3aim{display:none}
 .d3spot.mark{left:-13px;top:-13px;width:26px;height:26px;border-radius:50%;border:3px solid #fff;background:#ff7a5c;box-shadow:0 0 0 3px rgba(14,11,32,.7);transition:none}.d3spot.mark.y{background:#5dff9b}
 .d3pl .k{display:inline-block;width:14px;height:14px;margin-right:9px;border-radius:50%;border:2.5px solid #cdc7e2;background:#1b1730}.d3pl .k.sw{background:var(--ac);border-color:var(--ac)}.d3box .d3pl{margin-bottom:12px}
-a.d3go{display:flex;align-items:center;justify-content:center;text-decoration:none}.d3m .d3box .tdn~.d3go,.d3m .d3box .tdn~.d3go *{color:#fff!important}.d3m .d3box .tdn~.d3go{background:rgba(255,255,255,.14)}
+a.d3go{display:flex;align-items:center;justify-content:center;text-decoration:none}.d3m .d3box .tdn:not(.low)~.d3go,.d3m .d3box .tdn:not(.low)~.d3go *,.d3m .d3box .tdn.low{color:#fff!important}.d3m .d3box .tdn:not(.low)~.d3go,.d3m .d3box .tdn.low{background:rgba(255,255,255,.14)}
 /* game day: how each part went */
 .tgl{margin:12px 0 0}.tgl div{display:flex;justify-content:space-between;padding:5px 2px;font-size:18px;border-bottom:1px solid rgba(255,255,255,.14)}.tgl .o{opacity:.5}.tgl dd{margin:0;font-weight:800}
 .d3m .d3box h2{text-wrap:balance}
@@ -176,3 +176,4 @@ a.d3go{display:flex;align-items:center;justify-content:center;text-decoration:no
 .d3tn.on{opacity:1;pointer-events:auto}.d3tn.on:active{transform:scale(.94)}.d3tn.now{background:#fff;color:#1c1030!important}
 @media (hover:hover) and (pointer:fine){.d3tn::after{content:"T";display:block;width:22px;margin:4px auto 0;border-radius:5px;background:rgba(0,0,0,.34);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3);color:#fff;font-size:13px;line-height:20px;font-weight:700}}
 .d3h.real .d3hint{bottom:calc(env(safe-area-inset-bottom) + 152px)}.d3h.know .d3tn{display:none}
+.d3box .s3work{color:#fff}.d3box .s3work b{color:var(--ac)}
