@@ -118,12 +118,12 @@ body.d3on{overflow:hidden;height:100%}html:has(body.d3on){overflow:hidden;height
 .d3pips.count{width:auto;padding:0 14px;align-content:center}.d3pips.count b{font-weight:800;font-size:32px;line-height:52px;font-variant-numeric:tabular-nums}
 .d3rep{position:absolute;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;padding:18px 20px calc(env(safe-area-inset-bottom) + 18px);background:rgba(14,11,32,.96);border-top:4px solid var(--ac);opacity:0;visibility:hidden;transform:translateY(14px);transition:opacity .2s,transform .2s}
 .d3rep.on{opacity:1;visibility:visible;transform:none;pointer-events:auto}
-.d3rep header{display:flex;align-items:center;gap:12px}.d3rep h3{margin:0;font-weight:800;font-size:30px;line-height:1}.d3rep h3.y{color:#5dff9b}.d3rep h3.n{color:#ff9b85}
+.d3rep header{display:flex;align-items:center;gap:12px}.d3rep h3{margin:0;font-weight:800;font-size:30px;line-height:1}.d3rep h3.y{color:#5dff9b}.d3rep h3.n{color:#ff7a5c}
 .d3rep p{margin:10px 0 0;font-size:21px;line-height:1.2;font-weight:600;text-wrap:pretty}.d3rep .s{color:#cdc7e2;font-size:18px}
 .d3dia{flex:none;width:52px;height:38px}.d3dia rect{fill:rgba(255,255,255,.14);stroke:rgba(255,255,255,.4)}.d3dia .on{fill:var(--ac);stroke:none}
 .d3pl{display:flex;gap:16px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.14)}.d3plot{flex:none;width:112px;height:135px}.d3plot rect{fill:rgba(255,255,255,.07);stroke:#fff;stroke-width:2.5}
 .d3plot circle{fill:#1b1730;stroke:#cdc7e2;stroke-width:2.5}.d3plot text{fill:#fff;font-size:17px;font-weight:800;text-anchor:middle}.d3plot .sw circle{fill:var(--ac);stroke:none}.d3plot .sw text{fill:#1c1030}
-.d3pl ol{list-style:none;margin:0;padding:0;font-size:18px;line-height:1.35;font-weight:600}.d3pl b.y{color:#5dff9b}.d3pl b.n{color:#ff9b85}
+.d3pl ol{list-style:none;margin:0;padding:0;font-size:18px;line-height:1.35;font-weight:600}.d3pl b.y{color:#5dff9b}.d3pl b.n{color:#ff7a5c}
 .d3how{margin:0 0 6px;padding:0 0 0 22px;font-size:19px;line-height:1.25;font-weight:600}.d3how li{margin:0 0 8px}.d3how b{color:var(--ac)}
 .d3box .d3big.two{margin-bottom:0}
 @media (orientation:landscape) and (max-height:560px){.d3rep{left:auto;right:0;width:390px;max-height:100%;overflow:auto;margin:0;padding:12px 16px;border-top:0;border-left:4px solid var(--ac)}.d3rep h3{font-size:25px}.d3rep p{margin-top:6px;font-size:18px}.d3rep .d3go{height:48px}.d3plot{width:84px;height:101px}.d3pl{margin-top:8px;padding-top:8px}.d3pl ol{font-size:16px;line-height:1.25}}
@@ -131,7 +131,7 @@ body.d3on{overflow:hidden;height:100%}html:has(body.d3on){overflow:hidden;height
 .d3box .tdl.on{border-color:var(--ac)}
 /* ball or strike: only the zone and where the pitch crossed it */
 .d3h.eye .d3pips,.d3h.eye .d3aim{display:none}
-.d3spot.mark{left:-13px;top:-13px;width:26px;height:26px;border-radius:50%;border:3px solid #fff;background:#ff8a70;box-shadow:0 0 0 3px rgba(14,11,32,.7);transition:none}.d3spot.mark.y{background:#5dff9b}
+.d3spot.mark{left:-13px;top:-13px;width:26px;height:26px;border-radius:50%;border:3px solid #fff;background:#ff7a5c;box-shadow:0 0 0 3px rgba(14,11,32,.7);transition:none}.d3spot.mark.y{background:#5dff9b}
 .d3pl .k{display:inline-block;width:14px;height:14px;margin-right:9px;border-radius:50%;border:2.5px solid #cdc7e2;background:#1b1730}.d3pl .k.sw{background:var(--ac);border-color:var(--ac)}.d3box .d3pl{margin-bottom:12px}
 a.d3go{display:flex;align-items:center;justify-content:center;text-decoration:none}.d3m .d3box .tdn~.d3go,.d3m .d3box .tdn~.d3go *{color:#fff!important}.d3m .d3box .tdn~.d3go{background:rgba(255,255,255,.14)}
 /* game day: how each part went */
@@ -158,3 +158,15 @@ a.d3go{display:flex;align-items:center;justify-content:center;text-decoration:no
 /* know it first: the questions share their looks with the other three games, in steal.css and diamond.css */
 .d3:not(.s3) .s3ask{--ink:#121017}.d3:not(.s3) .s3sit svg{width:76px;height:56px}.d3h.know .d3aim,.d3h.know .d3zone,.d3h.know .d3spot,.d3h.know .d3sw,.d3h.know .d3ff,.d3h.know .d3hint,.d3h.know .d3pips,.d3h.know .d3rep{display:none}
 .d3box p.d3tip{margin:12px 0;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.07);font-size:15px;line-height:1.35;color:#e9e5dc}.d3tip b{color:#fff}
+/* tablets: the first screen sits in the middle and is big enough to read from arm's length; sideways, the name goes beside it */
+@media (min-width:700px) and (min-height:900px){.d3.d3 .d3m.start{justify-content:center;gap:30px}.d3.d3 .d3m.start h1{margin:0;padding:0}.d3.d3 .d3m.start .d3box{margin:0}.d3 .d3m .d3box,.d3 .d3pz .d3box{zoom:1.3}.d3 .d3h .d3rep,.d3 .d3h .g3scene{zoom:1.15}}
+@media (orientation:landscape) and (min-width:900px) and (min-height:561px){.d3.d3 .d3m.start{flex-direction:row;justify-content:center;align-items:center;gap:6vw}.d3.d3 .d3m.start h1{margin:0;padding:0;max-width:5em;text-align:left;font-size:clamp(72px,9vw,120px)}.d3.d3 .d3m.start .d3box{margin:0;flex:none;width:420px}}
+.g3me{display:flex;gap:6px}.g3me .d3me{flex:1;width:auto;padding-left:0;padding-right:0;white-space:nowrap}
+/* right or wrong never rests on red and green alone: about 1 boy in 12 sees them as one color */
+.g3ans .y::before,.s3card h3.y::before,.d3rep h3.y::before{content:"\2713\00a0"}.g3ans .n::before,.s3card h3.n::before,.d3rep h3.n::before{content:"\2715\00a0"}
+.d3spot.mark::after{position:absolute;inset:0;display:grid;place-items:center;font:800 15px/1 system-ui,sans-serif;color:#121017;content:"\2715"}.d3spot.mark.y::after{content:"\2713"}
+.lined .d3aim .ring{stroke-width:5}
+/* a baseball word you can tap */
+.bpw{padding:8px 2px;margin:0 -2px;text-decoration:underline dotted var(--ac);text-decoration-thickness:2px;text-underline-offset:4px;cursor:pointer}
+.d3 .bpwd{margin:8px 0 4px!important;padding:10px 12px;border-radius:8px;background:rgba(255,255,255,.1);color:#fff;font-size:17px!important;line-height:1.35;font-weight:500}.bpwd b{color:var(--ac)}
+.g3scene .g3back,.s3ask .g3back{margin:10px 0 0;color:#cdc7e2;font-size:16px;font-weight:600}.g3back+.g3ask{margin-top:4px!important}

@@ -156,7 +156,7 @@
     var tok = api.G.tok, el = document.createElement('div'), root = document.getElementById('game'), me = store(), P = api.P;
     var Z = window.ZTC || {}, look = { tp: Z.tp || '#5C068C', ta: Z.ta || '#FFC93D', name: Z.name || 'Basepaths' }; if (Z.bd) { look.tp = '#5C068C'; look.ta = '#F2B632'; look.name = 'BigDawgz'; } look.own = own(Z);
     look.short = look.name.replace(/\s*\d+U$/i, '').slice(0, 14);
-    var nm = (P.data.n || me.name || 'Slugger').split(/\s+/), last = (/^\d+$/.test(nm[nm.length - 1]) ? nm.join(' ') : nm[nm.length - 1]).slice(0, 12); me.no = me.no || P.data.num || 7; if (me.skin == null) me.skin = 1; me.lefty = me.lefty || 0;
+    var nm = (P.data.n || me.name || 'Slugger').split(/\s+/), last = (/^\d+$/.test(nm[nm.length - 1]) ? nm.join(' ') : nm[nm.length - 1]).slice(0, 12); me.no = numberOf(me, P); if (me.skin == null) me.skin = 1; me.lefty = me.lefty || 0;
     root.className = 'fxapp'; el.className = 'd3'; el.style.setProperty('--tm', look.tp); el.style.setProperty('--ac', look.ta);
     el.innerHTML = '<canvas class="d3c" aria-label="Home Run Derby. A hitter in a ballpark at night."></canvas><div class="d3h"></div><div class="d3m"></div>';
     document.body.appendChild(el); document.body.classList.add('d3on'); if (/Test copy/.test(document.body.textContent)) el.style.setProperty('--dn', '16px');
@@ -350,7 +350,7 @@
     function report() {
       var J = judge(), wk = ab.mix ? 5 : [0, 0, 2, 2, 2, 3, 2, 0, 1, 4][H[46]]; if (wk) BPToday.tally('derby3', 'ab' + wk, H[51] > ab.good); ab.good = H[51]; if (J[3]) ab.why[J[3]] = (ab.why[J[3]] || 0) + 1; ab.all = ab.all.concat(ab.cur); if (vs) vs.each(); snd[J[0] ? 'roar' : 'groan'](.6); ui.tell.className = 'd3tell'; ui.call.className = 'd3call';
       var lines = ab.cur.map(function (p, i) { return '<li>' + (i + 1) + '. ' + (p.ch ? 'Changeup' : 'Fastball') + ', <b class="' + ((H[46] === 6 ? p.swung : p.swung === p.zone && !(p.bunt && p.swung && !p.hit) || p.keep) ? 'y' : p.zone && !p.bunt && p.b === 3 && p.k < 2 ? '' : 'n') + '">' + (p.bunt ? p.swung ? p.zone ? p.hit ? 'bunted a strike' : 'missed a strike' : 'bunted at a ball' : p.zone ? 'pulled back on a strike' : 'let a ball go' : p.swung ? p.zone ? 'swung at a strike' : H[46] === 6 ? 'swung at a ball, like you should' : p.keep ? 'protected the plate' : 'chased a ball' : p.zone ? 'took a strike' : 'let a ball go') + '</b></li>'; });
-      ui.rep.innerHTML = '<h3 class="' + (J[0] ? 'y' : 'n') + '">' + J[1] + '</h3><p>' + J[2] + '</p><div class="d3pl">' + plot(ab.cur) + '<ol>' + lines.slice(-6).join('') + '</ol></div><button type="button" class="d3go" data-d="on">' + (H[1] <= 1 ? 'See how you did' : 'Next at-bat') + '</button>'; ui.rep.className = 'd3rep on';
+      ui.rep.innerHTML = '<h3 class="' + (J[0] ? 'y' : 'n') + '">' + J[1] + '</h3><p>' + J[2] + '</p><div class="d3pl">' + plot(ab.cur) + '<ol>' + lines.slice(-6).join('') + '</ol></div><button type="button" class="d3go" data-d="on">' + (H[1] <= 1 ? 'See how you did' : 'Next at-bat') + '</button>'; BPToday.words(ui.rep); ui.rep.className = 'd3rep on';
     }
     function goOn() { if (!ab || !H || H[0] !== 8 && H[0] !== 9) return; ui.rep.className = 'd3rep'; kit.e.d_go(kit.game); }
     function pct(a, b) { return b ? Math.round(100 * a / b) + '%' : '–'; }
@@ -391,19 +391,19 @@
       kn = { n: o.n, i: 0, good: 0, row: 0, top: 0, rnd: mix(o.seed), lately: [], miss: [], o: o, q: null }; ui.ask = document.createElement('div'); ui.ask.className = 's3ask'; hud.appendChild(ui.ask); askNext();
     }
     function askNext() {
-      var q = kn.q = KQ.ask(kn.rnd, kn.lately), B = [1, 2, 3].filter(function (b) { return q.mask & (1 << (b - 1)); }).map(function (b) { return ['', 'first', 'second', 'third'][b]; }); kn.lately.unshift(q.topic); kn.lately.length = Math.min(kn.lately.length, 6); kn.got = null;
+      var A = BPToday.again, want = kn.o.mine ? A.want('derby3', kn.lately) : '', q = want && KQ.ask(kn.rnd, A.rest(KQ.names, want)); if (q && q.topic === want) q.back = 1; else q = KQ.ask(kn.rnd, kn.lately); kn.q = q; var B = [1, 2, 3].filter(function (b) { return q.mask & (1 << (b - 1)); }).map(function (b) { return ['', 'first', 'second', 'third'][b]; }); kn.lately.unshift(q.topic); kn.lately.length = Math.min(kn.lately.length, 6); kn.got = null;
       ui.hr.textContent = kn.good; hud.querySelector('.d3who b').textContent = kn.i + 1 + ' of ' + kn.n;
-      ui.ask.innerHTML = '<div class="s3sit">' + bases(q.mask) + '<div><h3>' + (B.length === 3 ? 'Bases loaded' : B.length === 2 ? 'Runners on ' + B.join(' and ') : B.length ? 'Runner on ' + B[0] : 'Nobody on') + '</h3><p>' + (q.outs ? q.outs + (q.outs === 1 ? ' out' : ' outs') : 'No outs') + ', ' + q.balls + '-' + q.strikes + ' count</p></div></div><p class="g3ask">' + q.q + '</p><div class="g3ans n' + (q.opts.some(function (x) { return x[1].length > 20; }) ? 3 : q.opts.length) + '">' + q.opts.map(function (x) { return '<button type="button" data-d="know:' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><div class="g3why" aria-live="polite"></div>';
+      ui.ask.innerHTML = '<div class="s3sit">' + bases(q.mask) + '<div><h3>' + (B.length === 3 ? 'Bases loaded' : B.length === 2 ? 'Runners on ' + B.join(' and ') : B.length ? 'Runner on ' + B[0] : 'Nobody on') + '</h3><p>' + (q.outs ? q.outs + (q.outs === 1 ? ' out' : ' outs') : 'No outs') + ', ' + q.balls + '-' + q.strikes + ' count</p></div></div>' + (q.back ? '<p class="g3back">You missed one like this before.</p>' : '') + '<p class="g3ask">' + q.q + '</p><div class="g3ans n' + (q.opts.some(function (x) { return x[1].length > 20; }) ? 3 : q.opts.length) + '">' + q.opts.map(function (x) { return '<button type="button" data-d="know:' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><div class="g3why" aria-live="polite"></div>';
     }
     function answer(v) {
-      if (!kn || kn.got !== null) return; var q = kn.q, ok = q.ok.indexOf(v) >= 0; kn.got = v; kn.i++; if (ok) kn.good++; kn.row = ok ? kn.row + 1 : 0; kn.top = Math.max(kn.top, kn.row); if (!ok) kn.miss.push(q); BPToday.tally('derby3', 'know', ok); BPToday.add('derby3'); ui.hr.textContent = kn.good;
+      if (!kn || kn.got !== null) return; var q = kn.q, ok = q.ok.indexOf(v) >= 0; kn.got = v; kn.i++; if (ok) kn.good++; kn.row = ok ? kn.row + 1 : 0; kn.top = Math.max(kn.top, kn.row); if (!ok) kn.miss.push(q); var learnt = BPToday.again.mark('derby3', q.topic, ok); BPToday.tally('derby3', 'know', ok); BPToday.add('derby3'); ui.hr.textContent = kn.good;
       ui.ask.querySelectorAll('.g3ans button').forEach(function (b) { var w = +b.dataset.d.split(':')[1]; b.disabled = true; b.className = q.ok.indexOf(w) >= 0 ? 'y' : w === v ? 'n' : 'x'; });
-      ui.ask.querySelector('.g3why').innerHTML = '<p><b>' + (ok ? kn.row > 2 ? kn.row + ' in a row. ' : 'Right. ' : 'Not that one. ') + '</b>' + q.why + '</p><button type="button" class="d3go" data-d="asknext">' + (kn.i >= kn.n ? 'See how you did' : 'Next') + '</button>';
+      ui.ask.querySelector('.g3why').innerHTML = '<p><b>' + (ok ? kn.row > 2 ? kn.row + ' in a row. ' : 'Right. ' : 'Not that one. ') + '</b>' + (learnt ? '<b>You’ve got this one now.</b> ' : '') + q.why + '</p><button type="button" class="d3go" data-d="asknext">' + (kn.i >= kn.n ? 'See how you did' : 'Next') + '</button>'; BPToday.words(ui.ask.querySelector('.g3why'));
       if (ok) snd.crack(.6); else snd.groan(); if (navigator.vibrate) try { navigator.vibrate(ok ? 12 : [20, 50, 20]); } catch (x) {} if (kn.o.each && kn.i < kn.n) kn.o.each();
     }
     function onAsk() { if (!kn || kn.got === null) return; if (kn.i < kn.n) return askNext(); var k = kn; kn = null; hud.classList.remove('know'); kit.e.d_real(kit.game, 0); k.o.done(k); }
     function knowIt() {
-      know({ n: me.knN || 10, seed: 1 + Math.floor(Math.random() * 1e6), title: 'Know it first', done: function (k) {
+      know({ mine: 1, n: me.knN || 10, seed: 1 + Math.floor(Math.random() * 1e6), title: 'Know it first', done: function (k) {
         var g = paid(Math.round(k.good * 10 / Math.max(10, k.n)), Math.min(5, k.n) + k.good), by = {}, had = {}, top, r = k.good / k.n; snd.organ(r >= .7); k.miss.forEach(function (q) { by[q.topic] = (by[q.topic] || 0) + 1; }); top = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; })[0];
         var L = k.miss.filter(function (q) { if (had[q.why]) return false; return had[q.why] = 1; }).slice(0, 3);
         sheet('<p class="d3k">Know it first</p><h2>' + (r >= .9 ? 'You know the game' : r >= .7 ? 'Smart hitter' : r >= .5 ? 'Getting there' : 'Keep learning') + '</h2><div class="d3vs"><span class="w"><small>Right</small><b>' + k.good + '</b><small>of ' + k.n + '</small></span><span><small>Longest streak</small><b>' + k.top + '</b><small>in a row</small></span></div>' + (by[top] > 1 ? '<p><b>Work on ' + KQ.names[top] + '.</b> It came up ' + by[top] + ' times.</p>' : '') + (L.length ? '<h3 class="g3rem">Remember</h3><ul class="g3miss">' + L.map(function (q) { var t = KQ.names[q.topic]; return '<li><b>' + t.charAt(0).toUpperCase() + t.slice(1) + ':</b> ' + q.why + '</li>'; }).join('') + '</ul>' : '<p class="rva">You didn’t miss one. Now do it with a pitch coming at you.</p>') + '<p class="rva">+' + g.xp + ' XP.' + (g.up ? ' Level up: ' + esc(g.up) + '!' : '') + '</p>' + BPToday.line('derby3') + '<button class="d3go" data-d="knowit">Go again</button><div class="d3two"><button data-d="realpage">Real at-bats</button><button data-d="home">Done</button></div>');
@@ -607,10 +607,10 @@
     }
     function dress() { state.skin = TINT[me.skin]; state.dark = me.skin > 2; draw.picture('jersey', jersey(look, me.no, last, capLogo)); mine = null; store(me); }
     el.addEventListener('click', function (ev) {
-      var b = ev.target.closest('[data-d]'); if (!b || !draw && b.dataset.d !== 'quit' && b.dataset.d !== 'retry') return; var d = b.dataset.d.split(':'), v = +d[1]; api.S.ctx();
+      var b = ev.target.closest('[data-d]'); if (!b || !draw && b.dataset.d !== 'quit' && b.dataset.d !== 'retry') return; var d = b.dataset.d.split(':'), v = +d[1]; api.S.ctx(); if (playing && !kn) b.blur(); // or the space bar would press it again
       if (d[0] === 'quit') return quit(); if (d[0] === 'retry') return go();
       if (d[0] === 'mute') { api.S.setMuted(!api.S.muted); return mute(); } if (d[0] === 'ff') return hurry(); if (d[0] === 'play') { newDerby(); window.__d3 && (window.__d3.R = R); return playRound(0); } if (d[0] === 'quick') return meet(RO.random({ not: foe && foe.id, by: 'pow' })); if (d[0] === 'face') return meet(RO.get(d[1])); if (d[0] === 'match' || d[0] === 'again') return playMatch(); if (d[0] === 'league') return league(); if (d[0] === 'lobby') return lobby(); if (d[0] === 'home') return setup(); if (d[0] === 'look') return dressing(); if (d[0] === 'on') return goOn(); if (d[0] === 'send') return sendIt(d[1]); if (d[0] === 'realpage') return realPage(); if (d[0] === 'real') return playReal(); if (d[0] === 'eyepage') return eyePage(); if (d[0] === 'eye') return playEye(); if (d[0] === 'more') return tied && faceOff(tied.kind, tied); if (d[0] === 'vs') { me.vs = v; store(me); menu.querySelectorAll('.d3vsg button').forEach(function (q) { q.setAttribute('aria-pressed', q === b); }); return; } if (d[0] === 'eyc') { me.eyC = v; store(me); return eyePage(); } if (d[0] === 'eyn') { me.eyN = Math.max(10, Math.min(60, (me.eyN || 20) + v)); store(me); return eyePage(); } if (d[0] === 'abn') { me.abN = Math.max(3, Math.min(30, (me.abN || 5) + v)); store(me); return realPage(); } if (d[0] === 'knowit') return knowIt(); if (d[0] === 'know') return answer(v); if (d[0] === 'asknext') return onAsk(); if (d[0] === 'abt') { me.abT = v; store(me); return realPage(); } if (d[0] === 'next') return playRound(R.n + 1); if (d[0] === 'done') return done();
-      if (d[0] === 'bat') me.lefty = v; if (d[0] === 'skin') me.skin = v; if (d[0] === 'no') me.no = (me.no + v + 100) % 100; dress(); dressing();
+      if (d[0] === 'bat') me.lefty = v; if (d[0] === 'skin') me.skin = v; if (d[0] === 'no') me.no = (me.no + v + 100) % 100, me.noSet = 1; dress(); dressing();
     });
 
     function go() {
@@ -636,6 +636,17 @@
   function wontLoad(e) {
     var m = String(e && e.message || e || ''), net = navigator.onLine === false || /fetch|load failed|network|^(skin\d|cloth|bits|grass|fans)$|\b[45]\d\d\b/i.test(m);
     return '<div class="d3box"><h2>The park won’t load</h2><p>' + (net ? 'Part of the game didn’t download. Check your connection, then try again.' : m === 'lost' || m === 'memory' ? 'Your phone ran low on memory. Close a few other apps, then try again.' : 'This phone or browser may be too old for the 3D games. Update it, or try another phone.') + '</p><button class="d3go" data-d="retry">Try again</button><a class="d3sub" href="./">Back to the Arcade</a></div>';
+  }
+  /* the number he picked, 0 too; until he picks one, the one on the team's roster */
+  function numberOf(s, P) { return s.no != null && (s.noSet || s.no !== 7) ? +s.no : P.data.num || 7; }
+  /* the same player in every 3D game: his number and skin are kept with the Derby's */
+  function Self(P) {
+    function read() { try { return JSON.parse(localStorage.getItem('bp-derby3d') || '{}') || {}; } catch (e) { return {}; } }
+    function keep(k, v) { var s = read(); s[k] = v; if (k === 'no') s.noSet = 1; try { localStorage.setItem('bp-derby3d', JSON.stringify(s)); } catch (e) {} }
+    var s0 = read(), me = { no: numberOf(s0, P), skin: s0.skin == null ? 1 : s0.skin };
+    me.html = function (rows) { return '<h2>Your player</h2>' + (rows || '') + '<div class="d3row"><span>Number</span><div class="d3num"><button type="button" data-d="myno:-1" aria-label="Lower number">−</button><b>' + me.no + '</b><button type="button" data-d="myno:1" aria-label="Higher number">+</button></div></div><div class="d3row"><span>Skin</span><div class="d3sk">' + SKIN.map(function (c, i) { return '<button type="button" data-d="myskin:' + i + '" style="background:' + c + '" aria-label="Skin tone ' + (i + 1) + '" aria-pressed="' + (i === me.skin) + '"></button>'; }).join('') + '</div></div><p class="s3q">This is your player in all four games.</p><button class="d3go" data-d="home">Done</button>'; };
+    me.number = function (by) { me.no = (me.no + by + 100) % 100; keep('no', me.no); }; me.tone = function (v) { me.skin = v; keep('skin', v); };
+    return me;
   }
   /* a call or another app in the middle of a play: everything waits, and goes on where it was after a tap. Phones also throw a page's
      picture away while it's out of sight, so it's painted again from the same pieces instead of ending the game */
@@ -675,7 +686,7 @@
     }
     return me;
   }
-  window.BP3D = { Pace: Pace, Stage: Stage, wontLoad: wontLoad, own: own, loader: loader, ink: ink, load: load, warm: warm, get: function (f) { return get(f); }, here: HERE, picture: picture, canvas: canvas, jersey: jersey, crowd: crowd, wall: wall, ribbon: ribbon, sign: sign, board: board, Audio: Audio, fit: fit, face: FACE, rgb: rgb, shade: shade, esc: esc, skin: SKIN, tint: TINT };
+  window.BP3D = { Self: Self, Pace: Pace, Stage: Stage, wontLoad: wontLoad, own: own, loader: loader, ink: ink, load: load, warm: warm, get: function (f) { return get(f); }, here: HERE, picture: picture, canvas: canvas, jersey: jersey, crowd: crowd, wall: wall, ribbon: ribbon, sign: sign, board: board, Audio: Audio, fit: fit, face: FACE, rgb: rgb, shade: shade, esc: esc, skin: SKIN, tint: TINT };
   window.FX_EXTRA = window.FX_EXTRA || {};
   window.FX_EXTRA.derby3 = { def: def, run: visit };
   if (/[?&]g=derby2\b/.test(location.search)) location.replace(location.search.replace('g=derby2', 'g=derby3'));

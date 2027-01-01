@@ -79,13 +79,13 @@
   }
   /* the Drills page: a coach turns on sending, then taps the drill to send */
   function drills(box) {
-    var tried = 0, got = 0, low = [], all = document.querySelectorAll('.drs a');
+    var tried = 0, got = 0, low = [], had = [], all = document.querySelectorAll('.drs a');
     all.forEach(function (a) {
       var q = new URLSearchParams(a.getAttribute('href').split('?')[1]), p = score(q.get('g'), q.get('work')), i; if (p < 0) return;
-      tried++; if (p >= 80) got++; else low.push([p, a]); i = document.createElement('i'); i.className = p >= 80 ? 'top' : p < 60 ? 'low' : ''; i.textContent = p + '%'; i.setAttribute('aria-label', p + ' percent right lately'); a.insertBefore(i, a.firstChild);
+      tried++; had.push([p, name(a)]); if (p >= 80) got++; else low.push([p, a]); i = document.createElement('i'); i.className = p >= 80 ? 'top' : p < 60 ? 'low' : ''; i.textContent = p + '%'; i.setAttribute('aria-label', p + ' percent right lately'); a.insertBefore(i, a.firstChild);
     });
     if (tried) document.querySelector('.drt p').innerHTML = 'You’ve tried <b>' + tried + '</b> of ' + all.length + '. You get <b>' + got + '</b> right at least 80% of the time.';
-    fromCoach(all); if (!plan(read())) mine(low);
+    fromCoach(all); if (!plan(read())) mine(low); if (tried > 2) report(had, all.length);
     var b = box.querySelector('button'), m = box.querySelector('p'), on = false, picks = [], go = document.createElement('button'); go.type = 'button'; go.className = 'drgo'; go.hidden = true; b.after(go);
     function say(t) { m.textContent = t; m.hidden = !t; }
     function draw() {
@@ -131,6 +131,19 @@
     b.onclick = function () { var s = read(); s.plan = { ids: L.map(function (x) { return [idOf(x[1]), name(x[1])]; }), day: s.day, done: {}, own: 1 }; save(s); location.href = hrefOf(s.plan.ids[0][0]); };
     document.querySelector('.drt').after(b);
   }
+  /* his scores as a plain message to send the coach: nothing leaves the phone unless he sends it, and his name isn't in it */
+  function report(L, of) {
+    L.sort(function (x, y) { return y[0] - x[0]; }); var good = L.filter(function (x) { return x[0] >= 80; }).slice(0, 4), low = L.filter(function (x) { return x[0] < 80; }).slice(-4).reverse();
+    function list(a) { return a.map(function (x) { return x[1] + ' ' + x[0] + '%'; }).join('\n'); }
+    var t = 'My practice scores on Basepaths\n' + L.length + ' of ' + of + ' drills tried' + (good.length ? '\n\nDoing well:\n' + list(good) : '') + (low.length ? '\n\nStill working on:\n' + list(low) : '');
+    var b = document.createElement('button'), m = document.createElement('p'); b.type = 'button'; b.className = 'drrep'; b.textContent = 'Send my scores to my coach'; m.className = 'drrm'; m.setAttribute('role', 'status'); m.hidden = true;
+    function show() { m.hidden = false; m.style.whiteSpace = 'pre-line'; m.textContent = t; }
+    b.onclick = function () {
+      if (navigator.share && matchMedia('(pointer:coarse)').matches) return navigator.share({ text: t }).catch(function (e) { if (e && e.name !== 'AbortError') show(); });
+      if (navigator.clipboard) return navigator.clipboard.writeText(t).then(function () { m.hidden = false; m.textContent = 'Copied. Paste it in a message to your coach.'; }, show); show();
+    };
+    document.querySelector('.drt').appendChild(b); b.after(m);
+  }
   /* the end of a drill from the coach's list: check it off and hand over to the next one */
   function sent(g) {
     if (!WORK || checked) return ''; checked = true; var s = read(), p = plan(s), id = g[0] + WORK; if (!p || !p.ids.some(function (x) { return x[0] === id; })) return '';
@@ -138,4 +151,70 @@
     return '<p class="tdl on"><b>' + (p.own ? 'Your lowest skills' : 'From your coach') + ':</b> ' + (L.length ? p.ids.length - L.length + ' of ' + p.ids.length + ' done.' : 'all ' + p.ids.length + ' done. Nice work.') + '</p>' + (L.length ? '<a class="d3go tdn" href="' + hrefOf(L[0][0]).replace('&', '&amp;') + '">Next: ' + t.innerHTML + '</a>' : '');
   }
   window.BPToday = { tally: tally, drills: drills, send: send, add: add, line: line, hub: hub, state: state, weak: weak, day: day, level: level, lv: function (g) { return Math.max(0, Math.min(3, +(read().lv || {})[g] || 0)); }, over: function () { return ''; }, title: function (t) { return t; }, leave: function () {}, club: function () { return Math.random() < .5 ? 'rac' : 'gee'; }, aim: aim, hit: hit };
+})();
+
+/* ---------- baseball words: tap one in the coaching to see what it means; the whole list is on the Drills page ---------- */
+(function () {
+  var W = [
+    ["force|forced|force play", "force", "A runner has to run because the runner behind him needs his base. Touch the next base with the ball and he’s out. No tag needed."],
+    ["tag up|tagged up|tags up|tagging up", "tag up", "On a fly ball, go back and touch your base. Once it’s caught, you can run."],
+    ["cutoff man|cutoff|relay man|relay", "cutoff man", "The fielder who stands between the outfielder and the base. He can catch a long throw and send it on, or hold it."],
+    ["rundown|pickle", "rundown", "A runner is caught between two bases and fielders chase him back and forth. Also called a pickle."],
+    ["infield fly|infield fly rule", "infield fly", "With a force at third and less than two outs, an easy infield pop-up is an out even if it drops. Runners don’t have to go."],
+    ["obstruction", "obstruction", "A fielder without the ball gets in a runner’s way. The umpire can give the runner the base."],
+    ["interference", "interference", "Getting in the way of someone making a play. A runner who does it is usually out. A catcher who gets in the way of a swing gives the batter first base."],
+    ["double plays|double play", "double play", "Two outs on one play."],
+    ["balk", "balk", "An illegal move by the pitcher with runners on. Every runner moves up a base."],
+    ["rubber", "rubber", "The white strip on the mound. The pitcher’s foot has to be touching it when he pitches."],
+    ["gap", "gap", "The open grass between two outfielders."],
+    ["in-between hop|short hop", "hop", "How the ball bounces to you. Just off the dirt or coming down is easy. On its way up is the hard one."],
+    ["backhand", "backhand", "Reaching across your body to catch with the glove turned over."],
+    ["changeup|changeups", "changeup", "A slow pitch thrown to look like a fastball."],
+    ["hit and run", "hit and run", "The runner goes with the pitch and the batter has to swing, so the runner gets a head start."],
+    ["sacrifice bunt|sacrifice fly|sacrifice", "sacrifice", "You make an out on purpose, or on a fly ball, to move a runner up."],
+    ["the other way", "the other way", "Hitting to the side you don’t pull to. That’s right field for a righty and left field for a lefty."],
+    ["lead runner", "lead runner", "The runner who is closest to home."],
+    ["pickoff throw|pickoff", "pickoff", "The pitcher throws to a base to get a runner who is leading off."],
+    ["green light", "green light", "The coach says you can go, or swing, if you think it’s a good one."],
+    ["crow hop", "crow hop", "A small hop toward your target before a long throw. It puts your legs into it."],
+    ["wild pitch|passed ball", "wild pitch", "A pitch that gets away from the catcher, so runners can move up."],
+    ["infield in|infield’s in|Infield’s in", "infield in", "The infielders stand closer so they can throw out a runner going home."],
+    ["line drive|line drives", "line drive", "A ball hit hard and straight that hasn’t touched the ground."],
+    ["pop-up|pop-ups", "pop-up", "A ball hit high in the air over the infield."],
+    ["backs up|back up bases|back up a base|back up the throw|back up first|back up second|back up third|back up home", "back up", "Run behind the base or the fielder, so you can stop the ball if it gets by."]
+  ];
+  var all = [], at = {}; W.forEach(function (w, i) { w[0].split('|').forEach(function (t) { all.push(t); at[t.toLowerCase()] = i; }); });
+  all.sort(function (a, b) { return b.length - a.length; }); var re = new RegExp('(^|[^a-z’-])(' + all.join('|') + ')(?![a-z-])', 'i');
+  function mark(box) { // at most two in one box, each word once
+    if (!box) return; var used = {}, n = 0, ps = box.querySelectorAll('p:not(.s3seq)');
+    for (var k = 0; k < ps.length; k++) {
+      var tw = document.createTreeWalker(ps[k], NodeFilter.SHOW_TEXT), t, L = []; while ((t = tw.nextNode())) L.push(t);
+      for (var i = 0; i < L.length && n < 2; i++) { var m = re.exec(L[i].data); if (!m) continue; if (at[m[2].toLowerCase()] in used) { L.splice(i + 1, 0, L[i].splitText(m.index + m[0].length)); continue; }
+        used[at[m[2].toLowerCase()]] = 1; n++; var r = L[i].splitText(m.index + m[1].length), b = document.createElement('span'); L.splice(i + 1, 0, r.splitText(m[2].length));
+        b.tabIndex = 0; b.setAttribute('role', 'button'); b.className = 'bpw'; b.setAttribute('aria-expanded', 'false'); b.dataset.w = at[m[2].toLowerCase()]; r.parentNode.insertBefore(b, r); b.appendChild(r); }
+    }
+  }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('.bpw'); if (!b) return; ev.stopPropagation(); ev.preventDefault();
+    var p = b.closest('p'), was = b.getAttribute('aria-expanded') === 'true', box = p.parentNode; box.querySelectorAll('.bpwd').forEach(function (d) { d.remove(); }); box.querySelectorAll('.bpw').forEach(function (x) { x.setAttribute('aria-expanded', 'false'); });
+    if (was) return; var w = W[+b.dataset.w], d = document.createElement('p'); d.className = 'bpwd'; d.setAttribute('role', 'status'); d.innerHTML = '<b>' + w[1].charAt(0).toUpperCase() + w[1].slice(1) + ':</b> ' + w[2]; b.setAttribute('aria-expanded', 'true'); p.parentNode.insertBefore(d, p.nextSibling); b.blur();
+  }, true);
+  document.addEventListener('keydown', function (ev) { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.className === 'bpw') { ev.preventDefault(); ev.stopPropagation(); ev.target.click(); } }, true);
+  BPToday.words = mark;
+  var end = document.querySelector('.drn'); if (end) { var s = document.createElement('details'); s.className = 'bpwl'; s.innerHTML = '<summary>Baseball words</summary><dl>' + W.slice().sort(function (a, b) { return a[1] < b[1] ? -1 : 1; }).map(function (w) { return '<div><dt>' + w[1].charAt(0).toUpperCase() + w[1].slice(1) + '</dt><dd>' + w[2] + '</dd></div>'; }).join('') + '</dl>'; end.parentNode.insertBefore(s, end); }
+})();
+
+/* ---------- a question you missed comes back until you've had that kind right twice ---------- */
+(function () {
+  var KEY = 'bp-know'; function read() { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }
+  BPToday.again = {
+    want: function (g, lately) { // the kind to ask now, or '' for any; about every other question while some are left
+      var d = read()[g] || {}, L = Object.keys(d).filter(function (k) { return lately.indexOf(k) < 0; }); return L.length && Math.random() < .5 ? L[Math.floor(Math.random() * L.length)] : '';
+    },
+    rest: function (names, k) { return Object.keys(names).filter(function (x) { return x !== k; }); },
+    mark: function (g, k, ok) { // true when this right answer clears it
+      var s = read(), d = s[g] = s[g] || {}, was = d[k] || 0; if (!ok) d[k] = 2; else if (was > 1) d[k] = was - 1; else delete d[k];
+      try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} return ok && was === 1;
+    }
+  };
 })();

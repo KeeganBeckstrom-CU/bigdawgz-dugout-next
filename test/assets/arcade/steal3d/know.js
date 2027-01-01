@@ -9,6 +9,10 @@
   function one(a, rnd) { return a[Math.min(a.length - 1, Math.floor(rnd() * a.length))]; }
 
   var ASK = {
+    behind: function (s) { // the shortstop sneaking in at second
+      if (s.base !== 2) return;
+      return { q: 'The shortstop leaves his spot and comes in behind you. What do you do?', opts: [[0, 'Hold your lead'], [1, 'Step back'], [2, 'Steal third']], ok: [1], why: 'Once he’s at the bag, they can throw the moment the pitcher turns. Shorten your lead until he goes back, then take it again.' };
+    },
     full: function (s) { // two outs and a full count
       if (s.base === 3 || s.outs !== 2 || s.balls !== 3 || s.strikes !== 2 || !forced(s)) return;
       return { q: 'Two outs, full count, and a walk would push you up. When do you run?', opts: [[1, 'When he goes home'], [0, 'When it’s hit']], ok: [1], why: 'Go as soon as he’s committed to the plate. Ball four, strike three or a hit, running can’t hurt you, and it gets you an extra base on a hit.' };
@@ -65,7 +69,7 @@
     },
     squeeze: function (s) {
       if (s.base !== 3 || s.outs === 2) return;
-      return { q: 'You got the sign for a suicide squeeze. When do you break for home?', opts: [[0, 'When his knee comes up'], [1, 'When his front foot lands']], ok: [1], why: 'If you go too soon, he can throw a pitch the batter can’t reach. Once his foot lands, it’s too late to change it.' };
+      return { q: 'You got the sign for a squeeze. When do you break for home?', opts: [[0, 'When his knee comes up'], [1, 'When his front foot lands']], ok: [1], why: 'If you go too soon, he can throw a pitch the batter can’t reach. Once his foot lands, it’s too late to change it.' };
     },
     foulside: function (s, rnd) {
       if (s.base !== 3) return;
@@ -73,7 +77,7 @@
       return { q: 'Where do you take your lead off third?', opts: [[1, 'In foul ground'], [0, 'In fair ground']], ok: [1], why: 'If a fair ball hits you in fair ground, you’re out. In foul ground, it’s just a foul ball.' };
     }
   };
-  var NAMES = { full: 'full counts', ahead: 'looking ahead', ball4: 'stealing on ball four', foul: 'foul balls', fly: 'fly balls while you steal', steal3: 'when to steal third', balk: 'balks', hitby: 'hit batters', wild: 'bad pickoff throws', strike3: 'dropped third strikes', ready: 'when to leave the bag', after: 'getting back', foulside: 'which side of the line at third', squeeze: 'the squeeze' };
+  var NAMES = { behind: 'the shortstop behind you', full: 'full counts', ahead: 'looking ahead', ball4: 'stealing on ball four', foul: 'foul balls', fly: 'fly balls while you steal', steal3: 'when to steal third', balk: 'balks', hitby: 'hit batters', wild: 'bad pickoff throws', strike3: 'dropped third strikes', ready: 'when to leave the bag', after: 'getting back', foulside: 'which side of the line at third', squeeze: 'the squeeze' };
 
   function ask(base, rnd, lately) {
     lately = lately || []; var T = Object.keys(ASK).filter(function (k) { return lately.indexOf(k) < 0; });

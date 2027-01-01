@@ -41,6 +41,9 @@ pub const R_SLOW: u32 = 29
 pub const R_WRONG: u32 = 30
 
 pub const F_CUT: u32 = 14
+/// He looked the runner back and got the out, or got the out while the runner took a base.
+pub const F_FROZE: u32 = 54
+pub const F_RAN: u32 = 55
 pub const F_LET_GO: u32 = 15
 pub const F_OFFLINE: u32 = 16
 pub const F_NO_CUT: u32 = 17
@@ -168,6 +171,8 @@ pub struct Game {
     pub focus: u32,
     /// 1 when the whole session is about that situation.
     pub press: u32,
+    /// 1 when the player throws left-handed, so his glove is on his right.
+    pub throws_left: u32,
     /// What the cutoff man should do: 0 let it go, or the base to throw to.
     pub cut_best: u32,
     /// How close to home the other team's runners ended up, so stopping the lead runner is worth more.
@@ -359,6 +364,8 @@ fn set_field(mut g: Game, outs: u32, close: bool) {
     p.wide = 0
     p.dare = 0
     p.past_t = 0.0
+    p.wander = 0
+    p.looked = 0
     p.cut_far = 11.5
     p.cut_t = 0.0
     let two = has(g.mask, 1) && outs < 2
@@ -366,6 +373,7 @@ fn set_field(mut g: Game, outs: u32, close: bool) {
     for i in 0..9 {
         let at = depth(i, close && i < LEFT, two, hold)
         p.men[i] = stand(at, facing(at, v3(0.0, 0.0, 0.0)), if i == PITCHER { P_SET } else if i == CATCHER { K_CROUCH } else if i >= LEFT { F_STAND } else { F_READY })
+        if g.mode == GLOVE && i.to_u32() == g.spot { p.men[i].lefty = g.throws_left }
     }
     p.men[PITCHER].at = v3(0.0, 0.0, RUBBER + 0.21)
     p.men[PITCHER].yaw = 0.0
@@ -617,6 +625,8 @@ pub const L_STRETCH: u32 = 64
 /// Hit too softly for anybody to be thrown out: pick it up and hold on to it.
 pub const L_EAT: u32 = 65
 pub const L_STRIKE3: u32 = 62
+/// A runner who doesn't have to go is creeping off his base: look him back, then get the sure out.
+pub const L_LOOK: u32 = 66
 
 /// Somebody is stealing and there is no cutoff man: second, third, or both. Finds one a good throw gets, with a little time to spare.
 fn steal_scene(mut g: Game, mut r: u32, outs: u32) -> bool {
@@ -1254,6 +1264,67 @@ fn eat_scene(mut g: Game, mut r: u32, outs: u32) -> bool {
     false
 }
 
+/// A grounder in front of a runner nobody is forcing. Thrown straight to first, it is an out and he takes a base. Looked at first,
+/// it is an out and he stays. Only dealt when there is time for both, and only where a good runner would wait: in front of him.
+fn look_scene(mut g: Game, mut r: u32, outs: u32) -> bool {
+    let me = g.spot.to_u64()
+    if outs > 1 || me != THIRD && me != SHORT && me != PITCHER { return false }
+    let u = roll(mut r)
+    g.mask = if g.flow != 0 { g.f_mask } else if me == SHORT || u < 0.5 { 2 } else { 4 }
+    if g.mask != 2 && (g.mask != 4 || me == SHORT) { return false }
+    let b = if g.mask == 2 { 2 } else { 3 }
+    set_field(mut g, outs, false)
+    // a batter slow enough to leave time for a look
+    let usual = g.p.run[0].top
+    g.p.run[0].top = std.f32.min(usual, 5.5)
+    for _k in 0..50 {
+        let at = g.p.men[me].at
+        let speed = between(mut r, 24.0, 29.0) * level_of(g.level).speed * (if me == PITCHER { 0.82 } else { 1.0 })
+        hit_it(mut g.h, speed, aim(at, between(mut r, -1.8, 1.8) * (if me == PITCHER { 0.55 } else { 1.0 })), between(mut r, -0.36, -0.06), 0, roll(mut r))
+        if std.f32.abs(g.h.az) > 0.76 { continue }
+        g.p.wander = b
+        g.p.looked = 0
+        // straight to first: he takes the base
+        let mine_ = foresee(mut g, NOBODY)
+        let took = if b == 3 { g.par_runs == 1 } else { g.par_deep > 0.9 }
+        if !mine_ || g.par_throw != 1 || g.par_made != 1 || !took { continue }
+        // looked at first, with time left to get the batter
+        g.p.looked = 1
+        let _again = foresee(mut g, NOBODY)
+        g.p.looked = 0
+        if g.par_throw == 1 && g.par_made == 1 && g.par_runs == 0 && g.par_deep < (if b == 3 { 1.0 } else { 0.5 }) && g.par_spare > LOOK_T + look_room(g.level) { return true }
+    }
+    g.p.wander = 0
+    g.p.run[0].top = usual
+    false
+}
+
+/// How long a look takes.
+pub const LOOK_T: f32 = 0.22
+/// What is left after it, to see it and decide.
+fn look_room(level: u32) -> f32 { if level == 0 { 0.85 } else if level == 1 { 0.70 } else if level == 2 { 0.55 } else { 0.45 } }
+
+/// The runner he can look back: on second or third, and nobody pushing him. 0 when there is none, or no reason to.
+pub fn can_look(g: Game) -> u32 {
+    let p = g.p
+    if g.mode != GLOVE || g.phase != LIVE || g.quick != 0 || p.over != 0 || p.outs > 1 || p.made > 0 || p.caught != 0 || p.looked != 0 { return 0 }
+    if g.spot.to_u64() >= LEFT || g.spot.to_u64() == CATCHER || g.my_job != J_BALL || p.pickle != 0 || p.steal != 0 || p.wild != 0 || p.k3 != 0 { return 0 }
+    if p.state != B_HELD || p.holder != g.spot || p.rel_t > 0.0 || g.threw != 0 { return 0 }
+    if p.run[3].on == 1 && p.run[3].base == 3 && p.run[3].act != H_GO && !forced(p, 3) { return 3 }
+    if p.run[2].on == 1 && p.run[2].base == 2 && p.run[2].act != H_GO && !forced(p, 2) { return 2 }
+    0
+}
+
+pub fn look_back(mut g: Game) {
+    let b = can_look(g)
+    if b == 0 { return }
+    let me = g.spot.to_u64()
+    g.p.looked = 1
+    g.p.transfer = std.f32.max(g.p.held_t + g.p.transfer, g.p.t) + LOOK_T - g.p.held_t
+    turn_to(mut g.p.men[me], facing(g.p.men[me].at, g.p.men[HITTER + b.to_u64()].at), 10.0)
+    tell(mut g.p, E_STEP)
+}
+
 fn glove_scene(mut g: Game, mut r: u32) {
     let me = g.spot.to_u64()
     if me >= LEFT { return out_ball(mut g, mut r) }
@@ -1261,16 +1332,17 @@ fn glove_scene(mut g: Game, mut r: u32) {
     let l = level_of(g.level)
     let first_ = me == FIRST
     // twenty chances in the hat; each position has its own
-    let hat: [u32; 20] = if me == PITCHER { [1, 11, 2, 20, 13, 29, 3, 11, 13, 20, 1, 29, 2, 6, 11, 7, 13, 20, 10, 29] }
+    let hat: [u32; 20] = if me == PITCHER { [1, 11, 2, 20, 13, 29, 3, 11, 13, 20, 66, 29, 2, 6, 11, 7, 13, 20, 10, 29] }
         else if first_ { [1, 11, 2, 12, 3, 4, 13, 7, 64, 2, 9, 8, 12, 3, 10, 26, 64, 19, 6, 7] }
-        else if me == THIRD { [1, 5, 3, 13, 12, 8, 4, 26, 10, 7, 3, 2, 9, 11, 6, 12, 13, 19, 5, 65] }
+        else if me == THIRD { [1, 5, 3, 13, 12, 8, 4, 26, 10, 7, 3, 2, 9, 11, 6, 66, 13, 19, 5, 65] }
+        else if me == SHORT { [1, 2, 11, 3, 12, 14, 4, 8, 7, 26, 13, 10, 5, 63, 9, 6, 14, 19, 63, 66] }
         else { [1, 2, 11, 3, 12, 14, 4, 8, 7, 26, 13, 10, 5, 63, 9, 6, 14, 19, 63, 11] }
     // a run of reps goes through the hat without repeating much
     let at_ = (g.seed + g.rep * 7) % 20
     let lesson = hat[at_.to_u64()]
     if g.focus != 0 && due_now(g) { for k in 0..20 { if hat[k] == g.focus { lesson = g.focus } } }
     if g.level == 0 && lesson == L_RANGE && g.rep < 3 && g.press == 0 || first_easy(g) { lesson = L_ROUTINE }
-    if g.quick != 0 && (lesson == L_COVER || lesson == L_STRETCH || lesson == L_POP || lesson == L_CALL || lesson == L_CUT || lesson == L_CORNERS || lesson == L_TAKE || lesson == L_PICKLE || lesson == L_WILD || lesson == L_BACKUP || lesson == L_EAT || lesson == L_BUNT && (me == SECOND || me == SHORT)) { lesson = if at_ % 2 == 0 { L_TWO } else { L_IN } }
+    if g.quick != 0 && (lesson == L_COVER || lesson == L_STRETCH || lesson == L_POP || lesson == L_CALL || lesson == L_CUT || lesson == L_CORNERS || lesson == L_TAKE || lesson == L_PICKLE || lesson == L_WILD || lesson == L_BACKUP || lesson == L_EAT || lesson == L_LOOK || lesson == L_BUNT && (me == SECOND || me == SHORT)) { lesson = if at_ % 2 == 0 { L_TWO } else { L_IN } }
     if g.flow != 0 { lesson = pick_lesson(g, mut r, hat) }
     g.lesson = lesson
     let u = roll(mut r)
@@ -1302,6 +1374,8 @@ fn glove_scene(mut g: Game, mut r: u32) {
     if lesson == L_CORNERS && corners_scene(mut g, mut r, outs) { return }
     if lesson == L_CORNERS { lesson = L_TWO; g.lesson = lesson; g.mask = 1 }
     if lesson == L_EAT && eat_scene(mut g, mut r, outs) { return }
+    if lesson == L_LOOK && look_scene(mut g, mut r, outs) { return }
+    if lesson == L_LOOK { lesson = L_SLOW; g.lesson = lesson; g.mask = 2 }
     if lesson == L_EAT { lesson = L_SLOW; g.lesson = lesson; g.mask = 0 }
     if lesson == L_TAKE && take_scene(mut g, mut r, outs) { return }
     if lesson == L_TAKE { lesson = L_TWO; g.lesson = lesson; g.mask = 1 }
@@ -1765,6 +1839,7 @@ fn fits(g: Game, lesson: u32) -> bool {
     if lesson == L_TAKE { return m == 1 }
     if lesson == L_STRETCH { return !a }
     if lesson == L_EAT { return m < 2 }
+    if lesson == L_LOOK { return !two && (m == 2 || m == 4 && me != SHORT) }
     if lesson == L_ROUTINE || lesson == L_SLOW || lesson == L_RANGE || lesson == L_POP { return true }
     if lesson == L_COVER { return if me == FIRST || me == PITCHER { !a } else if me == THIRD { a && b && !two } else { a && !two } }
     if two { return false }
@@ -2060,7 +2135,7 @@ pub fn dive(mut g: Game, side: f32) {
     g.dive_t = 0.0
     g.p.men[me].yaw = std.f32.atan2(f.x, f.z)
     g.p.men[me].yaw_to = g.p.men[me].yaw
-    let c = if g.dive_side > 0.0 { G_DIVE_L } else { G_DIVE_R }
+    let c = if (g.dive_side > 0.0) == (g.p.men[me].lefty == 0) { G_DIVE_L } else { G_DIVE_R }
     play(mut g.p.men[me], c.to_f32(), (c + 19).to_f32(), 34.0, 0.06)
     tell(mut g.p, E_DIVE)
 }
@@ -2171,7 +2246,9 @@ fn field_it(mut g: Game) {
     let hop = hop_at(g.h, g.p.t)
     g.hop = hop
     g.off = side
-    g.how = if diving { HOW_DIVE } else if b.y > 1.4 { HOW_HIGH } else if side > 0.5 { HOW_FORE } else if side < -0.42 { HOW_BACK } else { HOW_FRONT }
+    // his glove side is his left, or his right when he throws left-handed
+    let gloved = if g.p.men[me].lefty != 0 { 0.0 - side } else { side }
+    g.how = if diving { HOW_DIVE } else if b.y > 1.4 { HOW_HIGH } else if gloved > 0.5 { HOW_FORE } else if gloved < -0.42 { HOW_BACK } else { HOW_FRONT }
     let bad = g.h.bad_at > 0.0 && g.p.t > g.h.bad_at && g.p.t < g.h.bad_at + 0.40
     let v = std.f32.sqrt(g.vx * g.vx + g.vz * g.vz)
     let sd = (g.seed + g.rep * 389 + 77) % 60_000
@@ -2606,6 +2683,11 @@ fn judge_glove(mut g: Game) {
     if g.threw == 0 && g.p.rel_base == 0 { return if g.best == 0 && g.bobbled == 0 { verdict(mut g, F_HELD, true) } else { verdict(mut g, if g.bobbled != 0 { F_BOBBLE } else { F_NOTHROW }, false) } }
     if made >= 2 { return verdict(mut g, F_TWO, true) }
     let right = fine_choice(g, g.threw)
+    if p.wander != 0 && g.threw == 1 && made >= 1 {
+        let w = p.run[p.wander.to_u64()]
+        let took = w.on == 3 || w.on == 1 && w.base > w.start
+        if took || p.looked != 0 { return verdict(mut g, if took { F_RAN } else { F_FROZE }, !took) }
+    }
     if made >= 1 {
         // leaving a double play out there is fine while he is learning, not on Hard
         if right { let left_one = g.threw == 2 && g.par_made >= 2; return verdict(mut g, if left_one { F_ONE } else { F_OUT }, !left_one || g.level < 2) }
@@ -2664,6 +2746,8 @@ pub fn again(mut g: Game, kind: u32) {
         g.p.mind = NOBODY
         g.p.me_run = NOBODY
         g.p.cut_plan = g.cut_best
+        // he looks as he picks it up
+        if g.p.wander != 0 { g.p.looked = 1 }
         ready(mut g)
     }
 }
@@ -2811,6 +2895,7 @@ fn bot(mut g: Game) {
         if g.my_job == J_CUT && g.p.state == B_AIR && g.p.throws == 1 && g.p.cut_done == 0 { g.want = g.cut_best }
         if g.p.state == B_HELD && g.p.holder == g.spot && g.p.rel_t <= 0.0 && g.p.t > g.p.held_t + slow {
             let b = if g.threw == 0 { g.best } else { g.best2 }
+            if g.p.wander != 0 && g.p.looked == 0 { return look_back(mut g) }
             if b != 0 && (g.threw == 0 || g.threw2 == 0) { throw_it(mut g, b) }
         }
         return

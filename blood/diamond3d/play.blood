@@ -217,6 +217,10 @@ pub struct Play {
     /// How far off it is, toward the outfield when positive and toward home when not.
     pub stray_by: f32,
     pub past_t: f32,
+    /// A runner nobody is forcing who creeps off his base on a grounder. He goes when the throw goes to first, unless he was looked back. 0 for nobody.
+    pub wander: u32,
+    /// 1 once the man with the ball has looked at him.
+    pub looked: u32,
     /// How far in front of second the man who can cut it stands.
     pub cut_far: f32,
     /// When the throw got to him.
@@ -1121,8 +1125,8 @@ fn meets_cut(mut p: Play) -> bool {
 pub fn pose_for(mut m: Man, b: V3, time: f32) {
     let f = v3(std.f32.sin(m.yaw), 0.0, std.f32.cos(m.yaw))
     let d = less(b, m.at)
-    // his left is the glove side
-    let side = d.x * f.z - d.z * f.x
+    // his left is the glove side, unless he throws left-handed
+    let side = (d.x * f.z - d.z * f.x) * (if m.lefty != 0 { -1.0 } else { 1.0 })
     m.pace = 0.0
     let pose = if b.y > 1.45 { G_HIGH } else if b.y > 0.85 { F_CATCH } else if side > 0.50 { G_FORE } else if side < -0.42 { G_BACK } else if b.y > 0.45 { G_MID } else { G_LOW }
     strike(mut m, pose.to_f32(), time)
@@ -1287,6 +1291,14 @@ pub fn set_act(mut p: Play, i: u64, act: u32, goal: u32) {
 pub fn run_smart(mut p: Play, h: Hit, i: u64) {
     let r = p.run[i]
     if r.on != 1 || r.act == H_SLIDE { return }
+    if p.wander != 0 && i == p.wander.to_u64() && r.base == r.start && p.caught == 0 && r.act != H_GO {
+        // looked at, he gets back and stays there
+        if p.looked != 0 && p.state != B_BAT { set_act(mut p, i, H_BACK, r.base); return }
+        let to_first = p.rel_base == 1 && (p.rel_t > 0.0 || p.state == B_AIR || p.throws > 0)
+        if to_first && p.looked == 0 { set_act(mut p, i, H_GO, r.base + 1); return }
+        if p.throws > 0 || p.rel_t > 0.0 { set_act(mut p, i, H_BACK, r.base) }
+        return
+    }
     let nerve: f32 = if p.bold == 0 || p.bold.to_u64() == i { p.nerve } else { 0.0 }
     if p.trail != 0 && i == p.trail_i.to_u64() && (r.act == H_GO && r.goal == i.to_u32() + 1 || r.base == i.to_u32() + 1 && r.act != H_GO) && p.chaser.to_u64() >= LEFT && (r.act == H_GO || r.base > r.start) {
         // around the bag with his eyes on the throw: over the cutoff man's head, he takes the next one
