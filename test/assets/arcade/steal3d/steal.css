@@ -138,3 +138,5 @@
 .s3 .s3pair .s3wide{grid-column:1/-1;min-height:46px;display:flex;align-items:center;justify-content:center;gap:10px}.s3 .s3pair .s3wide small{margin:0}.s3ask .g3ans.s3hab{display:grid;grid-template-columns:1fr;gap:8px}.s3ask .g3ans.s3hab button{min-height:46px;text-align:left;padding:8px 14px}
 .s3ask .g3ans.s3hab .x{display:none}
 @media (max-height:520px){.s3ask .g3ans.s3hab{gap:5px}.s3ask .g3ans.s3hab button{min-height:38px;padding:5px 12px}}
+.s3seg.s3drl{grid-template-columns:1fr 1fr;display:grid}
+.d3box .s3seg:has(button:nth-child(3):last-child){grid-template-columns:repeat(3,1fr)}
