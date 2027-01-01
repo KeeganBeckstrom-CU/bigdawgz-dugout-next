@@ -179,3 +179,5 @@ Also round 24: the hairline is worked out per pixel (`hairline` in stage.js, sam
 Round 25: `art/cleats.py KID.BIN KID.JSON` adds molded cleats as their own part at the end of the player file (run it last). clip.js draws them only where the floor is grass; wood and turf stay flat-soled.
 
 Round 26: `art/friendly.py KID.BIN KID.JSON` gives the players a relaxed face (mouth corners and cheeks up a little, brows not frowning). It marks the file, so running it twice does nothing. Order after a full build: touch, knees, cups, brim, friendly, cleats.
+
+Round 27: the players are a team. `TEAM` and `cast` in clip.js pick a number, skin tone and hair from the drill's id, so a drill (and its split parts) always shows the same player, partners are somebody else, and a mirror shows the player himself. The `no` and `skin` in the clip files are no longer used.
