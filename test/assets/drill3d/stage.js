@@ -20,7 +20,7 @@
       vec3 refl=sky(r,2.5+rough*6.)*fr*ao*env;return c*(d*mix(.7,1.,ao)+amb*ao)+sss*(d+amb*ao)+uSunC*s*ggx(n,e,uSun,rough,f0)*ao*env+refl;}
   `;
   var SKIN = `layout(location=0) in vec4 aP;layout(location=1) in vec4 aR;layout(location=2) in vec4 aN;layout(location=3) in vec2 aT;layout(location=4) in uvec4 aB;layout(location=5) in vec4 aW;layout(location=6) in uvec4 aH;layout(location=7) in vec4 aK;uniform highp sampler2D uFold;uniform float uFolds;uniform mat4 uVP;uniform vec4 uB[162];uniform float uFlip;
-      void hang(inout vec3 p,inout vec3 n){if(uFolds<.5||aH.w==0u)return;vec3 u=vec3(0),m=vec3(0);for(int i=0;i<3;i++){int k=int(aH[i]);ivec2 q=ivec2((k&127)*2,k>>7);u+=texelFetch(uFold,q,0).xyz*aK[i];m+=texelFetch(uFold,q+ivec2(1,0),0).xyz*aK[i];}p+=u;m=normalize(m);n=dot(m,n)<0.?-m:m;}
+      void hang(inout vec3 p,inout vec3 n){if(uFolds<.5||aH.w==0u)return;vec3 u=vec3(0),m=vec3(0);for(int i=0;i<3;i++){int k=int(aH[i]);ivec2 q=ivec2((k&127)*2,k>>7);u+=texelFetch(uFold,q,0).xyz*aK[i];m+=texelFetch(uFold,q+ivec2(1,0),0).xyz*aK[i];}p+=u;m=normalize(m);n=aH.w==2u?-m:m;}
       
       void rig(out vec4 a,out vec4 b,out vec4 c){a=vec4(0);b=vec4(0);c=vec4(0);for(int i=0;i<4;i++){int k=int(aB[i])*3;a+=uB[k]*aW[i];b+=uB[k+1]*aW[i];c+=uB[k+2]*aW[i];}}`;
   var SHADERS = {
