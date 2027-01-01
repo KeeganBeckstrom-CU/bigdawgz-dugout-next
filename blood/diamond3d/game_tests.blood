@@ -1392,3 +1392,34 @@ test "a quick read never says go on a ball hit in front of you" {
         }
     }
 }
+
+fn scores_on_it(level: u32, from: u32, late: u32) -> u32 {
+    let g = blank()
+    let got: u32 = 0
+    let n: u32 = 0
+    for seed in 1..200 {
+        if n == 8 { break }
+        start(mut g, BASES, level, from, 2, 0, seed.to_u32() * 137 + 11)
+        if g.lesson != B_BEHIND { continue }
+        n += 1
+        g.auto = late
+        ready(mut g)
+        let i: u32 = 0
+        while i < 1600 && g.phase < CALL {
+            i += 1
+            step(mut g, 1.0 / 60.0)
+        }
+        if g.ok != 0 { got += 1 }
+    }
+    assert(n == 8)
+    got
+}
+
+test "a grounder behind the runner leaves time to read it" {
+    for from in 2..4 {
+        assert(scores_on_it(1, from.to_u32(), 550) == 8)
+        assert(scores_on_it(2, from.to_u32(), 400) == 8)
+        assert(scores_on_it(3, from.to_u32(), 250) == 8)
+        assert(scores_on_it(3, from.to_u32(), 700) < 4)
+    }
+}
