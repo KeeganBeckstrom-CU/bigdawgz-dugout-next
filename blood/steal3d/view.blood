@@ -30,7 +30,18 @@ fn eyes_on(g: Game) -> V3 {
     }
     let ahead_ = bag(g.base + 1)
     let d = ahead(g.base)
-    if g.act == R_BACK || g.slid == 2 || (g.act == R_ON && g.x < 5.0) { return add(less(bag(g.base), times(d, 3.0)), v3(0.0, 0.30, 0.0)) }
+    if g.act == R_BACK || g.slid == 2 || (g.act == R_ON && g.x < 5.0) {
+        // the bag, and the man who takes the throw over it
+        let man = g.men[cover_behind(g.base)].at
+        let b = bag(g.base)
+        let far = size(less(man, b))
+        let low = add(less(b, times(d, 1.2)), v3(0.0, 0.35, 0.0))
+        // up close, look past the bag and not up at the sky
+        let gap = size(less(v3(man.x, 0.0, man.z), v3(g.eye.x, 0.0, g.eye.z)))
+        let near_ = 1.0 - ease(1.0, 2.6, gap)
+        let to = if far < 4.0 { mix(low, v3(man.x, 0.95, man.z), 0.6 * (1.0 - near_)) } else { low }
+        return mix(to, add(less(b, times(d, 4.0)), v3(0.0, 0.55, 0.0)), near_)
+    }
     let left = PATH - g.x
     add(add(ahead_, v3(0.0, 0.45, 0.0)), times(d, clamp(3.0 - left, 0.0, 2.0)))
 }
