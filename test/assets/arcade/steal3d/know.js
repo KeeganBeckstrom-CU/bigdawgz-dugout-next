@@ -64,7 +64,8 @@
     ready: function (s) {
       return { q: 'The pitcher is walking around behind the mound, and you can’t see the ball. Where should you be?', opts: [[1, 'On the bag'], [0, 'In your lead']], ok: [1], why: 'Stay on the bag until he’s on the rubber with the ball. Somebody else could be hiding it, waiting to tag you.' };
     },
-    after: function (s) {
+    after: function (s, rnd) {
+      if (rnd() < .5) return { q: 'You’re not stealing, and the pitcher goes home. You shuffle toward the next base. When should your feet land?', opts: [[1, 'As the ball gets to the plate'], [0, 'As soon as you can']], ok: [1], why: 'If you land early you’re standing still when it’s hit. If you’re late you’re still moving the wrong way when the catcher has it. Land with the ball and you can go either way.' };
       return { q: 'You’re not stealing. You shuffled out with the pitch, and the catcher caught it. What now?', opts: [[1, 'Right back to the bag'], [0, 'Wait out there']], ok: [1], why: 'You’re far off the bag now, and good catchers throw behind you. Get back right away, and keep your eyes on the ball.' };
     },
     squeeze: function (s) {

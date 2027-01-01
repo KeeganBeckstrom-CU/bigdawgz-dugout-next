@@ -135,9 +135,13 @@
     function mute() { var b = hud.querySelector('[data-d=mute]'); if (b) b.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>' + (api.S.muted ? '<path d="M17 9l5 6M22 9l-5 6"/>' : '<path d="M17 8.5a5 5 0 0 1 0 7M19.6 6a8.5 8.5 0 0 1 0 12"/>') + '</svg>'; }
     function book() { return '<span><b>' + TOUCH[me.signs[0]] + '</b>, then <b>' + TOUCH[me.signs[1]] + '</b> means steal</span>' + (lv > 1 ? '<span><b>' + TOUCH[me.signs[2]] + '</b> wipes it off</span>' : ''); }
     /* phones show each frame a little late, so a thumb is judged by the picture it was answering */
+    var shufAt = 0;
+    /* how long before (-) or after (+) the ball his shuffle lands: 7.5 feet takes him 0.92 s */
+    function landed() { return shufAt + .92 - H[K.plate]; }
+    function onTime() { return Math.abs(landed()) < (lv ? .2 : .28); }
     function press(k, ev) {
       if (!playing || !H) return; api.S.ctx(); var ago = ev && ev.timeStamp > 0 && !el.dataset.fixed ? Math.max(0, Math.min(.12, (prev - ev.timeStamp) / 1000 + (ev.pointerType === 'touch' ? .035 : .018))) : 0, e = E(), g = kit.game;
-      if (k === 'back') e.s_back(g, ago); if (k === 'go') e.s_go(g, ago); if (k === 'slide') e.s_slide(g); if (k === 'out') e.s_lead(g, 1); if (k === 'in') e.s_lead(g, 0); if (k === 'shuffle') e.s_shuffle(g);
+      if (k === 'back') e.s_back(g, ago); if (k === 'go') e.s_go(g, ago); if (k === 'slide') e.s_slide(g); if (k === 'out') e.s_lead(g, 1); if (k === 'in') e.s_lead(g, 0); if (k === 'shuffle') { if (H[K.cShuf] && !H[K.shuf]) shufAt = H[K.t]; e.s_shuffle(g); }
       if (navigator.vibrate && (k === 'go' || k === 'back')) try { navigator.vibrate(15); } catch (x) {}
     }
     function keys(ev) {
@@ -221,6 +225,7 @@
       if (me.reps > 14 || lv > 1) return ''; if (quick) return ph === 2 && H[K.rep] < 4 ? b === 3 ? 'Pickoff or ball caught: <b>Back</b>. Ball gets away: <b>Go</b>.' : watchFor() : '';
       if (ph === 1) return b === 3 || light() ? '' : 'The touch right after <b>' + TOUCH[me.signs[0]] + '</b> is the sign.'; if (act) return '';
       if (ph === 2 && H[K.x] < 5) return 'Lead off until you reach your spot.'; if (ph === 2 && H[K.arm] === 1) return watchFor();
+      if (!H[K.on] && ph === 3 && H[K.cShuf]) return b === 1 ? 'Foot going home? <b>Shuffle</b>, and land as the ball gets there.' : 'Going home? <b>Shuffle</b>, and land as the ball gets there.';
       if (delay() && (ph === 3 || ph === 4) && H[K.arm] === 2) return H[K.plate] > 0 ? '<b>Go!</b>' : 'Shuffle, shuffle. Wait for the catcher.';
       if (ph === 4 && !H[K.on]) return H[K.plate] > 0 ? 'Caught: <b>Back</b>. Got away: <b>Go</b>.' : 'Eyes on the plate.'; return '';
     }
@@ -319,6 +324,7 @@
       if (w === NOSIGN) return b === 3 ? v('The catcher had it', '', 'You ran on a pitch he caught. From third, go only when the ball gets past him.', 'dirt') : v('There was no steal sign', '', (safe ? 'You made it, but you ran on your own. ' : '') + 'With no sign, shuffle on the pitch and watch for a ball in the dirt.', 'sign');
       if (w === EARLY) return v('You left before he moved', '', 'He still had the ball, so all he has to do is throw ' + (b === 3 ? 'home' : 'to ' + to) + '. Hold your lead until his feet move.', 'guess');
       if (w === WRONG) return v('He was throwing over', tell(), (H[K.on] ? '' : 'There was no steal sign either. ') + 'You got away with it this time. When you see that, get back.', 'pick');
+      if ((w === PICKED || w === BACKOK) && shuf) return v(w === PICKED ? 'Picked off' : 'Back safe', tell(), 'You shuffled toward ' + to + ' before you knew he was going home' + (w === PICKED ? '.' : ', and nearly got caught.') + ' See his foot go home first, then shuffle.', 'lean');
       if (w === PICKED) {
         if (act === 1 || act === 3) return v('Picked off', tell(), (H[K.on] ? 'You broke for ' + to + ' and he had the ball the whole time. ' : 'There was no steal sign, so your only job was getting back. ') + 'When you see that, dive back.', 'pick');
         if (ld > lim + .5 && caughtNapping()) return v('Picked off', 'The shortstop was behind you before the pitcher turned.', 'Your lead was ' + ld + ' feet. With him there you can only get back from about ' + lim + '. When he sneaks in, step back until he leaves.', 'sneak');
@@ -328,14 +334,15 @@
       }
       if (w === BACKOK && caughtNapping()) return v('Back safe', 'The shortstop was behind you before the pitcher turned.', 'Your lead was short enough to get back. Keep checking on him before every pitch.');
       if (w === BACKOK) return v('Back safe', tell(), ld < lim - 3 ? 'You got back easily from ' + ld + ' feet. You can lead off about ' + (lim - 1) + ' here.' : m < .15 ? 'That was close. Same lead, quicker first step.' : 'Good lead and a good read. Take the same lead again.', ld < lim - 3 && 'lead');
-      if (w === HELD) return v('Good read', '', shuf ? 'No steal sign, a good shuffle, and right back when he caught it. That’s the job.' : 'Right back is correct. Next time shuffle toward ' + to + ' as he throws, so you’re ready if one gets away.', !shuf && 'shuf');
+      if (w === HELD && shuf) return onTime() ? v('Good read', '', 'You landed as the ball got there, and you went right back when he caught it. That’s the job.') : landed() < 0 ? v('Good read', 'Your shuffle was over ' + sec(-landed() * 1000) + ' before the ball got there, so you were standing still.', 'Start it a little later. Watch his front foot go home, then shuffle, so you land as the ball gets to the plate.', 'land') : v('Good read', 'You were still shuffling ' + sec(landed() * 1000) + ' after the ball got there.', 'Start sooner, as his front foot goes home. If you’re still moving when the catcher has it, he can throw behind you.', 'land');
+      if (w === HELD) return v('Good read', '', shuf ? '' : 'Right back is correct. Next time shuffle toward ' + to + ' as he throws, so you’re ready if one gets away.', !shuf && 'shuf');
       if (w === STAYED) return v('Smart to stay', '', 'It hit the dirt but stopped ' + (kick < 2 ? 'right in front of' : kick + ' feet from') + ' the catcher. He would have thrown you out.');
-      if (w === TOOK) return v(b === 3 ? 'You scored' : 'You took ' + to, '', 'The ball got ' + kick + ' feet away and you went. ' + (shuf ? 'The shuffle gave you the head start.' : 'Shuffle on the pitch and it’s even easier.'));
+      if (w === TOOK) return v(b === 3 ? 'You scored' : 'You took ' + to, '', 'The ball got ' + kick + ' feet away and you went. ' + (shuf ? onTime() ? 'You landed right as the ball got there, so you could break right away.' : 'The shuffle gave you the head start.' : 'Shuffle on the pitch and it’s even easier.'));
       if (w === OUTDIRT) return kick < 13 ? v('Out at ' + to, '', 'The ball only got ' + kick + ' feet away. Go when it’s well past the catcher, about 13 feet or more.', 'dirt') : v('Out at ' + to, '', 'Right idea, late start. ' + (shuf ? 'Break as soon as you see it bounce past him.' : 'A shuffle on the pitch puts you 7 feet closer.'), shuf ? 'jump' : 'shuf');
       if (w === CAREFUL) return v('You could have gone', '', 'That ball got ' + kick + ' feet away. When you see a pitch heading for the dirt, be ready to run.', 'dirt');
       return v('Too slow getting back', '', 'Once the catcher has it, get right back. ' + (safe ? 'A good one throws behind you.' : 'He threw behind you.'), 'late');
     }
-    var HABIT = { sneak: 'watching the shortstop behind you', loose: 'finding the ball when a throw gets away', sign: 'reading the coach’s sign', jump: 'going as soon as his foot tells you', lead: 'taking a bigger lead', long: 'keeping your lead short enough to dive back', late: 'getting back faster', pick: 'spotting the pickoff', home: 'spotting the pitch home', guess: 'waiting for his feet before you go', slide: 'sliding about 8 feet from the bag', shuf: 'shuffling on the pitch', delay: 'timing the delayed steal', dirt: 'judging a ball in the dirt', odds: 'adding up their times before you decide' }, habits = {};
+    var HABIT = { sneak: 'watching the shortstop behind you', loose: 'finding the ball when a throw gets away', sign: 'reading the coach’s sign', jump: 'going as soon as his foot tells you', lead: 'taking a bigger lead', long: 'keeping your lead short enough to dive back', late: 'getting back faster', pick: 'spotting the pickoff', home: 'spotting the pitch home', guess: 'waiting for his feet before you go', slide: 'sliding about 8 feet from the bag', shuf: 'shuffling on the pitch', land: 'landing your shuffle as the ball gets to the plate', lean: 'seeing his foot go home before you shuffle', delay: 'timing the delayed steal', dirt: 'judging a ball in the dirt', odds: 'adding up their times before you decide' }, habits = {};
     function habit() { var k = Object.keys(habits).sort(function (a, b) { return habits[b] - habits[a]; })[0]; return k && habits[k] > 1 ? '<p class="s3work"><b>Work on ' + HABIT[k] + '.</b> It came up ' + habits[k] + ' times.</p>' : ''; }
     function row(t, v, ok) { return '<div class="' + (ok === true ? 'y' : ok === false ? 'n' : '') + '"><dt>' + t + '</dt><dd>' + v + '</dd></div>'; }
     function debrief() {
@@ -343,7 +350,7 @@
       if (n) { for (var i = 0, key = -1; i < n; i++) { var t = H[K.s0 + i], hot = t === me.signs[0] || i > 0 && H[K.s0 + i - 1] === me.signs[0] || t === me.signs[2]; s += (i ? ' ' : '') + (hot ? '<b>' + TOUCH[t] + '</b>' : '<span>' + TOUCH[t] + '</span>'); } }
       if (n) L.push(row('Sign', H[K.on] ? 'Steal' : 'No steal', w === MISSED || w === NOSIGN ? false : true));
       L.push(row('Lead', Math.round(ld) + ' ft', Math.round(ld) > Math.ceil(lim) || ld < 5 ? false : true));
-      if (H[K.guess] && H[K.on]) { if (H[K.guess] === 1) L.push(row('Jump', 'First move')); } else if (j && w !== EARLY && (H[K.on] || pick)) L.push(row(pick && (H[K.loose] || H[K.act] !== 1 && H[K.act] !== 3) ? 'Started back in' : 'Jump', sec(j), j < 480)); if (H[K.loose] && H[K.looseT]) L.push(row('Left for ' + (b === 3 ? 'home' : BAG[b + 1]), sec(H[K.looseT]), H[K.looseT] < 1000)); if (!pick && !H[K.on] && w !== EARLY) L.push(row('Shuffle', H[K.shuf] ? 'Yes' : 'No', !!H[K.shuf]));
+      if (H[K.guess] && H[K.on]) { if (H[K.guess] === 1) L.push(row('Jump', 'First move')); } else if (j && w !== EARLY && (H[K.on] || pick)) L.push(row(pick && (H[K.loose] || H[K.act] !== 1 && H[K.act] !== 3) ? 'Started back in' : 'Jump', sec(j), j < 480)); if (H[K.loose] && H[K.looseT]) L.push(row('Left for ' + (b === 3 ? 'home' : BAG[b + 1]), sec(H[K.looseT]), H[K.looseT] < 1000)); if (!pick && !H[K.on] && w !== EARLY) L.push(row('Shuffle', !H[K.shuf] ? 'No' : delay() || !(H[K.plate] > 0) ? 'Yes' : onTime() ? 'On time' : sec(Math.abs(landed()) * 1000) + (landed() < 0 ? ' early' : ' late'), !!H[K.shuf] && (delay() || !(H[K.plate] > 0) || onTime())));
       if (H[K.slid] === 1 && lv) L.push(row('Slide', Math.round(H[K.slide]) + ' ft out', H[K.slide] > 6.2 && H[K.slide] < 11.6));
       if ([STOLE, CAUGHT, PICKED, BACKOK, TOOK, OUTDIRT, OUTLOOSE].indexOf(w) >= 0 && !(H[K.loose] && w === BACKOK) && !(w === PICKED && !j)) { var m = Math.abs(H[K.margin]); L.push(row(H[K.safe] ? 'Beat the tag by' : 'Out by', m > 1 ? 'Over 1 s' : sec(m * 1000), !!H[K.safe])); }
       var T = verdict(); if (T.why) habits[T.why] = (habits[T.why] || 0) + 1;
