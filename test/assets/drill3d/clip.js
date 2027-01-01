@@ -7,7 +7,7 @@
   function rgb(h) { return [1, 3, 5].map(function (i) { return Math.pow(parseInt(h.substr(i, 2), 16) / 255, 2.2); }); }
   function get(f, k) { return fetch(HERE + f + TAG).then(function (r) { if (!r.ok) throw new Error(f + ' ' + r.status); if (BIG[f]) return count(f, r); return k === 'json' ? r.json() : r.arrayBuffer(); }); }
   /* how far the first big download is, from 0 to 1 */
-  var BIG = { 'kid.bin': 1386, 'cloth.bin': 1400, 'props.bin': 354, 'drill.wasm': 144 }, got = {}, told = [];
+  var BIG = { 'kid.bin': 1386, 'cloth.bin': 2332, 'props.bin': 354, 'drill.wasm': 144 }, got = {}, told = [];
   function count(f, r) {
     if (!r.body || !r.body.getReader) { got[f] = BIG[f]; tell(); return r.arrayBuffer(); } var rd = r.body.getReader(), L = [], n = 0;
     return (function next() { return rd.read().then(function (x) { if (x.done) { var a = new Uint8Array(n), o = 0; L.forEach(function (c) { a.set(c, o); o += c.length; }); got[f] = BIG[f]; tell(); return a.buffer; } L.push(x.value); n += x.value.length; got[f] = Math.min(BIG[f], n / 1000); tell(); return next(); }); })();

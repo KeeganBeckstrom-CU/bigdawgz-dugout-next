@@ -50,6 +50,7 @@ class Shot:
         if sec:s.speed=(t1-t0)/(sec-hold-hold0)
 def drape(id,j,a,ts):
     """runs the cloth over the whole move and keeps the frames the clip shows"""
+    if os.environ.get('POSE'):P,M=a.fk();f=np.clip(np.round(ts*FPS).astype(int),0,a.n-1);np.savez(os.environ['POSE']+'/%s_%d.npz'%(id,j),P=P[f],M=M[f])   # for stretch.py
     if os.environ.get('NOCLOTH'):return
     import fabric;P,M=a.fk();U=fabric.run(M,P);f=np.clip(ts*FPS,0,a.n-1);i=f.astype(int);k=np.minimum(i+1,a.n-1);u=(f-i)[:,None,None].astype('f4');os.makedirs(W+'/sim',exist_ok=True);np.save(W+'/sim/%s_%d.npy'%(id,j),((U[i]*(1-u)+U[k]*u)*10000).round().astype('i2'))
 def pack(*x):return np.asarray(x)
