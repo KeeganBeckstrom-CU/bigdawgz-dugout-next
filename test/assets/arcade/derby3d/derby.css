@@ -15,7 +15,7 @@ body.d3on{overflow:hidden;height:100%}html:has(body.d3on){overflow:hidden;height
 .d3who{flex:1;min-width:0;padding:6px 10px 0;line-height:1.1}
 .d3who b{display:block;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .d3who small{display:block;font-size:14px;color:#cdc7e2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.d3pips{flex:none;width:84px;padding:0 8px 0 0;display:flex;flex-wrap:wrap-reverse;align-content:center;gap:5px}
+.d3pips{flex:none;width:84px;padding:0 8px 0 0;display:flex;flex-wrap:wrap;align-content:center;gap:5px}
 .d3pips i{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.16)}
 .d3pips i.on{background:#f4f1e8}
 .d3pips i.gold.on{background:var(--ac)}
@@ -156,3 +156,4 @@ a.d3go{display:flex;align-items:center;justify-content:center;text-decoration:no
 .d3wh{margin:10px 0 6px;font-size:21px}.d3wk{display:grid;grid-template-columns:1fr 1fr;margin-bottom:12px}.d3wk button{min-width:0;padding:0 8px;font-size:18px}
 /* know it first: the questions share their looks with the other three games, in steal.css and diamond.css */
 .d3:not(.s3) .s3ask{--ink:#121017}.d3:not(.s3) .s3sit svg{width:76px;height:56px}.d3h.know .d3aim,.d3h.know .d3zone,.d3h.know .d3spot,.d3h.know .d3sw,.d3h.know .d3ff,.d3h.know .d3hint,.d3h.know .d3pips,.d3h.know .d3rep{display:none}
+.d3box p.d3tip{margin:12px 0;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.07);font-size:15px;line-height:1.35;color:#e9e5dc}.d3tip b{color:#fff}
