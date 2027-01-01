@@ -177,3 +177,5 @@ Round 24: the room's window looks out on a backyard (board fence, shrubs, grown 
 Also round 24: the hairline is worked out per pixel (`hairline` in stage.js, same numbers as `hairmask` in build.py) and the hair tapers toward its edge.
 
 Round 25: `art/cleats.py KID.BIN KID.JSON` adds molded cleats as their own part at the end of the player file (run it last). clip.js draws them only where the floor is grass; wood and turf stay flat-soled.
+
+Round 26: `art/friendly.py KID.BIN KID.JSON` gives the players a relaxed face (mouth corners and cheeks up a little, brows not frowning). It marks the file, so running it twice does nothing. Order after a full build: touch, knees, cups, brim, friendly, cleats.
