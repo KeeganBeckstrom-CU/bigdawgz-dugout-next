@@ -4,7 +4,7 @@ from multiprocessing import Pool
 def one(x):
     mod,i=x
     try:
-        import clip;importlib.import_module(mod);d=clip.ALL[i][2]();o={};import mo;x=max(mo.DROPS or [(0,0)]);o['drop']=np.array(x);mo.DROPS.clear();print(i,mo.STEPS,flush=True) if mo.STEPS else 0;mo.STEPS.clear()
+        import clip;importlib.import_module(mod);d=clip.ALL[i][2]();o={};import mo;x=max(mo.DROPS or [(0,0)]);o['drop']=np.array(x);mo.DROPS.clear();print(i,mo.STEPS,flush=True) if mo.STEPS else 0;mo.STEPS.clear();print(i,mo.CLEAR,flush=True) if getattr(mo,'CLEAR',0) else 0;mo.CLEAR.clear()
         for k,m in enumerate(d['men']):
             P,M=m['a'].fk();o['P%d'%k]=P.astype('f4');o['M%d'%k]=M.astype('f4')
         o['shots']=np.array([[s.t0,s.t1] for s in d['shots']]);o['who']=np.array([str(s.who) for s in d['shots']]);np.savez('/tmp/fk/%s.npz'%i,**o);return i

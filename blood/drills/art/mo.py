@@ -36,7 +36,7 @@ def headturns(C,L):
     n=len(L);lf=np.einsum('nji,nj->ni',C,L/np.maximum(np.linalg.norm(L,axis=1),1e-6)[:,None]);hz=np.hypot(lf[:,0],lf[:,2]);azs=np.arctan2(lf[:,0],lf[:,2]);j0=int(np.argmin(np.abs(azs)-hz));u=azs.copy()
     for i in range(j0+1,n):u[i]=u[i-1]+(azs[i]-u[i-1]+np.pi)%(2*np.pi)-np.pi
     for i in range(j0-1,-1,-1):u[i]=u[i+1]+(azs[i]-u[i+1]+np.pi)%(2*np.pi)-np.pi
-    azs=np.clip(u,-1.35,1.35)*np.clip(hz/.35,0,1)**.7;els=np.clip(np.arctan2(lf[:,1],np.maximum(hz,1e-6)),-1.1,1.0)
+    azs=np.clip(u,-1.35,1.35)*np.clip(hz/.35,0,1)**.7;els=np.clip(np.arctan2(lf[:,1],np.maximum(hz,1e-6)),-1.1,1.0);els=np.where(els<-.25,-.25+(els+.25)*.58,els)   # the eyes do the rest of looking down, so his face stays in view
     if n>30:azs=gf(slew(azs,.075),3.5,mode='nearest');els=gf(slew(els,.07),3.,mode='nearest')
     f=np.einsum('nij,nj->ni',C,np.stack([np.sin(azs)*np.cos(els),np.sin(els),np.cos(azs)*np.cos(els)],1));r0=np.einsum('nij,nj->ni',C,np.stack([np.cos(azs),0*azs,-np.sin(azs)],1));cu=C[:,1,1]
     # keep his eyes level, but never by a twist when he looks nearly straight up or down
@@ -260,7 +260,7 @@ def assist(k,off,bat):
         if a.miss<.006:break
         d['pitch']=d['pitch']+2.2;d['bend']=min(d['bend']+2.4,58);h=list(d['hip']);h[1]=max(h[1]-.012,.16);d['hip']=tuple(h)
     return t,d
-DROPS=[];STEPS=[]
+DROPS=[];STEPS=[];CLEAR=[]
 def shuffle(ks):
     """nobody covers four feet in one step. When both feet have further to go than a step, this puts the steps in between, with the feet coming a little closer together each time"""
     num=lambda v:v is not None and not isinstance(v,str) and all(isinstance(x,(int,float,np.floating,np.integer)) for x in (v if isinstance(v,(tuple,list,np.ndarray)) else (v,)))
@@ -353,7 +353,10 @@ def keys(*ks,life=1.,off=None,seed=0,bat=None,look=None,ball=None,smooth=0,tune=
         q=np.zeros((n,4))
         for i in range(n):b=bd[i];z=np.array([0,1.,0]) if abs(b[1])<.95 else np.array([0,0,1.]);zz=nrm(np.cross(b,z));q[i]=R.from_matrix(np.stack([np.cross(b,zz),b,zz],1)).as_quat()
         bt=(bp-bd*.145,q)
-    a=Act(Q,RT,hands([s['sL'] for s in S],[s['sR'] for s in S],t,T),bt,off);a.miss=miss;a.mt=mt;return depop(a)
+    a=Act(Q,RT,hands([s['sL'] for s in S],[s['sR'] for s in S],t,T),bt,off);a.miss=miss;a.mt=mt;a=depop(a)
+    if tune and not bat:
+        from clear import clear;a=clear(a);CLEAR.append((round(getattr(a,'was',0),3),round(getattr(a,'now',0),3),round(getattr(a,'gave',0),3))) if hasattr(a,'was') else 0
+    return a
 # ---------- recorded motion ----------
 BV={'hips':'Hips','spine1':'LowerBack','spine2':'Spine','chest':'Spine1','neck':'Neck','head':'Head'}
 for s,n_ in(('L','Left'),('R','Right')):BV.update({'clav'+s:n_+'Shoulder','uarm'+s:n_+'Arm','farm'+s:n_+'ForeArm','twist'+s:n_+'ForeArm','hand'+s:n_+'Hand','thigh'+s:n_+'UpLeg','shin'+s:n_+'Leg','foot'+s:n_+'Foot','toe'+s:n_+'ToeBase'})
