@@ -24,6 +24,17 @@ def ring(P):
     a=np.arctan2(P[:,0],P[:,2]-.01);o=np.zeros((len(P),ringW.shape[1]))
     for i in range(len(P)):d=np.angle(np.exp(1j*(ringA-a[i])));w=np.exp(-(d/.22)**2);o[i]=w@ringW/w.sum()
     return o
+# the belt is drawn in to lie on the shirt and pants all the way round, also in the small of the back
+def snug(b):
+    P=b['P'];c=np.array([0,.01]);S_=np.vstack([parts[k]['P'] for k in('jersey','pants')]);S_=S_[(S_[:,1]>.800)&(S_[:,1]<.868)&(np.abs(S_[:,0])<.2)]
+    pol=lambda X:(np.arctan2(X[:,0],X[:,2]-c[1]),np.hypot(X[:,0],X[:,2]-c[1]));sa,sr=pol(S_);a,r=pol(P);g=np.linspace(-np.pi,np.pi,121)
+    def env(a_,r_,hi):
+        o=[]
+        for t in g:d=np.abs(np.angle(np.exp(1j*(a_-t))));k=d<.10;o.append(np.percentile(r_[k],hi) if k.any() else np.nan)
+        o=np.array(o);k=~np.isnan(o);o=np.interp(g,g[k],o[k]);q=np.r_[o[:-1],o[:-1],o[:-1]];q=np.convolve(q,np.hanning(7)/np.hanning(7).sum(),'same');q=q[120:240];return np.r_[q,q[:1]]
+    inn=env(a,r,8);lo=(S_[:,1]<.828);hi=(S_[:,1]>.842);s0,s1=env(sa[lo],sr[lo],88),env(sa[hi],sr[hi],88);t=np.clip((P[:,1]-.818)/.036,0,1);print('belt gap mm, bottom and top',((inn-s0)*1000).round(0)[::10],((inn-s1)*1000).round(0)[::10])
+    r2=r+np.interp(a,g,s0-inn)*(1-t)+np.interp(a,g,s1-inn)*t+.006+.006*np.clip(np.cos(a)+.3,0,1);P=P.copy();P[:,0]=np.sin(a)*r2;P[:,2]=c[1]+np.cos(a)*r2;b['P']=P
+snug(parts['belt'])
 parts['belt']['W']=ring(parts['belt']['P'])
 for n,f in(('pants',lambda y:np.clip((y-.765)/.05,0,1)),('jersey',lambda y:np.clip((.925-y)/.05,0,1))):
     P=parts[n]['P'];b=(f(P[:,1])*(np.abs(P[:,0])<.2))[:,None];parts[n]['W']=parts[n]['W']*(1-b)+ring(P)*b

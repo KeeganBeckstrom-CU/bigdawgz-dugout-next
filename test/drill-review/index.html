@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><meta name="bp-build" content="20270101020917"><meta name="robots" content="noindex"><meta charset="utf-8">
+<head><meta name="bp-build" content="20270101022903"><meta name="robots" content="noindex"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#160d2b">
 <title>Drill clips to review · Basepaths</title>
@@ -14,7 +14,7 @@
     <div class="stage" id="stage"><p id="load" role="status">Loading the ballpark…</p></div>
     <div class="say" id="say" aria-live="off"><b></b><span></span></div>
     <div class="bar"><button id="play" type="button" aria-label="Play"></button><div class="track"><i id="ticks"></i><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Where in the clip"></div><span id="time"></span></div>
-    <div class="tools"><div class="seg" role="group" aria-label="Speed"><button type="button" data-r="1" aria-pressed="true">Normal</button><button type="button" data-r=".5" aria-pressed="false">Half</button><button type="button" data-r=".25" aria-pressed="false">Quarter</button></div><button type="button" id="cam" hidden>Reset view</button><span id="hint">Drag the picture to look from another side.</span></div>
+    <div class="tools"><button type="button" id="snd" aria-pressed="true">Sound on</button><div class="seg" role="group" aria-label="Speed"><button type="button" data-r="1" aria-pressed="true">Normal</button><button type="button" data-r=".5" aria-pressed="false">Half</button><button type="button" data-r=".25" aria-pressed="false">Quarter</button></div><button type="button" id="cam" hidden>Reset view</button><span id="hint">Drag the picture to look from another side.</span></div>
   </section>
   <section class="info">
     <p class="crumb" id="crumb"></p><h2 id="name"></h2>
@@ -31,12 +31,13 @@
   </section>
   <section class="more">
     <details><summary>Videos I left alone</summary><p>The 102 Film Room videos stay, because they’re film to study, not drills. These also stay, because they teach something in your head and there’s no movement to act out:</p><ul id="left"></ul></details>
-    <details><summary>Where everything came from</summary><p>Every clip was made from the drill’s written steps and general coaching knowledge. None of them copy the old videos.</p><ul><li>Player body: MakeHuman, released to the public domain (CC0).</li><li>Running, pitching and swinging movement: Carnegie Mellon’s motion capture library, free for any use. Everything else was posed by hand for these clips.</li><li>Fields, cage, room, gloves, catcher’s gear and equipment: made for Basepaths.</li><li>Uniform, cap and helmet art: from Basepaths’ own Home Run Derby.</li><li>There’s no sound or music.</li></ul></details>
+    <details><summary>Where everything came from</summary><p>Every clip was made from the drill’s written steps and general coaching knowledge. None of them copy the old videos.</p><ul><li>Player body: MakeHuman, released to the public domain (CC0).</li><li>Running, pitching and swinging movement: Carnegie Mellon’s motion capture library, free for any use. Everything else was posed by hand for these clips.</li><li>Fields, cage, room, gloves, catcher’s gear and equipment: made for Basepaths.</li><li>Uniform, cap and helmet art: from Basepaths’ own Home Run Derby.</li><li>Sounds: worked out in code for Basepaths. No recordings, no music.</li></ul></details>
   </section>
 </main>
 <dialog id="dlg"><form method="dialog"><h2>Your review</h2><p id="dmsg"></p><textarea id="dtext" rows="10" readonly aria-label="Your review"></textarea><button class="gold">Done</button></form></dialog>
 <script src="clips.js"></script>
 <script src="../assets/drill3d/stage.js"></script>
+<script src="../assets/drill3d/sound.js"></script>
 <script src="../assets/drill3d/clip.js"></script>
 <script src="review.js"></script>
 <script src="../assets/auto-update.js"></script>
