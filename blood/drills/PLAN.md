@@ -89,3 +89,7 @@ Also in round 7
 - Picture only, no clip moved, so no review is undone. Caps have six sewn panels, stitching, eyelets and a button. The gold collar runs all the way around.
 - Skin under the jersey near the shoulder is no longer drawn (it poked through when a player bent over). The far side of the body glimpsed through a seam no longer sparkles.
 - The cage wall's color speckle is smoothed in setpack.py and saved at a higher quality (580 KB).
+
+## Round 10
+- Watched all 215 clips at eight moments each. v2 and v3 (lunges): the front leg ran through the belly, so the foot is now outside the hands. Cameras moved on o2, r7, v69, v36, g3 and g10 so nobody is cut off. t12's spare balls no longer overlap.
+- New check: tools/motion/thru.py finds legs and arms that pass through the trunk (run fk.py first). Its forearm numbers in throws and swings are false alarms, since it measures against an upright chest; they were looked at up close.
