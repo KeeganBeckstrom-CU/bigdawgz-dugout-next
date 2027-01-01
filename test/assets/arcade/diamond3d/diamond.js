@@ -194,6 +194,10 @@
     function pct(L) { var a = (me.sk || {})[L]; return a && a[1] >= 3 ? a[0] / a[1] : -1; }
     function weakest() { return W.lessons().map(function (l) { return l[0]; }).filter(function (L) { return (!glove || me.pick === 9 || (L === 26 ? me.pick > 1 : (L > 14 && L < 19 || L === 28) === (me.pick > 5))) && (L !== 20 && L !== 29 || !me.pick || me.pick === 9 || L === 20 && me.pick === 1) && (L < 60 || (L === 64 ? me.pick === 2 : L === 63 ? me.pick === 3 || me.pick === 4 : me.pick === 1) || me.pick === 9) && me.sk && me.sk[L] && me.sk[L][1] >= 4 && pct(L) < .8; }).sort(function (a, b) { return pct(a) - pct(b); })[0] || 0; }
     /* straight into the play he misses most, from the Arcade, at the spot where he missed it */
+    function workOn(w) { // from the drills page: a situation and where to play it, like 65.5, or know
+      if (w === 'know') return knowIt(); var t = /^(\d\d?)\.(\d)$/.exec(w), l = t && W.lessons().filter(function (x) { return x[0] === +t[1]; })[0], p0 = me.pick; if (!l || +t[2] > (glove ? 9 : 3) && +t[2] !== 9) return;
+      BPToday.aim(l[0], l[1]); me.pick = +t[2]; only = l[0]; practice(false); only = 0; me.pick = p0;
+    }
     function fixIt() {
       var l = W.lessons().filter(function (x) { return me.weak && x[1] === me.weak[0]; }).sort(function (x, y) { return (pct(x[0]) < 0 ? 2 : pct(x[0])) - (pct(y[0]) < 0 ? 2 : pct(y[0])); })[0], p0 = me.pick; if (!l) return;
       BPToday.aim(l[0], l[1]); me.pick = me.at && me.at[l[0]] != null ? me.at[l[0]] : 9; only = l[0]; practice(false); only = 0; me.pick = p0;
@@ -365,7 +369,7 @@
         // our side: teammates in the field, or on the bases with you
         for (i = 0; i < 6; i++) pics['man' + i] = glove ? B.jersey(look, [18, 24, 3, 11, 5, 33][i], look.short, lc) : tiny; for (i = 0; i < 4; i++) pics['run' + i] = glove ? tiny : B.jersey(look, [12, 9, 27, 15][i], look.short, lc);
         draw = new window.Derby3DDraw(cv, { assets: kit.mesh, ground: window.S3Field.ground, shaders: window.S3Park.shaders, keep: !!window.__keep, pics: pics }); size(); club(Math.random() < .5 ? 'rac' : 'gee'); E().d_menu(kit.game, G.mode); advance(.001); // builds the picture behind the loading screen
-        loaded(function () { if (gone || !draw) return; setup(); var T = BPToday.day(key), n0 = me.n; if (T) { me.n = T.n; if (T.drill === 'fix') fixIt(); else if (T.drill === 'knowit') knowIt(); else practice(T.drill === 'reads', T.set); me.n = n0; } else fromLink(); prev = performance.now(); raf = requestAnimationFrame(tick);
+        loaded(function () { if (gone || !draw) return; setup(); var T = BPToday.day(key), n0 = me.n; if (T) { me.n = T.n; if (T.drill === 'fix') fixIt(); else if (T.drill === 'work') workOn(T.w); else if (T.drill === 'knowit') knowIt(); else practice(T.drill === 'reads', T.set); me.n = n0; } else fromLink(); prev = performance.now(); raf = requestAnimationFrame(tick);
         window.__dm = { kit: kit, draw: draw, state: state, K: K, advance: advance, coach: W, hold: function () { cancelAnimationFrame(raf); el.dataset.fixed = 1; }, auto: function (ms) { if (ms) el.dataset.auto = 1; else delete el.dataset.auto; E().d_auto(kit.game, ms); }, press: press, begin: begin, get H() { return H; } }; });
       }).catch(sorry);
     }

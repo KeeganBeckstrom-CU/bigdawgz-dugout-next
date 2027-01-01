@@ -1080,7 +1080,7 @@ fn out_ball(mut g: Game, mut r: u32) {
     }
     if out_scene(mut g, mut r, outs, lesson, 0.24) { return }
     // other runners and other fly balls may have one
-    if lesson == O_TAG && g.flow == 0 { for _try in 0..2 { if out_scene(mut g, mut r, outs, lesson, 0.24) { return } } }
+    if (lesson == O_TAG || lesson == O_HIT || lesson == O_GAP) && g.flow == 0 { for _try in 0..3 { if out_scene(mut g, mut r, outs, lesson, 0.24) { return } } }
     g.lesson = if g.quick != 0 { O_HIT } else { O_FLY }
     // nothing with a clear answer: an everyday one, and never a ball that isn't his
     for _try in 0..5 { if out_scene(mut g, mut r, outs, g.lesson, -1.0) { return } }
