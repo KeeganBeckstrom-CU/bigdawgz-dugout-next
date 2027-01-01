@@ -13,7 +13,6 @@
   window.D3Coach = function (K, get, lv) {
     function h(k) { return get()[K[k]]; }
     function sec(t) { return t.toFixed(2) + ' s'; }
-    function about(t) { t = Math.abs(t); return t < .1 ? 'a step' : t < .95 ? t.toFixed(1) + ' seconds' : t < 1.05 ? 'a second' : 'over a second'; }
     function outs(n) { return n === 0 ? 'Nobody out' : n === 1 ? '1 out' : '2 outs'; }
     function glove() { return h('mode') === 1; }
     function on(b) { return !!(h('mask') & (1 << (b - 1))); }
@@ -360,7 +359,7 @@
         if (w === KNEW) return v('Right, you’re out', '', rule());
         if (w === STOOD) return v('You could have run', (on(1) ? 'There were two outs' : 'First base was empty') + ', and the ball got past the catcher.', rule() + ' Take off as soon as it gets away.', 'k3');
         if (got >= 1) return v('You struck out and you’re safe', on(1) ? 'Two outs, so you could run.' : 'First base was empty, so you could run.', g > .95 ? 'You took ' + sec(g) + ' to start. Know before the pitch whether you can run.' : 'You knew the rule and went right away. That’s a free base.', g > .95 && 'k3');
-        return v('Out at first by ' + about(m), '', g > .8 ? 'Right to run, but you took ' + sec(g) + ' to start. Know before the pitch whether you can.' : 'Right to run. You make the catcher field it and throw, and a lot of the time he won’t.', g > .8 && 'k3');
+        return v(h('ok') ? 'Out, but right to run' : 'Out at first', '', g > .8 ? 'Right to run, but you took ' + sec(g) + ' to start. Know before the pitch whether you can.' : 'Right to run. You make the catcher field it and throw, and a lot of the time he won’t.', g > .8 && 'k3');
       }
       if (h('quick')) return v('', '', '', { 31: 'liner', 32: 'fly', 43: 'fly', 44: 'fly', 51: 'fly', 54: 'fly', 36: 'bunt', 40: 'front', 50: 'front' }[L] || (w === SLOW ? 'slow' : 'go'));
       function late() { return g > .95 && b && L !== BCORNERS ? ' You took ' + sec(g) + ' to start. Trust your first read.' : ''; }
@@ -370,7 +369,7 @@
         if (L === BCORNERS && g < 1.4) return v('You scored', '', 'You left before the throw got through, and it worked this time. If he cuts it, you’re out by a lot.');
         return v(to === 4 ? 'You scored' : b === 0 && to === 1 ? 'Base hit' : b === 0 ? { 2: 'Double', 3: 'Triple' }[to] || 'Safe' : 'Safe ' + AT[to], w === TAGGED ? 'You went back, touched up and left when he caught it.' : '', rule() + late(), late() && 'slow');
       }
-      if (w === FORCED) return h('ok') ? v(b ? 'Out, but the right run' : 'Out at first by ' + about(m), '', b ? rule() + ' Running hard made them earn it.' : rule() + ' One bobble or bad throw and you’re safe.') : v('Out ' + AT[b + 1], '', rule() + late(), 'slow');
+      if (w === FORCED) return h('ok') ? v(b ? 'Out, but the right run' : 'Out, but you ran it out', '', b ? rule() + ' Running hard made them earn it.' : rule() + ' One bobble or bad throw and you’re safe.') : v('Out ' + AT[b + 1], '', rule() + late(), 'slow');
       if (w === RANINTO) {
         var where = AT[Math.min(4, got + 1)], back = first === 2 || h('act') === 2;
         if (back) return v('Out going back', '', 'Once you decide to go back, get there. ' + rule(), 'slow');
@@ -402,7 +401,7 @@
       }
       if (h('goT') > 0 && h('spot') && h('lesson') !== BCORNERS) L.push([h('first') === 1 ? 'Broke in' : 'Decided in', sec(h('goT')), h('goT') < .95]);
       if (h('slidFrom') > 0 && lv) L.push(['Slide', Math.round(h('slidFrom')) + ' ft out', h('slidFrom') > 6 && h('slidFrom') < 11.6]);
-      var m = h('margin'); if (m && [RIGHT, FORCED, RANINTO, TAGGED, BOLD, DOUBLED].indexOf(w) >= 0) L.push([m > 0 ? 'Beat the throw by' : 'Out by', Math.abs(m) > 1 ? 'Over 1 s' : sec(Math.abs(m)), m > 0]);
+      var m = h('margin'); if (m && [RIGHT, FORCED, RANINTO, TAGGED, BOLD, DOUBLED].indexOf(w) >= 0) L.push([m > 0 ? 'Beat the throw by' : 'Out by', Math.abs(m) > 1 ? 'Over 1 s' : sec(Math.abs(m)), m > 0 ? true : h('ok') ? null : false]);
       return L;
     }
     function brief() { // quick reads: the reason, short enough to read before the next one
