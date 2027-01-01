@@ -105,6 +105,8 @@ def firm(b):
     return refit(b,hips=h,feet={s:P[:,BI('foot'+s)] for s in 'LR'})
 SCON=(340-196)/120;SW0=_swing()
 BATK=[(196,(-.30,.90,.32)),(290,(-.30,.90,.32)),(312,(-.36,.90,.10)),(320,(-.30,.88,.34)),(326,(-.05,.52,.85)),(331,(.42,.06,.90)),(336,(.86,-.17,.47)),(340,(.975,-.21,-.02)),(344,(.80,-.17,-.58)),(349,(.10,-.02,-.99)),(354,(-.62,.16,-.76)),(360,(-.96,.27,.02)),(368,(-.62,.40,.68)),(378,(.05,.20,.98)),(392,(.36,-.12,.92)),(470,(.40,-.20,.90))]
+# after the follow-through the bat lifts off his shoulder and ends upright out front. Left where it was, it slid through his stomach as he turned back
+BATEND=[(408,(.28,.35,.89)),(424,(-.10,.80,.58)),(440,(-.40,.90,.05)),(456,(-.50,.82,-.25)),(470,(-.50,.80,-.30))]
 def whip(ks,tau=.175,slow=.20):
     """when the bat gets to each direction. It starts slow behind his hands, keeps gaining, is fastest at the ball and then lets up. Frames of the recording"""
     f=np.array([k[0] for k in ks],float);d=np.array([nrm(np.array(k[1],float)) for k in ks]);an=np.r_[0,np.cumsum(np.degrees(np.arccos(np.clip((d[1:]*d[:-1]).sum(1),-1,1))))];c=int(np.where(f==340)[0][0]);s0=3
@@ -118,7 +120,7 @@ def swing(height=.70,out=0.0,depth=0.0,hands='LR',barrel=None,sweet=.60,face=Non
     """a full swing: contact at SCON seconds with the ball `height` up, `out` farther from the hitter, `depth` farther toward the pitcher"""
     a=SW0;n=a.n;fr=196+np.arange(n)*120//FPS;P,M=a.fk();CT=int(round(SCON*FPS));turn=np.array([-1,1,-1.])
     dy=np.clip((height-.70)*1.0,-.3,.3);aim=nrm(np.array([.975,-.21+dy*.9,-.02-depth*1.1]));ks=[(f,(np.array(v) if f!=340 else aim)*turn) for f,v in BATK]
-    kt=whip(ks);bd=pch(kt,np.array([k[1] for k in ks]),fr.astype(float));bd/=np.linalg.norm(bd,axis=1)[:,None];g=(P[:,BI('handL')]+P[:,BI('handR')])/2;fL=P[CT,BI('footL')]
+    kt=list(whip(ks))[:-1]+[f for f,_ in BATEND];ks=ks[:-1]+[(f,np.array(v)*turn) for f,v in BATEND];kt=np.array(kt,float);bd=pch(kt,np.array([k[1] for k in ks]),fr.astype(float));bd/=np.linalg.norm(bd,axis=1)[:,None];g=(P[:,BI('handL')]+P[:,BI('handR')])/2;fL=P[CT,BI('footL')]
     tip=np.array([P[CT,0,0]-.60-out,height,fL[2]+.02+depth]);want=tip-bd[CT]*sweet
     w=np.where(fr>340,np.exp(-((fr-340)/14.)**2),np.exp(-((fr-340)/11.)**2));g=g+w[:,None]*(want-g[CT])
     for i in range(n):

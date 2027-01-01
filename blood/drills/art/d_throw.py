@@ -73,9 +73,14 @@ def a8():
     return wallthrow(ks,r,('Warm up all the way first. Step in and turn your back hip away from the wall.','Stride hard and let it go. Stay on a straight line.','The only one near full effort. 3 throws.'),z=5.6,fl=.26,h=1.0,skin=1,split=1.5,lead=.5,ramp=(.22,.3),after=1.1)
 def taped(id,name,kind,spot,say,z,h=1.2,**k):
     @clip(id,name)
-    def f():return wallthrow(normal(1.55),1.55,say,z=z,kind=kind,h=h,spots=[at(spot,0,h,z-.006,180)],split=.95,secs=(4.5,5.5),**k)
+    def f():
+        ks=normal(1.55);act=None
+        if kind=='sock':act=throw(keys(*ks),1.55,.62,.6,ramp=(.28,.32)).move(z=.95);act=join(act,hold(act,.75),mix=.05)   # nearer the room's own wall, with time for the sock to drop
+        d=wallthrow(ks,1.55,say,z=z,kind=kind,h=h,spots=[at(spot,0,h,z-.006,180)],split=.95,secs=(4.5,5.5),act=act,**k)
+        if kind=='sock':d['shots'][-1].az=-164
+        return d
 taped('t6','Throw at a Taped Square on a Wall','tennis','square',('Tape a square chest high. Pick a small spot inside it.','Same throwing motion every time.','Hit 7 of 10? Take two steps back.'),5.6,skin=2)
-taped('t13','Indoor Sock-Ball Target Throws','sock','square',('Roll a pair of socks into a tight ball. Tape a square on the wall.','Use your real throwing motion, 10 to 12 feet away.','20 throws. Count your hits.'),2.52,set='room',wall='pad',skin=0,man=dict(hat='none'),fl=.24)
+taped('t13','Indoor Sock-Ball Target Throws','sock','square',('Roll a pair of socks into a tight ball. Tape a square on the wall.','Use your real throwing motion, 10 to 12 feet away.','20 throws. Count your hits.'),4.49,set='room',wall=None,skin=0,man=dict(hat='none'),fl=.30,after=1.5)
 taped('g8','Target Tic-Tac-Toe','tennis','grid9',('Draw a big tic-tac-toe grid on a wall.','Take turns. Hit a square to claim it.','Three in a row wins.'),5.4,h=1.25,skin=1)
 @clip('t7','Fast Catch-and-Throw')
 def t7():

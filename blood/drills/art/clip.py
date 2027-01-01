@@ -183,8 +183,21 @@ def operator(s,men,things,x,fps,n,tn,plain):
         if best is None or v>best[0]:best=(v,s.az+da,q)
     if best[2][0]<b0[0]*1.10:return None
     v,az,(big,sep,mid,D,_)=best;print('   filmed by hand: %s shot %.1f, players %.2f -> %.2f of the picture, %+d degrees'%(s.tag,s.t0,b0[0]*unit,big*unit,az-s.az),flush=True);i=np.arange(len(x));return np.radians(az),np.stack([np.interp(i,ci,mid[:,c]) for c in range(3)],1),np.interp(i,ci,D)
+def caged(B,z=6.30):
+    """a batting cage has a net behind it: a ball that gets there gives a little with the net, then drops and settles"""
+    f=np.where((B.on>.5)&(B.p[:,2]>z))[0]
+    if not len(f):return
+    a=f[0];e=a
+    while e<B.n and B.on[e]>.5:e+=1
+    w=np.where(B.on[e:]>.5)[0];e=e+w[0] if len(w) else B.n          # it stays on the floor until the next time this ball is needed
+    v=(B.p[a]-B.p[a-1])*FPS;p0=B.p[a].copy();t=np.arange(e-a)/FPS;h=.037;tf=np.sqrt(2*max(p0[1]-h,0)/9.8);d=min(.16,.010*np.linalg.norm(v))
+    B.p[a:e,0]=p0[0]+v[0]*.03*(1-np.exp(-t/.05));B.p[a:e,1]=np.maximum(p0[1]-4.9*t*t,h);B.p[a:e,2]=p0[2]+d*np.sin(np.pi*np.clip(t/.22,0,1))-np.where(t>tf,.22*(1-np.exp(-(t-tf)*3)),0)-.05*np.clip(t/.3,0,1)
+    B.q[a:e]=B.q[a];B.on[a:e]=1;B.air[a:e]=True
 def make(id,name,men,shots,things=(),set='field',floor=None,dirt=(),chalk=(),lines=(),marks=(),trails=(),fps=30,wide=None,drill=None,note=None,extra=None):
     """men: [dict(a=Act, hand='glove', hat='cap', no=7, skin=0)]"""
+    if set=='cage' and not any(q.kind=='net' for q in things):
+        for q in things:
+            if q.kind=='ball' and q.n>1:caged(q)
     men=[dict(m) for m in men];n=max(m['a'].n for m in men);ts=[];steps=[];t=0;cam=[];TR=[]
     for m in men:
         if m['a'].n<n:m['a']=join(m['a'],hold(m['a'],(n-m['a'].n)/FPS+.05),mix=.03)
