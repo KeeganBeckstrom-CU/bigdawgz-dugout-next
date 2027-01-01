@@ -142,9 +142,11 @@ def feet(T,ks,s,t):
         dv=V[j+1]-V[j]
         if d2[j]>.025 and np.linalg.norm(dv[[0,2]])>.025 and ks[j+1]['first']!='both':
             ld=ks[j+1]['first'] or ('L' if ((V[j]-V2[j])@dv)*(1 if s=='L' else -1)>0 else 'R')
-            if ld==s:a1[j]=.54
-            else:a0[j]=.46
-    v=np.clip((u-a0[i])/(a1[i]-a0[i]),0,1);e=ss(v)[:,None]*.6+(3*v*v-2*v**3)[:,None]*.4;b=V[i]*(1-e)+V[i+1]*e;lift=np.minimum(.03+.16*d,.13)*lf[i+1]*np.maximum(np.sin(np.pi*v),0)**1.8;b[:,1]+=lift
+            wd=np.clip(SWING/max(T[j+1]-T[j],1e-3),.46,.74)   # quick feet overlap: a foot needs about a fifth of a second to get there
+            if ld==s:a0[j]=.08-(wd-.46)*.2;a1[j]=a0[j]+wd
+            else:a1[j]=.92+(wd-.46)*.2;a0[j]=a1[j]-wd
+            if wd>.46:QUICK.append((round(float(T[j]),2),round(float(T[j+1]-T[j]),2),s))
+    v=np.clip((u-a0[i])/(a1[i]-a0[i]),0,1);rush=np.clip((.30-np.diff(np.asarray(T,float))[i]*(a1[i]-a0[i]))/.12,0,1)[:,None];e0=(3*v*v-2*v**3)[:,None];e=(ss(v)[:,None]*.6+e0*.4)*(1-rush)+e0*rush;b=V[i]*(1-e)+V[i+1]*e;lift=np.minimum(.03+.16*d,.13)*lf[i+1]*np.maximum(np.sin(np.pi*v),0)**1.8;b[:,1]+=lift
     a=np.where(flat[:,None],b,a);pt=pt+np.where(flat,np.minimum(d*70,26)*lf[i+1]*(np.maximum(np.sin(np.pi*np.clip(v/.55,0,1)),0)**1.5-.45*np.sin(np.pi*np.clip((v-.6)/.4,0,1))),0)
     return a,yw,pt
 def foot(p,t,h,s,n=0):
@@ -252,9 +254,32 @@ def weigh(o,F,t,life,seed):
     if life:
         L=life;o['hip']=o['hip']+np.c_[drift_(t,.45,seed+1)*.0045,drift_(t,.6,seed+2)*.0016,drift_(t,.5,seed+3)*.0045]*L
         for c,f,a in(('yaw',.6,.9),('twist',.8,1.0),('bend',.7,.8),('side',.55,.8),('roll',.45,.5)):o[c]=o[c]+drift_(t,f,seed+len(c)*3+f)*a*L
+PUSH=13.;EASED=[]
+def easy(p,lim=None,cap=.13):
+    """his weight can't start or stop faster than shoes can push. Where a path (frames,2) asks for more, the change is shared out over the time around it"""
+    from scipy.ndimage import gaussian_filter1d as gf,maximum_filter1d as mf
+    lim=lim or PUSH;p0=np.asarray(p,float);p=p0.copy();n=len(p);N=int(.5*FPS)
+    if n<N:return p,0
+    for it in range(14):
+        v=gf(np.gradient(p,axis=0)*FPS,.014*FPS,axis=0);a=np.linalg.norm(np.gradient(v,axis=0)*FPS,axis=1);bad=a>lim
+        if not bad.any():break
+        w=gf(mf(bad.astype(float),int(.22*FPS)|1),.05*FPS)[:,None];g=(.03+.006*it)*FPS;q=np.vstack([2*p[:1]-p[N:0:-1],p,2*p[-1:]-p[-2:-N-2:-1]]);p=p+(gf(q,g,axis=0)[N:N+n]-p)*np.minimum(w,1)
+        d=p-p0;l=np.linalg.norm(d,axis=1);p=p0+d*np.minimum(1,cap/np.maximum(l,1e-9))[:,None]
+    return p,np.abs(p-p0).max()
+def unhurry(a):
+    """the same for a finished move: the hips follow the easier path, the feet stay exactly where they were"""
+    if a.bat is not None:return a
+    q,d=easy(a.root[:,[0,2]])
+    if d<.004:return a
+    EASED.append(round(float(d),3));P=a.fk()[0];r=a.root.copy();r[:,[0,2]]=q;L=.985*(np.linalg.norm(BH[BI('shinL')]-BH[BI('thighL')])+np.linalg.norm(BH[BI('footL')]-BH[BI('shinL')]));low=np.zeros(a.n)
+    for s in 'LR':
+        h=P[:,BI('thigh'+s)]+(r-a.root);f=P[:,BI('foot'+s)];fl=np.hypot(*(h-f)[:,[0,2]].T);L0=np.maximum(L,np.linalg.norm(P[:,BI('thigh'+s)]-f,axis=1));low=np.maximum(low,np.clip((h-f)[:,1]-np.sqrt(np.maximum(L0**2-fl**2,.01)),0,.10))
+    from scipy.ndimage import gaussian_filter1d as gf,maximum_filter1d as mf
+    r[:,1]-=np.maximum(gf(mf(low,int(.06*FPS)|1),.03*FPS),0);m=a.miss;o=refit(a,feet={s:P[:,BI('foot'+s)] for s in 'LR'},hips=r);o.miss=max(m,0);return o
 def body(ks,t,life=1.,seed=0):
     """hips, spine: matrices for the first four bones"""
     T=[k[0] for k in ks];S=[k[1] for k in ks];o={c:pch(T,[s[c] for s in S],t)[:,0] for c in NUM};o['hip']=pch(T,[s['hip'] for s in S],t);ph=seed*1.7
+    if len(ks)>1:o['hip'][:,[0,2]]=easy(o['hip'][:,[0,2]])[0]
     br=np.sin(t*2*np.pi*.27+ph)*life;sw=np.sin(t*2*np.pi*.13+ph*2)*life;o['bend']=o['bend']+br*.7;o['hip']=o['hip']+np.c_[sw*.0035,br*.0012,np.cos(t*.9+ph)*.003*life];o['side']=o['side']+sw*.4;return T,S,o,br,sw
 def assist(k,off,bat):
     """if his hands can't get to where a key asks, he bends and sinks a little more, the way a person would"""
@@ -265,6 +290,7 @@ def assist(k,off,bat):
         if a.miss<.006:break
         d['pitch']=d['pitch']+2.2;d['bend']=min(d['bend']+2.4,58);h=list(d['hip']);h[1]=max(h[1]-.012,.16);d['hip']=tuple(h)
     return t,d
+SWING=.21;QUICK=[]
 DROPS=[];STEPS=[];CLEAR=[]
 def shuffle(ks):
     """nobody covers four feet in one step. When both feet have further to go than a step, this puts the steps in between, with the feet coming a little closer together each time"""
@@ -429,11 +455,47 @@ def qst(a,b,u):
     a=cont(a);b=cont(b);w=(u*(1-u)+1e-6).reshape((-1,)+(1,)*(a.ndim-2));sg=np.sign(((a*b).sum(-1)*w).sum(0));sg=np.where(sg==0,1,sg);b=b*sg[...,None]
     d=np.clip((a*b).sum(-1),-1,1);t=np.arccos(d);sn=np.sin(t);uu=np.asarray(u,float).reshape((-1,)+(1,)*(a.ndim-2));near=np.abs(sn)<1e-3
     wa=np.where(near,1-uu,np.sin((1-uu)*t)/np.where(near,1,sn));wb=np.where(near,uu,np.sin(uu*t)/np.where(near,1,sn));q=a*wa[...,None]+b*wb[...,None];l=np.linalg.norm(q,axis=-1,keepdims=True);return q/np.maximum(l,1e-9)
+MET=[]
+def stretch(a,E,end):
+    """the strides near the end (or the start) of a run come out a little longer or shorter, so he's E (x,z) further along by then. Planted feet stay planted"""
+    n=a.n;w=min(n,int(1.1*FPS));p=a.root[:,[0,2]];v=np.r_[0,np.linalg.norm(np.diff(p,axis=0),axis=1)];v=np.maximum(v-.35/FPS,0);m=np.zeros(n);m[(slice(n-w,n) if end else slice(0,w))]=1;v=v*m
+    if v.sum()<.25:return a
+    s=np.cumsum(v)/v.sum();s=s if end else 1-s;from scipy.ndimage import gaussian_filter1d as gf
+    s=gf(s,.05*FPS);P=a.fk()[0];r=a.root.copy();r[:,0]+=E[0]*s;r[:,2]+=E[1]*s;ft={}
+    for q in 'LR':
+        f=P[:,BI('foot'+q)].copy();sp=np.r_[0,np.linalg.norm(np.diff(f[:,[0,2]],axis=0),axis=1)]*FPS;on=(f[:,1]<np.percentile(f[:,1],8)+.05)&(sp<.9);k=s.copy()
+        if on.any():
+            i=0;X_=[];Y_=[]
+            while i<n:
+                if on[i]:
+                    j=i
+                    while j+1<n and on[j+1]:j+=1
+                    X_+=[i,j];Y_+=[s[i:j+1].mean()]*2;i=j+1
+                else:i+=1
+            lo,hi=(0.,1.) if end else (1.,0.)
+            if X_[0]>0:X_=[0]+X_;Y_=[lo if end else s[0]]+Y_
+            if X_[-1]<n-1:X_=X_+[n-1];Y_=Y_+[s[-1]]
+            k=np.interp(np.arange(n),X_,Y_)
+        f[:,0]+=E[0]*k;f[:,2]+=E[1]*k;ft[q]=f
+    o=refit(a,feet=ft,hips=r);o.miss=a.miss;return o
+def meet(o,b,k):
+    """when one move ends and the next begins in different spots, the run in between makes up the difference, so nobody gets dragged across"""
+    if o.bat is not None or b.bat is not None:return o,b
+    E=b.root[k//2,[0,2]]-o.root[o.n-k+k//2,[0,2]];d=np.linalg.norm(E)
+    if d<.06 or d>1.:return o,b
+    w=int(1.1*FPS);go=lambda p:np.maximum(np.linalg.norm(np.diff(p[:,[0,2]],axis=0),axis=1)-.35/FPS,0).sum();A,B=go(o.root[-w:]),go(b.root[:w])
+    if A<.25:A=0
+    if B<.25:B=0
+    if A+B==0:return o,b
+    MET.append((round(float(d),2),round(A,1),round(B,1)));f=A/(A+B)
+    if A:o=stretch(o,E*f,True)
+    if B:b=stretch(b,-E*(1-f),False)
+    return o,b
 def join(*acts,mix=.25,lock=False):
     """one after another, easing across. Each starts where the last one left him unless it was placed by hand"""
     o=acts[0]
     for b in acts[1:]:
-        k=max(1,int(mix*FPS));k=min(k,o.n-1,b.n-1);u=ss(np.linspace(0,1,k));Q=np.vstack([o.Q[:-k],qst(o.Q[-k:],b.Q[:k],u),b.Q[k:]]);r=np.vstack([o.root[:-k],o.root[-k:]*(1-u[:,None])+b.root[:k]*u[:,None],b.root[k:]])
+        k=max(1,int(mix*FPS));k=min(k,o.n-1,b.n-1);o,b=meet(o,b,k);u=ss(np.linspace(0,1,k));Q=np.vstack([o.Q[:-k],qst(o.Q[-k:],b.Q[:k],u),b.Q[k:]]);r=np.vstack([o.root[:-k],o.root[-k:]*(1-u[:,None])+b.root[:k]*u[:,None],b.root[k:]])
         h=np.vstack([o.shape[:-k],o.shape[-k:] if True else 0,b.shape[k:]]);c=o.n-k
         for j in(0,3):
             A,B=o.shape[-1,j+1] if o.shape[-1,j+2]>=.5 else o.shape[-1,j],b.shape[k,j] if b.shape[k,j+2]<.5 else b.shape[k,j+1]
@@ -442,7 +504,7 @@ def join(*acts,mix=.25,lock=False):
         bt=None
         if o.bat is not None and b.bat is not None:bt=(np.vstack([o.bat[0][:-k],o.bat[0][-k:]*(1-u[:,None])+b.bat[0][:k]*u[:,None],b.bat[0][k:]]),np.vstack([o.bat[1][:-k],qs(o.bat[1][-k:],b.bat[1][:k],u),b.bat[1][k:]]))
         o2=Act(Q,r,h,bt,b.off);o2.miss=max(o.miss,b.miss);o=depop(o2)
-    return o
+    return unhurry(o)
 def hold(a,sec,at=-1):
     """stand in a pose, breathing"""
     n=int(sec*FPS);i=a.n-1 if at<0 else int(at*FPS);f=lambda x:np.repeat(x[i:i+1],n,0);return Act(f(a.Q),f(a.root),f(a.shape),None if a.bat is None else (f(a.bat[0]),f(a.bat[1])),a.off)
