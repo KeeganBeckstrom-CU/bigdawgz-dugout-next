@@ -8,10 +8,10 @@ WZ=.62
 PALMW=dict(oL=((-.08,1,.05),(0,-.05,1)),oR=((.08,1,.05),(0,-.05,1)),sL='open',sR='open')
 @clip('v72','Wall Push-Ups')
 def v72():
-    u=BOX(hip=(0,.835,.05),pitch=19,bend=0,fL=(.10,0,-.24),fR=(-.10,0,-.24),pL=32,pR=32,tL=0,tR=0,hL=W_(.21,1.26,WZ-.02),hR=W_(-.21,1.26,WZ-.02),eL=(1,-.7,-.1),eR=(-1,-.7,-.1),look=(0,.0,1),**PALMW);d=P(u,hip=(0,.80,.18),pitch=26);a=_k(*cyc([d,d,u,u],[.85,.2,.75,.2],6,start=.8,first=u),tune=False);return ex(a,sh((.3,4.2,90,6,'Hands on the wall, up on your toes. Body in a straight line.','Slow'),(4.2,8.2,130,9,'Lower your chest to the wall, then push back.','Slow'),(8.2,a.T,104,6,'Step back further to make it harder. 10 to 15 reps.','Full speed')),things=[at('homewall',0,0,WZ,180)],man=dict(skin=0))
+    u=BOX(hip=(0,.835,.05),pitch=19,bend=0,fL=(.10,0,-.24),fR=(-.10,0,-.24),pL=32,pR=32,tL=0,tR=0,hL=W_(.21,1.26,WZ-.006),hR=W_(-.21,1.26,WZ-.006),eL=(1,-.7,-.1),eR=(-1,-.7,-.1),look=(0,.0,1),**PALMW);d=P(u,hip=(0,.80,.18),pitch=26);a=_k(*cyc([d,d,u,u],[.85,.2,.75,.2],6,start=.8,first=u),tune=False);return ex(a,sh((.3,4.2,90,6,'Hands on the wall, up on your toes. Body in a straight line.','Slow'),(4.2,8.2,130,9,'Lower your chest to the wall, then push back.','Slow'),(8.2,a.T,104,6,'Step back further to make it harder. 10 to 15 reps.','Full speed')),things=[at('homewall',0,0,WZ,180)],man=dict(skin=0))
 @clip('v73','Wall Mountain Climbers')
 def v73():
-    b=BOX(hip=(0,.77,-.08),pitch=24,bend=2,fL=(.10,0,-.46),fR=(-.10,0,-.46),pL=30,pR=30,tL=0,tR=0,kL=(.1,.3,1),kR=(-.1,.3,1),hL=W_(.20,1.24,WZ-.02),hR=W_(-.20,1.24,WZ-.02),eL=(.8,-.8,0),eR=(-.8,-.8,0),look=(0,-.1,1),**PALMW);l=P(b,fL=(.10,.44,.02),pL=20,hip=(-.01,.78,-.06),bend=8);r=P(b,fR=(-.10,.44,.02),pR=20,hip=(.01,.78,-.06),bend=8);q=[]
+    b=BOX(hip=(0,.77,-.08),pitch=24,bend=2,fL=(.10,0,-.46),fR=(-.10,0,-.46),pL=30,pR=30,tL=0,tR=0,kL=(.1,.3,1),kR=(-.1,.3,1),hL=W_(.20,1.24,WZ-.006),hR=W_(-.20,1.24,WZ-.006),eL=(.8,-.8,0),eR=(-.8,-.8,0),look=(0,-.1,1),**PALMW);l=P(b,fL=(.10,.44,.02),pL=20,hip=(-.01,.78,-.06),bend=8);r=P(b,fR=(-.10,.44,.02),pR=20,hip=(.01,.78,-.06),bend=8);q=[]
     ks=[K(0,b),K(.7,b)];t=.7
     for i in range(6):t+=.55;ks.append(K(t,[l,r][i%2]));t+=.14;ks.append(K(t,[l,r][i%2]));
     for i in range(16):t+=.27;ks.append(K(t,[l,r][i%2]))

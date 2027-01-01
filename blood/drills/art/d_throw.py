@@ -53,7 +53,7 @@ def circle_arm(t0,b,n,w,up=1.38):
     """ball loops over the head"""
     o=[]
     for i in range(n*4+1):
-        a=i/4*2*np.pi;o.append(K(t0+i*w/4,b,hR=('c',-.16-.20*np.cos(a)*.9,.42+.10*np.cos(a),.06+.22*np.sin(a)),oR=(('c',-.1,1,.1),('c',0,.1,1)),eR=('c',-1,.35,0),sR='ball'))
+        a=i/4*2*np.pi;o.append(K(t0+i*w/4,b,hR=('c',-.12-.20*np.cos(a),.63-.03*np.cos(a),.02+.20*np.sin(a)),oR=(('c',-.1,1,.1),('c',0,.1,1)),eR=('c',-1,.35,0),sR='ball'))
     return o
 @clip('a6','Overhead Circle Throws')
 def a6():
