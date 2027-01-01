@@ -5,9 +5,12 @@ GRN='#0f8a3c'
 def band(*p,**k):return dict(p=list(p),w=.0022,h=.020,col=GRN,up=[0,1,0],**k)
 UP=BOX(hip=(0,.80,0),bend=2,fL=(.14,0,0),fR=(-.14,0,0),hL=(.23,.80,.06),hR=(-.23,.80,.06),sL='fist',sR='fist',eL=(1,-.5,-.6),eR=(-1,-.5,-.6),look=(0,0,1))
 HANGR=dict(hR=(-.235,.64,.05),sR='relax');HANGL=dict(hL=(.235,.64,.05),sL='relax')
-def k3(a,b,n=4,go=1.1,hold_=.5,back=1.4,rest=.2,start=1.0,pre=None):return keys(*cyc([b,b,a,a],[go,hold_,back,rest],n,start=start,first=a),off=FIST)
+def k3(a,b,n=4,go=1.1,hold_=.5,back=1.4,rest=.2,start=3.0,pre=None):
+    q=keys(*cyc([b,b,a,a],[go,hold_,back,rest],n,start=start,first=a),off=FIST);q.s0=start;return q
 def bshots(a,say,az=(22,60,158),el=(6,7,8),fit=None,tag='Slow'):
-    T=a.T;f={'fit':fit} if fit else {};return sh((.3,.3+(T-.3)*.34,az[0],el[0],say[0],tag,f),(.3+(T-.3)*.34,.3+(T-.3)*.70,az[1],el[1],say[1],tag,f),(.3+(T-.3)*.70,T,az[2],el[2],say[2],tag,f))
+    T=a.T;f={'fit':fit} if fit else {};s0=getattr(a,'s0',None)
+    if s0:m=s0+(T-s0)*.55;return sh((.3,s0,az[0],el[0],say[0],tag,f),(s0,m,az[1],el[1],say[1],tag,f),(m,T,az[2],el[2],say[2],tag,f))
+    return sh((.3,.3+(T-.3)*.34,az[0],el[0],say[0],tag,f),(.3+(T-.3)*.34,.3+(T-.3)*.70,az[1],el[1],say[1],tag,f),(.3+(T-.3)*.70,T,az[2],el[2],say[2],tag,f))
 UPF=[(-.62,.68,-.2),(.62,.68,-.2),(-.62,2.02,.3),(.62,2.02,.3)]
 @clip('v5','Band Pull-Apart Y')
 def v5():
@@ -22,19 +25,19 @@ def v7():
     A=P(UP,**HANGL,**ERA);Z=P(UP,**HANGL,**ERZ);a=k3(A,Z);p,l=anc(1.15,.32,1.0);return ex(a,bshots(a,('Band at elbow height. Elbow at your side, bent to 90 degrees.','Turn your hand out, away from your body. Then slowly back.','Only your forearm moves. 2 sets of 10 each arm.'),az=(10,-42,38),el=(8,8,26),fit=[*UPF,(1.15,1.0,.3)]),things=[p],lines=[band(l,hp('R'))],man=dict(skin=2))
 @clip('a10b','Band Walk-Outs','a10')
 def a10b():
-    A=P(UP,hip=(0,.76,0),fL=(.16,0,0),fR=(-.16,0,0),**HANGL,**ERA);ks=[K(0,P(A,.35)),K(.8,P(A,.35))];t=.8
+    A=P(UP,hip=(0,.76,0),fL=(.16,0,0),fR=(-.16,0,0),**HANGL,**ERA);ks=[K(0,P(A,.35)),K(2.9,P(A,.35))];t=2.9
     for r in range(3):
         for x in(.08,-.20):ks.append(K(t+.62,P(A,x),lift=.5,first='R'));t+=.62
         ks.append(K(t+.9,P(A,-.20)));t+=.9
         for x in(.08,.35):ks.append(K(t+.55,P(A,x),lift=.5,first='L'));t+=.55
         ks.append(K(t+.3,P(A,.35)));t+=.3
-    a=keys(*ks,off=FIST);p,l=anc(1.45,.32,1.0);f=[(-.65,0,0),(-.65,1.85,0),(1.45,0,.3),(1.45,1.2,.3)];return ex(a,bshots(a,('Band at elbow height, elbow at your side, hand straight ahead.','Step away from the anchor and hold. Don’t let the band turn you.','Elbow stays glued to your ribs. 2 sets of 8.'),az=(14,-24,40),el=(7,8,18),fit=f),things=[p],lines=[band(l,hp('R'))],man=dict(skin=2))
+    a=keys(*ks,off=FIST);a.s0=2.9;p,l=anc(1.45,.32,1.0);f=[(-.65,0,0),(-.65,1.85,0),(1.45,0,.3),(1.45,1.2,.3)];return ex(a,bshots(a,('Band at elbow height, elbow at your side, hand straight ahead.','Step away from the anchor and hold. Don’t let the band turn you.','Elbow stays glued to your ribs. 2 sets of 8.'),az=(14,-24,40),el=(7,8,18),fit=f),things=[p],lines=[band(l,hp('R'))],man=dict(skin=2))
 @clip('v8','Band Sword Pull')
 def v8():
     A=P(UP,**HANGL,yaw=4,twist=10,bend=8,hR=(.15,.84,.17),oR=((.6,-.75,.2),(.3,.2,-.9)),eR=(-.6,.2,.8),look=(.2,-.3,1));Z=P(UP,**HANGL,twist=-14,bend=-2,hR=(-.46,1.74,.08),oR=((-.5,.85,.1),(.1,.1,1)),eR=(-1,-.2,-.4),look=(-.3,.25,1));a=k3(A,Z,go=1.2);p,l=anc(.95,.05,.14);return ex(a,bshots(a,('Band low. Grab it by your opposite hip.','Pull up and out, like drawing a sword.','Finish with your arm high, thumb back. 2 sets of 8 each arm.'),az=(8,-34,30),el=(6,6,9),fit=[(-.62,0,0),(-.55,2.02,0),(.95,0,0),(.4,1.8,0)]),things=[p],lines=[band(l,hp('R'))],man=dict(skin=0))
 @clip('v9','Band Internal Rotation at 90')
 def v9():
-    A=P(UP,**HANGL,hR=('c',-.45,.47,-.02),oR=((0,1,-.1),(0,.1,1)),eR=(-1,.05,-.1),fL=(.13,0,.16),fR=(-.13,0,-.14));Z=P(A,hR=('c',-.45,.13,.30),oR=((0,-.12,1),(0,-1,-.12)));a=k3(A,Z);p,l=anc(-.42,-1.15,1.15);return ex(a,bshots(a,('Band behind you. Elbow up at shoulder height, bent to 90 degrees.','Turn your hand forward and down, then slowly back up.','Elbow stays level. Light band only. 2 sets of 8.'),az=(-62,-18,-100),el=(7,8,8),fit=[(-.7,.5,-.9),(.3,1.95,.4),(-.4,1.0,-1.15),(.35,.5,.3)]),things=[p],lines=[band(l,hp('R'))],man=dict(skin=1))
+    A=P(UP,**HANGL,hR=('c',-.45,.47,-.02),oR=((0,1,-.1),(0,.1,1)),eR=(-1,.05,-.1),fL=(.13,0,.16),fR=(-.13,0,-.14));Z=P(A,hR=('c',-.45,.13,.30),oR=((0,-.12,1),(0,-1,-.12)));a=k3(A,Z);p,l=anc(-.42,-1.15,1.0);return ex(a,bshots(a,('Band behind you. Elbow up at shoulder height, bent to 90 degrees.','Turn your hand forward and down, then slowly back up.','Elbow stays level. Light band only. 2 sets of 8.'),az=(-62,-18,-100),el=(7,8,8),fit=[(-.7,.5,-.9),(.3,1.95,.4),(-.4,1.0,-1.15),(.35,.5,.3)]),things=[p],lines=[band(l,hp('R'))],man=dict(skin=1))
 # ---------- circles ----------
 def circ(base,n,per,R_=.50,side='R',back=.62,x=.10,wall=False,start=.8):
     """the biggest circle the arm can make: forward, up past the ear, and behind"""
@@ -59,17 +62,18 @@ def a11c():
     b=P(UP,**HANGL,**HANGR);u=P(b,shrug=20,hL=(.24,.69,.06),hR=(-.24,.69,.06));bk=P(b,shrug=8,bend=-5,hL=(.26,.67,-.06),hR=(-.26,.67,-.06));d=P(b,shrug=-9,bend=-2,hL=(.24,.62,0),hR=(-.24,.62,0));f=P(b,shrug=2,bend=10,hL=(.21,.63,.15),hR=(-.21,.63,.15));a=keys(*cyc([u,bk,d,f],[.95,.95,.95,.95],4,first=b));return ex(a,bshots(a,('Shrug your shoulders up to your ears.','Roll them back, down, then forward.','Arms hang loose. 10 slow circles.'),az=(20,88,156),el=(6,6,9),fit=[(-.38,.72,0),(.38,.72,0),(-.3,1.88,0),(.3,1.88,0)]),man=dict(skin=1))
 @clip('a11d','Upper Back Stretch Over a Chair','a11')
 def a11d():
-    b=BOX(hip=(0,.52,.03),pitch=0,bend=6,fL=(.14,0,.46),fR=(-.14,0,.46),kL=(.1,1,.4),kR=(-.1,1,.4),hL=('c',.07,.37,-.105),hR=('c',-.07,.37,-.105),oL=((-.9,.35,-.1),(.1,-.1,1)),oR=((.9,.35,-.1),(-.1,-.1,1)),eL=(1,.25,-.1),eR=(-1,.25,-.1),sL='relax',sR='relax',look=('c',0,.1,1) if 0 else (0,.0,1),lift=0);z=P(b,bend=-30,pitch=-5,look=(0,1.1,1));f=P(b,bend=12);a=keys(*cyc([z,z,f],[1.5,.9,1.5],4,first=b));return ex(a,bshots(a,('Sit tall with your hands behind your head.','Lean your upper back over the top of the chair and look up.','Breathe out as you go back. 10 slow.'),az=(84,56,24),el=(6,8,8)),things=[at('chair',0,0,0)],man=dict(skin=2))
+    b=BOX(hip=(0,.52,.03),pitch=0,bend=6,fL=(.14,0,.46),fR=(-.14,0,.46),kL=(.1,1,.4),kR=(-.1,1,.4),hL=('c',.07,.37,-.105),hR=('c',-.07,.37,-.105),oL=((-.9,.35,-.1),(.1,-.1,1)),oR=((.9,.35,-.1),(-.1,-.1,1)),eL=(1,.25,-.1),eR=(-1,.25,-.1),sL='relax',sR='relax',look=('c',0,.1,1) if 0 else (0,.0,1),lift=0);z=P(b,bend=-30,pitch=-5,look=(0,1.1,1));f=P(b,bend=12);a=keys(*cyc([z,z,f],[1.5,.9,1.5],3,start=2.8,first=b));a.s0=2.8;return ex(a,bshots(a,('Sit tall with your hands behind your head.','Lean your upper back over the top of the chair and look up.','Breathe out as you go back. 10 slow.'),az=(84,56,24),el=(6,8,8)),things=[at('chair',0,0,0)],man=dict(skin=2))
 # ---------- standing stretches ----------
 WIDE=P(UP,hip=(0,.76,0),fL=(.34,0,0),fR=(-.34,0,0),tL=14,tR=-14)
 @clip('v1a','Standing Twists','v1')
 def v1a():
     g=dict(hL=('c',.24,.14,.34),hR=('c',-.24,.14,.34),oL=((-1,.0,.1),(0,-1,0)),oR=((1,.0,.1),(0,-1,0)),eL=(1,0,.1),eR=(-1,0,.1),sL='relax',sR='relax');g.update(hL=('c',.05,.10,.30),hR=('c',-.05,.14,.30));l=P(WIDE,yaw=0,twist=58,**g);l['yaw']=22;r=P(WIDE,twist=-58,**g);r['yaw']=-22;l['look']=(1,0,.6);r['look']=(-1,0,.6);l['look']=('w',4,1.3,-1);r['look']=('w',-4,1.3,-1)
-    a=keys(*cyc([l,l,r,r],[1.15,.25,1.15,.25],5,first=P(WIDE,**g)));return ex(a,bshots(a,('Feet wide, arms up in front of your chest.','Turn as far as you can to one side, then the other.','Your feet stay planted.'),az=(10,-28,150),el=(6,14,8)),man=dict(skin=0))
+    a=keys(*cyc([l,l,r,r],[1.15,.25,1.15,.25],5,start=2.7,first=P(WIDE,**g)));a.s0=2.7;return ex(a,bshots(a,('Feet wide, arms up in front of your chest.','Turn as far as you can to one side, then the other.','Your feet stay planted.'),az=(10,-28,150),el=(6,14,8)),man=dict(skin=0))
 @clip('v1b','Side Reaches','v1')
 def v1b():
     def s(k):
-        o='L' if k>0 else 'R';n='R' if k>0 else 'L';return P(WIDE,hip=(.05*k,.75,0),roll=-7*k,side=-34*k,**{'h'+o:('c',-.04*k,.86,.04),'o'+o:((-.25*k,1,0),(-1*k,-.25,.1)),'e'+o:(k,.5,-.1),'s'+o:'open','h'+n:(-.20*k,.62,.12),'o'+n:((0,-1,.2),(k,0,0)),'s'+n:'relax'},look=(0,0,1))
+        # leaning to one side, the OTHER arm goes up and over his head; the near hand slides down his thigh
+        o='R' if k>0 else 'L';n='L' if k>0 else 'R';return P(WIDE,hip=(-.05*k,.75,0),roll=-7*k,side=-34*k,**{'h'+o:('c',.04*k,.80,.05),'o'+o:((.45*k,1,0),(k,-.45,.1)),'e'+o:(-k,.5,-.1),'s'+o:'open','h'+n:(.27*k,.56,.10),'o'+n:((.1*k,-1,.2),(-k,0,0)),'s'+n:'relax'},look=(0,0,1))
     a_,b_=s(1),s(-1);t=keys(*[K(0,WIDE),K(.7,WIDE)]+[K(.7+x,p) for x,p in((.01,WIDE),)][:0],off=None) if 0 else None;a=keys(*cyc([a_,a_,WIDE,b_,b_,WIDE],[1.3,.8,1.0,1.3,.8,1.0],2,first=P(WIDE,sL='relax',sR='relax')));m=a.tip if 0 else 0;return ex(a,bshots(a,('Feet wide. Reach one arm up and over to the side.','Feel the stretch down your ribs. Then the other way.','Don’t lean forward.'),az=(6,-26,172),el=(6,7,8)),man=dict(skin=1))
 @clip('v1c','Stir the Pot Circles','v1')
 def v1c():

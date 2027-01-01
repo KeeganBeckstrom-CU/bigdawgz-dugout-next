@@ -102,3 +102,9 @@ Also in round 7
 - `Thing.at()` rounded its times down while `fly()` rounded to nearest, so a ball waiting on a tee could miss its last frame and start its flight from the floor. Both round now. `tools/motion/jump.py MODULE...` lists any ball that jumps.
 - Inside and outside tee swings: the bat was angled the wrong way at contact (`depth` in `lib.swing`). Out in front the barrel is now ahead of the hands, and deeper it trails them.
 - Partner drills with two reps: when the caught ball goes back to the thrower, `clip.recut()` cuts to another angle so nobody sees it blink across (six catching clips).
+
+## Round 12
+- Every caption was read against its own part of the clip (two moments per caption, all 215). About 45 clips were retimed: the player holds the start position through the first caption, and each later caption lines up with its part of the move. `k3`, `bshots` (`a.s0`) and `cyc(one=...)` do this for bands and stretches.
+- Bucket Ball and One-Hop Throws: the bucket faced away from the thrower. It now faces them and the camera looks in from the front.
+- h8 struck the ball one frame late. r3's dive reaches the bag. v1b lifts the arm on the far side.
+- `NOCLOTH=1` keeps the old cloth, which is stored per frame of the finished clip. If a shot gets longer or shorter the cloth must be rebuilt too, or the picture breaks.

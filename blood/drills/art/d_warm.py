@@ -49,9 +49,9 @@ def x1d():
 def x1e():
     H=dict(hL=('c',.10,.02,.34),hR=('c',-.10,.02,.34),oL=((-.7,.5,.4),(-.3,-.2,-1)),oR=((.7,.5,.4),(.3,-.2,-1)),eL=(1,-.3,-.2),eR=(-1,-.3,-.2),sL='relax',sR='relax');s=P(UPW,**H);ks=[K(0,s),K(.6,s)];t=.6;z=0;D=.80
     for i in range(4):
-        l=i%2==0;f,bk=('L','R') if l else ('R','L');g=1 if l else -1;dn=P(s,**{'f'+f:(g*.10,0,z+D),'f'+bk:(-g*.10,0,z),'p'+bk:52,'p'+f:0,'k'+bk:(0,-.5,1)},hip=(0,.45,z+D*.50),pitch=2,look=(g*.0,-.05,1));tw=P(dn,twist=g*52,look=(g*.8,0,1));z+=D;up=P(s,**{'f'+f:(g*.10,0,z),'f'+bk:(-g*.08,.16,z+.02),'p'+bk:16,'k'+bk:(0,.3,1)},hip=(g*.05,.80,z))
-        ks+=[K(t+.85,dn),K(t+1.45,tw),K(t+1.60,tw),K(t+2.1,dn),K(t+2.75,up)];t+=2.75
-    ks.append(K(t+.5,P(s,0,z)));a=keys(*ks,tune=False);return dict(men=[dict(a=a,skin=2,hat='cap',hand='none')],**GR,shots=[S(.4,2.2,None,84,'Long step. Drop your back knee until it almost touches.','Slow',el=5,follow=(0,-.12,.25),room=1.05),S(2.2,6.2,None,34,'Twist toward your front leg. Front knee stays over your foot.','Slow',el=8,follow=(0,-.08,.2),room=1.05),S(6.2,t+.4,None,100,'Stand up through your front heel and step again. 6 each leg.','Slow',el=6,follow=(0,-.05,.1),room=1.2)])
+        l=i%2==0;f,bk=('L','R') if l else ('R','L');g=1 if l else -1;dn=P(s,**{'f'+f:(g*.10,0,z+D),'f'+bk:(-g*.10,0,z),'p'+bk:52,'p'+f:0,'k'+bk:(0,-.5,1)},hip=(0,.45,z+D*.50),pitch=2,look=(g*.0,-.05,1));tw=P(dn,twist=g*64,look=(g*1.1,0,1));z+=D;up=P(s,**{'f'+f:(g*.10,0,z),'f'+bk:(-g*.08,.16,z+.02),'p'+bk:16,'k'+bk:(0,.3,1)},hip=(g*.05,.80,z))
+        ks+=[K(t+.85,dn),K(t+1.45,tw),K(t+1.95,tw),K(t+2.45,dn),K(t+3.1,up)];t+=3.1
+    ks.append(K(t+.5,P(s,0,z)));a=keys(*ks,tune=False);return dict(men=[dict(a=a,skin=2,hat='cap',hand='none')],**GR,shots=[S(.4,1.5,3.0,84,'Long step. Drop your back knee until it almost touches.','Slow',el=5,follow=(0,-.12,.25),room=1.05),S(1.45,3.1,4.6,8,'Twist toward your front leg. Front knee stays over your foot.','Slow',el=8,follow=(0,-.08,.2),room=1.05),S(3.7,min(t+.4,10.6),None,100,'Stand up through your front heel and step again. 6 each leg.','Slow',el=6,follow=(0,-.05,.1),room=1.2)])
 @clip('x1f','Warm-Up: Arm Circles','x1')
 def x1f():
     def at_(u,r,d=1):
@@ -69,20 +69,20 @@ def x1g():
 # ---------- strength ----------
 @clip('x5a','Strength Circuit: Squats','x5')
 def x5a():
-    u=P(UPW,fL=(.19,0,0),fR=(-.19,0,0),tL=16,tR=-16,hL=(.20,1.05,.34),hR=(-.20,1.05,.34),eL=(.6,-1,0),eR=(-.6,-1,0));d=P(u,hip=(0,.40,-.27),pitch=36,bend=8,hL=(.12,.70,.44),hR=(-.12,.70,.44),kL=(.45,.1,1),kR=(-.45,.1,1),look=(0,.0,1));a=keys(*cyc([d,d,u,u],[1.15,.25,.85,.2],6,first=u),tune=False)
-    return ex(a,sh((.3,4.0,88,5,'Feet shoulder width. Sit back like there’s a chair behind you.','Slow'),(4.0,8.2,24,7,'Heels down, chest up. Knees point over your toes.','Slow'),(8.2,a.T,64,6,'10 squats.','Full speed')),man=dict(skin=1))
+    u=P(UPW,fL=(.19,0,0),fR=(-.19,0,0),tL=16,tR=-16,hL=(.20,1.05,.34),hR=(-.20,1.05,.34),eL=(.6,-1,0),eR=(-.6,-1,0));d=P(u,hip=(0,.40,-.27),pitch=36,bend=8,hL=(.12,.70,.44),hR=(-.12,.70,.44),kL=(.45,.1,1),kR=(-.45,.1,1),look=(0,.0,1));a=keys(*cyc([d,d,u,u],[1.15,.25,.85,.2],5,start=3.0,first=u),tune=False)
+    return ex(a,sh((.3,3.0,88,5,'Feet shoulder width. Sit back like there’s a chair behind you.','Slow'),(3.0,7.9,24,7,'Heels down, chest up. Knees point over your toes.','Slow'),(7.9,a.T,64,6,'10 squats.','Full speed')),man=dict(skin=1))
 @clip('x5b','Strength Circuit: Push-Ups','x5')
 def x5b():
-    w=dict(hL=W_(.25,.025,.06),hR=W_(-.25,.025,.06),eL=(.7,.2,-1),eR=(-.7,.2,-1),look=(0,-1,.35));u=P(PLK,hip=(0,.44,-.42),**w);d=P(PLK,hip=(0,.225,-.335),pitch=84,pL=66,pR=66,**w);a=keys(*cyc([d,d,u,u],[1.0,.12,.75,.15],6,first=u),tune=False)
-    return ex(a,sh((.3,3.8,88,5,'Hands a little wider than your shoulders. Body straight.','Slow'),(3.8,7.8,42,9,'Chest almost to the floor, elbows back, then push up.','Slow'),(7.8,a.T,112,8,'8 push-ups. Knees on the floor is okay.','Full speed')),things=[at('mat',0,0,-.45)],man=dict(skin=0))
+    w=dict(hL=W_(.25,.025,.06),hR=W_(-.25,.025,.06),eL=(.7,.2,-1),eR=(-.7,.2,-1),look=(0,-1,.35));u=P(PLK,hip=(0,.44,-.42),**w);d=P(PLK,hip=(0,.225,-.335),pitch=84,pL=66,pR=66,**w);a=keys(*cyc([d,d,u,u],[1.0,.12,.75,.15],6,start=3.0,first=u),tune=False)
+    return ex(a,sh((.3,3.0,88,5,'Hands a little wider than your shoulders. Body straight.','Slow'),(3.0,7.1,42,9,'Chest almost to the floor, elbows back, then push up.','Slow'),(7.1,a.T,112,8,'8 push-ups. Knees on the floor is okay.','Full speed')),things=[at('mat',0,0,-.45)],man=dict(skin=0))
 @clip('x5c','Strength Circuit: Reverse Lunges','x5')
 def x5c():
     u=P(UPW,hL=(.16,1.06,.24),hR=(-.16,1.06,.24),eL=(.6,-1,0),eR=(-.6,-1,0));L=P(u,fL=(.11,0,-.72),pL=54,kL=(0,-.5,1),fR=(-.10,0,.02),hip=(-.01,.45,-.30),pitch=6,hL=(.13,.74,.03),hR=(-.13,.74,.03));R_=P(u,fR=(-.11,0,-.72),pR=54,kR=(0,-.5,1),fL=(.10,0,.02),hip=(.01,.45,-.30),pitch=6,hL=(.13,.74,.03),hR=(-.13,.74,.03));a=keys(*cyc([L,L,u,u,R_,R_,u,u],[1.0,.2,.85,.15]*2,3,first=u),tune=False)
     return ex(a,sh((.3,4.7,88,5,'Step straight back and drop your back knee toward the floor.','Slow'),(4.7,9.1,30,7,'Front heel stays down. Stay tall.','Slow'),(9.1,a.T,58,6,'Push through your front foot to stand. 8 each leg.','Slow')),man=dict(skin=2))
 @clip('x5d','Strength Circuit: Glute Bridges','x5')
 def x5d():
-    d=BOX(hip=(0,.105,.0),pitch=-91,bend=0,fL=(.12,0,.44),fR=(-.12,0,.44),tL=4,tR=-4,kL=(.05,1,.3),kR=(-.05,1,.3),hL=W_(.27,.03,.02),hR=W_(-.27,.03,.02),oL=((.1,0,1),(0,-1,0)),oR=((-.1,0,1),(0,-1,0)),eL=(1,-.2,0),eR=(-1,-.2,0),sL='open',sR='open',look=(0,1,.0),lift=.1);u=P(d,hip=(0,.31,.03),pitch=-121,bend=0,look=(0,1,-.25));a=keys(*cyc([u,u,d,d],[.8,.8,.9,.2],5,first=d),tune=False)
-    return ex(a,sh((.3,3.4,88,6,'On your back, knees bent, feet flat.','Slow'),(3.4,8.0,122,8,'Push through your heels and lift your hips. Squeeze.','Slow'),(8.0,a.T,66,12,'Straight line from knees to shoulders. 10 reps.','Slow')),things=[at('mat',0,0,-.35)],man=dict(skin=1))
+    d=BOX(hip=(0,.105,.0),pitch=-91,bend=0,fL=(.12,0,.44),fR=(-.12,0,.44),tL=4,tR=-4,kL=(.05,1,.3),kR=(-.05,1,.3),hL=W_(.27,.03,.02),hR=W_(-.27,.03,.02),oL=((.1,0,1),(0,-1,0)),oR=((-.1,0,1),(0,-1,0)),eL=(1,-.2,0),eR=(-1,-.2,0),sL='open',sR='open',look=(0,1,.0),lift=.1);u=P(d,hip=(0,.31,.03),pitch=-121,bend=0,look=(0,1,-.25));a=keys(*cyc([u,u,d,d],[.8,.8,.9,.2],5,start=2.6,first=d),tune=False)
+    return ex(a,sh((.3,2.6,88,6,'On your back, knees bent, feet flat.','Slow'),(2.6,8.0,122,8,'Push through your heels and lift your hips. Squeeze.','Slow'),(8.0,a.T,66,12,'Straight line from knees to shoulders. 10 reps.','Slow')),things=[at('mat',0,0,-.35)],man=dict(skin=1))
 @clip('x6','Jump Rope')
 def x6():
     per=.46;n=26;hy=.90;hz=.13;b=P(UPW,hip=(0,.79,0),pitch=2,fL=(.075,0,0),fR=(-.075,0,0),tL=3,tR=-3,sL='fist',sR='fist',eL=(.7,-.5,-1),eR=(-.7,-.5,-1),oL=((.9,-.1,.45),(0,-.2,1)),oR=((-.9,-.1,.45),(0,-.2,1)))
@@ -93,7 +93,7 @@ def x6():
     ks.append(K(st+n*per,b,hip=(0,.775,0),**h(-np.pi/2)));ks.append(K(st+n*per+.5,b,**h(-np.pi/2)));a=keys(*ks,tune=False);N=a.n;t=np.arange(N)/FPS;B=Thing('jumprope',N);F={s:a.hand(s,FIST[s]) for s in 'LR'};m=(F['L']+F['R'])/2;B.p[:]=m;B.on[:]=1
     u=np.clip((t-st)/per,0,n);an=(u-.48)*2*np.pi;g=ss((t-(st-.5))/.5);an=np.where(t<st,np.interp(t,[0,st-.5,st],[-np.pi*.94,-np.pi*.94,-.48*2*np.pi]),an)   # 0: under his feet
     B.q=R.from_euler('x',-an[:,None]).as_quat() if 0 else R.from_euler('x',an[:,None]).as_quat();f=[(-.5,0,0),(.5,0,0),(-.5,1.9,0),(.5,1.9,0),(0,1,.8)]
-    return dict(men=[dict(a=a,skin=2,hat='none')],things=[B],set='field',floor='grass',shots=[S(st-.6,st+2.2,5.6,28,'Elbows in. Turn the rope with your wrists.',SLOW,el=6,fit=f),S(st+2.0,st+3.6,4.4,86,'Small jumps, just high enough to clear it. Land soft.',SLOW,el=4,fit=f),S(st+12*per,st+20*per,3.4,-24,'When it’s easy, try one leg, then the other.','Half speed',el=6,fit=f),S(st,st+n*per,None,14,'30 seconds on, 30 seconds off. 6 rounds.',FULL,el=7,fit=f)])
+    return dict(men=[dict(a=a,skin=2,hat='none')],things=[B],set='field',floor='grass',shots=[S(st-.6,st+2.2,5.0,28,'Elbows in. Turn the rope with your wrists.',SLOW,el=6,fit=f),S(st+2.0,st+3.6,4.2,86,'Small jumps, just high enough to clear it. Land soft.',SLOW,el=4,fit=f),S(st+12*per,st+20*per,5.0,-24,'When it’s easy, try one leg, then the other.','Half speed',el=6,fit=f),S(st+15*per,st+n*per,None,14,'30 seconds on, 30 seconds off. 6 rounds.',FULL,el=7,fit=f)])
 @clip('x11','Catch the Dropped Ball (Reaction)')
 def x11():
     Z=.92;b=BOX(hip=(0,.70,-.02),pitch=16,bend=12,fL=(.18,0,.02),fR=(-.18,0,.0),hL=(.22,.80,.20),sL='relax',eR=(-.7,-.3,-.6),look='ball');g=dict(hR=(-.12,.94,.44),oR=((.1,-.1,1),(0,-1,-.1)),sR='open');drops=(1.3,4.0,6.5);ks=[K(0,b,**g),K(.6,b,**g)];ev=[];lag=.17;x=-.12
@@ -114,6 +114,6 @@ def x11():
 def p10():
     from d_pitch import pa
     a=pa((.42,2.3,1.88),ball=False);a.shape=shapes(a.n,[(0,'g_mid')],[(0,'fist'),(a.rel+.05,'open',.05),(a.rel+.4,'relax',.2)]);zm=2.6;FT=[(-.55,0,-.3),(.5,0,.3),(-.55,1.75,0),(.5,1.75,0),(-.5,1.7,2*zm),(.5,.1,2*zm)];L=.84-.42;st=1.45-.42
-    r=a.move(z=2*zm,deg=180);m=dict(a=a,skin=2,hand='glove',hat='cap');return dict(men=[m,{**m,'a':r,'flip':1}],things=[at('mirror',0,0,zm,0)],set='cage',shots=[S(0,L+.12,5.4,-166,'No ball. Lift your leg in slow motion. Tall at the top?','Check 1',el=8,hold=1.0,fit=FT),S(L,st+.05,5.0,-166,'Stride straight at the mirror.','Check 2',el=8,hold=1.0,fit=FT),S(st,a.T-.15,3.8,-118,'Finish over your front leg.','Check 3',el=7,who=[0]),S(0,a.T-.1,None,-168,'10 slow, then 5 at game speed.',FULL,el=9,fit=FT)])
+    r=a.move(z=2*zm,deg=180);m=dict(a=a,skin=2,hand='glove',hat='cap');return dict(men=[m,{**m,'a':r,'flip':1}],things=[at('mirror',0,0,zm,0)],set='cage',shots=[S(0,L+.12,5.4,-166,'No ball. Lift your leg in slow motion. Tall at the top?','Check 1',el=8,hold=1.0,fit=FT),S(L,st+.05,5.0,-166,'Stride straight at the mirror.','Check 2',el=8,hold=1.0,fit=FT),S(st,a.T-.15,3.8,-118,'Finish over your front leg.','Check 3',el=7,who=[0]),S(0,a.T-.1,None,-168,'10 slow, then 5 at game speed.',FULL,el=9,fit=FT,hold=1.0)])
 if __name__=='__main__':
     import sys;build(sys.argv[1:])
