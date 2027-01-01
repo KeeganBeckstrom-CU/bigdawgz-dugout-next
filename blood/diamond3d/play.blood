@@ -42,6 +42,8 @@ pub const E_INFLY: u32 = 25
 pub const E_STRIKE3: u32 = 26
 /// A pitch gets by the catcher.
 pub const E_WILD: u32 = 27
+/// Somebody yells that the runner is going.
+pub const E_YELL: u32 = 28
 
 /// Where the ball is: off the bat, thrown, in somebody's hands, or lying loose.
 pub const B_BAT: u32 = 0
@@ -228,6 +230,14 @@ pub struct Play {
     pub veer: f32,
     /// 1 once the man with the ball has looked at him.
     pub looked: u32,
+    /// The player has to catch the throws that come to him. When his glove went up, how long it stays there,
+    /// and 1 once one got by him that he was there for.
+    pub mitt: u32,
+    pub mitt_t: f32,
+    pub mitt_w: f32,
+    pub dropped: u32,
+    /// Gold Glove: nobody leaves to back up a throw until the ball is well off the bat.
+    pub patient: u32,
     /// How far in front of second the man who can cut it stands.
     pub cut_far: f32,
     /// When the throw got to him.
@@ -624,7 +634,7 @@ pub fn send_all(mut p: Play) {
             send_after(mut p.men[i], to, clamp(far / left, 2.6, 6.6), if p.chase_air != 0 { F_STAND } else { F_READY }, facing(to, v3(0.0, 0.0, 0.0)), reaction(i) * 0.8)
         } else if p.job[i] != J_NONE {
             let far = gap(s, p.men[i].at)
-            send_after(mut p.men[i], s, clamp(far / 1.5, 3.2, 5.6), if p.job[i] <= 4 { F_CATCH } else { F_READY }, facing(s, p.chase_p), 0.30)
+            send_after(mut p.men[i], s, clamp(far / 1.5, 3.2, 5.6), if p.job[i] <= 4 { F_CATCH } else { F_READY }, facing(s, p.chase_p), if p.job[i] == J_BACKUP && p.patient != 0 { 0.50 } else { 0.30 })
         } else { turn_to(mut p.men[i], facing(p.men[i].at, p.chase_p), 4.0) }
     }
 }
@@ -698,7 +708,7 @@ pub fn off_the_pitch(mut p: Play) {
         if i.to_u32() == p.me_man || i == CATCHER || i == PITCHER { continue }
         let s = if i == CENTER && (p.behind != 2 || p.taker != 0) { v3(0.0, 0.0, -44.0) } else if p.job[i] == J_NONE { p.men[i].at } else { job_spot(p, i) }
         let far_ = gap(s, p.men[i].at)
-        if far_ > 0.3 { send_after(mut p.men[i], s, clamp(far_ / 1.25, 3.2, 5.6), if p.job[i] <= 4 || i == SECOND { F_CATCH } else { F_READY }, facing(s, p.chase_p), 0.10) }
+        if far_ > 0.3 { send_after(mut p.men[i], s, clamp(far_ / 1.25, 3.2, 5.6), if p.job[i] <= 4 || i == SECOND { F_CATCH } else { F_READY }, facing(s, p.chase_p), if p.job[i] == J_BACKUP && p.patient != 0 { 0.40 } else { 0.10 }) }
     }
     // the pitcher gets out of the way of the throw, on the first-base side
     send_after(mut p.men[PITCHER], v3(2.5, 0.0, -13.4), 3.4, F_READY, facing(v3(2.5, 0.0, -13.4), bag(3)), 0.15)
@@ -821,6 +831,8 @@ pub fn plays(p: Play, man: u64, ready: f32, mut out: [f32; 5]) {
             else if forced(p, i) && r.base + 1 == b.to_u32() { m = p.t + run_time(r, b.to_u32()) - ball }
             else if (r.act == H_GO || r.act == H_SLIDE) && r.base + 1 == b.to_u32() { m = p.t + run_time(r, b.to_u32()) - ball - TAG }
             else if r.act == H_GO && r.goal >= b.to_u32() && r.base < b.to_u32() { m = std.f32.min(0.6, p.t + run_time(r, b.to_u32()) - ball - TAG) }
+            // the one creeping off is watching the ball: he is back before it gets there
+            else if p.wander == i.to_u32() && i != 0 && p.wander != 0 && r.act != H_GO { }
             else if (r.act == H_BACK || r.act == H_HOLD || r.act == H_HALF) && r.base == b.to_u32() && r.s - r.base.to_f32() * PATH > 5.0 { m = p.t + back_time(r) + 0.15 - ball - TAG }
             out[b] = std.f32.max(out[b], m)
         }
@@ -1150,6 +1162,7 @@ fn run_ball(mut p: Play, h: Hit) {
     }
     if p.t < p.t1 { return }
     let ready = c != NOBODY && (if wild_ { gap(p.men[c.to_u64()].at, p.tb) < REACH } else { gap(p.men[c.to_u64()].at, bag(p.to_base)) < 1.75 })
+    if ready && !mitt_up(p, c) { ready = false; p.dropped = 1 }
     let backs = p.behind != 0 && p.throws == 1 && p.to_base == p.behind
     if backs { p.past_t = p.t }
     if !ready || p.away != 0 && p.throws == 1 && (p.to_base == p.cut_to || backs) {
@@ -1181,6 +1194,9 @@ fn run_ball(mut p: Play, h: Hit) {
     if p.men[w].pace > 0.0 { p.men[w].pace = 0.0 }
     if p.men[w].now != G_STRETCH.to_f32() { strike(mut p.men[w], F_CATCH.to_f32(), 0.12) }
 }
+
+/// Whether `c` has his glove up for the ball. Only the player has to do it himself.
+pub fn mitt_up(p: Play, c: u32) -> bool { p.mitt == 0 || c != p.me_man || p.mitt_t > -1.0 && p.t - p.mitt_t <= p.mitt_w }
 
 /// The throw reaches the cutoff man. True if he cuts it.
 fn meets_cut(mut p: Play) -> bool {

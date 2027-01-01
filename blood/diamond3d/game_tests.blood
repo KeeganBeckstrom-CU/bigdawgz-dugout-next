@@ -7,13 +7,13 @@ fn blank() -> Game {
         reach_n: 0.0, want: 0, threw: 0, threw_t: 0.0, best: 0, worths: [0.0; 5], spare: [0.0; 5], threw2: 0, best2: 0, hop: 0, how: 0, off: 0.0, had: 0, bobbled: 0, 
         missed: 0, my_job: 0, there_t: 0.0, moved_t: 0.0, spot_x: 0.0, spot_z: 0.0, spot_on: 0, go_t: 0.0, first_act: 0, early: 0, slid_from: 0.0, coach: 0, sign_t: 0.0, 
         why: 0, ok: 0, answer: 0, called_t: 0.0, auto: 0, streak: 0, best_streak: 0, sum_t: 0.0, sum_n: 0, their_spd: 0.0, their_arm: 0.0, eye: V3 { x: 0.0, y: 0.0, 
-        z: 0.0 }, look: V3 { x: 0.0, y: 0.0, z: 0.0 }, fov: 0.0, cut: 0, hand_x: 0.0, show: 0, focus: 0, press: 0, throws_left: 0, cut_best: 0, par_deep: 0.0, par_spare: 0.0, par_past: 0.0, par_back: V3 { x: 0.0, y: 0.0, z: 0.0 }, par_sum: 0.0, par_at: 0, vals: [0.0; 5], rule: 0, mid: V3 { x: 0.0, y: 0.0, z: 0.0 }, tilt: 0.0, lift: 0.0, flow: 0, frame: 0, f_mask: 0, f_outs: 0, f_spot: 0, f_runs: 0, f_total: 0, f_clean: 0, n_mask: 0, n_outs: 0, n_spot: 0, n_runs: 0, n_end: 0, f_last: 0, dirt: 0, block: 0, block_t: 0.0, blocked: 0, broke: 0, keep: 0, sneak: 0.0, empty: 0, kept: 0, kept_t: 0.0, far_off: 0.0, halts: 0.0, back_at: 0.0, tag_at: 0.0, duo: 0, duo_mine: 0, said: 0, said_t: 0.0, heard: 0, bump: 0, duo_set: 0, h: Hit { first: 0.0, stop: 0.0, speed: 0.0, up: 0.0, az: 0.0, bad_at: 0.0, 
+        z: 0.0 }, look: V3 { x: 0.0, y: 0.0, z: 0.0 }, fov: 0.0, cut: 0, hand_x: 0.0, show: 0, focus: 0, press: 0, throws_left: 0, cut_best: 0, par_deep: 0.0, par_spare: 0.0, par_past: 0.0, par_back: V3 { x: 0.0, y: 0.0, z: 0.0 }, par_sum: 0.0, par_at: 0, vals: [0.0; 5], rule: 0, mid: V3 { x: 0.0, y: 0.0, z: 0.0 }, tilt: 0.0, lift: 0.0, flow: 0, frame: 0, f_mask: 0, f_outs: 0, f_spot: 0, f_runs: 0, f_total: 0, f_clean: 0, n_mask: 0, n_outs: 0, n_spot: 0, n_runs: 0, n_end: 0, f_last: 0, gaze: 0, gaze_t: 0.0, gaze_on: 0, turn: 4.2, seek: 0, seek_t: 0.0, seek_on: 0, dirt: 0, block: 0, block_t: 0.0, blocked: 0, broke: 0, keep: 0, sneak: 0.0, empty: 0, kept: 0, kept_t: 0.0, far_off: 0.0, halts: 0.0, back_at: 0.0, tag_at: 0.0, duo: 0, duo_mine: 0, said: 0, said_t: 0.0, heard: 0, bump: 0, duo_set: 0, h: Hit { first: 0.0, stop: 0.0, speed: 0.0, up: 0.0, az: 0.0, bad_at: 0.0, 
         path: [V3 { x: 0.0, y: 0.0, z: 0.0 }; 600] }, p: Play { t: 0.0, outs: 0, made: 0, runs: 0, third: 0, infield_in: 0, run: [Runner { on: 0, start: 0, base: 0, 
         goal: 0, act: 0, slid: 0, must_tag: 0, how: 0, s: 0.0, v: 0.0, lead: 0.0, act_t: 0.0, touch: 0.0, over: 0.0, swing: 0.0, top: 0.0, react: 0.0, out_t: 0.0, slide_from: 0.0, 
         slide_v: 0.0, margin: 0.0 }; 4], job: [0; 9], me_man: 0, mind: 0, me_run: 0, state: 0, ball: V3 { x: 0.0, y: 0.0, z: 0.0 }, holder: 0, held_t: 0.0, chaser: 0, 
         chase_t: 0.0, chase_p: V3 { x: 0.0, y: 0.0, z: 0.0 }, chase_air: 0, due: 0, caught: 0, posed: 0, rel_t: 0.0, rel_base: 0, rel_to: 0, rel_v: 0.0, ta: V3 { x: 0.0, 
         y: 0.0, z: 0.0 }, tb: V3 { x: 0.0, y: 0.0, z: 0.0 }, t0: 0.0, t1: 0.0, to_base: 0, boot: 0, infly: 0, k3: 0, wild: 0, away: 0, arm: 0.0, think: 0.0, transfer: 0.0, over: 0, over_t: 0.0, thrown: [0; 4], 
-        throws: 0, cut_to: 0, relay: 0, cut_man: 0, cut_plan: 0, cut_done: 0, cut_off: 0.0, loft: 0.0, trail: 0, trail_i: 0, high: 0, nerve: 0.0, aim_to: 0, bold: 0, hasty: 0, call_who: 0, call_at: 0, bunt: 0, steal: 0, jump: 0.0, moving: 0, behind: 0, wide: 0, dare: 0, taker: 0, up_line: 0, stray: 0, stray_by: 0.0, past_t: 0.0, wander: 0, side: 0, side_i: 0, veer: 0.0, looked: 0, cut_far: 0.0, cut_t: 0.0, pickle: 0, pk_men: [0; 2], pk_early: 0.0, pk_dir: 0.0, pk_seen: 0.0, pk_gap: 0.0, pk_right: 0.0, pk_drop: 0.0, pk_luck: 0, events: 0, log: [0; 8], quiet: 0, men: [Man { on: 0, lefty: 0, at: V3 { x: 0.0, y: 0.0, z: 0.0 }, yaw: 0.0, yaw_to: 0.0, spin: 0.0, big: 0.0, 
+        throws: 0, cut_to: 0, relay: 0, cut_man: 0, cut_plan: 0, cut_done: 0, cut_off: 0.0, loft: 0.0, trail: 0, trail_i: 0, high: 0, nerve: 0.0, aim_to: 0, bold: 0, hasty: 0, call_who: 0, call_at: 0, bunt: 0, steal: 0, jump: 0.0, moving: 0, behind: 0, wide: 0, dare: 0, taker: 0, up_line: 0, stray: 0, stray_by: 0.0, past_t: 0.0, wander: 0, side: 0, side_i: 0, veer: 0.0, looked: 0, mitt: 0, mitt_t: -9.0, mitt_w: 1.0, dropped: 0, patient: 0, cut_far: 0.0, cut_t: 0.0, pickle: 0, pk_men: [0; 2], pk_early: 0.0, pk_dir: 0.0, pk_seen: 0.0, pk_gap: 0.0, pk_right: 0.0, pk_drop: 0.0, pk_luck: 0, events: 0, log: [0; 8], quiet: 0, men: [Man { on: 0, lefty: 0, at: V3 { x: 0.0, y: 0.0, z: 0.0 }, yaw: 0.0, yaw_to: 0.0, spin: 0.0, big: 0.0, 
         now: 0.0, was: 0.0, fade: 0.0, fade_time: 0.0, rate: 0.0, stop: 0.0, to: V3 { x: 0.0, y: 0.0, z: 0.0 }, pace: 0.0, wait: 0.0, then: 0.0, then_yaw: 0.0, 
         head: 0.0, head_to: 0.0, slip: V3 { x: 0.0, y: 0.0, z: 0.0 }, slip_k: 1.0, slip_time: 0.2, hand: V3 { x: 0.0, y: 0.0, z: 0.0 }, glove: V3 { x: 0.0, y: 0.0, z: 0.0 }, eyes: V3 { x: 0.0, y: 0.0, z: 0.0 } }; 15] } }
 }
@@ -1494,10 +1494,14 @@ test "no play in the field is a race nobody can win" {
     }
 }
 
-test "a quick runner gets out of most rundowns, and the easier levels are easier" {
-    assert(wins_at(BASES, B_PICKLE, 1, 1, 200) >= 6)
-    assert(wins_at(BASES, B_PICKLE, 3, 1, 200) >= 5)
-    assert(wins_at(BASES, B_PICKLE, 1, 3, 450) >= wins_at(BASES, B_PICKLE, 3, 3, 450))
+test "no rundowns in either game: they get one of their own" {
+    let g = blank()
+    for mode in 1..3 {
+        for seed in 0..600 {
+            start(mut g, mode.to_u32(), (seed % 4).to_u32(), 9, 2, 0, seed.to_u32() * 91 + 5)
+            assert(g.p.pickle == 0)
+        }
+    }
 }
 
 test "a left-handed fielder reaches across with the other hand, and gets the same outs" {
@@ -1908,4 +1912,116 @@ fn first_only(level: u32, seed: u32) -> u32 {
 
 test "from home, always stopping at first is not a safe bet" {
     for l in 0..4 { assert first_only(l.to_u32(), (l * 977 + 4242).to_u32()) < 57 }
+}
+
+/// Plays a covering job, tapping for the throw `soon` seconds before it gets there. Gives plays with a throw to him, catches, and ones that got by.
+fn covers(lv: u32, spot: u32, soon: f32) -> (u32, u32, u32) {
+    let g = blank()
+    g.their_spd = 70.0
+    g.their_arm = 70.0
+    let n: u32 = 0
+    let caught: u32 = 0
+    let missed: u32 = 0
+    for seed in 1..200 {
+        if n == 8 { break }
+        start(mut g, GLOVE, lv, spot, 2, 0, seed.to_u32() * 137 + 11)
+        // the first one on Easy is always a plain one
+        g.rep = 1
+        begin(mut g)
+        if g.lesson != L_COVER { continue }
+        ready(mut g)
+        let came = false
+        let i: u32 = 0
+        while i < 1600 && g.phase < CALL {
+            i += 1
+            // to his spot, and no catching until it is time
+            let at = g.p.men[g.spot.to_u64()].at
+            let d = v3(g.spot_x - at.x, 0.0, g.spot_z - at.z)
+            let k = std.f32.min(1.0, size(d) * 1.4) / std.f32.max(size(d), 0.01)
+            g.stick_x = if g.spot_on != 0 { d.x * k } else { 0.0 }
+            g.stick_z = if g.spot_on != 0 { d.z * k } else { 0.0 }
+            if can_catch(g) {
+                came = true
+                if soon >= 0.0 && g.p.t1 - g.p.t <= soon && g.p.mitt_t < -1.0 { catch_it(mut g, 0.0) }
+            }
+            step(mut g, 1.0 / 60.0)
+        }
+        if !came { continue }
+        n += 1
+        if g.had != 0 { caught += 1 }
+        if g.why == F_NO_CATCH { missed += 1; assert(g.ok == 0) }
+    }
+    (n, caught, missed)
+}
+
+test "covering a bag, he has to catch the throw himself" {
+    for lv in 0..4 {
+        for s in 2..6 {
+            let (n, caught, _m) = covers(lv.to_u32(), s.to_u32(), 0.25)
+            assert(n >= 4)
+            assert(caught + 1 >= n)
+            let (n2, caught2, missed2) = covers(lv.to_u32(), s.to_u32(), -1.0)
+            assert(caught2 == 0)
+            assert(missed2 + 2 >= n2)
+        }
+    }
+    // much too soon, his glove is down again
+    let (_n, caught3, _m3) = covers(3, 2, 0.75)
+    assert(caught3 == 0)
+}
+
+test "he can look at a runner before the pitch, and the picture is back in time" {
+    let g = blank()
+    let n: u32 = 0
+    for seed in 1..80 {
+        start(mut g, GLOVE, 1, 4, 2, 0, seed.to_u32() * 137 + 11)
+        if g.mask != 2 || g.lesson == L_TAKE { continue }
+        ready(mut g)
+        for _i in 0..12 { step(mut g, 1.0 / 60.0); aim_eyes(mut g, 1.0 / 60.0, 0.46) }
+        assert(can_peek(g) == 2)
+        look_at(mut g, 1)
+        for _i in 0..26 { step(mut g, 1.0 / 60.0); aim_eyes(mut g, 1.0 / 60.0, 0.46) }
+        let at = g.p.men[SHORT].at
+        let him = unit(flat(less(g.p.men[HITTER + 2].at, at)))
+        assert(dot(unit(flat(less(g.look, g.eye))), him) > 0.93)
+        // he never lets go of the button
+        while g.phase == WIND { step(mut g, 1.0 / 60.0); aim_eyes(mut g, 1.0 / 60.0, 0.46) }
+        assert(dot(unit(flat(less(g.look, g.eye))), unit(flat(less(v3(0.0, 0.0, 0.0), at)))) > 0.93)
+        n += 1
+    }
+    assert(n >= 3)
+}
+
+test "looking a runner back shows him, and there is still time for the out" {
+    let g = blank()
+    g.their_spd = 70.0
+    g.their_arm = 70.0
+    for lv in 0..4 {
+        let n: u32 = 0
+        let good: u32 = 0
+        for seed in 1..400 {
+            if n == 6 { break }
+            start(mut g, GLOVE, lv.to_u32(), 4, 2, 0, seed.to_u32() * 137 + 11)
+            // the first one on Easy is always a plain one
+            g.rep = 1
+            begin(mut g)
+            if g.lesson != L_LOOK { continue }
+            n += 1
+            g.auto = 200
+            ready(mut g)
+            let seen = false
+            let i: u32 = 0
+            while i < 1600 && g.phase < CALL {
+                i += 1
+                step(mut g, 1.0 / 60.0)
+                aim_eyes(mut g, 1.0 / 60.0, 0.46)
+                if g.gaze_t > 0.0 && dot(unit(flat(less(g.look, g.eye))), unit(flat(less(g.p.men[HITTER + g.gaze.to_u64()].at, g.p.men[SHORT].at)))) > 0.95 { seen = true }
+            }
+            assert(seen)
+            good += g.ok
+        }
+        assert(n >= 4)
+        assert(good + 1 >= n)
+        g.auto = 0
+    }
 }
