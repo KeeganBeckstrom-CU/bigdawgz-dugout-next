@@ -55,6 +55,7 @@ body.d3on{overflow:hidden;height:100%}html:has(body.d3on){overflow:hidden;height
 .d3back{position:absolute;left:10px;top:calc(env(safe-area-inset-top) + var(--dn,0px) + 10px)}
 .d3m h1{margin:0 0 auto;padding-top:48px;text-align:center;font-weight:800;font-style:italic;font-size:clamp(58px,18vw,118px);line-height:.86;letter-spacing:-.015em;max-width:7em;text-shadow:0 4px 0 rgba(30,8,60,.8),0 10px 40px rgba(0,0,0,.6)}
 .d3m h1 small{display:block;font-size:.34em;font-style:normal;font-weight:700;letter-spacing:0;color:var(--ac);margin-bottom:.25em}
+.d3pz{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(8,6,20,.62)}.d3pz .d3box{text-align:center}.d3pz p{margin:6px 0 4px}
 .d3box{width:100%;max-width:420px;background:rgba(14,11,32,.92);border-radius:18px;padding:16px;margin-top:14px}
 .d3box h2{margin:0 0 10px;font-weight:800;font-style:italic;font-size:42px;line-height:.95}
 .d3box p{margin:0 0 10px;font-size:19px;color:#d6d0ea}
