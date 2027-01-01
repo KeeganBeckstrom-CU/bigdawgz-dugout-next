@@ -75,9 +75,11 @@ def flip_keys(c,t,x,z,d,feet,style='palm',G=None,follow=.5,low=0):
     if style=='palm':
         h0=hip+[0,-.10,0]-d*.20+rt*.20;h1=hip+[0,.06,0]+d*.46+rt*.13;h2=hip+[0,.40,0]+d*.52+rt*.10;o0=((W_(d*.5+np.array([0,-.8,0]))),W_(d*.9+np.array([0,.3,0])));o1=(W_(d+np.array([0,.05,0])),W_(np.array([0,1,0])+d*.25));o2=(W_(d*.7+np.array([0,.8,0])),W_(np.array([0,.6,0])-d*.7));e=(-.6,-.5,-.6)
     elif style=='dart':
-        h0=hip+[0,.10,0]-d*.02+rt*.14;h1=hip+[0,.20,0]+d*.52+rt*.06;h2=hip+[0,.26,0]+d*.58+rt*.05;o0=(W_(d+np.array([0,-.3,0])),W_(np.array([0,1,0])+d*.2));o1=(W_(d+np.array([0,.1,0])),W_(np.array([0,.8,0])+d*.35));o2=(W_(d+np.array([0,-.1,0])),W_(np.array([0,-.2,0])+d*.6+rt*-.5));e=(-1,-.1,-.4)
+        fw=np.array([0,0,1.]);   # the ball goes from the glove straight at the target, in front of him, never behind his back
+        h0=hip+[0,.20,0]+d*.08+fw*.27;h1=hip+[0,.25,0]+d*.52+fw*.13;h2=hip+[0,.29,0]+d*.58+fw*.10;o0=(W_(d+np.array([0,-.3,0])),W_(np.array([0,1,0])+d*.2));o1=(W_(d+np.array([0,.1,0])),W_(np.array([0,.8,0])+d*.35));o2=(W_(d+np.array([0,-.1,0])),W_(np.array([0,-.2,0])+d*.6+rt*-.5));e=(-1,-.1,-.4)
     else:   # backhand: elbow up, thumb down, push it across
         h0=hip+[0,.20,0]-d*.08+np.array([0,0,.26]);h1=hip+[0,.24,0]+d*.44+np.array([0,0,.20]);h2=hip+[0,.27,0]+d*.50+np.array([0,0,.16]);o0=(W_(d*.4+np.array([0,-.2,.9])),W_(d+np.array([0,0,-.1])));o1=(W_(d*.5+np.array([0,-.5,.6])),W_(d));o2=(W_(d*.8+np.array([0,-.5,.4])),W_(d*.6+np.array([0,-.8,0])));e=(-1,.6,.0)
+    if style=='dart':b2=b;b=lambda **k:b2(**{**dict(hL=W_(hip+[0,.12,0]-d*.20+np.array([0,0,.25]))),**k})   # the glove gets out of the way of the throwing hand
     if style=='back':b0=b;b=lambda **k:b0(**{**dict(yaw=yw*.12,eR=e,look=W_(np.array([hip[0],1.0,hip[2]])+d*3)),**k})
     E_=dict(eR=e) if style!='back' else {}
     if style=='palm':E_.update(hL=W_(hip+[0,-.02+low*.3,0]+d*.22-rt*.12),oL=(W_(d*.75+np.array([0,-.65,0])),W_(rt+np.array([0,.25,0])-d*.3)),eL=(.9,.1,-.5))     # glove tucked by the front hip, out of the way

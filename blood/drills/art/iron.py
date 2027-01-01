@@ -183,4 +183,5 @@ def knees(a,sides,gear=False):
             M[i]=np.array(m)
         root=a.root.copy();root[:,1]-=tot;q=like(a,R.from_matrix(M.reshape(-1,3,3)).as_quat().reshape(a.n,24,4));q.root=root;P,M=q.fk();M=M.copy()
     print('   knees down: %.0f mm at most, %.0f mm left'%(1000*tot.max(),1000*np.median((D*Wt).sum(0)[Wt.max(0)>.9]/np.maximum(Wt.sum(0)[Wt.max(0)>.9],1)) if (Wt.max(0)>.9).any() else -1),'hands moved %.0f mm'%(1000*max(np.linalg.norm(P[:,BI('hand'+s)]-P0_[:,BI('hand'+s)],axis=1).max() for s in 'LR')),flush=True)
+    if getattr(q,'free',0):from clear import belly;q=belly(q,pad=.03,front=True,arms=q.free)   # his empty hand: lowering him can press it back into the shirt
     return q
