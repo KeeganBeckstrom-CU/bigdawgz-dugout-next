@@ -8,6 +8,9 @@
   function forced(s) { for (var i = 1; i < s.base; i++) if (!on(s.mask, i)) return false; return true; } // a walk pushes him up
   function one(a, rnd) { return a[Math.min(a.length - 1, Math.floor(rnd() * a.length))]; }
 
+  /* so the right answer isn't always in the same spot. Lists with an order of their own, like the bases, keep it */
+  function mix(a, rnd) { if (a === YES || /^(None|Nothing|First|Second|Third|.*tay at first|.*tays at first)$/.test(a[0][1])) return a; var k = Math.floor(rnd() * a.length) % a.length; return a.slice(k).concat(a.slice(0, k)); }
+
   var ASK = {
     delayed: function (s, rnd) { // go if he lobs it
       if (s.base !== 1 || on(s.mask, 2)) return;
@@ -110,7 +113,7 @@
       var k = T.splice(Math.floor(rnd() * T.length), 1)[0];
       for (var i = 0; i < 90; i++) {
         var b = base || 1 + Math.floor(rnd() * 3), m = 1 << (b - 1); for (var j = 1; j < 4; j++) if (j !== b && rnd() < .3) m |= 1 << (j - 1);
-        var s = { base: b, mask: m, outs: Math.floor(rnd() * 3), balls: Math.floor(rnd() * 4), strikes: Math.floor(rnd() * 3) }, q = ASK[k](s, rnd); if (q) { if (q.opts.length === 2 && q.opts !== YES && k !== 'hitby' && rnd() < .5) q.opts = [q.opts[1], q.opts[0]]; for (var z in q) s[z] = q[z]; s.topic = k; return s; }
+        var s = { base: b, mask: m, outs: Math.floor(rnd() * 3), balls: Math.floor(rnd() * 4), strikes: Math.floor(rnd() * 3) }, q = ASK[k](s, rnd); if (q) { q.opts = mix(q.opts, rnd); for (var z in q) s[z] = q[z]; s.topic = k; return s; }
       }
     }
     return lately.length ? ask(base, rnd, []) : null;
