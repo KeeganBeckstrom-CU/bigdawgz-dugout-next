@@ -51,6 +51,7 @@ pub fn aim_camera(mut g: Game, real: f32, aspect: f32) {
         let see = if g.caught == 1 { add(if g.held_for > TO_THROW { g.ball } else { g.at }, v3(0.0, 0.3, 0.0)) } else if g.plan == 3 { g.ball } else { mix(g.ball, g.at, 0.35 * ease(0.3, g.when, g.t)) }
         // the card covers the bottom half, so he moves to the top one
         if g.phase == REPORT { see.y -= 0.24 * size(less(see, g.eye)) }
+        if g.phase != REPORT && aspect < 1.0 { see.y -= (if deep > 45.0 { 0.16 } else { 0.06 }) * size(less(see, g.eye)) }
         toward(mut g.look, see, 1.0 - std.f32.exp(0.0 - real * (if g.caught == 1 { 7.0 } else { 12.0 }) * quick))
         let tight: f32 = if r > 45.0 { 0.78 } else { 0.92 }
         g.fov += ((1.1 + (tight - 1.1) * k) * wide - g.fov) * (1.0 - std.f32.exp(0.0 - real * 3.0 * quick))
@@ -68,7 +69,13 @@ pub fn aim_camera(mut g: Game, real: f32, aspect: f32) {
         let want = mix(e0, spot, k)
         let s = 1.0 - std.f32.exp(0.0 - real * if g.fast != 0 { 45.0 } else { 7.0 })
         toward(mut g.eye, want, s)
-        toward(mut g.look, g.ball, 1.0 - std.f32.exp(0.0 - real * if g.fast != 0 { 60.0 } else { 13.0 }))
+        // keep the man under it in the picture too, above the card with the swing on it
+        let see = g.ball
+        if in_air {
+            see = mix(g.ball, g.at, 0.45 * ease(0.3 * g.when, 0.85 * g.when, g.t))
+            if aspect < 1.0 { see.y -= 0.16 * size(less(see, g.eye)) * ease(0.2, 1.2, g.t) }
+        }
+        toward(mut g.look, see, 1.0 - std.f32.exp(0.0 - real * if g.fast != 0 { 60.0 } else { 13.0 }))
         g.fov += ((1.12 - 0.10 * k) * wide - g.fov) * (1.0 - std.f32.exp(0.0 - real * 3.0))
         return
     }
