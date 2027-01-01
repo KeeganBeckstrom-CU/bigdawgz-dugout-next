@@ -189,7 +189,7 @@ fn write_hud(g: Game, mut out: [f32]) {
         p.events.to_f32(), p.log[0].to_f32(), p.log[1].to_f32(), p.log[2].to_f32(), p.log[3].to_f32(), p.log[4].to_f32(), p.log[5].to_f32(), p.log[6].to_f32(), p.log[7].to_f32(),
         d.x, d.z, g.h.speed * 2.23694, p.state.to_f32(), p.holder.to_f32(), flag(holds && p.rel_t <= 0.0 && p.over == 0), g.want.to_f32(), g.bobbled.to_f32(), g.missed.to_f32(), g.there_t, g.moved_t, p.throws.to_f32(),
         p.thrown[0].to_f32(), p.thrown[1].to_f32(), p.held_t, flag(up_there), g.dive_t, p.ball.x, p.ball.z, p.ball.y, p.caught.to_f32(), g.answer.to_f32(), flag(wants_go(g)), g.h.up,
-        p.third.to_f32(), p.over.to_f32(), p.chase_t, g.t, size(flat(p.chase_p)) * FEET, g.show.to_f32(), p.call_who.to_f32(), p.call_at.to_f32(), p.cut_to.to_f32(), g.cut_best.to_f32(), p.cut_done.to_f32(), p.cut_off * FEET, g.lift, g.spot_x, g.spot_z, g.rule.to_f32(),
+        p.third.to_f32(), p.over.to_f32(), p.chase_t, g.t, size(flat(p.chase_p)) * FEET, g.show.to_f32(), p.call_who.to_f32(), p.call_at.to_f32(), p.cut_to.to_f32(), (if g.mode == BASES { p.high } else { g.cut_best }).to_f32(), p.cut_done.to_f32(), p.cut_off * FEET, g.lift, g.spot_x, g.spot_z, g.rule.to_f32(),
         p.pickle.to_f32(), p.pk_gap * FEET, p.pk_right * FEET, flag(p.pickle != 0 && p.pk_dir > 0.0), p.infly.to_f32(), p.k3.to_f32(),
         g.flow.to_f32(), g.frame.to_f32(), g.f_runs.to_f32(), g.f_total.to_f32(), g.f_clean.to_f32(), g.n_mask.to_f32(), g.n_outs.to_f32(), g.n_spot.to_f32(), g.n_runs.to_f32(), g.n_end.to_f32(),
     ]

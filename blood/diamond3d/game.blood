@@ -296,6 +296,8 @@ fn set_field(mut g: Game, outs: u32, close: bool) {
     p.bold = 0
     p.bunt = 0
     p.steal = 0
+    p.trail = 0
+    p.high = 0
     p.infly = 0
     p.k3 = 0
     p.wild = 0
@@ -1052,6 +1054,8 @@ pub const B_CORNERS: u32 = 52
 pub const B_PICKLE: u32 = 53
 pub const B_INFLY: u32 = 54
 pub const B_STRIKE3: u32 = 25
+/// They throw home behind the man ahead of him, and he can take a base on the throw.
+pub const B_THROW: u32 = 33
 /// What he did about a third strike that got away: never ran, ran when he was already out, or knew he was out.
 pub const R_STOOD: u32 = 37
 pub const R_NO_USE: u32 = 38
@@ -1074,15 +1078,55 @@ fn strike3_scene(mut g: Game, mut r: u32) {
     }
 }
 
+/// A hit with a man on second, and the throw goes home. Over the cutoff man's head, the runner behind him takes a base.
+/// Down where it can be cut, going is an out.
+fn throw_scene(mut g: Game, mut r: u32, outs: u32) -> bool {
+    let b = g.spot
+    let want = b + 2
+    g.mask = if b == 0 { 2 } else { 3 }
+    set_field(mut g, outs, false)
+    g.p.cut_to = 4
+    g.p.bold = 2
+    g.p.trail_i = b
+    g.p.high = if roll(mut r) < 0.55 { 1 } else { 0 }
+    g.p.cut_plan = want
+    for _k in 0..90 {
+        let c = roll(mut r)
+        let drop = roll(mut r) < 0.5
+        let az = if c < 0.27 { between(mut r, -0.50, -0.38) } else if c < 0.6 { between(mut r, -0.14, 0.14) } else { between(mut r, 0.38, 0.52) }
+        hit_it(mut g.h, if drop { between(mut r, 22.0, 28.0) } else { between(mut r, 26.0, 32.0) }, az, if drop { between(mut r, 0.20, 0.34) } else { between(mut r, -0.05, 0.06) }, 0, roll(mut r))
+        g.p.nerve = between(mut r, 0.6, 2.2)
+        g.p.trail = 1
+        let _run = foresee(mut g, b)
+        if g.par_caught != 0 || g.par_throw != 4 || g.par_base != (if g.p.high != 0 { want } else { want - 1 }) || !clear_cut(mut g, b) { continue }
+        if g.p.high != 0 { return true }
+        // going on that one has to be wrong
+        g.p.trail = 2
+        let _go = foresee(mut g, b)
+        let out_ = g.par_base == 0
+        g.p.trail = 1
+        let _again = foresee(mut g, b)
+        if out_ { return true }
+    }
+    g.p.cut_to = 0
+    g.p.cut_plan = 0
+    g.p.trail = 0
+    g.p.high = 0
+    g.p.bold = 0
+    g.p.nerve = 0.0
+    false
+}
+
 fn bases_scene(mut g: Game, mut r: u32) {
     let l = level_of(g.level)
     let b = g.spot
-    let hat: [u32; 16] = if b == 0 { [22, 21, 23, 25, 24, 21, 22, 23, 21, 25, 24, 23, 22, 21, 23, 22] }
-        else if b == 1 { [30, 22, 32, 31, 36, 35, 23, 30, 54, 51, 32, 24, 31, 36, 35, 53] }
+    let hat: [u32; 16] = if b == 0 { [22, 21, 23, 25, 24, 21, 33, 23, 21, 25, 24, 23, 33, 21, 23, 22] }
+        else if b == 1 { [30, 22, 32, 31, 36, 35, 23, 33, 54, 51, 32, 24, 31, 36, 35, 53] }
         else if b == 2 { [40, 41, 22, 43, 31, 30, 36, 44, 41, 35, 54, 40, 36, 24, 43, 41] }
         else { [50, 41, 43, 31, 52, 44, 30, 50, 36, 35, 41, 51, 40, 52, 53, 22] }
     let lesson = hat[((g.seed + g.rep * 5) % 16).to_u64()]
     if g.focus != 0 && (g.seed + g.rep * 3) % 5 < 2 { for k in 0..16 { if hat[k] == g.focus { lesson = g.focus } } }
+    if g.quick != 0 && lesson == B_THROW { lesson = B_SINGLE }
     if g.quick != 0 && lesson == B_CORNERS { lesson = B_FRONT }
     if g.quick != 0 && lesson == B_PICKLE { lesson = if b == 1 { B_FORCE } else { B_BEHIND } }
     if g.quick != 0 && b == 0 { lesson = if lesson == B_RUN_OUT || lesson == B_STRIKE3 { B_SINGLE } else { lesson } }
@@ -1097,6 +1141,11 @@ fn bases_scene(mut g: Game, mut r: u32) {
     if g.flow != 0 { outs = g.f_outs }
     if lesson == B_PICKLE { return pickle_scene(mut g, mut r, outs) }
     if lesson == B_STRIKE3 { return strike3_scene(mut g, mut r) }
+    if lesson == B_THROW {
+        if throw_scene(mut g, mut r, outs) { return }
+        lesson = B_SINGLE
+        g.lesson = lesson
+    }
     let u = roll(mut r)
     g.mask = if b == 0 { 0 } else if b == 1 { if u < 0.75 { 1 } else { 5 } } else if b == 2 { if lesson == B_FORCE { if u < 0.75 { 3 } else { 7 } } else if lesson == B_BEHIND || lesson == B_FRONT || u < 0.65 { 2 } else { 3 } } else if lesson == B_FORCE { 7 } else { if u < 0.7 || lesson == B_INFIELD_IN || lesson == B_FRONT { 4 } else { 5 } }
     if g.flow != 0 { g.mask = g.f_mask }
@@ -1226,7 +1275,7 @@ fn fits(g: Game, lesson: u32) -> bool {
     let (a, b, c) = (has(m, 1), has(m, 2), has(m, 3))
     let me = g.spot.to_u64()
     if g.mode == BASES {
-        if lesson == B_STRIKE3 || lesson == B_PICKLE { return false }
+        if lesson == B_STRIKE3 || lesson == B_PICKLE || lesson == B_THROW { return false }
         if g.spot == 0 { return true }
         if two { return lesson == B_TWO_OUT || lesson == B_SINGLE || lesson == B_GAP }
         if lesson == B_TWO_OUT { return false }
@@ -1862,6 +1911,11 @@ fn run_coach(mut g: Game) {
             if g.coach == 1 && spare > 0.05 { sign = 1 }
         }
         if sign != 1 && left < 10.0 && r.goal == next && r.goal > 1 { sign = if ball_due(g.p, r.goal) - g.p.t < 1.6 { 3 } else { 2 } }
+    }
+    if g.p.trail != 0 && r.on == 1 && r.goal <= g.spot + 2 && (r.base == g.spot || r.base == g.spot + 1) && r.act != H_SLIDE && !(r.act == H_GO && r.goal == g.spot + 2) {
+        // he points at the throw: on the easier levels he says what it means, on the others it's up to the runner
+        let seen = g.p.throws > 0 && g.p.t > g.p.t0 + 0.30
+        sign = if g.level > 1 { 0 } else if seen && g.p.high != 0 && g.p.state == B_AIR && g.p.throws == 1 { 1 } else if seen { 2 } else { 0 }
     }
     if g.p.caught != 0 && r.must_tag != 0 { sign = 4 }
     if sign == g.coach { return }
