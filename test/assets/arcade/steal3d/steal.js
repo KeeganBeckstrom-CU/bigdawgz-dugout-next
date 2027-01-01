@@ -66,7 +66,8 @@
     el.innerHTML = '<canvas class="d3c" aria-label="Steal or Stay. You are on base, looking at the pitcher."></canvas><div class="d3h"></div><div class="d3m"></div>'; el.style.setProperty('--on', B.ink(look.ta)); el.style.setProperty('--ot', B.ink(look.tp));
     document.body.appendChild(el); document.body.classList.add('d3on'); if (/Test copy/.test(document.body.textContent)) el.style.setProperty('--dn', '16px');
     var cv = el.querySelector('canvas'), hud = el.querySelector('.d3h'), menu = el.querySelector('.d3m'), draw = null, snd = B.Audio(api.S), raf = 0, gone = false, logo = null, H = null, seen = 0, playing = false, mode = null, lob = null, foe = null, clubId = '', ui = {};
-    function hush() { if (document.hidden) snd.hush(); }
+    var stage = B.Stage(cv, el, { stop: function () { cancelAnimationFrame(raf); snd.hush(); }, go: function () { if (gone || !draw) return; prev = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); }, playing: function () { return playing; }, sorry: function (e) { if (gone) return; cancelAnimationFrame(raf); playing = false; draw = null; sorry(e); } });
+    function hush() { if (!document.hidden) return; snd.hush(); if (playing && draw && !el.dataset.fixed) stage.pause(); }
     document.addEventListener('visibilitychange', hush);
     function leave() { if (gone) return; gone = true; document.removeEventListener('visibilitychange', hush); window.removeEventListener('keydown', keys); window.removeEventListener('resize', size); cancelAnimationFrame(raf); if (lob) lob.close(); snd.stop(); if (draw) draw.end(); el.remove(); document.body.classList.remove('d3on'); window.__s3 = null; }
     function quit() { leave(); api.levels(); }
@@ -141,6 +142,7 @@
       if (navigator.vibrate && (k === 'go' || k === 'back')) try { navigator.vibrate(15); } catch (x) {}
     }
     function keys(ev) {
+      if (stage.up) return;
       if (!playing || !H || ev.target.closest && ev.target.closest('button,input') && (ev.key === ' ' || ev.key === 'Enter')) return; var k = { ArrowLeft: 'back', ArrowRight: 'go', ArrowUp: 'out', ArrowDown: 'in' }[ev.key]; if (ev.repeat) return;
       if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); if (H[K.phase] === 5) return H[K.replay] ? slow() : nextRep(); if (H[K.phase] === 1) return E().s_ready(kit.game); k = H[K.cSlide] ? 'slide' : 'shuffle'; } if (k) { ev.preventDefault(); press(k); }
     }
@@ -497,7 +499,6 @@
         take: function () { if (offered) { me.signs = offered; store(me); } setup(); },
         sign0: function () { me.signs[0] = v; store(me); signs(); }, sign1: function () { me.signs[1] = v; store(me); signs(); }, sign2: function () { me.signs[2] = v; store(me); signs(); } }[d[0]]; if (does) does();
     });
-    cv.addEventListener('webglcontextlost', function (ev) { ev.preventDefault(); if (gone) return; cancelAnimationFrame(raf); playing = false; draw = null; sorry('lost'); });
 
     function go() {
       var src = !Z.logo || Z.logo === 'TEAMLOGO' ? api.IMG + 'team-logo.png' : Z.logo, loaded = B.loader(menu, look, src);
@@ -507,7 +508,7 @@
         if (gone || !api.alive(tok)) return leave(); if (draw) return; logo = r[1]; var pic = {}; art.forEach(function (n, i) { if (!r[3 + i]) throw new Error(n); pic[n] = r[3 + i]; });
         var lc = B.canvas(256, 256); if (logo) { var k = 246 / Math.max(logo.width, logo.height); lc.getContext('2d').drawImage(logo, 128 - logo.width * k / 2, 128 - logo.height * k / 2, logo.width * k, logo.height * k); }
         var pics = { logo: lc, them: lc, me: B.jersey(look, no, last, lc), coach: B.jersey(look, 42, 'Coach', lc), bat: B.jersey(look, 12, 'Slugger', lc), fans: B.crowd(look, pic.fans, window.S3Park.wardrobe(look)), skin1: pic.skin1, skin2: pic.skin2, cloth: pic.cloth, bits: pic.bits, grass: pic.grass, wall: B.wall(look, logo, ['READ HIS FEET', 'GET DIRTY']), led: B.ribbon(look, ['STEAL OR STAY', look.name.toUpperCase(), 'WATCH HIS FEET', 'MAKE SOME NOISE']), sign: B.sign(look, logo), screen: B.board(look, logo, { big: 'STEAL OR STAY', sub: look.name.toUpperCase() }) }, tiny = B.canvas(4, 4); for (var i = 0; i < 6; i++) pics['man' + i] = tiny;
-        draw = new window.Derby3DDraw(cv, { assets: kit.mesh, ground: ground, shaders: window.S3Park.shaders, keep: !!window.__keep, pics: pics }); size(); field9(Math.random() < .5 ? 'rac' : 'gee'); E().s_menu(kit.game); advance(.001); // builds the picture behind the loading screen
+        draw = stage.draw({ assets: kit.mesh, ground: ground, shaders: window.S3Park.shaders, keep: !!window.__keep, pics: pics }); size(); field9(Math.random() < .5 ? 'rac' : 'gee'); E().s_menu(kit.game); advance(.001); // builds the picture behind the loading screen
         loaded(function () { if (gone || !draw) return; setup(); var T = BPToday.day('steal3'), n0 = me.n; if (T) { me.n = T.n; if (T.drill === 'game') { var b0 = me.base; me.base = 0; practice(false); me.base = b0; } else if (T.drill === 'fix') fixIt(); else if (T.drill === 'work') workOn(T.w); else if (T.drill === 'dirt') pitches(); else if (T.drill === 'knowit') knowIt(); else practice(T.drill === 'reads'); me.n = n0; } else fromLink(); prev = performance.now(); raf = requestAnimationFrame(tick);
         window.__s3 = { kit: kit, draw: draw, state: state, K: K, advance: advance, hold: function () { cancelAnimationFrame(raf); el.dataset.fixed = 1; }, auto: function (ms) { E().s_auto(kit.game, ms); }, press: press, begin: begin, get H() { return H; } }; });
       }).catch(sorry);

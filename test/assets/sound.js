@@ -7,7 +7,7 @@
     setMuted: function (m) { Sound.muted = m; store('bp-muted', m ? '1' : '0'); },
     ctx: function () {
       if (Sound.muted) return null;
-      try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); return ac; } catch (e) { return null; }
+      try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') { var w = ac.resume(); if (w && w.catch) w.catch(function () {}); } return ac; } catch (e) { return null; }
     },
     tone: function (f, d, type, v, at, f2) {
       var a = Sound.ctx(); if (!a) return;
