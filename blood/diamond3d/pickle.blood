@@ -96,6 +96,9 @@ pub fn dart(mut p: Play, man: u64) {
     play(mut p.men[man], G_FLIP.to_f32(), (G_FLIP + G_FLIP_N - 1).to_f32(), 48.0, 0.06)
 }
 
+/// How long a rundown stays fast, in seconds.
+const LONG: f32 = 14.0
+
 /// Runs a fielder at `v`, or stands him ready.
 fn jog(mut m: Man, to: V3, speed: f32, look: V3, dt: f32) {
     let far = gap(to, m.at)
@@ -168,8 +171,9 @@ pub fn pickle_tick(mut p: Play) {
             if p.rel_t > 0.0 { continue }
             // right at him, as hard as he can go
             let to = add(him, times(unit(flat(less(him, p.men[m].at))), 0.4))
-            jog(mut p.men[m], to, 5.0, him, dt)
-            if m.to_u32() != p.mind && p.t > p.held_t + 0.22 && now_(p, std.f32.max(0.3, p.pk_early - p.throws.to_f32() * 0.5)) { dart(mut p, m) }
+            // nobody lasts forever: after a while they can't keep up and he gets in
+            jog(mut p.men[m], to, if p.t > LONG { 2.2 } else { 5.0 }, him, dt)
+            if m.to_u32() != p.mind && p.t < LONG && p.t > p.held_t + 0.22 && now_(p, std.f32.max(0.3, p.pk_early - p.throws.to_f32() * 0.5)) { dart(mut p, m) }
         } else if p.state == B_LOOSE && p.chaser == m.to_u32() { jog(mut p.men[m], flat(p.tb), 5.2, p.tb, dt) }
         else {
             // back to his end, and up to meet it as it comes
@@ -250,6 +254,5 @@ pub fn pickle_tick(mut p: Play) {
         if p.pickle == 3 { p.runs += 1 }
         return safe_at(mut p, i, p.pickle + 1)
     }
-    // nobody lasts forever
-    if p.t > 16.0 { safe_at(mut p, i, p.pickle) }
+    if p.t > 24.0 { safe_at(mut p, i, p.pickle) }
 }

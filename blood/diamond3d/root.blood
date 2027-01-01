@@ -135,7 +135,7 @@ pub fn d_frame(mut g: Game, dt: f32, aspect: f32, joints: [f32], roots: [f32], t
         let here = m.on != 0 && !hidden && !crowding
         let show = here && in_view(g, aspect, m.at)
         // hands are needed even out of sight: a throw starts at one and ends at another
-        if show || i < 9 { write_man(mut g.p.men[i], joints, roots, turns, mut out, O_MEN + i * 288) }
+        if show || i < 9 || i == me { write_man(mut g.p.men[i], joints, roots, turns, mut out, O_MEN + i * 288) }
         let at = O_INFO + i * 8
         let live: f32 = if i >= HITTER && i < COACH { g.p.run[i - HITTER].on.to_f32() } else { m.on.to_f32() }
         let info: [f32; 8] = [if show { 1.0 } else { 0.0 }, if i >= COACH { 2.0 } else if i >= HITTER { 0.0 } else { 1.0 }, if m.lefty != 0 { -1.0 } else { 1.0 }, m.at.x, m.at.z, size(less(m.at, g.eye)), if m.now >= BAT.to_f32() { 1.0 } else { 0.0 }, live]
@@ -176,7 +176,7 @@ fn write_bat(m: Man, bats: [f32], mut out: [f32]) {
     let (p0, q0) = bat_at(m.was, bats)
     let k = ease(0.0, 1.0, m.fade)
     let y = about_y(m.yaw)
-    write_bone(both(y, blend(q0, q1, k)), add(m.at, turn(y, times(mix(p0, p1, k), m.big))), m.big, mut out, O_BAT)
+    write_bone(both(y, blend(q0, q1, k)), add(add(m.at, slipped(m)), turn(y, times(mix(p0, p1, k), m.big))), m.big, mut out, O_BAT)
 }
 
 /// Where the bat is for a pose of the hitter's.
