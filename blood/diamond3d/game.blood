@@ -567,7 +567,7 @@ fn foresee(mut g: Game, me: u32) -> bool {
 
 /// Whether a runner a step slower would end up at the same base. If not, it is a coin flip, and no way to teach.
 /// How much slower than quick a runner can be and still have the same right answer.
-fn slack(level: u32) -> f32 { if level == 0 { 0.55 } else if level == 1 { 0.40 } else if level == 2 { 0.28 } else { 0.18 } }
+fn slack(level: u32) -> f32 { if level == 0 { 0.80 } else if level == 1 { 0.62 } else if level == 2 { 0.48 } else { 0.34 } }
 
 /// On a force he's out either way, so what counts is that he broke right away.
 pub fn prompt(level: u32) -> f32 { if level == 0 { 1.45 } else if level == 1 { 1.15 } else if level == 2 { 0.95 } else { 0.80 } }
@@ -1653,6 +1653,11 @@ fn bases_scene(mut g: Game, mut r: u32) {
         if lesson == B_FRONT { who = if b == 3 { if c < 0.6 { THIRD } else { PITCHER } } else if c < 0.6 { SHORT } else { THIRD } }
         if lesson == B_BEHIND { who = if b == 3 { if c < 0.5 { SHORT } else { SECOND } } else if c < 0.65 { SECOND } else { FIRST } }
         if lesson == B_INFIELD_IN { who = if c < 0.3 { SHORT } else if c < 0.6 { SECOND } else if c < 0.8 { THIRD } else { FIRST } }
+        // the grounder behind him that he can go on is the slow one, or the one a fielder has to move for
+        if lesson == B_BEHIND {
+            speed *= 1.0 - 0.012 * try_.to_f32()
+            side *= 1.0 + 0.06 * try_.to_f32()
+        }
         az = aim(g.p.men[who].at, side)
         if lesson == B_LINER { who = if c < 0.35 { SHORT } else if c < 0.65 { SECOND } else if c < 0.85 { THIRD } else { FIRST }; speed = between(mut r, 25.0, 30.0); up = rise(speed, size(g.p.men[who].at), between(mut r, 0.9, 1.7)); az = aim(g.p.men[who].at, side * 0.5) }
         else if lesson == B_POP || lesson == B_INFLY { if lesson == B_INFLY { who = if c < 0.4 { SHORT } else if c < 0.75 { SECOND } else if c < 0.9 { THIRD } else { FIRST } }; up = between(mut r, 1.02, 1.16); speed = pop(size(g.p.men[who].at) + side * 0.8, up); az = aim(g.p.men[who].at, luck * 5.0 - 2.5) }
