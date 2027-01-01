@@ -219,6 +219,11 @@ pub struct Play {
     pub past_t: f32,
     /// A runner nobody is forcing who creeps off his base on a grounder. He goes when the throw goes to first, unless he was looked back. 0 for nobody.
     pub wander: u32,
+    /// A throw home that pulls the catcher to one side of the plate, as the runner sees it: 1 left, 2 right, 0 neither. Who is coming, and the side
+    /// he slides to: -1 left, 1 right, 0 straight in.
+    pub side: u32,
+    pub side_i: u32,
+    pub veer: f32,
     /// 1 once the man with the ball has looked at him.
     pub looked: u32,
     /// How far in front of second the man who can cut it stands.
@@ -839,6 +844,18 @@ pub fn best_of(w: [f32; 5]) -> u32 {
 
 // ---------- the ball in play ----------
 
+/// A tag that has to reach across the plate for him takes this much longer.
+const ACROSS: f32 = 0.50
+
+/// How far to the runner's right of the plate a throw home takes the catcher.
+fn pulled(p: Play) -> f32 { if p.side == 1 { -0.95 } else if p.side == 2 { 0.95 } else { 0.0 } }
+
+/// To the right of a man running home from third.
+fn right_of_home() -> V3 { let d = way(PATH * 3.9); v3(0.0 - d.z, 0.0, d.x) }
+
+/// Whether he is sliding to the side the catcher isn't on.
+pub fn slides_away(p: Play) -> bool { p.side == 1 && p.veer > 0.0 || p.side == 2 && p.veer < 0.0 }
+
 /// Winds up and throws to `base`. `transfer` is how long until it leaves his hand.
 pub fn throw_to(mut p: Play, man: u64, base: u32, transfer: f32) {
     let c = cover_man(p, base)
@@ -898,6 +915,17 @@ fn let_go(mut p: Play) {
     p.t0 = p.t
     p.t1 = p.t + std.f32.max(far / v, 0.08)
     p.to_base = p.rel_base
+    if p.side != 0 && p.rel_base == 4 && p.rel_to != NOBODY {
+        // off line, and there just ahead of him
+        let w = p.rel_to.to_u64()
+        p.tb = add(times(right_of_home(), pulled(p)), v3(0.0, 0.85, 0.0))
+        let r = p.run[p.side_i.to_u64()]
+        let took = p.t1 - p.t
+        let want = run_time(r, 4) - TAG - 0.20
+        if r.on == 1 && r.act == H_GO { p.t1 = p.t + clamp(want, took * 0.82, took * 1.30) }
+        let to = flat(p.tb)
+        send_after(mut p.men[w], to, 3.2, F_CATCH, facing(to, p.men[m].at), std.f32.max(0.0, p.t1 - p.t - 1.0))
+    }
     p.loft = if p.cut_man != NOBODY && p.throws == 0 { if p.high != 0 { 0.075 } else { 0.016 } } else { 0.042 }
     p.holder = NOBODY
     p.rel_t = 0.0
@@ -968,7 +996,7 @@ fn check_outs(mut p: Play) {
                 put_out(mut p, i, BY_DOUBLED)
                 continue
             }
-            if since < TAG { continue }
+            if since < TAG + (if b == 4 && p.side != 0 && i.to_u32() == p.side_i && slides_away(p) { ACROSS } else { 0.0 }) { continue }
             if crowd == i.to_u32() && crowd != 0 && r.base == b {
                 put_out(mut p, i, BY_TAG)
                 if p.holder != p.me_man || p.me_run != NOBODY { play(mut p.men[p.holder.to_u64()], F_TAG.to_f32() + 2.0, (F_TAG + 18).to_f32(), 48.0, 0.06) }
@@ -1299,6 +1327,12 @@ pub fn run_smart(mut p: Play, h: Hit, i: u64) {
         if p.throws > 0 || p.rel_t > 0.0 { set_act(mut p, i, H_BACK, r.base) }
         return
     }
+    if p.side != 0 && i == p.side_i.to_u64() && (p.caught != 0 && r.must_tag == 0 && (r.act == H_GO || r.act == H_ON && p.t > p.held_t + 0.10) || p.caught == 0 && p.chase_air == 0) {
+        // he is being sent, and the throw says which side of the plate to take
+        if r.act != H_GO || r.goal < 4 { set_act(mut p, i, H_GO, 4); return }
+        if 4.0 * PATH - r.s < 2.9 && r.base == 3 { slide_to(mut p, i, (if p.side == 1 { 1.0 } else { -1.0 }) * (if p.dare == 4 { -1.0 } else { 1.0 })) }
+        return
+    }
     let nerve: f32 = if p.bold == 0 || p.bold.to_u64() == i { p.nerve } else { 0.0 }
     if p.trail != 0 && i == p.trail_i.to_u64() && (r.act == H_GO && r.goal == i.to_u32() + 1 || r.base == i.to_u32() + 1 && r.act != H_GO) && p.chaser.to_u64() >= LEFT && (r.act == H_GO || r.base > r.start) {
         // around the bag with his eyes on the throw: over the cutoff man's head, he takes the next one
@@ -1327,7 +1361,7 @@ pub fn run_smart(mut p: Play, h: Hit, i: u64) {
     if p.dare >= 2 && i == 2 && r.base == r.start { if p.t > (if p.dare == 2 { 0.49 } else { 1.0 }) && r.act != H_GO { set_act(mut p, 2, H_GO, 3) }; return }
     if p.t < r.react { return }
     let two = p.outs + p.made >= 2
-    if r.act == H_GO && p.moving == i.to_u32() && !two && r.base == r.start && p.state == B_BAT && p.chase_air != 0 && h.first > p.t && h.up > 0.10 {
+    if r.act == H_GO && i != 0 && p.moving == i.to_u32() && !two && r.base == r.start && p.state == B_BAT && p.chase_air != 0 && h.first > p.t && h.up > 0.10 {
         // he was stealing, he looked in, and it is going to be caught
         set_act(mut p, i, H_BACK, r.base)
         return
@@ -1419,6 +1453,12 @@ pub fn crowding(p: Play) -> u32 {
     0
 }
 
+/// Gets down to one side of the plate: -1 left, 1 right.
+pub fn slide_to(mut p: Play, i: u64, side: f32) {
+    p.veer = side
+    start_slide(mut p, i)
+}
+
 /// How everybody running looks.
 pub fn dress_runners(mut p: Play) {
     for i in 0..4 {
@@ -1435,6 +1475,8 @@ pub fn dress_runners(mut p: Play) {
             if now < R_SLIDE.to_f32() || now > (R_SLIDE + R_SLIDE_N).to_f32() { play(mut p.men[k], R_SLIDE.to_f32(), (R_SLIDE + R_SLIDE_N - 1).to_f32(), 42.0, 0.10) }
             p.men[k].yaw = along
             p.men[k].yaw_to = along
+            // past the side of the plate, reaching back for it with a hand
+            if p.side != 0 && i.to_u32() == p.side_i { p.men[k].at = add(p.men[k].at, times(v3(0.0 - d.z, 0.0, d.x), p.veer * 0.72 * ease(0.0, 0.34, r.act_t))) }
             continue
         }
         let moving = std.f32.abs(r.v) > 2.6 || (r.act == H_GO && r.on == 1) || r.over > 0.1 && r.v > 1.5
