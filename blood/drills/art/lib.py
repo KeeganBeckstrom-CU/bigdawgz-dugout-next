@@ -111,7 +111,7 @@ def whip(ks,tau=.175,slow=.20):
 def swing(height=.70,out=0.0,depth=0.0,hands='LR',barrel=None,sweet=.60,face=None):
     """a full swing: contact at SCON seconds with the ball `height` up, `out` farther from the hitter, `depth` farther toward the pitcher"""
     a=SW0;n=a.n;fr=196+np.arange(n)*120//FPS;P,M=a.fk();CT=int(round(SCON*FPS));turn=np.array([-1,1,-1.])
-    dy=np.clip((height-.70)*1.0,-.3,.3);aim=nrm(np.array([.975,-.21+dy*.9,-.02+depth*1.1]));ks=[(f,(np.array(v) if f!=340 else aim)*turn) for f,v in BATK]
+    dy=np.clip((height-.70)*1.0,-.3,.3);aim=nrm(np.array([.975,-.21+dy*.9,-.02-depth*1.1]));ks=[(f,(np.array(v) if f!=340 else aim)*turn) for f,v in BATK]
     kt=whip(ks);bd=pch(kt,np.array([k[1] for k in ks]),fr.astype(float));bd/=np.linalg.norm(bd,axis=1)[:,None];g=(P[:,BI('handL')]+P[:,BI('handR')])/2;fL=P[CT,BI('footL')]
     tip=np.array([P[CT,0,0]-.60-out,height,fL[2]+.02+depth]);want=tip-bd[CT]*sweet
     w=np.where(fr>340,np.exp(-((fr-340)/14.)**2),np.exp(-((fr-340)/11.)**2));g=g+w[:,None]*(want-g[CT])

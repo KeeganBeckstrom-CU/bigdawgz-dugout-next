@@ -8,7 +8,7 @@ def yq(d):return R.from_euler('y',d,degrees=True).as_quat()
 class Thing:
     """something that isn't a player. Its place is filled in stretch by stretch"""
     def __init__(s,kind,n,pos=None,q=None):s.kind=kind;s.n=n;s.p=np.zeros((n,3));s.q=np.tile(IDQ,(n,1));s.on=np.zeros(n);s.air=np.zeros(n,bool)
-    def at(s,pos,q=None,t0=0,t1=None):a,b=int(t0*FPS),s.n if t1 is None else int(t1*FPS)+1;s.p[a:b]=pos;s.q[a:b]=IDQ if q is None else q;s.on[a:b]=1;return s
+    def at(s,pos,q=None,t0=0,t1=None):a,b=int(round(t0*FPS)),s.n if t1 is None else int(round(t1*FPS))+1;s.p[a:b]=pos;s.q[a:b]=IDQ if q is None else q;s.on[a:b]=1;return s
     def held(s,t0,t1,act,side='R',off=None,q=None,pocket=False):
         a,b=int(round(t0*FPS)),min(s.n,int(round(t1*FPS))+1);o=(FBALL[side] if not pocket else POCKET if pocket is True else MPOCKET) if off is None else off;s.p[a:b]=act.hand(side,o)[a:b]
         m=act.fk()[1][a:b,BI('hand'+side)];s.q[a:b]=(R.from_matrix(m)*(R.from_quat(q) if q is not None else R.from_quat(GRIPQ[side]))).as_quat();s.on[a:b]=1;return s
@@ -280,8 +280,22 @@ def build(ids):
     if len(ids)<2:[one(i) for i in ids];return
     import multiprocessing as mp
     with PE(4,mp_context=mp.get_context('fork')) as ex:list(ex.map(one,ids))
+def recut(shots,things):
+    """when a ball goes straight from the glove back to the thrower for the next rep, cut to another angle there so nobody sees it blink across"""
+    from copy import copy
+    J=[]
+    for B in things:
+        if B.n<3:continue
+        d=np.linalg.norm(np.diff(B.p,axis=0),axis=1);J+=[i for i in np.where((B.on[1:]>0)&(B.on[:-1]>0)&(d>1.0))[0]]
+    o=[]
+    for s in shots:
+        t=[i for i in sorted(set(J)) if s.t0*FPS+30<i<s.t1*FPS-30]
+        if not t or s.hold or s.hold0 or s.trail:o.append(s);continue
+        for k,(a,b) in enumerate(zip([s.t0]+[(i+1)/FPS for i in t],[i/FPS for i in t]+[s.t1])):
+            c=copy(s);c.t0,c.t1=a,b;c.az=s.az+(-26 if k%2 else 0);o.append(c)
+    return o
 def one(i):
     n,d,fn=ALL[i]
-    try:k=fn();men=k.pop('men');make(i,n,men,k.pop('shots'),drill=d,**k)
+    try:k=fn();men=k.pop('men');make(i,n,men,recut(k.pop('shots'),k.get('things',[])),drill=d,**k)
     except Exception as e:
         import traceback;print(i,'FAILED',traceback.format_exc()[-330:],flush=True)

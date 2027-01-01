@@ -99,3 +99,6 @@ Also in round 7
 - Swings: `lib.whip()` times the bat so it keeps gaining speed and is fastest at the ball (before, it slowed down just ahead of contact). `lib.firm()` stops the hips a little sooner, so the front leg braces and the head stays behind the ball.
 - Review page: Approve opens the next clip, the page reopens at the first clip not reviewed, keyboard shortcuts on a computer, and the vote buttons stay at the bottom of the screen on a phone.
 - The clip clock can't run backwards on the first frame any more.
+- `Thing.at()` rounded its times down while `fly()` rounded to nearest, so a ball waiting on a tee could miss its last frame and start its flight from the floor. Both round now. `tools/motion/jump.py MODULE...` lists any ball that jumps.
+- Inside and outside tee swings: the bat was angled the wrong way at contact (`depth` in `lib.swing`). Out in front the barrel is now ahead of the hands, and deeper it trails them.
+- Partner drills with two reps: when the caught ball goes back to the thrower, `clip.recut()` cuts to another angle so nobody sees it blink across (six catching clips).
