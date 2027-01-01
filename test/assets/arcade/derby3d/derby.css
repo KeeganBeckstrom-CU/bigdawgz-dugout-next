@@ -136,3 +136,20 @@ a.d3go{display:flex;align-items:center;justify-content:center;text-decoration:no
 /* game day: how each part went */
 .tgl{margin:12px 0 0}.tgl div{display:flex;justify-content:space-between;padding:5px 2px;font-size:18px;border-bottom:1px solid rgba(255,255,255,.14)}.tgl .o{opacity:.5}.tgl dd{margin:0;font-weight:800}
 .d3m .d3box h2{text-wrap:balance}
+/* ---------- while you hit: the same scoreboard typeface as the other three 3D games. The menus keep their look ---------- */
+@font-face{font-family:Archivo;src:url(../../fonts/ui/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+.d3:not(.s3) .d3h{font-family:Archivo,"Helvetica Neue",Arial,sans-serif;font-stretch:88%;font-weight:600}
+.d3:not(.s3) .d3x{border-radius:6px;background:rgba(18,16,23,.82)}.d3:not(.s3) .d3bug{height:46px;border-radius:6px;background:rgba(18,16,23,.9)}
+.d3:not(.s3) .d3hr{align-items:center;gap:6px}.d3:not(.s3) .d3hr b{font-size:27px;line-height:46px;font-weight:750}.d3:not(.s3) .d3hr small{font-size:14px;font-weight:600}
+.d3:not(.s3) .d3who b{font-size:15.5px;font-weight:680;line-height:1.15}.d3:not(.s3) .d3who small{font-size:13.5px;font-weight:500;line-height:1.25}
+.d3:not(.s3) .d3pips.count b{font-size:25px;line-height:46px;font-weight:750}
+.d3:not(.s3) .d3call b{font-style:normal;font-weight:820;font-stretch:84%}.d3:not(.s3) .d3call small{width:fit-content;margin:6px auto 0;padding:4px 12px;border-radius:6px;background:rgba(18,16,23,.82);color:#fff;text-shadow:none;font-size:clamp(18px,5.2vw,30px)}.d3:not(.s3) .d3call.sm small{font-size:18px}
+.d3:not(.s3) .d3live b{font-size:52px;font-weight:780}.d3:not(.s3) .d3live small{font-size:18px}
+.d3:not(.s3) .d3hint{font-size:18px;line-height:1.3;font-weight:620;text-wrap:balance}
+.d3:not(.s3) .d3tell{border-radius:8px;background:rgba(18,16,23,.9)}.d3:not(.s3) .d3tell p{font-size:14px;font-weight:500}.d3:not(.s3) .d3tell p b{font-size:18px;font-weight:700;line-height:1.2}.d3:not(.s3) .d3tell .n b{font-size:24px}
+.d3:not(.s3) .d3sw{font-style:normal;font-size:25px!important;font-weight:720!important}.d3:not(.s3) .d3ff{font-size:15px!important;font-weight:650}
+.d3:not(.s3) .d3rep{background:#121017}.d3:not(.s3) .d3rep h3{font-size:24px;line-height:1.15;font-weight:780;font-stretch:92%}.d3:not(.s3) .d3rep p{font-size:17.5px;line-height:1.36;font-weight:550}.d3:not(.s3) .d3rep .s{font-size:16px}.d3:not(.s3) .d3h .d3pl ol{font-size:16px;line-height:1.45;font-weight:550}
+.d3:not(.s3) .d3h .d3go{height:56px;border-radius:6px;font-size:19px!important;font-weight:720!important}
+.d3:not(.s3) .d3now small{font-size:16px}.d3:not(.s3) .d3now b{font-style:normal;font-weight:800;font-stretch:84%;font-size:clamp(28px,9vw,52px);line-height:1}.d3:not(.s3) .d3now span{font-size:17px;font-weight:550}
+@media (orientation:landscape) and (max-height:560px){.d3:not(.s3) .d3rep h3{font-size:20px}.d3:not(.s3) .d3rep p{font-size:15.5px}.d3:not(.s3) .d3h .d3go{height:46px}.d3:not(.s3) .d3live b{font-size:38px}}
+@media (orientation:landscape) and (max-height:560px){.d3:not(.s3) .d3h.eye .d3call{left:20px;right:auto;max-width:42vw;text-align:left}.d3:not(.s3) .d3h.eye .d3call b{font-size:38px}.d3:not(.s3) .d3h.eye .d3call small{margin-left:0}}
