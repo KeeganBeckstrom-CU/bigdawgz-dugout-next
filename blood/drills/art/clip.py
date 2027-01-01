@@ -158,6 +158,7 @@ def make(id,name,men,shots,things=(),set='field',floor=None,dirt=(),chalk=(),lin
     men=[dict(m) for m in men];n=max(m['a'].n for m in men);ts=[];steps=[];t=0;cam=[];TR=[]
     for m in men:
         if m['a'].n<n:m['a']=join(m['a'],hold(m['a'],(n-m['a'].n)/FPS+.05),mix=.03)
+        from iron import iron;m['a']=iron(m['a'],hands=m['a'].bat is not None)
     # every clip runs 15 to 20 seconds: the slow-motion parts give or take the difference
     tot=sum((s.t1-s.t0)/s.speed+s.hold+s.hold0 for s in shots);sl=[s for s in shots if s.speed<.8] or shots;st=sum((s.t1-s.t0)/s.speed for s in sl);want=min(max(tot,15.4),19.6)
     if abs(want-tot)>.01:

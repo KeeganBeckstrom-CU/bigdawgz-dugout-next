@@ -47,8 +47,8 @@ def go2(t0,x0,x1=-10.5,T=2.6,v=.95):
     return runpath([(x0,-.05),(x0-1.6,-.05),(x1,0)],[0,.62,T],still=P(LDS,yaw=90,hip=(0,.63,0)),end=P(STAND,sL='relax'),v1=5.2,shape=('relax','relax'))
 @clip('r4','Run on a Ball in the Dirt')
 def r4():
-    x0=-1.7;c=1.75;sh=[K(0,lead(-1.0,-1.66)),K(.75,lead(-1.0,-1.66)),K(1.08,lead(-1.0,-2.14,hip=(-1.62,.62,-.05))),K(1.32,lead(-1.46,-2.16)),K(1.66,lead(-1.46,-2.56,hip=(-2.06,.62,-.05))),K(1.90,lead(-1.92,-2.58,hip=(-2.26,.61,-.05))),K(2.0,lead(-1.92,-2.58,hip=(-2.27,.60,-.05)))]
-    a=seq(sh,go2(0,-2.25),mix=.12);w=np.array([[2.6,.35,8.4]]);n=a.n;A,H,B=blockrep(c=c,rel=1.05,T=max(a.T,3.),z=7,out=(1.5,1.9));th=135;zc=9.6;xc=3.2
+    x0=-1.7;c=1.75;sh=[K(0,lead(-1.0,-1.66)),K(.75,lead(-1.0,-1.66)),K(1.08,lead(-1.0,-2.14,hip=(-1.62,.62,-.05))),K(1.32,lead(-1.46,-2.16)),K(1.66,lead(-1.46,-2.56,hip=(-2.06,.62,-.05))),K(1.90,lead(-1.92,-2.58,hip=(-2.26,.61,-.05))),K(2.24,lead(-1.92,-2.58,hip=(-2.30,.62,-.05)))]
+    a=seq(sh,go2(0,-2.25),mix=.36);w=np.array([[2.6,.35,8.4]]);n=a.n;A,H,B=blockrep(c=c,rel=1.05,T=max(a.T,3.),z=7,out=(1.5,1.9));th=135;zc=9.6;xc=3.2
     mv=lambda X_:X_.move(x=xc,z=zc,deg=th+55)
     A=mv(A);H=mv(H);ro=R.from_euler('y',th+55,degrees=True);B.p=ro.apply(B.p)+[xc,0,zc];B.q=(ro*R.from_quat(B.q)).as_quat();A=pad(A,n);H=pad(H,n)
     if B.n<n:

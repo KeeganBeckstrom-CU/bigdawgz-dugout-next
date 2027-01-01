@@ -74,6 +74,8 @@ class Act:
     def move(s,x=0,z=0,deg=0,y=0):
         r=R.from_euler('y',deg,degrees=True);q=(r*R.from_quat(s.Q.reshape(-1,4))).as_quat().reshape(s.Q.shape);a=Act(q,r.apply(s.root)+[x,y,z],s.shape,None if s.bat is None else (r.apply(s.bat[0])+[x,y,z],(r*R.from_quat(s.bat[1])).as_quat()),s.off);a.miss=s.miss;return a
 def depop(a):
+    from iron import iron;return iron(depop0(a))
+def depop0(a):
     """a joint in the arm that jumps in a frame or two, with calm on both sides, is a fault and not a move: share the jump out over the frames around it. Hands on a bat are left alone"""
     if a.bat is not None or a.n<30:return a
     M=R.from_quat(a.Q.reshape(-1,4)).as_matrix().reshape(-1,24,3,3);n=a.n;hit=False;L={}
@@ -142,8 +144,8 @@ def feet(T,ks,s,t):
             ld=ks[j+1]['first'] or ('L' if ((V[j]-V2[j])@dv)*(1 if s=='L' else -1)>0 else 'R')
             if ld==s:a1[j]=.54
             else:a0[j]=.46
-    v=np.clip((u-a0[i])/(a1[i]-a0[i]),0,1);e=ss(v)[:,None]*.6+(3*v*v-2*v**3)[:,None]*.4;b=V[i]*(1-e)+V[i+1]*e;lift=np.minimum(.03+.16*d,.13)*lf[i+1]*np.sin(np.pi*v)**1.2;b[:,1]+=lift
-    a=np.where(flat[:,None],b,a);pt=pt+np.where(flat,np.minimum(d*70,26)*lf[i+1]*(np.sin(np.pi*np.clip(v/.55,0,1))-.45*np.sin(np.pi*np.clip((v-.6)/.4,0,1))),0)
+    v=np.clip((u-a0[i])/(a1[i]-a0[i]),0,1);e=ss(v)[:,None]*.6+(3*v*v-2*v**3)[:,None]*.4;b=V[i]*(1-e)+V[i+1]*e;lift=np.minimum(.03+.16*d,.13)*lf[i+1]*np.maximum(np.sin(np.pi*v),0)**1.8;b[:,1]+=lift
+    a=np.where(flat[:,None],b,a);pt=pt+np.where(flat,np.minimum(d*70,26)*lf[i+1]*(np.maximum(np.sin(np.pi*np.clip(v/.55,0,1)),0)**1.5-.45*np.sin(np.pi*np.clip((v-.6)/.4,0,1))),0)
     return a,yw,pt
 def foot(p,t,h,s):
     """ankle spot and the two foot bones for a foot at p (ankle's shadow on the ground), toes turned t, heel up h (or toes up when negative)"""
@@ -355,7 +357,8 @@ def keys(*ks,life=1.,off=None,seed=0,bat=None,look=None,ball=None,smooth=0,tune=
         bt=(bp-bd*.145,q)
     a=Act(Q,RT,hands([s['sL'] for s in S],[s['sR'] for s in S],t,T),bt,off);a.miss=miss;a.mt=mt;a=depop(a)
     if tune and not bat:
-        from clear import clear;a=clear(a);CLEAR.append((round(getattr(a,'was',0),3),round(getattr(a,'now',0),3),round(getattr(a,'gave',0),3))) if hasattr(a,'was') else 0
+        from clear import clear;from iron import iron;a=clear(a);CLEAR.append((round(getattr(a,'was',0),3),round(getattr(a,'now',0),3),round(getattr(a,'gave',0),3))) if hasattr(a,'was') else 0
+        a=iron(a)
     return a
 # ---------- recorded motion ----------
 BV={'hips':'Hips','spine1':'LowerBack','spine2':'Spine','chest':'Spine1','neck':'Neck','head':'Head'}

@@ -48,7 +48,7 @@ def play(ks,c,rel,back,say,roll=.7,z=6.8,stride=.62,fl=.46,skin=1,set='field',fl
     g=A0.hand('L',POCKET)[int(round(c*FPS))].copy();g[1]=max(g[1],.037);p=face(feeder('roll',roll,T),pz or z);n=A0.n;p=pad(p,n);B=rolled(n,p,roll,c,g,ease=ease)
     lk=B.p.copy();a0=whole(np.vstack([np.repeat(lk[:1],max(0,int(round(-dt*FPS))),0),lk[max(0,int(round(dt*FPS))):]]) if dt else lk);a=throw(a0,rel,lead,.6,ramp=(.2,.3));k=int((c+.3)*FPS);a.shape[:k,3:]=a0.shape[:k,3:]
     B.held(c,c+.35,a,'L',off=POCKET);B.held(c+.35,rel-.012,a);B.swap(c+.16,c+.40,a,'L',a,'R')
-    u=roll+1.0;p=pad(join(cut(p,0,u),face(catcher_of(max(.5,c2-u+.2),max(.6,T-u+.2),1.1),pz or z),mix=.2),n);B.held(c2,T,p,'L',pocket=True);B.fly(rel-.012,c2,rps=14,spin=(-1,0,0));sp=c+.08 if sp is None else sp+dt
+    u=roll+1.0;p=pad(restep(join(cut(p,0,u),face(catcher_of(max(.5,c2-u+.35),max(.6,T-u+.35),1.1),pz or z),mix=.35),u-.35,u),n);B.held(c2,T,p,'L',pocket=True);B.fly(rel-.012,c2,rps=14,spin=(-1,0,0));sp=c+.08 if sp is None else sp+dt
     f=dict(follow=fol,room=1.25) if fol is not None else {};s0=max(0,c-1.3)
     return {**dict(men=[MAN(a,skin=skin),MAN(p,**PT)],things=[B,*things],floor=floor,set=set,shots=[S(s0,sp,secs[0],az[0],say[0],SLOW,el=el[0],who=[0],hold=.4,**f),S(sp,min(T,rel+.45),secs[1],az[1],say[1],SLOW,el=el[1],who=[0],trail=arc_(a,rel-.24,rel+.2) if arc else None,**f),S(s0,min(T,rel+.6),None,az3[0],say[2],FULL,el=el[2],who=[0],**f),S(0,min(T,c2+.4),None,az3[1],say[2],FULL,el=el[2],balls=True)]),**kw}
 OUTF=P(GDN,fL=(.10,0,.34),fR=(-.20,0,-.24),tL=6,tR=-40,pR=26,hip=(-.02,.53,.02),yaw=8,pitch=46,bend=30,hL=(.30,.09,.42),oL=((.0,-.62,1),(-.05,.85,.55)),hR=(.05,.34,.40),oR=((.4,-.1,1),(.3,-.9,-.1)))
