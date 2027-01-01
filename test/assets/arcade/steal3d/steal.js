@@ -147,7 +147,7 @@
     function keys(ev) {
       if (stage.up) return;
       if (!playing || !H || ev.target.closest && ev.target.closest('button,input') && (ev.key === ' ' || ev.key === 'Enter')) return; var k = { ArrowLeft: 'back', ArrowRight: 'go', ArrowUp: 'out', ArrowDown: 'in' }[ev.key]; if (ev.repeat) return;
-      if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); if (H[K.phase] === 5) return H[K.replay] ? slow() : nextRep(); if (H[K.phase] === 1) return E().s_ready(kit.game); k = H[K.cSlide] ? 'slide' : 'shuffle'; } if (k) { ev.preventDefault(); press(k); }
+      if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); if (H[K.phase] === 5) return H[K.replay] ? slow() : nextRep(); if (H[K.phase] === 1) return E().s_ready(kit.game); k = !H[K.cSlide] ? 'shuffle' : lv ? 'slide' : ''; } if (k) { ev.preventDefault(); press(k); }
     }
     window.addEventListener('keydown', keys); window.addEventListener('resize', size);
     function show(b, on) { if (b._on !== on) { b._on = on; b.classList.toggle('on', on); } }
@@ -315,7 +315,7 @@
         if (w === CAUGHT) return j > 450 ? v('Caught stealing', '', 'You waited ' + sec(j) + ' after the ball got there, and the shortstop had time to cover. Go the moment it reaches the catcher.', 'delay') : v('Caught stealing', '', shuf < 2 ? 'Good timing, but you started too far away. Take both shuffles before you go.' : ld < lim - 3 ? 'Good timing. Your lead was ' + ld + ' feet, and you can get back from ' + lim + '. Start farther out.' : 'Good timing and good shuffles. That throw just beat you.', shuf < 2 ? 'shuf' : ld < lim - 3 && 'lead');
       }
       if (w === STOLE || w === CAUGHT) {
-        c = cost(); if (w === CAUGHT) return v('Caught stealing', tell(), c ? c[2] : 'Good lead, good jump, good slide. That throw just beat you.', c && c[1]);
+        c = cost(); if (w === CAUGHT) return v('Caught stealing', tell(), c ? c[2] : m > .35 ? 'Good lead and a good jump. They were quick this time, and that happens.' : 'Good lead, good jump, good slide. That throw just beat you.', c && c[1]);
         if (pick) return v('Safe, but he was throwing over', tell(), (ld > lim + 2 ? 'At ' + ld + ' feet he can’t miss you, so of course he threw. ' : '') + 'You were lucky. They were slow getting the ball to ' + to + '. Most of the time that’s an out, so read the foot before you go.', 'pick');
         if (H[K.guess]) return v('Stole ' + to, tell(), 'You left before he had to go home, so that was a guess. Wait for it and you’ll know.', 'guess');
         return v('Stole ' + to, tell(), c && c[0] > .07 ? c[2] : 'Great lead and a great jump. Do that every time.', c && c[0] > .12 && c[1]);
