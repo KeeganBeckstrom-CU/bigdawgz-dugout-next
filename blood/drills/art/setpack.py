@@ -14,7 +14,7 @@ def save(a,n,span,q=84,size=None):
     if n=='pano_room':q=95   # plain walls show every block of a strong compression
     im.save(OUT+n+'.webp',quality=q,method=6);print(n,os.path.getsize(OUT+n+'.webp'))
 def go(k,span,sun,sunC,top=None,**o):
-    a=load(W+'/set/%s.exr'%k).astype(float);h,w=a.shape[:2];D,dw=dirs(h,w)
+    j=W+'/set/%s_join.npy'%k;a=(np.load(j) if os.path.exists(j) else load(W+'/set/%s.exr'%k)).astype(float);h,w=a.shape[:2];D,dw=dirs(h,w)
     if k=='cage':a*=1+(TURF-1)*(np.clip((a[...,1]/(np.maximum(a[...,0],a[...,2])+1e-5)-1.12)/.12,0,1)*(D[...,1]<0))[...,None]     # the turf came out of Blender too dark to read
     L=np.minimum(a,60);sd=np.array(sun,float);sd/=np.linalg.norm(sd)
     if top:   # indoors the lamps overhead act as one soft lamp for the shadows; take its share out of the rest
