@@ -42,6 +42,31 @@ def drape(id,j,a,ts):
     if os.environ.get('NOCLOTH'):return
     import fabric;P,M=a.fk();U=fabric.run(M,P);f=np.clip(ts*FPS,0,a.n-1);i=f.astype(int);k=np.minimum(i+1,a.n-1);u=(f-i)[:,None,None].astype('f4');os.makedirs(W+'/sim',exist_ok=True);np.save(W+'/sim/%s_%d.npy'%(id,j),((U[i]*(1-u)+U[k]*u)*10000).round().astype('i2'))
 def pack(*x):return np.asarray(x)
+def dust(men,things,floor,ts,fps=30):
+    """where dirt gets kicked up: bounces, quick steps, knees and slides. [[x,z,size,when he does it]], and how the clip's clock follows the move: [[clip, move]]"""
+    if floor!='dirt':return None
+    from scipy.ndimage import gaussian_filter1d as gf;from mo import BI
+    o=[];add=lambda p,s,t:o.append([round(float(p[0]),2),round(float(p[2]),2),round(float(s),2),round(float(t),3)])
+    for q in things:
+        if q.n<3 or q.kind not in('ball','tball','yball'):continue
+        y=q.p[:,1];v=np.gradient(y)*FPS
+        for i in range(6,q.n-6):
+            if y[i]<.075 and y[i]<=y[i-1] and y[i]<y[i+1] and q.on[i]>0 and v[i-6]<-1.3:add(q.p[i],min(.07+.018*-v[i-6],.20),i/FPS)
+    for m in men:
+        P,_=m['a'].fk();P=P*([-1,1,1] if m.get('flip') else [1,1,1]);n=len(P);sp=np.linalg.norm(np.gradient(gf(P[:,0],6,axis=0)[:,[0,2]],axis=0),axis=1)*FPS
+        for s in 'LR':
+            f=P[:,BI('toe'+s)];k=P[:,BI('shin'+s)];vf=np.gradient(f[:,1])*FPS;vk=np.gradient(k[:,1])*FPS
+            for i in range(8,n-2):
+                if f[i,1]<.045<=f[i-1,1] and sp[i]>2.0:add(f[i],.07+.017*min(sp[i],6),i/FPS)
+                if k[i,1]<.10<=k[i-1,1] and vk[max(i-5,0):i+1].min()<-.9:add(k[i],.20,i/FPS)
+        last=-9
+        for i in range(n):
+            if P[i,0,1]<.34 and sp[i]>.45 and i-last>4:last=i;j=(i*7)%3;add(P[i,0]+(P[i,BI('chest')]-P[i,0])*(.3*j)+(P[i,0]-P[max(i-3,0),0])*2,.24+.09*min(sp[i],4),i/FPS);add((P[i,BI('footL')]+P[i,BI('footR')])/2,.14+.06*min(sp[i],4),i/FPS)
+    if not o:return None
+    a=[[0,round(float(ts[0]),3)]]
+    for i in range(1,len(ts)-1):
+        if abs((ts[i+1]-ts[i])-(ts[i]-ts[i-1]))>2e-3:a.append([round(i/fps,3),round(float(ts[i]),3)])
+    a.append([round((len(ts)-1)/fps,3),round(float(ts[-1]),3)]);return dict(puffs=sorted(o,key=lambda x:x[3])[:160],act=a)
 def make(id,name,men,shots,things=(),set='field',floor=None,dirt=(),chalk=(),lines=(),marks=(),trails=(),fps=30,wide=None,drill=None,note=None,extra=None):
     """men: [dict(a=Act, hand='glove', hat='cap', no=7, skin=0)]"""
     men=[dict(m) for m in men];n=max(m['a'].n for m in men);ts=[];steps=[];t=0;cam=[];TR=[]
@@ -105,7 +130,7 @@ def make(id,name,men,shots,things=(),set='field',floor=None,dirt=(),chalk=(),lin
     info=dict(id=id,name=name,drill=drill or id,set=set,floor=floor,len=round(F/fps-1/fps,3),men=mi,things=[q.kind for q in things],steps=steps,dirt=[list(x) for x in dirt],chalk=[list(x) for x in chalk],lines=list(lines),marks=list(marks),trails=TR+list(trails),wide=round(wide,2),note=note)
     if span[0]>1.5 or span[2]>1.5:c=np.vstack([m['a'].root*([-1,1,1] if m.get('flip') else [1,1,1]) for m in men]);c=(c.min(0)+c.max(0))/2;info['mid']=[round(c[0],2),.7,round(c[2],2)]
     import zlib;info['h']='%x'%(zlib.crc32(np.concatenate(out).astype('<i2').tobytes())&0xffffffff)
-    info.update(extra or {});json.dump({k:v for k,v in info.items() if k in('things','men','steps') or v not in(None,[],())},open(OUT+'clips/%s.json'%id,'w'),separators=(',',':'))
+    info.update(dust(men,things,floor,ts,fps) or {});info.update(extra or {});json.dump({k:v for k,v in info.items() if k in('things','men','steps') or v not in(None,[],())},open(OUT+'clips/%s.json'%id,'w'),separators=(',',':'))
     msg='%s %.1fs %dKB'%(id,F/fps,len(z)//1024)+(' MISS '+' '.join('%.2f@%s'%(m['a'].miss,m['a'].mt) for m in men) if max(m['a'].miss for m in men)>.03 else '')
     if not 14.5<=F/fps<=20.6:msg+=' LENGTH'
     low=min(m['a'].fk()[0][:,:,1].min() for m in men);msg+=' UNDER %.2f'%low if low<.012 else '';print(msg,flush=True);return info
