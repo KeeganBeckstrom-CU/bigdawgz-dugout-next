@@ -67,6 +67,20 @@ def dust(men,things,floor,ts,fps=30):
     for i in range(1,len(ts)-1):
         if abs((ts[i+1]-ts[i])-(ts[i]-ts[i-1]))>2e-3:a.append([round(i/fps,3),round(float(ts[i]),3)])
     a.append([round((len(ts)-1)/fps,3),round(float(ts[-1]),3)]);return dict(puffs=sorted(o,key=lambda x:x[3])[:160],act=a)
+def netted(things):
+    """a ball that reaches a hitting net gives with it, drops, and rolls to a stop instead of passing through or vanishing. Marks when it got there"""
+    for w in [q for q in things if q.kind=='net']:
+        r=R.from_quat(w.q[0]);
+        for b in things:
+            if b.n<9 or not any(k in b.kind for k in('ball','tennis','wiffle')):continue
+            l=r.inv().apply(b.p-w.p[0]);u=l[:,0]/2.13+.5;v=l[:,1]/2.13;back=-.25*np.sin(np.pi*np.clip(u,0,1))*np.sin(np.pi*np.clip(v,0,1))
+            c=np.where((l[:-1,2]>back[:-1])&(l[1:,2]<=back[1:]+.01)&(b.on[:-1]>0)&(u[1:]>.03)&(u[1:]<.97)&(v[1:]>0)&(v[1:]<.97))[0]
+            if not len(c):continue
+            i=int(c[0]);s0=l[i]-l[i-1];n=b.n-i;t=np.arange(n)/FPS;o=np.zeros((n,3));give=min(.30,np.linalg.norm(s0)*FPS*.014)
+            o[:,2]=l[i,2]-give*np.sin(np.pi*np.clip(t/.34,0,1))*np.exp(-2*t)+.10*np.clip((t-.2)/.8,0,1)**.5;o[:,0]=l[i,0]+s0[0]*FPS*.02*(1-np.exp(-t/.05))
+            y=l[i,1]+.02*np.sin(np.pi*np.clip(t/.2,0,1))-.5*6.5*np.maximum(t-.10,0)**2;g=np.where(y<.037)[0]
+            if len(g):k=g[0];tt=t[k:]-t[k];y[k:]=.037+np.maximum(0,.09*np.abs(np.sin(tt*16))*np.exp(-tt*7));o[k:,2]+=.30*(1-np.exp(-tt/.5))
+            o[:,1]=y;b.p[i:]=r.apply(o)+w.p[0];b.q[i:]=b.q[i];b.on[i:]=1;b.air[i:]=False;b.net=(i,float(np.linalg.norm(s0)*FPS))
 def noises(men,things,ts,fps=30):
     """what you'd hear, and when: bat on ball, ball in leather, bounces, feet. [[clip time, what, how loud 0 to 1, how slowed down]]"""
     from mo import BI
@@ -88,10 +102,11 @@ def noises(men,things,ts,fps=30):
             i+=1
     for q in things:
         if q.n<9 or not any(k in q.kind for k in('ball','tennis','sock','wiffle')):continue
+        if getattr(q,'net',None):add(q.net[0]/FPS,'net',.2+q.net[1]/30)
         soft='sock' in q.kind;p=q.p;n=q.n;last=-99;ac=np.zeros((n,3));ac[1:-1]=np.diff(p,2,axis=0)*FPS*FPS;vv=np.linalg.norm(np.gradient(p,axis=0),axis=1)*FPS
         air=q.air|((np.abs(ac[:,0])<1.5)&(np.abs(ac[:,2])<1.5)&(ac[:,1]>-12.5)&(ac[:,1]<1)&(vv>1.0))   # nobody's holding it: it moves the way a loose ball does
         for i in range(4,n-4):
-            if i-last<7 or q.on[i]<=0 or q.on[i-4]<=0 or q.on[i+4]<=0:continue
+            if (getattr(q,'net',None) and i>q.net[0]-5) or i-last<7 or q.on[i]<=0 or q.on[i-4]<=0 or q.on[i+4]<=0:continue
             v1=(p[i-1]-p[i-4])/3*FPS;v2=(p[i+4]-p[i+1])/3*FPS;dv=v2-v1;d=np.linalg.norm(dv);sp1,sp2=np.linalg.norm(v1),np.linalg.norm(v2)
             if d<1.1 or d>70 or not(air[i-2] or air[min(i+2,n-1)]):continue
             # the sharpest spot nearby
@@ -159,6 +174,7 @@ def make(id,name,men,shots,things=(),set='field',floor=None,dirt=(),chalk=(),lin
     for m in men:
         if m['a'].n<n:m['a']=join(m['a'],hold(m['a'],(n-m['a'].n)/FPS+.05),mix=.03)
         from iron import iron;m['a']=iron(m['a'],hands=m['a'].bat is not None)
+    netted(things)
     # every clip runs 15 to 20 seconds: the slow-motion parts give or take the difference
     tot=sum((s.t1-s.t0)/s.speed+s.hold+s.hold0 for s in shots);sl=[s for s in shots if s.speed<.8] or shots;st=sum((s.t1-s.t0)/s.speed for s in sl);want=min(max(tot,15.4),19.6)
     if abs(want-tot)>.01:
@@ -186,10 +202,26 @@ def make(id,name,men,shots,things=(),set='field',floor=None,dirt=(),chalk=(),lin
                 if q.n>2 and (s.balls is True or q.kind in s.balls):o=q.on[fr]>0;P.append(q.p[fr][o])
         P=np.vstack(P) if P else np.zeros((1,3));P=P if s.fit is None or isinstance(s.fit,str) else np.array(s.fit,float)
         if not(s.fit is None or isinstance(s.fit,str)) and len(P)==2:P=np.array([[x,y,z] for x in P[:,0] for y in P[:,1] for z in P[:,2]])   # two corners stand for the whole box between them
-        mid=(P.min(0)+P.max(0))/2;mid=mid if s.at is None else np.array([mid[i] if v is None else v for i,v in enumerate(s.at)],float);az,el=np.radians(s.az),np.radians(s.el);d=np.array([np.sin(az)*np.cos(el),np.sin(el),np.cos(az)*np.cos(el)]);r=nrm(np.cross([0,1,0],d));up=np.cross(d,r);tn=np.tan(np.radians(s.fov)/2)*.86/s.pad
-        for _ in range(3 if s.at is None else 1):
-            q=P-mid;X,Y,Z=q@r,q@up,q@d;D=np.max(np.maximum(np.abs(X),np.abs(Y))/tn+Z);D=s.dist or max(D,1.0)
-            if s.at is None:xs=X/(D-Z);ys=Y/(D-Z);mid=mid+r*(xs.max()+xs.min())/2*D+up*(ys.max()+ys.min())/2*D
+        def aim(z_):
+            mid=(P.min(0)+P.max(0))/2;mid=mid if s.at is None else np.array([mid[i] if v is None else v for i,v in enumerate(s.at)],float);az,el=np.radians(z_),np.radians(s.el);d=np.array([np.sin(az)*np.cos(el),np.sin(el),np.cos(az)*np.cos(el)]);r=nrm(np.cross([0,1,0],d));up=np.cross(d,r);tn=np.tan(np.radians(s.fov)/2)*.86/s.pad
+            for _ in range(3 if s.at is None else 1):
+                q=P-mid;X,Y,Z=q@r,q@up,q@d;D=np.max(np.maximum(np.abs(X),np.abs(Y))/tn+Z);D=s.dist or max(D,1.0)
+                if s.at is None:xs=X/(D-Z);ys=Y/(D-Z);mid=mid+r*(xs.max()+xs.min())/2*D+up*(ys.max()+ys.min())/2*D
+            return mid,az,el,d,r,up,tn,D
+        mid,az,el,d,r,up,tn,D=aim(s.az)
+        # nobody stands between the camera and the one being filmed, or so close to it that he fills the picture
+        if len(men)>1 and s.follow is None:
+            B_=[(i,m['a'].fk()[0][np.minimum(np.linspace(s.t0,s.t1,24)*FPS,m['a'].n-1).astype(int)][:,[0,3,5]]*([-1,1,1] if m.get('flip') else [1,1,1])) for i,m in enumerate(men)];me=(s.who or [0])[0]
+            def inway(q):
+                e=q[0]+q[3]*q[7];W=B_[me][1][:,1];k=0
+                for i,b in B_:
+                    if i==me or s.who is not None and i in s.who:continue
+                    for j in range(3):x=b[:,j]-e;v=W-e;L=np.linalg.norm(v,axis=1);u=(x*v).sum(1)/L;o=np.linalg.norm(x-v/L[:,None]*u[:,None],axis=1);k+=int(((u>-.3)&(u<L-.7)&(o<(.34 if s.balls else .46)+.0*u)).sum()+(np.linalg.norm(x,axis=1)<(.9 if s.balls else 1.3)).sum())
+                return k
+            k0=inway((mid,az,el,d,r,up,tn,D))
+            if k0>3:
+                C_=[(inway(aim(s.az+z)),abs(z),z) for z in(0,10,-10,20,-20,30,-30,40,-40,50,-50)];kb=min(c[0] for c in C_);z=min((c for c in C_ if c[0]<=kb+1),key=lambda c:c[1])[2]
+                print('   someone in the way at %s: %d -> %d, camera turned %d'%(s.t0,k0,kb,z),flush=True);s.az+=z;mid,az,el,d,r,up,tn,D=aim(s.az)
         fov=s.fov;box=BOXES.get(set)
         if box:   # the camera stays in the room; a shorter lens makes up for it
             lim=min([((box[0] if d[0]<0 else box[1])-mid[0])/d[0] if abs(d[0])>.01 else 99,((box[2] if d[2]<0 else box[3])-mid[2])/d[2] if abs(d[2])>.01 else 99])*.97
