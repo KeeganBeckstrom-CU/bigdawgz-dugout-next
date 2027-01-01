@@ -1423,3 +1423,44 @@ test "a grounder behind the runner leaves time to read it" {
         assert(scores_on_it(3, from.to_u32(), 700) < 4)
     }
 }
+
+/// How many of eight plays of one kind a player gets right when he knows what to do and is `late` milliseconds behind.
+fn wins_at(mode: u32, lesson: u32, level: u32, spot: u32, late: u32) -> u32 {
+    let g = blank()
+    let got: u32 = 0
+    let n: u32 = 0
+    for seed in 1..400 {
+        if n == 8 { break }
+        start(mut g, mode, level, spot, 2, 0, seed.to_u32() * 137 + 11)
+        if g.lesson != lesson { continue }
+        n += 1
+        g.auto = late
+        ready(mut g)
+        let i: u32 = 0
+        while i < 1600 && g.phase < CALL {
+            i += 1
+            step(mut g, 1.0 / 60.0)
+        }
+        if g.ok != 0 { got += 1 }
+    }
+    assert(n == 8)
+    got
+}
+
+test "no play in the field is a race nobody can win" {
+    // the pitcher covering home on a wild pitch
+    assert(wins_at(GLOVE, L_WILD, 2, 0, 450) == 8)
+    assert(wins_at(GLOVE, L_WILD, 3, 0, 400) == 8)
+    assert(wins_at(GLOVE, L_WILD, 3, 0, 650) == 0)
+    // a ball to his side
+    for spot in 2..6 {
+        assert(wins_at(GLOVE, L_RANGE, 2, spot.to_u32(), 300) >= 7)
+        assert(wins_at(GLOVE, L_RANGE, 3, spot.to_u32(), 600) <= 3)
+    }
+}
+
+test "a quick runner gets out of most rundowns, and the easier levels are easier" {
+    assert(wins_at(BASES, B_PICKLE, 1, 1, 200) >= 6)
+    assert(wins_at(BASES, B_PICKLE, 3, 1, 200) >= 5)
+    assert(wins_at(BASES, B_PICKLE, 1, 3, 450) >= wins_at(BASES, B_PICKLE, 3, 3, 450))
+}
