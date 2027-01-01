@@ -175,3 +175,5 @@ Round 23: the trees round the field are grown (`grow` in `art/sets.py`: trunk, l
 Round 24: the room's window looks out on a backyard (board fence, shrubs, grown trees). To redo only the window: `sets.py room nograss band`, `band.py room OLD.exr`, `setpack.py room`.
 
 Also round 24: the hairline is worked out per pixel (`hairline` in stage.js, same numbers as `hairmask` in build.py) and the hair tapers toward its edge.
+
+Round 25: `art/cleats.py KID.BIN KID.JSON` adds molded cleats as their own part at the end of the player file (run it last). clip.js draws them only where the floor is grass; wood and turf stay flat-soled.
