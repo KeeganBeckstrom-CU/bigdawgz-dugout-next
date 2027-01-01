@@ -2,7 +2,7 @@
 python3 bake.py <folder with 09_01.bvh from the CMU motion capture database>"""
 import sys,gzip,struct,os;from glove import *;from run import *;import body;from moves import M as MOVES,REL
 run,speed,secs=stride(sys.argv[1]+'/09_01.bvh',24)
-KEEP='c_idle c_idle2 c_clap1 c_clap2 p_set p_sign f_ready f_ready2 f_hold f_catch f_tag f_stand k_crouch k_ready k_scoop k_tag r_slide r_dive'.split()
+KEEP='c_idle c_idle2 c_clap1 c_clap2 p_set p_sign f_ready f_ready2 f_hold f_catch f_tag f_stand k_crouch k_ready k_scoop k_tag k_block r_slide r_dive'.split()
 A={k:S[k] for k in KEEP};A.update(G);A['run']=run+[run[0]]
 fr=np.arange(92,280,2);foot=np.mean([fk(R.from_quat(PQ[f]).as_matrix(),PP[f])[BI('footR')] for f in range(92,140)],0)
 A['pitch']=[(PQ[f]/np.linalg.norm(PQ[f],axis=-1)[:,None],PP[f]-[foot[0],0,foot[2]+.10]) for f in fr]

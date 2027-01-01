@@ -78,6 +78,10 @@ pub fn d_call(mut g: Game, what: u32) { call_ball(mut g, what) }
 @export("d_dive")
 pub fn d_dive(mut g: Game, side: f32) { dive(mut g, side) }
 
+/// The catcher gets down in front of a pitch: 1 left, 2 straight down, 3 right.
+@export("d_block")
+pub fn d_block(mut g: Game, where_: u32) { block_it(mut g, where_) }
+
 /// Looks at the runner nobody is forcing, so he gets back.
 @export("d_look")
 pub fn d_look(mut g: Game) { look_back(mut g) }
@@ -105,7 +109,7 @@ pub const O_MEN: u64 = 64
 pub const O_INFO: u64 = 4384
 pub const O_BAT: u64 = 4504
 pub const O_HUD: u64 = 4516
-pub const O_END: u64 = 4662
+pub const O_END: u64 = 4666
 
 /// Moves the game on and writes everything the page needs to draw it.
 @export("d_frame")
@@ -199,7 +203,7 @@ fn write_hud(g: Game, mut out: [f32]) {
     let live = g.mode == BASES && g.phase == LIVE && r.on == 1 && p.over == 0 && r.act != H_SLIDE
     let holds = p.state == B_HELD && p.holder == g.spot
     let up_there = p.state == B_BAT && g.h.first > p.t && g.h.up > 0.10
-    let hud: [f32; 145] = [
+    let hud: [f32; 149] = [
         g.phase.to_f32(), g.mode.to_f32(), g.rep.to_f32(), g.reps.to_f32(), g.good.to_f32(), g.spot.to_f32(), g.quick.to_f32(), g.lesson.to_f32(), g.mask.to_f32(), p.outs.to_f32(),
         p.t, p.made.to_f32(), p.runs.to_f32(), g.par_made.to_f32(), g.par_base.to_f32(), g.par_caught.to_f32(), g.par_go.to_f32(), g.par_t, g.par_throw.to_f32(), p.infield_in.to_f32(),
         g.why.to_f32(), g.ok.to_f32(), bx, by, if g.phase == LIVE { g.spot_on.to_f32() } else { 0.0 }, rx, ry, std.f32.abs(rx2 - rx),
@@ -215,9 +219,9 @@ fn write_hud(g: Game, mut out: [f32]) {
         p.pickle.to_f32(), p.pk_gap * FEET, p.pk_right * FEET, flag(p.pickle != 0 && p.pk_dir > 0.0), p.infly.to_f32(), p.k3.to_f32(),
         (g.flow % 2).to_f32(), g.frame.to_f32(), g.f_runs.to_f32(), g.f_total.to_f32(), g.f_clean.to_f32(), g.n_mask.to_f32(), g.n_outs.to_f32(), g.n_spot.to_f32(), g.n_runs.to_f32(), g.n_end.to_f32(),
         g.duo.to_f32(), g.said.to_f32(), g.duo_mine.to_f32(), g.heard.to_f32(), g.said_t, if p.moving == 0 { 0.0 } else if g.phase == LIVE && !early_run(g) { 2.0 } else { 1.0 }, (if g.mode == BASES { p.wide } else { p.behind }).to_f32(), p.men[HITTER].lefty.to_f32(), p.stray.to_f32(),
-        can_look(g).to_f32(), p.looked.to_f32(),
+        can_look(g).to_f32(), p.looked.to_f32(), g.dirt.to_f32(), g.block.to_f32(), if g.block != 0 { g.block_t - PITCH_AT - M_HOME_REL } else { 0.0 }, flag(can_block(g)),
     ]
-    for i in 0..145 { out[O_HUD + i] = hud[i] }
+    for i in 0..149 { out[O_HUD + i] = hud[i] }
 }
 
 /// Keeps every export in the build.
