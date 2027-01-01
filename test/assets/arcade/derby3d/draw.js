@@ -416,7 +416,7 @@ if (!s.blur) glows(1); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.dep
         gl.uniform4fv(U('uB'), o.subarray(m.at, m.at + 288)); gl.drawElements(gl.TRIANGLES, g[1], gl.UNSIGNED_SHORT, g[0] * 2);
       }); }
       people(s.men);
-      if (s.batOn) bat(o, s, o.subarray(s.batAt, s.batAt + 12), 1, 0);
+      if (s.batOn) bat(o, s, o.subarray(s.batAt, s.batAt + 12), s.batFlip || 1, 0);
       if (o[55] > 0) { use('ball'); lit(o, s); gl.uniform4f(U('uBall'), o[52], o[53], o[54], o[55]); f1('uSpin', o[56]); f1('uGoldB', 0); f1('uFire', 0); gl.bindVertexArray(geo.ball); gl.drawElements(gl.TRIANGLES, geo.ballN, gl.UNSIGNED_SHORT, 0); }
       if (!soft) world(o, s);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); use('glow'); m4('uVP', vp); f1('uAsp', W / H); f1('uSize', s.glow || 21); gl.uniform3f(U('uCol'), .8, .8, .8); gl.bindVertexArray(geo.glow); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, A.lamps.length / 3);

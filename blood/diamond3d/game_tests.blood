@@ -9,11 +9,11 @@ fn blank() -> Game {
         why: 0, ok: 0, answer: 0, called_t: 0.0, auto: 0, streak: 0, best_streak: 0, sum_t: 0.0, sum_n: 0, their_spd: 0.0, their_arm: 0.0, eye: V3 { x: 0.0, y: 0.0, 
         z: 0.0 }, look: V3 { x: 0.0, y: 0.0, z: 0.0 }, fov: 0.0, cut: 0, hand_x: 0.0, show: 0, focus: 0, press: 0, cut_best: 0, par_deep: 0.0, par_past: 0.0, par_back: V3 { x: 0.0, y: 0.0, z: 0.0 }, par_sum: 0.0, par_at: 0, vals: [0.0; 5], rule: 0, mid: V3 { x: 0.0, y: 0.0, z: 0.0 }, tilt: 0.0, lift: 0.0, flow: 0, frame: 0, f_mask: 0, f_outs: 0, f_spot: 0, f_runs: 0, f_total: 0, f_clean: 0, n_mask: 0, n_outs: 0, n_spot: 0, n_runs: 0, n_end: 0, f_last: 0, duo: 0, duo_mine: 0, said: 0, said_t: 0.0, heard: 0, bump: 0, duo_set: 0, h: Hit { first: 0.0, stop: 0.0, speed: 0.0, up: 0.0, az: 0.0, bad_at: 0.0, 
         path: [V3 { x: 0.0, y: 0.0, z: 0.0 }; 600] }, p: Play { t: 0.0, outs: 0, made: 0, runs: 0, third: 0, infield_in: 0, run: [Runner { on: 0, start: 0, base: 0, 
-        goal: 0, act: 0, slid: 0, must_tag: 0, how: 0, s: 0.0, v: 0.0, lead: 0.0, act_t: 0.0, touch: 0.0, over: 0.0, top: 0.0, react: 0.0, out_t: 0.0, slide_from: 0.0, 
+        goal: 0, act: 0, slid: 0, must_tag: 0, how: 0, s: 0.0, v: 0.0, lead: 0.0, act_t: 0.0, touch: 0.0, over: 0.0, swing: 0.0, top: 0.0, react: 0.0, out_t: 0.0, slide_from: 0.0, 
         slide_v: 0.0, margin: 0.0 }; 4], job: [0; 9], me_man: 0, mind: 0, me_run: 0, state: 0, ball: V3 { x: 0.0, y: 0.0, z: 0.0 }, holder: 0, held_t: 0.0, chaser: 0, 
         chase_t: 0.0, chase_p: V3 { x: 0.0, y: 0.0, z: 0.0 }, chase_air: 0, due: 0, caught: 0, posed: 0, rel_t: 0.0, rel_base: 0, rel_to: 0, rel_v: 0.0, ta: V3 { x: 0.0, 
         y: 0.0, z: 0.0 }, tb: V3 { x: 0.0, y: 0.0, z: 0.0 }, t0: 0.0, t1: 0.0, to_base: 0, boot: 0, infly: 0, k3: 0, wild: 0, away: 0, arm: 0.0, think: 0.0, transfer: 0.0, over: 0, over_t: 0.0, thrown: [0; 4], 
-        throws: 0, cut_to: 0, relay: 0, cut_man: 0, cut_plan: 0, cut_done: 0, cut_off: 0.0, loft: 0.0, trail: 0, trail_i: 0, high: 0, nerve: 0.0, aim_to: 0, bold: 0, hasty: 0, call_who: 0, call_at: 0, bunt: 0, steal: 0, jump: 0.0, moving: 0, behind: 0, past_t: 0.0, cut_far: 0.0, cut_t: 0.0, pickle: 0, pk_men: [0; 2], pk_early: 0.0, pk_dir: 0.0, pk_seen: 0.0, pk_gap: 0.0, pk_right: 0.0, pk_drop: 0.0, pk_luck: 0, events: 0, log: [0; 8], quiet: 0, men: [Man { on: 0, lefty: 0, at: V3 { x: 0.0, y: 0.0, z: 0.0 }, yaw: 0.0, yaw_to: 0.0, spin: 0.0, big: 0.0, 
+        throws: 0, cut_to: 0, relay: 0, cut_man: 0, cut_plan: 0, cut_done: 0, cut_off: 0.0, loft: 0.0, trail: 0, trail_i: 0, high: 0, nerve: 0.0, aim_to: 0, bold: 0, hasty: 0, call_who: 0, call_at: 0, bunt: 0, steal: 0, jump: 0.0, moving: 0, behind: 0, wide: 0, dare: 0, taker: 0, stray: 0, stray_by: 0.0, past_t: 0.0, cut_far: 0.0, cut_t: 0.0, pickle: 0, pk_men: [0; 2], pk_early: 0.0, pk_dir: 0.0, pk_seen: 0.0, pk_gap: 0.0, pk_right: 0.0, pk_drop: 0.0, pk_luck: 0, events: 0, log: [0; 8], quiet: 0, men: [Man { on: 0, lefty: 0, at: V3 { x: 0.0, y: 0.0, z: 0.0 }, yaw: 0.0, yaw_to: 0.0, spin: 0.0, big: 0.0, 
         now: 0.0, was: 0.0, fade: 0.0, fade_time: 0.0, rate: 0.0, stop: 0.0, to: V3 { x: 0.0, y: 0.0, z: 0.0 }, pace: 0.0, wait: 0.0, then: 0.0, then_yaw: 0.0, 
         head: 0.0, head_to: 0.0, hand: V3 { x: 0.0, y: 0.0, z: 0.0 }, glove: V3 { x: 0.0, y: 0.0, z: 0.0 }, eyes: V3 { x: 0.0, y: 0.0, z: 0.0 } }; 15] } }
 }
@@ -1086,5 +1086,137 @@ test "an outfielder who stands and watches never backs anybody up" {
         let (n, good, _had) = backs_up(1, me.to_u32(), false)
         assert(n > 8)
         assert(good == 0)
+    }
+}
+
+/// Grounders with the throw to first maybe getting away. `how` 0 a good runner, 1 never tries for second, 2 tries every time it gets away.
+fn past_first(level: u32, how: u32) -> [u32; 8] {
+    let g = blank()
+    let n: [u32; 8] = [0; 8]
+    for s in 1..400 {
+        if n[1] + n[2] + n[3] >= 24 { break }
+        start(mut g, BASES, level, 0, 1, 0, (s * 131 + 7).to_u32())
+        if g.lesson != B_WIDE { continue }
+        let w = g.p.wide.to_u64()
+        n[w] += 1
+        if how == 0 { g.auto = 120 }
+        ready(mut g)
+        for _i in 0..2400 {
+            if g.phase == CALL { break }
+            let r = g.p.run[0]
+            if how == 2 && g.phase == LIVE && g.p.state == B_LOOSE && g.p.past_t > 0.0 && g.p.t > g.p.past_t + 0.4 && r.act == H_ON && r.base == 1 { go(mut g, 0.0) }
+            step(mut g, 1.0 / 60.0)
+        }
+        assert g.phase == CALL
+        if g.ok != 0 { n[w + 3] += 1 }
+        g.auto = 0
+    }
+    n
+}
+
+test "through first, he takes second when the throw gets away and stays when it's close by" {
+    for l in 0..4 {
+        let a = past_first(l.to_u32(), 0)
+        assert(a[1] > 2 && a[2] > 3 && a[3] > 1)
+        assert(a[4] == a[1])
+        assert(a[5] + 1 >= a[2])
+        assert(a[6] == a[3])
+        let b = past_first(l.to_u32(), 1)
+        assert(b[5] == 0)
+        assert(b[6] == b[3] && b[4] == b[1])
+        let c = past_first(l.to_u32(), 2)
+        assert(c[5] + 1 >= c[2])
+        assert(c[6] == 0)
+    }
+}
+
+test "running through first takes him straight past the bag and into foul ground" {
+    let r = blank().p.run[0]
+    r.base = 1
+    r.goal = 1
+    r.act = H_ON
+    r.s = PATH
+    r.over = 3.0
+    let p = on_line(r)
+    assert(p.x > bag(1).x + 1.5 && p.z < bag(1).z - 1.0)
+    // foul: farther to the right than the line
+    assert(p.x > 0.0 - p.z)
+}
+
+test "on a steal of second the batter's side says who covers and who backs up" {
+    let spots: [u64; 2] = [SHORT, SECOND]
+    for lv in 0..4 {
+        for s in 0..2 {
+            let g = blank()
+            g.their_spd = 70.0
+            g.their_arm = 70.0
+            g.auto = 100
+            g.focus = L_TAKE
+            start(mut g, GLOVE, lv.to_u32(), spots[s].to_u32(), 40, 0, 4321)
+            let seen: u32 = 0
+            let right: u32 = 0
+            let covers: u32 = 0
+            let stops: u32 = 0
+            let last: u32 = 99
+            for _i in 0..60_000 {
+                step(mut g, 1.0 / 60.0)
+                if g.phase == OVER { break }
+                if g.phase == CALL && last != g.rep {
+                    last = g.rep
+                    if g.lesson == L_TAKE {
+                        seen += 1
+                        right += g.ok
+                        let his = if g.p.men[HITTER].lefty != 0 { SHORT } else { SECOND }
+                        assert((g.my_job == 2) == (his == spots[s]))
+                        assert((g.my_job == J_BACKUP) == (his != spots[s]))
+                        if g.my_job == 2 { covers += 1 } else if g.had != 0 { stops += 1 }
+                    }
+                }
+            }
+            assert(seen >= 8)
+            assert(right * 10 >= seen * 9)
+            assert(covers >= 2 && covers + 2 <= seen)
+            assert(stops >= 1)
+        }
+    }
+}
+
+/// Plays first base on bad throws. `stays` never leaves the bag. Gives the plays, how many were good, the wide ones, and how many of those he stopped.
+fn stretches(lv: u32, stays: bool) -> (u32, u32, u32, u32, u32) {
+    let g = blank()
+    g.their_spd = 70.0
+    g.their_arm = 70.0
+    g.auto = 120
+    g.focus = L_STRETCH
+    start(mut g, GLOVE, lv, FIRST.to_u32(), 50, 0, 777)
+    let n: [u32; 5] = [0; 5]
+    let last: u32 = 99
+    for _i in 0..90_000 {
+        if stays && g.p.stray == 3 && g.p.state == B_AIR { g.auto = 0; g.stick_x = 0.0; g.stick_z = 0.0 } else { g.auto = 120 }
+        step(mut g, 1.0 / 60.0)
+        if g.phase == OVER { break }
+        if g.phase == CALL && last != g.rep {
+            last = g.rep
+            if g.lesson == L_STRETCH {
+                n[0] += 1
+                n[1] += g.ok
+                if g.p.stray == 3 { n[2] += 1; if g.had != 0 { n[3] += 1 } } else if g.why == F_COVERED { n[4] += 1 }
+            }
+        }
+    }
+    (n[0], n[1], n[2], n[3], n[4])
+}
+
+test "on a bad throw first base stays when he can reach it and leaves the bag when he can't" {
+    for lv in 0..4 {
+        let (seen, right, wide_, got, outs_) = stretches(lv.to_u32(), false)
+        assert(seen >= 10)
+        assert(wide_ >= 3)
+        assert(got == wide_)
+        assert(right == seen)
+        assert(outs_ == seen - wide_)
+        let (_s, _r, wide2, got2, _o) = stretches(lv.to_u32(), true)
+        assert(wide2 >= 3)
+        assert(got2 == 0)
     }
 }
