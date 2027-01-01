@@ -7,11 +7,11 @@
 /* outs and runners, in the score bar */
 .g3sit{display:flex;align-items:center;gap:6px;padding:0 12px;margin-left:auto}.g3sit span{display:grid;gap:4px}.g3sit .o{display:block;width:9px;height:9px;border-radius:50%;box-shadow:inset 0 0 0 1.6px #a9a3b6}.g3sit .o.y{background:#ff8a70;box-shadow:none}
 .g3 .d3bug{display:flex}.g3 .d3bug:has(.s3vs.on) .d3hr small{display:none}.g3 .d3bug:has(.s3vs.on) .g3sit{padding:0 9px}.g3 .d3who{flex:0 1 auto;min-width:0;white-space:nowrap}
-.s3.g3 .g3pair button{min-height:72px}.g3 .s3card .g3next{margin-top:12px;padding-top:11px;border-top:2px solid rgba(255,255,255,.16);color:#e9e4f2}.g3 .s3card .g3next b{color:var(--ac)}
+.s3.g3 .g3pair button{min-height:72px}.g3 .s3card .g3next{margin-top:12px;padding-top:11px;border-top:2px solid rgba(255,255,255,.16);color:#e9e4f2}.g3 .s3card .g3next b{color:var(--at)}
 /* before the pitch */
 .g3scene{position:absolute;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;padding:18px 20px calc(env(safe-area-inset-bottom) + 18px);background:var(--ink);border-top:4px solid var(--ac);transform:translateY(105%);visibility:hidden;transition:transform .18s ease-out,visibility 0s .18s}
 .g3scene.on{transform:none;visibility:visible;pointer-events:auto;transition:transform .18s ease-out}
-.g3scene h3{margin:0;font-size:25px;line-height:1.1;font-weight:780;font-stretch:92%}.g3scene p{margin:10px 0 0;font-size:17.5px;line-height:1.36;font-weight:550;text-wrap:pretty}.g3scene .g3o{margin-top:4px;color:var(--ac);font-weight:700}
+.g3scene h3{margin:0;font-size:25px;line-height:1.1;font-weight:780;font-stretch:92%}.g3scene p{margin:10px 0 0;font-size:17.5px;line-height:1.36;font-weight:550;text-wrap:pretty}.g3scene .g3o{margin-top:4px;color:var(--at);font-weight:700}
 /* where to field it */
 .g3ring{position:absolute;left:0;top:0;border:3px solid var(--ac);border-radius:50%;opacity:0;transition:opacity .15s}.g3ring.on{opacity:.95}
 /* left thumb */
@@ -45,7 +45,7 @@
 .g3coach{position:absolute;left:12px;top:calc(env(safe-area-inset-top) + var(--dn,0px) + 68px);padding:9px 13px;border-radius:6px;background:rgba(18,16,23,.9);font-size:18px;font-weight:720;visibility:hidden}.g3coach.on{visibility:visible}.g3coach.y{color:#5dff9b}.g3coach.n{color:#ff7a5c}
 .g3 .g3run .half{position:absolute;inset:auto 0 0;min-height:62px;background:var(--tm);color:var(--ot)}
 .g3 .g3run .s3b.go,.g3 .g3run .s3b.back{line-height:1.05;padding:0 12px;white-space:normal}
-.g3how{margin:14px 0 4px;padding:0 0 0 24px;display:grid;gap:11px;font-size:19px;line-height:1.28}.g3how b{color:var(--ac)}
+.g3how{margin:14px 0 4px;padding:0 0 0 24px;display:grid;gap:11px;font-size:19px;line-height:1.28}.g3how b{color:var(--at)}
 @media (orientation:landscape) and (max-height:560px){
   .g3map{right:auto;left:12px;top:64px}.g3coach{left:156px;top:calc(var(--dn,0px) + 62px)}
   .gl .s3tip.bymap:not(:empty){left:156px;max-width:min(420px,calc(100% - 260px));top:calc(var(--dn,0px) + 62px)}
@@ -62,7 +62,7 @@
 .g3ans{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.g3ans.n3{grid-template-columns:1fr}
 .g3ans button{min-height:54px;padding:6px 12px;border:0;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;font:inherit;font-size:18px;font-weight:700;line-height:1.15;cursor:pointer}
 .g3ans button:active{background:rgba(255,255,255,.28)}.g3ans .y{background:#1f8f4e}.g3ans .n{background:#b3261e}.g3ans .x{opacity:.45}.g3ans.n3 .x{display:none}
-.g3why .d3go{margin-top:14px}.g3why b{color:var(--ac)}.g3rem{margin:14px 0 4px;font-size:20px;font-weight:800}.g3miss{margin:0;padding:0 0 0 20px;font-size:16.5px;line-height:1.35}.g3miss li{margin:6px 0}
+.g3why .d3go{margin-top:14px}.g3why b{color:var(--at)}.g3rem{margin:14px 0 4px;font-size:20px;font-weight:800}.g3miss{margin:0;padding:0 0 0 20px;font-size:16.5px;line-height:1.35}.g3miss li{margin:6px 0}
 @media (orientation:landscape) and (max-height:500px){
   .know .g3scene{max-height:100%;overflow:auto;padding:10px 16px}.know .g3scene h3{font-size:20px}.g3scene .g3ask{margin-top:6px;font-size:17px}.g3ans{margin-top:10px;gap:6px}.g3ans button{min-height:46px;font-size:16px;padding:4px 6px}
   .g3ans.n3{grid-template-columns:repeat(3,1fr)}.g3ans.n3 .x{display:block}.g3ans.n4{grid-template-columns:repeat(4,1fr)}.g3scene .g3why p{margin-top:8px;font-size:16px}.g3why .d3go{margin-top:10px;min-height:48px;padding:8px}
