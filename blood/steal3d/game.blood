@@ -707,7 +707,8 @@ fn check_runner(g: Game) -> f32 {
 // ---------- what the runner can do ----------
 
 pub fn can_step(g: Game) -> bool { (g.phase == SET || (g.phase == SIGN && false)) && g.act == R_LEAD && g.quick == 0 }
-pub fn can_shuffle(g: Game) -> bool { g.quick == 0 && g.arm == A_HOME && g.act == R_LEAD && g.shuffled < (if g.steal_on == DELAY { 2 } else { 1 }) && g.caught_at <= 0.0 && g.phase != CALL }
+/// As soon as he moves, whichever way he is going: the button must not give him away, and shuffling into a pickoff costs what it should.
+pub fn can_shuffle(g: Game) -> bool { g.quick == 0 && (g.arm == A_HOME || g.arm == A_PICK && g.phase == MOVE && g.rel_at > 0.0) && g.act == R_LEAD && g.shuffled < (if g.steal_on == DELAY { 2 } else { 1 }) && g.caught_at <= 0.0 && g.phase != CALL }
 pub fn can_go(g: Game) -> bool { (g.phase == SET || g.phase == MOVE || g.phase == LIVE) && (g.act == R_LEAD || g.act == R_BACK || g.act == R_ON && g.past_at > 0.0 && g.x < 5.0) && g.answer == 0 && !only_watching(g) }
 pub fn can_back(g: Game) -> bool { (g.phase == SET || g.phase == MOVE || g.phase == LIVE) && g.act == R_LEAD && g.answer == 0 && !only_watching(g) }
 pub fn can_slide(g: Game) -> bool { g.act == R_RUN && g.quick == 0 && PATH - g.x < 9.0 }
