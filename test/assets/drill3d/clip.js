@@ -34,7 +34,7 @@
     }
     for (var v = 0; v * 6 < H.length; v++) if (H[v * 6 + 3]) { var d = 0; for (var k = 0; k < 3; k++) for (var q = 0; q < 3; q++) d += N[H[v * 6 + k] * 3 + q] * V.getInt8(v * 32 + 16 + q) * hang[v * 12 + 8 + k]; H[v * 6 + 3] = d < 0 ? 2 : 1; }
   }
-  function unzip(e, b) { if (window.DecompressionStream) return gun(b); return Promise.reject(new Error('old')); }
+  function unzip(e, b) { if (window.DecompressionStream) return gun(b); return load('unzip', function () { return new Promise(function (ok, no) { var t = document.createElement('script'); t.src = HERE + 'unzip.js' + TAG; t.onload = ok; t.onerror = function () { no(new Error('unzip')); }; document.head.appendChild(t); }); }).then(function () { return window.DrillUnzip(b); }); }
   /* ---------- the shirt ---------- */
   var FACE = '"Barlow Condensed","Archivo","Arial Narrow",Impact,sans-serif';
   function canvas(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
