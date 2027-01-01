@@ -31,6 +31,8 @@
 .g3 .s3b.g3dive{position:absolute;right:6px;bottom:196px;width:84px;height:52px;border-radius:8px;background:rgba(18,16,23,.86);font-size:18px!important}.g3pad.on .g3dive.on{opacity:1;pointer-events:auto}
 /* a fly ball between two men: call it, or give it up */
 .g3 .s3b.g3look{width:150px;background:var(--ac);color:var(--on)!important}
+.g3blk{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 14px);display:none;grid-template-columns:repeat(3,1fr);gap:8px;max-width:520px;margin:0 auto}.g3blk.on{display:grid}
+.g3 .g3blk .s3b{opacity:1;pointer-events:auto;position:static;width:auto;min-height:92px;border-radius:12px;font-size:20px!important;line-height:1.1;padding:0 6px;background:var(--ac);color:var(--on)!important}.g3 .g3blk .s3b.want{box-shadow:0 0 0 4px #fff}
 .g3say{position:absolute;right:0;bottom:0;width:172px;display:none;gap:10px;flex-direction:column}.g3say.on{display:flex}.g3pad.say .g3dia{visibility:hidden}
 .g3 .g3say .s3b{opacity:1;pointer-events:auto;min-height:74px;border-radius:12px;font-size:23px!important;line-height:1.05;padding:0 8px;background:var(--ac);color:var(--on)!important}.g3 .g3say .s3b+.s3b{background:rgba(18,16,23,.9);color:#fff!important}.g3 .g3say .s3b.want{box-shadow:0 0 0 4px #fff}
 .g3pad.quick{right:50%;transform:translateX(50%) scale(1.3);transform-origin:50% 100%}
