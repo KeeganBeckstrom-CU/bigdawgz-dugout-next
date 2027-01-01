@@ -49,7 +49,7 @@ def put(base,w,chest,arms,head=None,spine=True):
         h=M[i,0];e=ss(np.array([w[i]*3]))[0];bl=lambda b,m:R.from_matrix(slerp(M[i,b],m,e)).as_quat();Q[i,3]=R.from_matrix(c[i]).as_quat();Q[i,1]=bl(1,slerp(h,c[i],.32));Q[i,2]=bl(2,slerp(h,c[i],.66))
         for b in arms:Q[i,b]=R.from_matrix(c[i]@AR[b][i]).as_quat()
         hd=M[i,5] if head is None else head[i];q=R.from_matrix(slerp(M[i,5],hd,w[i])).as_quat();Q[i,5]=q;Q[i,4]=bl(4,slerp(c[i],R.from_quat(q).as_matrix(),.5))
-    o=Act(Q,base.root,base.shape,base.bat,base.off);o.miss=base.miss;return depop(o)
+    o=Act(Q,base.root,base.shape,base.bat,base.off);o.miss=base.miss;from clear import belly;return belly(depop(o))
 ARM={s:[BI(b+s) for b in('clav','uarm','farm','twist','hand')] for s in 'LR'}
 def restep(a,t0,t1):
     """feet that a crossfade would drag along the ground between t0 and t1 take a small step instead, one and then the other"""

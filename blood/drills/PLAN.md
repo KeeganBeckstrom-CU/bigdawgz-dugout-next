@@ -143,3 +143,10 @@ Round 17
 - stage.js: `shade` reads depth at pixel centers (reading between them drew stripes on walls); glow is softened with a smooth filter and turned down indoors.
 - clip.py `operator()`: marks down an angle where someone stands between the camera and player 0. `tools/block.js ids` lists the moments it still happens.
 - Tag in `rundown()`: back of the glove on the runner, fingers up, ball covered, arms out.
+
+Round 18
+- `clear.belly()`: a forearm goes around the torso, never through it. Runs at the end of `keys()`, `put()`/`throw()`, `pa()` and `deliver()`, before any ball is put in a hand.
+- Checks on finished clips (seconds to run): `tools/touch.py` players or arms through a body, `tools/elbow.py` arms in the head or elbows flipped up, `tools/cross.py` crossed arms or legs.
+- Lying face down and heading +x, his right side is +z. The dive back had both sides swapped.
+- The small patch at a deep hip bend is the pants folding into themselves, not the shirt.
+- A shot with `at=` skips the automatic operator camera; the rundown tags use it with `who=[1,2]` so nobody's back hides the glove.

@@ -361,7 +361,7 @@ def keys(*ks,life=1.,off=None,seed=0,bat=None,look=None,ball=None,smooth=0,tune=
     a=Act(Q,RT,hands([s['sL'] for s in S],[s['sR'] for s in S],t,T),bt,off);a.miss=miss;a.mt=mt;a=depop(a)
     if tune and not bat:
         from clear import clear;from iron import iron;a=clear(a);CLEAR.append((round(getattr(a,'was',0),3),round(getattr(a,'now',0),3),round(getattr(a,'gave',0),3))) if hasattr(a,'was') else 0
-        a=iron(a)
+        from clear import belly;a=iron(belly(a))
     return a
 # ---------- recorded motion ----------
 BV={'hips':'Hips','spine1':'LowerBack','spine2':'Spine','chest':'Spine1','neck':'Neck','head':'Head'}
