@@ -172,6 +172,8 @@ pub struct Game {
     pub cut_best: u32,
     /// How close to home the other team's runners ended up, so stopping the lead runner is worth more.
     pub par_deep: f32,
+    /// By how much the best throw there is beats a runner, the moment a good fielder picks it up. Below zero nobody can be thrown out.
+    pub par_spare: f32,
     /// When the throw he is backing up gets there, and where he has to be.
     pub par_past: f32,
     pub par_back: V3,
@@ -303,6 +305,7 @@ fn set_field(mut g: Game, outs: u32, close: bool) {
     p.posed = 0
     p.due = 0
     p.rel_t = 0.0
+    p.rel_base = 0
     p.boot = 0
     p.arm = l.arm + (if g.mode == BASES { (g.their_arm - 70.0) * 0.03 } else { 0.0 })
     p.think = 0.0
@@ -514,10 +517,18 @@ fn foresee(mut g: Game, me: u32) -> bool {
     if q.steal != 0 { off_the_pitch(mut q) } else { off_the_bat(mut q, g.h) }
     g.par_go = 0
     g.par_t = 0.0
+    g.par_spare = -9.0
+    let weighed = false
     let first_chaser = q.chaser
     let job_ = if g.mode == GLOVE { q.job[g.spot.to_u64()] } else { 0 }
     for _i in 0..900 {
         play_tick(mut q, g.h)
+        if g.mode == GLOVE && !weighed && q.state == B_HELD && q.holder == g.spot {
+            weighed = true
+            let by: [f32; 5] = [-9.0; 5]
+            plays(q, g.spot.to_u64(), q.t + q.transfer, mut by)
+            for b in 1..5 { g.par_spare = std.f32.max(g.par_spare, by[b]) }
+        }
         if me != NOBODY && g.par_go == 0 && q.run[me.to_u64()].act == H_GO { g.par_go = 1; g.par_t = q.t }
         if q.over != 0 { break }
     }
@@ -582,6 +593,8 @@ pub const L_STEAL: u32 = 61
 pub const L_TAKE: u32 = 63
 /// First base on bad throws: see it first, then reach for it from the bag or leave the bag and go get it.
 pub const L_STRETCH: u32 = 64
+/// Hit too softly for anybody to be thrown out: pick it up and hold on to it.
+pub const L_EAT: u32 = 65
 pub const L_STRIKE3: u32 = 62
 
 /// Somebody is stealing and there is no cutoff man: second, third, or both. Finds one a good throw gets, with a little time to spare.
@@ -1195,6 +1208,28 @@ fn judge_duo(mut g: Game) {
     verdict(mut g, if g.had == 1 { F_CALLED } else { F_DROPPED }, g.had == 1)
 }
 
+/// A slow roller to third that nobody can turn into an out, however well he plays it. The closest play has to be lost by a
+/// good margin, so nobody is told to hold a ball he had a chance on. Only third base: short and second always have time.
+fn eat_scene(mut g: Game, mut r: u32, outs: u32) -> bool {
+    if g.spot.to_u64() != THIRD { return false }
+    let u = roll(mut r)
+    g.mask = if g.flow != 0 { g.f_mask } else if u < 0.6 { 0 } else { 1 }
+    // a man on second or third can change his mind late and give him a play after all
+    if g.mask > 1 { return false }
+    set_field(mut g, outs, false)
+    // on the easier levels it takes a quick batter
+    let usual = g.p.run[0].top
+    g.p.run[0].top = std.f32.max(usual, 6.75)
+    for _k in 0..60 {
+        hit_it(mut g.h, between(mut r, 4.5, 10.5), aim(g.p.men[THIRD].at, between(mut r, -3.5, 3.5)), between(mut r, -0.20, 0.45), 0, roll(mut r))
+        if std.f32.abs(g.h.az) > 0.76 { continue }
+        let mine_ = foresee(mut g, NOBODY)
+        if mine_ && g.par_made == 0 && g.par_caught == 0 && g.par_runs == 0 && g.par_spare > -5.0 && g.par_spare < -0.25 { return true }
+    }
+    g.p.run[0].top = usual
+    false
+}
+
 fn glove_scene(mut g: Game, mut r: u32) {
     let me = g.spot.to_u64()
     if me >= LEFT { return out_ball(mut g, mut r) }
@@ -1204,14 +1239,14 @@ fn glove_scene(mut g: Game, mut r: u32) {
     // twenty chances in the hat; each position has its own
     let hat: [u32; 20] = if me == PITCHER { [1, 11, 2, 20, 13, 29, 3, 11, 13, 20, 1, 29, 2, 6, 11, 7, 13, 20, 10, 29] }
         else if first_ { [1, 11, 2, 12, 3, 4, 13, 7, 64, 2, 9, 8, 12, 3, 10, 26, 64, 19, 6, 7] }
-        else if me == THIRD { [1, 5, 3, 13, 12, 8, 4, 26, 10, 7, 3, 2, 9, 11, 6, 12, 13, 19, 5, 7] }
+        else if me == THIRD { [1, 5, 3, 13, 12, 8, 4, 26, 10, 7, 3, 2, 9, 11, 6, 12, 13, 19, 5, 65] }
         else { [1, 2, 11, 3, 12, 14, 4, 8, 7, 26, 13, 10, 5, 63, 9, 6, 14, 19, 63, 11] }
     // a run of reps goes through the hat without repeating much
     let at_ = (g.seed + g.rep * 7) % 20
     let lesson = hat[at_.to_u64()]
     if g.focus != 0 && due_now(g) { for k in 0..20 { if hat[k] == g.focus { lesson = g.focus } } }
     if g.level == 0 && lesson == L_RANGE && g.rep < 3 && g.press == 0 || first_easy(g) { lesson = L_ROUTINE }
-    if g.quick != 0 && (lesson == L_COVER || lesson == L_STRETCH || lesson == L_POP || lesson == L_CALL || lesson == L_CUT || lesson == L_CORNERS || lesson == L_TAKE || lesson == L_PICKLE || lesson == L_WILD || lesson == L_BACKUP || lesson == L_BUNT && (me == SECOND || me == SHORT)) { lesson = if at_ % 2 == 0 { L_TWO } else { L_IN } }
+    if g.quick != 0 && (lesson == L_COVER || lesson == L_STRETCH || lesson == L_POP || lesson == L_CALL || lesson == L_CUT || lesson == L_CORNERS || lesson == L_TAKE || lesson == L_PICKLE || lesson == L_WILD || lesson == L_BACKUP || lesson == L_EAT || lesson == L_BUNT && (me == SECOND || me == SHORT)) { lesson = if at_ % 2 == 0 { L_TWO } else { L_IN } }
     if g.flow != 0 { lesson = pick_lesson(g, mut r, hat) }
     g.lesson = lesson
     let u = roll(mut r)
@@ -1242,6 +1277,8 @@ fn glove_scene(mut g: Game, mut r: u32) {
     if lesson == L_CUT && cut_scene(mut g, mut r, outs) { return }
     if lesson == L_CORNERS && corners_scene(mut g, mut r, outs) { return }
     if lesson == L_CORNERS { lesson = L_TWO; g.lesson = lesson; g.mask = 1 }
+    if lesson == L_EAT && eat_scene(mut g, mut r, outs) { return }
+    if lesson == L_EAT { lesson = L_SLOW; g.lesson = lesson; g.mask = 0 }
     if lesson == L_TAKE && take_scene(mut g, mut r, outs) { return }
     if lesson == L_TAKE { lesson = L_TWO; g.lesson = lesson; g.mask = 1 }
     if lesson == L_BUNT && bunt_scene(mut g, mut r, outs) { return }
@@ -1697,6 +1734,7 @@ fn fits(g: Game, lesson: u32) -> bool {
     if lesson == L_LAST { return two }
     if lesson == L_TAKE { return m == 1 }
     if lesson == L_STRETCH { return !a }
+    if lesson == L_EAT { return m < 2 }
     if lesson == L_ROUTINE || lesson == L_SLOW || lesson == L_RANGE || lesson == L_POP { return true }
     if lesson == L_COVER { return if me == FIRST || me == PITCHER { !a } else if me == THIRD { a && b && !two } else { a && !two } }
     if two { return false }
