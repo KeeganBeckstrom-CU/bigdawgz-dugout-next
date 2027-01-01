@@ -12,7 +12,7 @@ def o2():
     ca=1.0;R1=runpath([(-4.6,.6),(-3.0,.35),(-.45,.02)],[0,.75,2.0],still=P(READYG,0,0),end=P(READYG),v1=1.0,shape=('g_mid','relax'));A=seq(R1,popkeys(ca,-.2,.0,50,2.2),mix=.25);c=A.st[1]+ca
     R2=runpath([(4.6,.4),(3.3,.0),(2.1,-1.1),(1.0,-2.3),(.55,-2.9)],[0,.75,1.6,2.45,3.05],still=P(READYG,0,0),end=P(READYG,0,0,look=('w',-.2,1.2,0)),shape=('g_mid','relax'));T=max(A.T,3.9);A=pad(A,int(T*FPS)+1);n=A.n;Bm=pad(R2,n)
     z=9.5;t0=.35;h=pad(lobber(t0,T,z,0,no=12),n);B=Thing('ball',n);B.held(0,t0,h,'R');B.held(c,T,A,'L',off=POCKET);B.fly(t0,c,rps=4);A2=watch(A,B,.3,c+.35);B2=watch(Bm,B,.2,c+.2)
-    return dict(men=[MAN(A2,skin=2),MAN(B2,no=22,skin=1),dict(a=h,no=12,skin=0)],things=[B],**GR,shots=[S(.6,1.75,4.8,30,'Coach throws it between you. Both players go hard for it.',SLOW,el=11,fit=[(-2.9,0,.4),(2.9,1.6,0),(-2.9,1.6,.4),(2.9,0,0)],pad=.95),S(1.3,c+.1,5.0,-26,'One calls it, loud and early: “Mine! Mine! Mine!”',SLOW,el=5,who=[0],hold=.5,at=(None,.98,None)),S(1.2,c+.6,3.6,28,'The other one gets behind to back it up.',SLOW,el=14,who=[0,1]),S(.6,c+.8,None,150,'10 each. Then switch sides.',FULL,el=11,fit=[(-2.6,0,.4),(2.6,1.6,0),(-2.6,1.6,.4),(2.6,0,0)],pad=.95)])
+    return dict(men=[MAN(A2,skin=2),MAN(B2,no=22,skin=1),dict(a=h,no=12,skin=0)],things=[B],**GR,shots=[S(.6,1.75,4.8,30,'Coach throws it between you. Both players go hard for it.',SLOW,el=11,fit=[(-3.7,0,.4),(3.7,1.6,0),(-3.7,1.6,.4),(3.7,0,0)],pad=.95),S(1.3,c+.1,5.0,-26,'One calls it, loud and early: “Mine! Mine! Mine!”',SLOW,el=5,who=[0],hold=.5,at=(None,.98,None)),S(1.2,c+.6,3.6,28,'The other one gets behind to back it up.',SLOW,el=14,who=[0,1]),S(.6,c+.8,None,150,'10 each. Then switch sides.',FULL,el=11,fit=[(-2.6,0,.4),(2.6,1.6,0),(-2.6,1.6,.4),(2.6,0,0)],pad=.95)])
 @clip('o5','Outfield Throws to the Cutoff')
 def o5():
     c=1.7;rel=c+1.22;L=.30;ks=[K(0,P(READYG,0,-1.3)),K(.35,P(READYG,0,-1.3)),K(c-.14,OUTF,first='R'),K(c,OUTF),K(c+.12,OUTF,sL='g_mid',hR=(.20,.14,.44)),K(c+.34,outup())]
@@ -95,6 +95,6 @@ def g10():
         for i in range(m):B.fly(rl[i],ct[i],rps=1)
         return B
     B=ball(mk(np.repeat([[0,.6,z/2]],n+2,0)));A=mk(np.vstack([B.p,B.p[-1:],B.p[-1:]]));B=ball(A);F=[(-.45,0,-.3),(.45,0,z+.3),(-.2,.98,-.1),(.2,.98,z+.1)]
-    return dict(men=[MAN(A[0],skin=0),MAN(A[1],no=12,skin=2)],things=[B],**GR,shots=[S(.2,ct[1]+.1,5.0,-84,'Sit facing each other, 6 feet apart. Soft ball, gloves on.',SLOW,el=9,fit=F,pad=.8),S(rl[2]-.15,rl[4]+.1,5.6,-52,'Glove, hand, toss. Get it out of your glove fast.',SLOW,el=12,fit=F,pad=.8),S(.3,T-.3,None,-118,'30 seconds. Count your catches.',FULL,el=10,fit=F,pad=1.12)])
+    return dict(men=[MAN(A[0],skin=0),MAN(A[1],no=12,skin=2)],things=[B],**GR,shots=[S(.2,ct[1]+.1,5.0,-84,'Sit facing each other, 6 feet apart. Soft ball, gloves on.',SLOW,el=9,fit=F,pad=.98),S(rl[2]-.15,rl[4]+.1,5.6,-52,'Glove, hand, toss. Get it out of your glove fast.',SLOW,el=12,fit=F,pad=.98),S(.3,T-.3,None,-118,'30 seconds. Count your catches.',FULL,el=10,fit=F,pad=1.12)])
 if __name__=='__main__':
     import sys;build(sys.argv[1:])
