@@ -39,6 +39,9 @@ pub fn d_ready(mut g: Game) { ready(mut g) }
 pub fn d_again(mut g: Game, kind: u32) { again(mut g, kind) }
 @export("d_skip")
 pub fn d_skip(mut g: Game) { shown(mut g) }
+/// 1 before `d_start` makes every play pick up where the last one ended. `reps` is then how many innings, or trips around the bases.
+@export("d_flow")
+pub fn d_flow(mut g: Game, on: u32) { g.flow = on }
 /// The situation to deal more often, from the ones he misses. Set it before `d_start`.
 @export("d_focus")
 pub fn d_focus(mut g: Game, lesson: u32) { g.focus = lesson }
@@ -174,7 +177,7 @@ fn write_hud(g: Game, mut out: [f32]) {
     let live = g.mode == BASES && g.phase == LIVE && r.on == 1 && p.over == 0 && r.act != H_SLIDE
     let holds = p.state == B_HELD && p.holder == g.spot
     let up_there = p.state == B_BAT && g.h.first > p.t && g.h.up > 0.10
-    let hud: [f32; 124] = [
+    let hud: [f32; 134] = [
         g.phase.to_f32(), g.mode.to_f32(), g.rep.to_f32(), g.reps.to_f32(), g.good.to_f32(), g.spot.to_f32(), g.quick.to_f32(), g.lesson.to_f32(), g.mask.to_f32(), p.outs.to_f32(),
         p.t, p.made.to_f32(), p.runs.to_f32(), g.par_made.to_f32(), g.par_base.to_f32(), g.par_caught.to_f32(), g.par_go.to_f32(), g.par_t, g.par_throw.to_f32(), p.infield_in.to_f32(),
         g.why.to_f32(), g.ok.to_f32(), bx, by, if g.phase == LIVE { g.spot_on.to_f32() } else { 0.0 }, rx, ry, std.f32.abs(rx2 - rx),
@@ -188,8 +191,9 @@ fn write_hud(g: Game, mut out: [f32]) {
         p.thrown[0].to_f32(), p.thrown[1].to_f32(), p.held_t, flag(up_there), g.dive_t, p.ball.x, p.ball.z, p.ball.y, p.caught.to_f32(), g.answer.to_f32(), flag(wants_go(g)), g.h.up,
         p.third.to_f32(), p.over.to_f32(), p.chase_t, g.t, size(flat(p.chase_p)) * FEET, g.show.to_f32(), p.call_who.to_f32(), p.call_at.to_f32(), p.cut_to.to_f32(), g.cut_best.to_f32(), p.cut_done.to_f32(), p.cut_off * FEET, g.lift, g.spot_x, g.spot_z, g.rule.to_f32(),
         p.pickle.to_f32(), p.pk_gap * FEET, p.pk_right * FEET, flag(p.pickle != 0 && p.pk_dir > 0.0), p.infly.to_f32(), p.k3.to_f32(),
+        g.flow.to_f32(), g.frame.to_f32(), g.f_runs.to_f32(), g.f_total.to_f32(), g.f_clean.to_f32(), g.n_mask.to_f32(), g.n_outs.to_f32(), g.n_spot.to_f32(), g.n_runs.to_f32(), g.n_end.to_f32(),
     ]
-    for i in 0..124 { out[O_HUD + i] = hud[i] }
+    for i in 0..134 { out[O_HUD + i] = hud[i] }
 }
 
 /// Keeps every export in the build.
