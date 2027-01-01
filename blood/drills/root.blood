@@ -164,9 +164,41 @@ pub fn c_cloth(clip: [i16], man: u32, time: f32, rest: [f32], amount: [f32], tri
         out[i * 8] -= rest[i * 3]
         out[i * 8 + 1] -= rest[i * 3 + 1]
         out[i * 8 + 2] -= rest[i * 3 + 2]
+        out[i * 8 + 3] = 0.0
         out[i * 8 + 4] = q.x
         out[i * 8 + 5] = q.y
         out[i * 8 + 6] = q.z
+        out[i * 8 + 7] = 0.0
+    }
+    // how hollow the cloth is around each point: above zero in the bottom of a fold, below on its ridge
+    for t in 0..(tris.len() / 3) {
+        for k in 0..3 {
+            let i = tris[t * 3 + k].to_u64()
+            let j = tris[t * 3 + (k + 1) % 3].to_u64()
+            let a = i * 8
+            let b = j * 8
+            let d = v3(out[b] + rest[j * 3] - out[a] - rest[i * 3], out[b + 1] + rest[j * 3 + 1] - out[a + 1] - rest[i * 3 + 1], out[b + 2] + rest[j * 3 + 2] - out[a + 2] - rest[i * 3 + 2])
+            let s = 1.0 / std.f32.max(size(d), 0.0005)
+            out[a + 7] += (out[a + 4] * d.x + out[a + 5] * d.y + out[a + 6] * d.z) * s
+            out[b + 7] -= (out[b + 4] * d.x + out[b + 5] * d.y + out[b + 6] * d.z) * s
+            out[a + 3] += 1.0
+            out[b + 3] += 1.0
+        }
+    }
+    for i in 0..points { out[i * 8 + 7] = out[i * 8 + 7] / std.f32.max(out[i * 8 + 3], 1.0) }
+    // blur it along the cloth, so a fold reads as one soft shadow and not as dots
+    for _ in 0..14 {
+        for i in 0..points { out[i * 8 + 3] = 0.0 }
+        for t in 0..(tris.len() / 3) {
+            for k in 0..3 {
+                let a = tris[t * 3 + k].to_u64() * 8
+                let b = tris[t * 3 + (k + 1) % 3].to_u64() * 8
+                let d = (out[b + 7] - out[a + 7]) * 0.06
+                out[a + 3] += d
+                out[b + 3] -= d
+            }
+        }
+        for i in 0..points { out[i * 8 + 7] += out[i * 8 + 3] }
     }
     points.to_u32()
 }

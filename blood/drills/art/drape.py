@@ -1,6 +1,6 @@
 """Packs the simulated cloth. Every fold in every clip is a mix of a small set of shared fold shapes; a clip only keeps how much of each. python drape.py basis | [ids]"""
 import numpy as np,os,sys,glob,gzip,struct
-W=os.environ.get('WORK','/home/user/w');OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../test/assets/drill3d/');D=np.load(W+'/cloth.npz');kind=D['kind'];NC=(96,128);G=[np.where(kind==k)[0] for k in(0,1)]
+W=os.environ.get('WORK','/home/user/w');OUT=os.environ.get('OUT') or os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../test/assets/drill3d/');D=np.load(W+'/cloth.npz');kind=D['kind'];NC=tuple(map(int,os.environ.get('SHAPES','96,128').split(',')));G=[np.where(kind==k)[0] for k in(0,1)]
 def sims():return [f for f in sorted(glob.glob(W+'/sim/*.npy')) if os.path.exists(W+'/raw/%s.npz'%os.path.basename(f)[:-4].rsplit('_',1)[0])]
 def turns(id,j,R=None):
     """which way every bone points, frame by frame, read back from the saved clip"""

@@ -192,3 +192,12 @@ Round 30: `ease()` in `art/drape.py` smooths kinked pants near a knee bent past 
 - `tools/motion/prop.py` lists bats, sticks and balls that pass through a player (round 32). Balls held against the body show up too and are hidden by the hands, so look before fixing.
 - The end of a swing is `BATEND` in lib.py, kept apart from `BATK` so changing it can't alter the timing of the swing. Indoors, the room's own wall is at z = 4.5: put targets there. `caged` in clip.py is the cage net.
 - `tools/motion/kick.py` and `catch.py` (round 33): bodies against cones, tees and walls, and balls that turn in mid-air. What they still list is real contact: bounces, walls, nets, bats, hands on a wall, a bucket being carried.
+
+## New look trial (Jan 1, 2027)
+
+Keegan asked for five drills with more fluid movement and a better glove and uniform, from three photos (tan infield glove, white button-front jersey, loose full-length pants). No real brand, team or player is copied. The other 215 clips are not touched: everything lives in `test/assets/drill3d/pro/` and plays on `test/drill-review/new-look.html`.
+
+- `art/d_pro.py` the five drills (f1, t5, o3, p8, h2), staged again. `art/flow.py` takes the stop-and-go out of keyed moves: hips lead, chest, arms and hands follow, feet and catches stay exact.
+- `art/tailor.py` the looser jersey and pants, `art/leather.py` the glove (drawn flat, then bent onto the glove), `art/prokit.py` packs the player.
+- `root.blood` `c_cloth` also tells how hollow each cloth point is, for shading in folds. The 215 clips still use the older `drill.wasm`.
+- To rebuild: a second work folder holding kid.npz, rig.json, kid.bin, props.* and cloth.npz, then `WORK=... OUT=.../pro/`: leather, tailor, prokit, `d_pro.py f1 t5 o3 p8 h2`, `drape.py basis`.

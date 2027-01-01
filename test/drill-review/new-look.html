@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head><meta name="bp-build" content="20270101225916"><meta name="robots" content="noindex"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#160d2b">
+<title>New look drills · Basepaths</title>
+<link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png?v=3">
+<link rel="stylesheet" href="review.css">
+<link rel="stylesheet" href="new-look.css">
+</head>
+<body class="nl">
+<header class="top"><div><h1>New look</h1><p>5 drills to compare</p></div><a class="back" href="index.html">All 215 clips</a></header>
+<main>
+  <section class="stagewrap" aria-label="Clip">
+    <nav id="pick" aria-label="Drills"></nav>
+    <div class="stage" id="stage"><div id="new"></div><div id="was" hidden></div><p id="load" role="status">Loading the ballpark…</p></div>
+    <div class="say" id="say" aria-live="off"><b></b><span></span></div>
+    <div class="bar"><button id="play" type="button" aria-label="Play"></button><div class="track"><i id="ticks"><em></em></i><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Where in the clip"></div><span id="time"></span></div>
+    <div class="tools">
+      <div class="seg" role="group" aria-label="Look"><button type="button" data-l="new" aria-pressed="true">New look</button><button type="button" data-l="was" aria-pressed="false">Before</button></div>
+      <div class="seg" id="kit" role="group" aria-label="Uniform"><button type="button" data-k="1" aria-pressed="true">White</button><button type="button" data-k="0" aria-pressed="false">Purple</button></div>
+      <div class="seg" role="group" aria-label="Speed"><button type="button" data-r="1" aria-pressed="true">Normal</button><button type="button" data-r=".5" aria-pressed="false">Half</button><button type="button" data-r=".25" aria-pressed="false">Quarter</button></div>
+      <button type="button" id="cam" hidden>Back to our camera</button>
+    </div>
+  </section>
+  <section class="info"><h2 id="name"></h2><p>Drag the picture to look around. Tap Before to see the same drill the old way.</p></section>
+</main>
+<script src="../assets/drill3d/stage.js"></script>
+<script src="../assets/drill3d/clip.js"></script>
+<script src="../assets/drill3d/pro/stage.js"></script>
+<script src="../assets/drill3d/pro/clip.js"></script>
+<script src="new-look.js"></script>
+<script src="../assets/auto-update.js"></script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 """Puts a clip together: who is in it, what they hold, the shots, the words. Writes clips/<id>.bin and .json"""
 from mo import *
 import gzip,sys
-OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../test/assets/drill3d/');G=9.81
+OUT=os.environ.get('OUT') or os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../test/assets/drill3d/');G=9.81
 BOXES={'cage':(-5.6,5.6,-3.7,6.2),'room':(-3.4,3.4,-2.4,4.3)}
 IDQ=np.array([0,0,0,1.])
 def yq(d):return R.from_euler('y',d,degrees=True).as_quat()
