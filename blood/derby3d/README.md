@@ -5,7 +5,7 @@ The game is written in Blood: ball flight, bat-on-ball contact, the players' mot
 
 Test: `blood test` here. Build:
 
-    blood build derby3d.root --target wasm32-unknown-unknown --emit cdylib -o ../../test/assets/arcade/derby3d/derby.wasm
+    BLOOD_CPU=generic blood build derby3d.root --target wasm32-unknown-unknown --emit cdylib -o ../../test/assets/arcade/derby3d/derby.wasm
 
 `players.bin` holds the two players and their recorded swing, pitch and walk (gzip). The `.webp` files are the skin,
 cloth, shoes and eyes, grass and crowd. They are made by the scripts in `art/` (`bake.py`, `texs.py` and `crowd.py`, with
@@ -51,3 +51,5 @@ When only the uniform changes, `rivals_dress.js` and then `rivals_dress.py` put 
 ## Chasing and bunting have to be earned
 
 In real at-bats the level's reach help only works on strikes. A ball the hitter reaches for comes off weaker, rolled over or popped up, unless there are two strikes (then a foul or anything in play is the job) or a hit and run is on. On a bunt the bat starts at the top of the zone and only drifts a little by itself on Easy and Medium, so the player has to bring it down to the ball.
+
+`BLOOD_CPU=generic` keeps SIMD out, so the game also runs on iOS 15 (iPhone 7, 6s and the first SE). Without it, it needs iOS 16.4.
