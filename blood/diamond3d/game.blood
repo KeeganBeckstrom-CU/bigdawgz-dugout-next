@@ -306,6 +306,18 @@ fn set_field(mut g: Game, outs: u32, close: bool) {
     p.due = 0
     p.rel_t = 0.0
     p.rel_base = 0
+    p.rel_to = 0
+    p.rel_v = 0.0
+    p.to_base = 0
+    p.t0 = 0.0
+    p.t1 = 0.0
+    p.transfer = 0.0
+    p.chaser = NOBODY
+    p.chase_t = 0.0
+    p.chase_air = 0
+    p.chase_p = v3(0.0, 0.0, 0.0)
+    p.call_who = 0
+    p.call_at = 0
     p.boot = 0
     p.arm = l.arm + (if g.mode == BASES { (g.their_arm - 70.0) * 0.03 } else { 0.0 })
     p.think = 0.0
@@ -446,6 +458,9 @@ pub fn begin(mut g: Game) {
     g.heard = 0
     g.bump = 0
     g.duo_set = 0
+    g.rule = 0
+    g.spot_x = 0.0
+    g.spot_z = 0.0
     g.why = 0
     g.ok = 0
     g.answer = 0
