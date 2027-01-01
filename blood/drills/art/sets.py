@@ -33,6 +33,31 @@ def tree(k,leaf,bark):
         c,s=bl[r.randint(len(bl))];d=r.normal(size=3);d/=np.linalg.norm(d);p=c+d*s*r.uniform(.55,1.03)*np.array([1,1,.8]);t=r.normal(size=3);t/=np.linalg.norm(t);b=np.cross(t,d+r.normal(size=3)*.6);b/=np.linalg.norm(b)+1e-6;w=r.uniform(.12,.24);j=len(V);V+=[p-t*w,p+b*w*.55,p+t*w,p-b*w*.55];F.append((j,j+1,j+2,j+3))
     o=mesh('leaves%d'%k,V,F,leaf);tr=rod((0,0,0),(r.normal(0,.2),r.normal(0,.2),H*.6),.19,bark);tr.parent=o
     return o
+def grow(k,leaf,bark,kind='broad'):
+    """a tree that branches: limbs fork from the trunk, twigs from the limbs, and small leaves sit along the twigs, so light gets in between them"""
+    r=np.random.RandomState(40+k);H=r.uniform(8.5,12.5)*(1.12 if kind=='pine' else 1);U=lambda v:v/(np.linalg.norm(v)+1e-9);limbs=[];tips=[]
+    if kind=='pine':
+        limbs.append((np.array([0,0,0.]),np.array([r.normal(0,.15),r.normal(0,.15),H]),.17,.03))
+        for i in range(120):
+            u=r.uniform(.13,.985);a=i*2.4+r.normal(0,.3);L=(1-u)**.8*H*.30*r.uniform(.7,1.12)+.15;b=np.array([0,0,u*H]);e=b+np.array([math.cos(a)*L,math.sin(a)*L,-.24*L+.10*L*r.normal()]);limbs.append((b,e,.03,.008));tips+=[(b+(e-b)*t,U(e-b),.10+.20*L*(1-t*.6)) for t in np.linspace(.25,1,max(3,int(L*6)))]
+    else:
+        top_=H*r.uniform(.50,.62);lean=r.normal(0,.25,2);trunk=np.array([*lean,top_]);limbs.append((np.array([0,0,0.]),trunk,.23,.13));wide=r.uniform(.85,1.2)
+        for i in range(r.randint(9,13)):
+            b=trunk*r.uniform(.42,1);a=i*2.4+r.normal(0,.35);up=r.uniform(.35,1.5)+(1.2 if b[2]>.9*top_ else 0);d=U(np.array([math.cos(a)*wide,math.sin(a)*wide,up]));L=H*r.uniform(.28,.42);m=b+d*L*.5;e=m+U(d+np.array([0,0,.25])+r.normal(0,.22,3))*L*.5;limbs+=[(b,m,.085,.055),(m,e,.055,.025)]
+            for j in range(11):
+                t=r.uniform(.30,1);q=b+(m-b)*t*2 if t<.5 else m+(e-m)*(t-.5)*2;d2=U(d*.7+r.normal(0,.75,3)+np.array([0,0,.12]));l2=L*r.uniform(.22,.42);e2=q+d2*l2;limbs.append((q,e2,.022,.008))
+                for n in range(7):
+                    q2=q+(e2-q)*r.uniform(.35,1);d3=U(d2+r.normal(0,.8,3)-np.array([0,0,.15]));tips+=[(q2+d3*l2*.55*t,d3,.15+.05*r.rand()) for t in(.3,.65,1)]
+    n=(70000 if kind=='pine' else 62000)//(4 if Q else 1);P=np.array([t[0] for t in tips]);Dr=np.array([t[1] for t in tips]);S=np.array([t[2] for t in tips]);i=r.randint(0,len(P),n);off=r.normal(size=(n,3))*S[i,None]*(np.array([1,1,.35]) if kind=='pine' else 1.0);c=P[i]+off
+    norm=lambda v:v/(np.linalg.norm(v,axis=1)[:,None]+1e-9)
+    if kind=='pine':t=norm(Dr[i]+r.normal(0,.55,(n,3)));w=r.uniform(.07,.13,n)[:,None];ar=.16
+    else:t=norm(r.normal(size=(n,3))+np.array([0,0,-.5]));w=r.uniform(.055,.10,n)[:,None];ar=.62
+    b=norm(np.cross(t,np.array([0,0,1.])+r.normal(0,.7,(n,3))));V=np.stack([c-t*w,c+b*w*ar,c+t*w,c-b*w*ar],1).reshape(-1,3)
+    me=bpy.data.meshes.new('leaves%d'%k);me.vertices.add(n*4);me.vertices.foreach_set('co',V.ravel());me.loops.add(n*4);me.polygons.add(n);me.loops.foreach_set('vertex_index',np.arange(n*4,dtype='i4'));me.polygons.foreach_set('loop_start',np.arange(n,dtype='i4')*4);me.update();me.materials.append(leaf);o=bpy.data.objects.new('leaves%d'%k,me);bpy.context.scene.collection.objects.link(o)
+    V=[];F=[]
+    for a,b,r0,r1 in limbs:
+        d=U(b-a);u=U(np.cross(d,[.3,.5,.81]));v=np.cross(d,u);j=len(V);V+=[q+rr*(u*math.cos(t)+v*math.sin(t)) for q,rr in((a,r0),(b,r1)) for t in np.arange(6)/6*6.2832];F+=[(j+i,j+(i+1)%6,j+6+(i+1)%6,j+6+i) for i in range(6)]
+    w=mesh('wood%d'%k,V,F,bark,True);w.parent=o;return o
 def blades(area,n,m,h=(.028,.05),w=.0022,seed=1,mask=None):
     r=np.random.RandomState(seed);x=r.uniform(-area/2,area/2,n);y=r.uniform(-area/2,area/2,n)
     if mask is not None:k=mask(x,y);x,y=x[k],y[k];n=len(x)
@@ -43,7 +68,9 @@ def grassmat(n,c1,c2):
         g=t.nodes.new('ShaderNodeNewGeometry');s=t.nodes.new('ShaderNodeTexNoise');s.inputs['Scale'].default_value=1.4;t.links.new(g.outputs['Position'],s.inputs['Vector']);r=t.nodes.new('ShaderNodeValToRGB');r.color_ramp.elements[0].color=(*c1,1);r.color_ramp.elements[1].color=(*c2,1);r.color_ramp.elements[0].position=.3;r.color_ramp.elements[1].position=.7;mx=t.nodes.new('ShaderNodeMath');mx.operation='MULTIPLY_ADD';mx.inputs[1].default_value=.5;t.links.new(g.outputs['Random Per Island'],mx.inputs[0]);h=t.nodes.new('ShaderNodeMath');h.operation='MULTIPLY';h.inputs[1].default_value=.5;t.links.new(s.outputs[0],h.inputs[0]);t.links.new(h.outputs[0],mx.inputs[2]);t.links.new(mx.outputs[0],r.inputs[0]);t.links.new(r.outputs[0],b.inputs['Base Color'])
     return mat(n,c1,.55,f,**{'Transmission Weight':0.0,'Subsurface Weight':0.0})
 def pano(sc,out,h=1.35,spp=40,w=5120,exr=True):
-    c=bpy.data.cameras.new('p');c.type='PANO';c.panorama_type='EQUIRECTANGULAR';o=bpy.data.objects.new('p',c);o.location=(0,0,h);o.rotation_euler=(math.pi/2,0,0);sc.collection.objects.link(o);sc.camera=o;w=w//4 if Q else w;sc.render.resolution_x=w;sc.render.resolution_y=w//2;sc.cycles.samples=spp;sc.render.image_settings.file_format='OPEN_EXR';sc.render.image_settings.color_depth='16';sc.render.filepath=out;bpy.ops.render.render(write_still=True)
+    c=bpy.data.cameras.new('p');c.type='PANO';c.panorama_type='EQUIRECTANGULAR';o=bpy.data.objects.new('p',c);o.location=(0,0,h);o.rotation_euler=(math.pi/2,0,0);sc.collection.objects.link(o);sc.camera=o;w=w//4 if Q else w;sc.render.resolution_x=w;sc.render.resolution_y=w//2;sc.cycles.samples=spp;sc.render.image_settings.file_format='OPEN_EXR';sc.render.image_settings.color_depth='16';sc.render.filepath=out
+    if 'band' in sys.argv:r=sc.render;r.use_border=True;r.use_crop_to_border=False;r.border_min_x,r.border_max_x,r.border_min_y,r.border_max_y=0,1,.455,.66;sc.cycles.use_auto_tile=False;r.filepath=out.replace('.exr','_band.exr')   # only from the far grass to the treetops; join with band.py
+    bpy.ops.render.render(write_still=True)
 def top(sc,out,size=8,spp=24,px=1536):
     c=bpy.data.cameras.new('t');c.type='ORTHO';c.ortho_scale=size;o=bpy.data.objects.new('t',c);o.location=(0,0,2.3);sc.collection.objects.link(o);sc.camera=o;px=px//4 if Q else px;sc.render.resolution_x=sc.render.resolution_y=px;sc.cycles.samples=16 if Q else spp;sc.render.image_settings.file_format='OPEN_EXR';sc.render.image_settings.color_depth='16';sc.render.filepath=out;bpy.ops.render.render(write_still=True)
 SUN=(math.radians(43),math.radians(-128))   # height, bearing in Blender's x-y
@@ -96,16 +123,18 @@ def field():
                 if x1>L:z1=z0+(z1-z0)*(L-x0)/(x1-x0);x1=L
                 e=p+(q-p)*x0/L;f=p+(q-p)*x1/L;n=len(V);w=.0045;V+=[(*e,z0-w),(*f,z1-w),(*f,z1+w),(*e,z0+w)];F.append((n,n+1,n+2,n+3))
     mesh('link',V,F,link)
-    leafs=[leafmat('leaf%d'%i,c) for i,c in enumerate(((.085,.165,.030),(.115,.190,.034),(.065,.145,.036)))];bark=mat('bark',(.08,.055,.04),.9)
-    T=[tree(i,leafs[i%3],bark) for i in range(5)]
+    leafs=[leafmat('leaf%d'%i,c) for i,c in enumerate(((.085,.165,.030),(.120,.190,.032),(.065,.145,.036),(.105,.160,.040),(.030,.070,.034)))];bark=mat('bark',(.10,.075,.055),.9)
+    T=[grow(i,leafs[i%4],bark) for i in range(7)]+[grow(i,leafs[4],bark,'pine') for i in(7,8)];random.seed(11)
     for o in T:o.location=(0,0,-60)
     hl=mat('hill',(.10,.15,.09),1);V=[];F=[]
     for i in range(181):a=i/180*6.2832;V+=[(230*math.cos(a),230*math.sin(a),-1),(260*math.cos(a),260*math.sin(a),13+5*math.sin(a*3+1)+3*math.sin(a*7)+1.5*math.sin(a*17))]
     mesh('hills',V,[(2*i,2*i+2,2*i+3,2*i+1) for i in range(180)],hl,True)
     for i in range(230):   # a hedge behind the fence
-        a=i/230*6.2832+random.uniform(-.01,.01);d=random.uniform(37.5,40);inst(T[i%5],(d*math.cos(a),d*math.sin(a),-1.45*1.0),random.uniform(0,6.28),(.42,.42,.30))
-    for i in range(230):
-        a=random.uniform(0,6.283);d=random.choice([random.uniform(41,50),random.uniform(48,72)]);o=T[i%5];s=random.uniform(.75,1.35);c=inst(o,(d*math.cos(a),d*math.sin(a),0),random.uniform(0,6.28),s)
+        a=i/230*6.2832+random.uniform(-.01,.01);d=random.uniform(37.5,40);inst(T[i%7],(d*math.cos(a),d*math.sin(a),-1.45*1.0),random.uniform(0,6.28),(.42,.42,.30))
+    for i in range(250):   # woods with gaps and a mix of heights, thicker behind than in front
+        a=random.uniform(0,6.283);d=random.choice([random.uniform(41,50),random.uniform(48,62),random.uniform(58,84)])
+        if d<56 and math.sin(a*5+1.3)+.6*math.sin(a*11)>.75:continue
+        o=T[7+i%2] if random.random()<.16 else T[i%7];s=random.uniform(.62,1.30);c=inst(o,(d*math.cos(a),d*math.sin(a),-.1),random.uniform(0,6.28),(s*random.uniform(.88,1.15),s*random.uniform(.88,1.15),s))
         for ch in o.children:
             k=inst(ch,(0,0,0));k.parent=c
     # light poles, a dugout, small bleachers
@@ -119,8 +148,8 @@ def field():
         for o in(box('d',(cx,cy,1.1),(.2,9,2.2),con,an),box('r',(cx-.9*math.cos(an)*-1,cy+.9*math.sin(an),2.35),(3,9.6,.14),roof,an)):pass
         bench=box('b',(cx+.7*math.cos(an),cy+.7*math.sin(an),.45),(.4,7,.06),mat('wood',(.35,.22,.12),.7),an)
     # clouds are drawn by the page's sky; the picture keeps a clean gradient
-    pano(sc,'/home/user/w/set/field.exr')
-    top(sc,'/home/user/w/set/grass.exr',8)
+    pano(sc,'/home/user/w/set/field%s.exr'%('_q' if Q else ''),spp=12 if Q else 72)
+    if 'nograss' not in sys.argv:top(sc,'/home/user/w/set/grass.exr',8)
 def dirt():
     sc=fresh();sunny(sc);n=520 if Q else 1500;g=np.linspace(-4.2,4.2,n);X,Y=np.meshgrid(g,g);from scipy.ndimage import gaussian_filter as gf
     r=np.random.RandomState(2);Zz=gf(r.normal(size=(n,n)),1.0)*.0022+gf(r.normal(size=(n,n)),4)*.010+gf(r.normal(size=(n,n)),18)*.055
