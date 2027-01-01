@@ -187,6 +187,7 @@ def arm(M,P3,s,tgt,off,ori,pole,batdir=None,st=None):
     H=ori;loc=BH[BI('hand'+s)]-BH[BI('farm'+s)];w=np.asarray(tgt)-(H@off if H is not None else nrm(np.asarray(tgt)-sh)*np.linalg.norm(off)*.9)
     lo=.19 if batdir is None else .15   # hands on a bat sit closer to the back shoulder
     out=lambda w:w if np.linalg.norm(w-sh)>=lo else w+C[:,2]*(np.sqrt(max(lo**2-np.linalg.norm((w-sh)-C[:,2]*((w-sh)@C[:,2]))**2,0))-(w-sh)@C[:,2])
+    if H is not None and batdir is None and EASE:pole,H,w=wristed(sh,w,np.asarray(tgt,float),np.asarray(off,float),H,np.asarray(pole,float),s,C,P3)
     for _ in range(4 if (H is None or batdir is not None) else 1):
         wr,miss=limb(M,sh,'uarm'+s,'farm'+s,'hand'+s,out(w),calm(st,s,C,out(w)-sh,pole),C)
         if batdir is not None:fa=M[BI('farm'+s)]@loc;H=frame(batdir,fa)@HB[s].T;w=np.asarray(tgt)-H@off
@@ -194,6 +195,31 @@ def arm(M,P3,s,tgt,off,ori,pole,batdir=None,st=None):
     wr,miss=limb(M,sh,'uarm'+s,'farm'+s,'hand'+s,out(w),calm(st,s,C,out(w)-sh,pole,True),C)
     f=M[BI('farm'+s)].copy();ax=nrm(f@loc);tw=twist_of(R.from_matrix(H@f.T),ax);M[BI('farm'+s)]=R.from_rotvec(ax*tw*.22).as_matrix()@f;M[BI('twist'+s)]=R.from_rotvec(ax*tw*.62).as_matrix()@f;M[BI('hand'+s)]=H
     return wr,miss
+EASE=True
+GR=np.radians(np.arange(-104,105,8.))
+def hinge(s):
+    A,B,C_=BH[BI('uarm'+s)],BH[BI('farm'+s)],BH[BI('hand'+s)];bd=nrm(C_-A);bp=B-(A+C_)/2;bp=nrm(bp-bd*(bp@bd));x=nrm(C_-B);return x,nrm(bp-x*(bp@x))
+HINGE={s:hinge(s) for s in 'LR'}
+def forearm(s,S,E,w,H):
+    """how far the forearm has to turn, from thumb-up, to put the hand that way: about 90 each way is all there is. Takes whole rows of shoulders, elbows, wrists and hand turns"""
+    u=lambda a:a/np.maximum(np.linalg.norm(a,axis=-1),1e-9)[...,None];F=u(w-E);y=E-S;y=u(y-F*(y*F).sum(-1)[...,None]);x,b=HINGE[s];g=H@x;q=H@b;g,q,F=np.broadcast_arrays(g,q,F)
+    # bring the hand's own side line back to the forearm first, so only the turn is left
+    c=np.cross(g,F);k=(F*g).sum(-1)[...,None];q=q*k+np.cross(c,q)+c*(c*q).sum(-1)[...,None]/np.maximum(1+k,.05)
+    return np.degrees(np.arctan2((np.cross(y,q)*F).sum(-1),(y*q).sum(-1)))
+def wristed(sh,w,tgt,off,H,pole,s,C,Cp):
+    """people swing the elbow to wherever the wrist has to bend and turn least, and no wrist bends past about 80 degrees. Gives the elbow's pole, the hand's turn and the wrist's spot"""
+    ax=HINGE[s][0];l1=np.linalg.norm(BH[BI('farm'+s)]-BH[BI('uarm'+s)]);l2=np.linalg.norm(BH[BI('hand'+s)]-BH[BI('farm'+s)]);sg=1 if s=='L' else -1;floor=tgt[1]<.05
+    for q in range(3):
+        d=w-sh;D0=np.linalg.norm(d);D=min(max(D0,abs(l1-l2)+.03),(l1+l2)*.9985);d=d/max(D0,1e-9);k=(l1*l1-l2*l2+D*D)/(2*D);h=np.sqrt(max(l1*l1-k*k,1e-6));v=pole-d*(pole@d);nv=np.linalg.norm(v)
+        if nv<1e-6:return pole,H,w
+        v=v/nv;u=np.cross(d,v);V=v*np.cos(GR)[:,None]+u*np.sin(GR)[:,None];E=sh+d*k+V*h;F=(w-E);F/=np.linalg.norm(F,axis=1)[:,None];g=H@ax;b=np.degrees(np.arccos(np.clip(F@g,-1,1)));T=np.abs(forearm(s,sh,E,w,H));m=len(GR)//2
+        L=(E-Cp)@C;tor=np.clip(.20-sg*L[:,0],0,1)*(np.abs(L[:,2])<.16)*(L[:,1]<.22)
+        if q==0 and b[m]<58 and T[m]<75:return pole,H,w
+        c=np.clip(b-58,0,None)**2/90+np.clip(T-75,0,None)**2/160+(np.degrees(GR)/24)**2+(tor/.03)**2*2+np.clip(-E[:,1]+.08,0,1)*400;wt=np.exp(-(c-c.min())/1.2);p=(V*wt[:,None]).sum(0);p=nrm(p)
+        e=sh+d*k+p*h;f=nrm(w-e);bd=np.degrees(np.arccos(np.clip(f@g,-1,1)));lim=92. if floor else 78.
+        if bd<=lim:break
+        x=np.cross(g,f);H=R.from_rotvec(nrm(x)*np.radians((bd-lim)*.9)).as_matrix()@H;w=tgt-H@off
+    return p*np.linalg.norm(pole),H,w
 REL={s:R.from_rotvec(nrm(HF[s][2])*0).as_matrix() for s in 'LR'}
 def hori(s,f,p):
     """a hand whose fingers point along f and whose palm faces p"""
@@ -387,7 +413,7 @@ def keys(*ks,life=1.,off=None,seed=0,bat=None,look=None,ball=None,smooth=0,tune=
     a=Act(Q,RT,hands([s['sL'] for s in S],[s['sR'] for s in S],t,T),bt,off);a.miss=miss;a.mt=mt;a=depop(a)
     if tune and not bat:
         from clear import clear;from iron import iron;a=clear(a);CLEAR.append((round(getattr(a,'was',0),3),round(getattr(a,'now',0),3),round(getattr(a,'gave',0),3))) if hasattr(a,'was') else 0
-        from clear import belly;a=iron(belly(a))
+        from clear import belly;a=supple(iron(belly(a)))
     return a
 # ---------- recorded motion ----------
 BV={'hips':'Hips','spine1':'LowerBack','spine2':'Spine','chest':'Spine1','neck':'Neck','head':'Head'}
@@ -444,7 +470,7 @@ def refit(a,feet=None,bat=None,look=None,hL=None,hR=None,poleL=None,poleR=None,o
         q=np.zeros((n,4))
         for i in range(n):b=bat[1][i];z=np.array([0,1.,0]) if abs(b[1])<.95 else np.array([0,0,1.]);zz=nrm(np.cross(b,z));q[i]=R.from_matrix(np.stack([np.cross(b,zz),b,zz],1)).as_quat()
         bt=(bat[0]-bat[1]*.145,q)
-    o=Act(Q,np.array(rt),a.shape if shape is None else shape,bt or a.bat,off);o.miss=miss;o.mt=mt;return depop(o)
+    o=Act(Q,np.array(rt),a.shape if shape is None else shape,bt or a.bat,off);o.miss=miss;o.mt=mt;return supple(depop(o))
 def qs(a,b,u):
     """turns between two whole poses"""
     d=(a*b).sum(-1,keepdims=True);b=np.where(d<0,-b,b);u=np.asarray(u).reshape(-1,*([1]*(a.ndim-1)));o=a*(1-u)+b*u;return o/np.linalg.norm(o,axis=-1,keepdims=True)
@@ -507,6 +533,32 @@ def meet(o,b,k):
     if A:o=stretch(o,E*f,True)
     if B:b=stretch(b,-E*(1-f),False)
     return o,b
+def supple(a,lim=80.,low=92.):
+    """the last word on wrists: nobody's bends past about 80 degrees (a touch more with the hand flat on the ground). The palm stays where it was and the hand eases back toward the forearm"""
+    if a.bat is not None or a.n<2:return a
+    from scipy.ndimage import maximum_filter1d as mx,gaussian_filter1d as gf
+    P,M=a.fk();n=a.n;M=M.copy();chg=False
+    for s in 'LR':
+        ax=nrm(BH[BI('hand'+s)]-BH[BI('farm'+s)]);iu,jf,jt,jh=BI('uarm'+s),BI('farm'+s),BI('twist'+s),BI('hand'+s);off=np.asarray(a.off[s],float) if a.off is not None else np.zeros(3)
+        palm=P[:,jh]+M[:,jh]@off;f0=M[:,jf]@ax;g0=M[:,jh]@ax;b=np.degrees(np.arccos(np.clip((f0*g0).sum(1),-1,1)));L=lim+(low-lim)*np.clip((.10-palm[:,1])/.05,0,1)
+        ex=np.maximum(0,b-L)
+        if ex.max()<1.5:continue
+        chg=True;ex=gf(mx(ex,9),4,mode='nearest');H0=M[:,jh].copy();T0=np.einsum('nij,nkj->nik',M[:,jt],M[:,jf])
+        for i in np.where(ex>.2)[0]:
+            m=list(M[i]);sh=P[i,iu];E=P[i,jf];e=ex[i];fa=f0[i]
+            for q in range(4):
+                x=np.cross(g0[i],fa);l=np.linalg.norm(x)
+                if l<1e-5:break
+                H=R.from_rotvec(x/l*np.radians(e)).as_matrix()@H0[i];w=palm[i]-H@off;d=w-sh;v=E-sh;limb(m,sh,'uarm'+s,'farm'+s,'hand'+s,w,v*6,m[3]);fa=m[jf]@ax;now=np.degrees(np.arccos(np.clip(fa@(H@ax),-1,1)))
+                if now<=L[i]+.5 or b[i]-e>L[i]+.5:break
+                e+=(now-L[i])*.8
+            f=m[jf];tw=twist_of(R.from_matrix(H@f.T),nrm(f@ax));y=nrm(f@ax);m[jf]=R.from_rotvec(y*tw*.22).as_matrix()@f;m[jt]=R.from_rotvec(y*tw*.62).as_matrix()@f;m[jh]=H
+            M[i]=np.array(m)
+    if not chg:return a
+    o=Act(R.from_matrix(M.reshape(-1,3,3)).as_quat().reshape(n,24,4),a.root,a.shape,a.bat,a.off)
+    for k,v in a.__dict__.items():
+        if k not in o.__dict__ and k[0]!='_':setattr(o,k,v)
+    return o
 def join(*acts,mix=.25,lock=False):
     """one after another, easing across. Each starts where the last one left him unless it was placed by hand"""
     o=acts[0]
@@ -520,7 +572,7 @@ def join(*acts,mix=.25,lock=False):
         bt=None
         if o.bat is not None and b.bat is not None:bt=(np.vstack([o.bat[0][:-k],o.bat[0][-k:]*(1-u[:,None])+b.bat[0][:k]*u[:,None],b.bat[0][k:]]),np.vstack([o.bat[1][:-k],qs(o.bat[1][-k:],b.bat[1][:k],u),b.bat[1][k:]]))
         o2=Act(Q,r,h,bt,b.off);o2.miss=max(o.miss,b.miss);o=depop(o2)
-    return unhurry(o)
+    return supple(unhurry(o))
 def hold(a,sec,at=-1):
     """stand in a pose, breathing"""
     n=int(sec*FPS);i=a.n-1 if at<0 else int(at*FPS);f=lambda x:np.repeat(x[i:i+1],n,0);return Act(f(a.Q),f(a.root),f(a.shape),None if a.bat is None else (f(a.bat[0]),f(a.bat[1])),a.off)

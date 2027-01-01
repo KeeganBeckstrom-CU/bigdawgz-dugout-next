@@ -44,6 +44,8 @@ def clear(a,gear=False,push=.11):
         h0,ch=P[ix,0],P[ix,3];d,_,_=near(Es,Es+1e-5,*np.broadcast_arrays(h0[:,None],ch[:,None],Es)[:2]);c+=(np.maximum(0,.15-d)**2*6e3)[:,:,None]
         C=M[ix,3];el=np.einsum('nji,nkj->nki',C,Es-S[:,None]);c+=(np.maximum(0,el[:,:,1]-.03)**2*3e2+np.maximum(0,-sg*el[:,:,0]-.06)**2*9e2)[:,:,None]
         c+=(.55*(ph/1.5)**2)[None,:,None]+(.8*(ps0/.5)**2)[None,None]
+        # and the forearm isn't wrung to keep the hand where it is
+        T=np.abs(mo.forearm(s,S[:,None],Es,W[:,None],M[ix,BI('hand'+s)][:,None]));c+=(np.clip(T-80,0,None)**2/2600)[:,:,None]
         N=len(ph)*len(ps0);c=c.reshape(m,N);pi=np.repeat(ph,len(ps0));pj=np.tile(ps0,len(ph));tr=((pi[:,None]-pi)**2*3.2+(pj[:,None]-pj)**2*12);f=c[0].copy();bk=np.zeros((m,N),int)
         for i in range(1,m):q=f[:,None]+tr;bk[i]=q.argmin(0);f=q.min(0)+c[i]
         k=int(f.argmin());pth=[k]
