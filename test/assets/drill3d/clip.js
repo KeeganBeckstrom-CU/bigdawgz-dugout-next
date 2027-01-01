@@ -19,10 +19,20 @@
           /* the cloth: resting points, sizes, triangles and fold shapes live in Blood's memory; how the drawn points hang on it goes to the painter */
           var cz = z[2], ch = new Uint32Array(cz, 0, 8), nc = ch[0], q = 32; function put(bytes, pad) { var a = e.room(bytes), v = new Uint8Array(cz, q, bytes); new Uint8Array(e.memory.buffer, a, bytes).set(v); q += bytes; return a; }
           var cl = { n: nc, split: ch[1], shirt: ch[4], folds: ch[4] + ch[5], tris: ch[2] * 3 }; cl.rest = put(nc * 24); cl.size = put(cl.folds * 4); cl.tri = put(cl.tris * 2); var hang = new Uint8Array(cz.slice(q, q + ch[3] * 12)); q += ch[3] * 12; cl.shapesN = cl.split * 3 * ch[4] + (nc - cl.split) * 3 * ch[5]; cl.shapes = put(cl.shapesN); cl.out = []; cl.outN = Math.ceil(nc / 128) * 1024;
+          outward(hang, new Float32Array(e.memory.buffer, cl.rest, nc * 3), new Uint16Array(e.memory.buffer, cl.tri, cl.tris), new DataView(z[0], 16));
           return { e: e, cloth: cl, rig: r[0], j: [jp, jo.length], s: [sp, sh.length], sets: r[4], things: p.things, mesh: { hang: hang, verts: new Uint8Array(z[0], 16, nv * 32), tris: new Uint16Array(z[0].slice(16 + nv * 32, 16 + nv * 32 + ni * 2)), propV: new Uint8Array(z[1], 0, p.nv * 24), propI: new Uint16Array(z[1].slice(p.nv * 24, p.nv * 24 + p.nt * 2)) } };
         });
       });
     });
+  }
+  /* marks each drawn point of the cloth as outside (1) or lining (2), from the resting shape, so a deep fold can't turn its light around */
+  function outward(hang, P, T, V) {
+    var N = new Float32Array(P.length), H = new Uint16Array(hang.buffer);
+    for (var i = 0; i < T.length; i += 3) {
+      var a = T[i] * 3, b = T[i + 1] * 3, c = T[i + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+      [a, b, c].forEach(function (j) { N[j] += n[0]; N[j + 1] += n[1]; N[j + 2] += n[2]; });
+    }
+    for (var v = 0; v * 6 < H.length; v++) if (H[v * 6 + 3]) { var d = 0; for (var k = 0; k < 3; k++) for (var q = 0; q < 3; q++) d += N[H[v * 6 + k] * 3 + q] * V.getInt8(v * 32 + 16 + q) * hang[v * 12 + 8 + k]; H[v * 6 + 3] = d < 0 ? 2 : 1; }
   }
   function unzip(e, b) { if (window.DecompressionStream) return gun(b); return Promise.reject(new Error('old')); }
   /* ---------- the shirt ---------- */

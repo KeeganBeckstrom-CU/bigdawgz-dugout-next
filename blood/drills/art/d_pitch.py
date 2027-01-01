@@ -14,7 +14,9 @@ def mitt_man(c,end,z,h=.62,x=0,seed=5,look=None):
     from d_catch import CR
     ks=[K(0,CR),K(max(.2,c-.5),CR,hL=(x*-1,h,.48)),K(c,CR,hL=(x*-1,h,.48)),K(c+.1,CR,hL=(x*-1,h-.01,.42)),K(max(end,c+.8),CR,hL=(x*-1,h-.01,.42))];return face(keys(*ks,off=MO_,seed=seed,look=look),z)
 def deliver(a,say,z=12.2,fl=.52,target=(0,.62),shots=None,skin=0,tags=(SLOW,SLOW,FULL),things=(),dry=False,az=(-76,-86),split=None,secs=(5.5,5.5),set='field',floor=None,man={},rubber=True,catch=True,**kw):
-    r=a.rel;c=r+fl;T=min(a.T,r+1.0);th=list(things);men=[MAN(a,skin=skin,**man)]
+    r=a.rel;c=r+fl
+    if not dry and catch and a.T<c+.5:a=join(a,hold(a,c+.5-a.T+.05),mix=.04);a.rel=r   # stay until it's caught
+    T=min(a.T,r+1.0);th=list(things);men=[MAN(a,skin=skin,**man)]
     if rubber:th.append(at('rubber',-.02,-.012,.16) if 0 else at('rubber',0,-.014,-.02))
     if not dry:
         B=Thing('ball',a.n);B.held(0,r-.012,a)
@@ -23,7 +25,7 @@ def deliver(a,say,z=12.2,fl=.52,target=(0,.62),shots=None,skin=0,tags=(SLOW,SLOW
         th.insert(0,B)
     sp=split or r-.75;q=[S(0,sp,secs[0],az[0],say[0],tags[0],who=[0]),S(sp,min(a.T,r+.55),secs[1],az[1],say[1],tags[1],who=[0],**({} if dry else dict(trail=arc_(a,r-.24,r+.2))))]
     if dry:q+=[S(0,T,None,-10,say[2],tags[2],el=8,who=[0]),S(0,T,None,-90,say[2],tags[2],el=8,who=[0])]
-    else:q+=[S(0,min(a.T,c+.3),None,-168,say[2],tags[2],el=10,balls=True),S(0,min(a.T,c+.3),None,-14,say[2],tags[2],el=8,balls=True)]
+    else:q+=[S(0,min(a.T,c+.3),None,-168,say[2],tags[2],el=10,balls=True),S(max(0,r-1.5),min(a.T,r+.6),None,-98,say[2],tags[2],el=6,who=[0])]
     return {**dict(men=men,things=th,set=set,floor=floor,dirt=[] if set!='field' else [[0,.35,1.6,-99],[0,z,1.7,-99]] if not dry else [[0,.35,1.6,-99]],shots=shots or q),**kw}
 GEAR=['mask','chest','shins']
 def stand_up(a,w,deg):
@@ -50,7 +52,7 @@ def lowbal(**k):
     return sideways(**{**dict(yaw=-96,hip=(.0,.70,-.02),fR=(0,0,0),tR=-92,fL=(-.10,.20,.26),pL=10,tL=-60,kL=(.35,.25,1),hL=(.10,1.0,.27),hR=(-.10,.98,.24),bend=6),**k})
 @clip('p5','Walk-In Windup Throws')
 def p5():
-    b=lambda **k:sideways(hL=(.07,1.06,.25),hR=(-.05,1.05,.25),**k);ks=[K(0,b(yaw=-20,fL=(.10,0,-.52),fR=(-.10,0,-.60),tL=-10,tR=-20,hip=(0,.77,-.56))),K(.35,b(yaw=-20,fL=(.10,0,-.52),fR=(-.10,0,-.60),tL=-10,tR=-20,hip=(0,.77,-.56))),K(.85,b(yaw=-44,fL=(.05,0,-.16),fR=(-.10,0,-.60),tL=-50,tR=-34,pR=22,hip=(0,.75,-.30))),K(1.35,b(yaw=-86,fL=(.05,0,-.16),fR=(.0,0,.0),tL=-60,tR=-90,pL=24,hip=(.0,.745,-.04))),K(1.72,b(yaw=-100,fL=(-.20,.42,.02),fR=(.0,0,.0),tL=-90,tR=-90,kL=(.05,.6,1),hip=(-.02,.76,-.03)))]
+    b=lambda **k:sideways(hL=(.02,1.06,.27),hR=(-.04,1.04,.25),oL=((-.30,.93,.20),(-.75,-.10,-.65)),oR=((.45,.62,.64),(.80,-.10,.59)),eL=(.8,-.75,-.1),eR=(-.8,-.75,-.1),**k);ks=[K(0,b(yaw=-20,fL=(.10,0,-.52),fR=(-.10,0,-.60),tL=-10,tR=-20,hip=(0,.77,-.56))),K(.35,b(yaw=-20,fL=(.10,0,-.52),fR=(-.10,0,-.60),tL=-10,tR=-20,hip=(0,.77,-.56))),K(.85,b(yaw=-44,fL=(.05,0,-.16),fR=(-.10,0,-.60),tL=-50,tR=-34,pR=22,hip=(0,.75,-.30))),K(1.35,b(yaw=-86,fL=(.05,0,-.16),fR=(.0,0,.0),tL=-60,tR=-90,pL=24,hip=(.0,.745,-.04))),K(1.72,b(yaw=-100,fL=(-.20,.42,.02),fR=(.0,0,.0),tL=-90,tR=-90,kL=(.05,.6,1),hip=(-.02,.76,-.03)))]
     a=onto(ks,.92,.22);return deliver(a,('Walk into it: front foot steps, back foot steps behind.','Go right into your leg lift without stopping, then throw.','Keep moving. Don’t rush your arm.'),skin=2,man={},rubber=False,split=1.75,secs=(4.6,5),z=11)
 @clip('p7','Changeup Grip Catch')
 def p7():
