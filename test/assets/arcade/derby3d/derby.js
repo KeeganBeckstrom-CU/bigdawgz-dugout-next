@@ -161,21 +161,22 @@
     el.innerHTML = '<canvas class="d3c" aria-label="Home Run Derby. A hitter in a ballpark at night."></canvas><div class="d3h"></div><div class="d3m"></div>';
     document.body.appendChild(el); document.body.classList.add('d3on'); if (/Test copy/.test(document.body.textContent)) el.style.setProperty('--dn', '16px');
     var cv = el.querySelector('canvas'), hud = el.querySelector('.d3h'), menu = el.querySelector('.d3m'), draw = null, snd = Audio(api.S), raf = 0, gone = false, logo = null, mine = null, cardUp = false, H = null, seen = 0, playing = false, onOver = null, lob = null, duel = null, hintLeft = me.played ? 0 : 3;
-    function hush() { if (document.hidden) snd.hush(); }
+    var stage = Stage(cv, el, { stop: function () { cancelAnimationFrame(raf); snd.hush(); }, go: function () { if (gone || !draw) return; prev = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); }, playing: function () { return playing; }, sorry: function (e) { if (gone) return; cancelAnimationFrame(raf); playing = false; draw = null; sorry(e); } });
+    function hush() { if (!document.hidden) return; snd.hush(); if (playing && draw && !el.dataset.fixed) stage.pause(); }
     document.addEventListener('visibilitychange', hush);
     function leave() { if (gone) return; gone = true; document.removeEventListener('visibilitychange', hush); cancelAnimationFrame(raf); if (lob) lob.close(); snd.stop(); if (draw) draw.end(); el.remove(); document.body.classList.remove('d3on'); ['keydown', 'resize'].forEach(function (k, i) { window.removeEventListener(k, [keys, size][i]); }); window.__d3 = null; }
     function quit() { leave(); api.levels(); }
     function sorry(e) { if (window.console) console.error(e); menu.className = 'd3m'; menu.innerHTML = wontLoad(e); }
 
     var state = { team: rgb(look.tp), gold: rgb(look.ta), skin: TINT[me.skin], dark: me.skin > 2, ghost: 0, blur: 0, coachSkin: TINT[2], fire: 0, flying: 0, crowd: 1, flash: 0, hit: 0, trail: [.5, .5, .55], fat: 1, exposure: 1.10 };
-    var scale = 1, slowFrames = 0, prev = 0, frames = 0;
-    function size() { if (!draw) return; var d = Math.min(window.devicePixelRatio || 1, 2) * scale; draw.size(Math.max(2, Math.round(cv.clientWidth * d)), Math.max(2, Math.round(cv.clientHeight * d))); }
+    var prev = 0, pace = Pace(state, size);
+    function size() { if (!draw) return; var d = Math.min(window.devicePixelRatio || 1, 2) * pace.scale; draw.size(Math.max(2, Math.round(cv.clientWidth * d)), Math.max(2, Math.round(cv.clientHeight * d))); }
     function arr(T, at) { return new T(kit.e.memory.buffer, at[0], at[1]); }
     function tick(now) {
       if (gone) return; if (!api.alive(tok)) return leave(); raf = requestAnimationFrame(tick);
       var dt = Math.max(0, Math.min((now - prev) / 1000 || .016, .1)); // the first frame's time can be a hair before prev
       prev = now; advance(dt);
-      if (document.visibilityState === 'visible' && !el.dataset.fixed) { frames++; if (dt > .026) slowFrames++; if (frames > 70) { if (slowFrames > 42 && scale > .5) { scale = Math.max(.5, scale * .8); state.lean = 1; state.crowd = Math.max(.5, state.crowd - .15); size(); } frames = slowFrames = 0; } }
+      if (document.visibilityState === 'visible' && !el.dataset.fixed) pace.tick(dt);
     }
     function advance(dt) {
       var e = kit.e, a = kit.a; e.d_frame(kit.game, dt, cv.clientWidth / Math.max(1, cv.clientHeight), a.joints[0], a.joints[1], a.swingAt[0], a.swingAt[1], a.swingTurn[0], a.swingTurn[1], a.pitchAt[0], a.pitchAt[1], a.pitchTurn[0], a.pitchTurn[1], a.walkAt[0], a.walkAt[1], a.walkTurn[0], a.walkTurn[1], kit.sparks, kit.nSparks, kit.out, 920);
@@ -470,7 +471,7 @@
     });
     // a quick tap swings; lifting a thumb that was moving the bat never does
     ['pointerup', 'pointercancel'].forEach(function (k) { cv.addEventListener(k, function (ev) { if (ev.pointerId !== finger) return; finger = null; if (!playing) return; E().d_hold(kit.game, 0); if (k === 'pointerup' && moved < 12 && ev.timeStamp - downAt < 260) swing(ev, downAt); }); });
-    function keys(ev) { if (!playing) return; var m = { ArrowLeft: [-.02, 0], ArrowRight: [.02, 0], ArrowUp: [0, -.02], ArrowDown: [0, .02] }[ev.key]; if (m) { E().d_hold(kit.game, 1); E().d_slide(kit.game, m[0], m[1]); ev.preventDefault(); } if (ev.target.closest && ev.target.closest('button')) return; if (ev.key === 'f' || ev.key === 'F') hurry(); if (ev.key === ' ' || ev.key === 'Enter') { if (H && H[0] === 7) E().d_skip(kit.game); else if (H && H[0] >= 8) goOn(); else swing(); ev.preventDefault(); } }
+    function keys(ev) { if (!playing || stage.up) return; var m = { ArrowLeft: [-.02, 0], ArrowRight: [.02, 0], ArrowUp: [0, -.02], ArrowDown: [0, .02] }[ev.key]; if (m) { E().d_hold(kit.game, 1); E().d_slide(kit.game, m[0], m[1]); ev.preventDefault(); } if (ev.target.closest && ev.target.closest('button')) return; if (ev.key === 'f' || ev.key === 'F') hurry(); if (ev.key === ' ' || ev.key === 'Enter') { if (H && H[0] === 7) E().d_skip(kit.game); else if (H && H[0] >= 8) goOn(); else swing(); ev.preventDefault(); } }
     window.addEventListener('keydown', keys); window.addEventListener('resize', size);
 
     /* ---------- walking up: the team card, or one made from the 3D hitter ---------- */
@@ -611,7 +612,6 @@
       if (d[0] === 'mute') { api.S.setMuted(!api.S.muted); return mute(); } if (d[0] === 'ff') return hurry(); if (d[0] === 'play') { newDerby(); window.__d3 && (window.__d3.R = R); return playRound(0); } if (d[0] === 'quick') return meet(RO.random({ not: foe && foe.id, by: 'pow' })); if (d[0] === 'face') return meet(RO.get(d[1])); if (d[0] === 'match' || d[0] === 'again') return playMatch(); if (d[0] === 'league') return league(); if (d[0] === 'lobby') return lobby(); if (d[0] === 'home') return setup(); if (d[0] === 'look') return dressing(); if (d[0] === 'on') return goOn(); if (d[0] === 'send') return sendIt(d[1]); if (d[0] === 'realpage') return realPage(); if (d[0] === 'real') return playReal(); if (d[0] === 'eyepage') return eyePage(); if (d[0] === 'eye') return playEye(); if (d[0] === 'more') return tied && faceOff(tied.kind, tied); if (d[0] === 'vs') { me.vs = v; store(me); menu.querySelectorAll('.d3vsg button').forEach(function (q) { q.setAttribute('aria-pressed', q === b); }); return; } if (d[0] === 'eyc') { me.eyC = v; store(me); return eyePage(); } if (d[0] === 'eyn') { me.eyN = Math.max(10, Math.min(60, (me.eyN || 20) + v)); store(me); return eyePage(); } if (d[0] === 'abn') { me.abN = Math.max(3, Math.min(30, (me.abN || 5) + v)); store(me); return realPage(); } if (d[0] === 'knowit') return knowIt(); if (d[0] === 'know') return answer(v); if (d[0] === 'asknext') return onAsk(); if (d[0] === 'abt') { me.abT = v; store(me); return realPage(); } if (d[0] === 'next') return playRound(R.n + 1); if (d[0] === 'done') return done();
       if (d[0] === 'bat') me.lefty = v; if (d[0] === 'skin') me.skin = v; if (d[0] === 'no') me.no = (me.no + v + 100) % 100; dress(); dressing();
     });
-    cv.addEventListener('webglcontextlost', function (ev) { ev.preventDefault(); if (gone) return; cancelAnimationFrame(raf); playing = false; draw = null; sorry('lost'); });
 
     function go() {
       var fonts = document.fonts ? Promise.race([Promise.all(['800 40px "Barlow Condensed"', 'italic 800 40px "Barlow Condensed"', '700 40px "Barlow Condensed"', '40px Lobster'].map(function (f) { return document.fonts.load(f); })).catch(function () {}), new Promise(function (r) { setTimeout(r, 2500); })]) : 0;
@@ -619,7 +619,7 @@
       var loaded = loader(menu, look, src), mb = document.querySelector('meta[name="bp-build"]'), art = ['skin1', 'skin2', 'cloth', 'bits', 'grass', 'fans'];
       Promise.all([load(), picture(src), fonts].concat(art.map(function (n) { return picture(HERE + n + '.webp?b=' + (mb ? mb.content : '')); }))).then(function (r) {
         if (gone || !api.alive(tok)) return leave(); logo = r[1]; var pic = {}; art.forEach(function (n, i) { if (!r[3 + i]) throw new Error(n); pic[n] = r[3 + i]; }); var lc = canvas(256, 256); if (logo) { var k = 246 / Math.max(logo.width, logo.height); lc.getContext('2d').drawImage(logo, 128 - logo.width * k / 2, 128 - logo.height * k / 2, logo.width * k, logo.height * k); }
-        capLogo = lc; if (draw) return; draw = new window.Derby3DDraw(cv, { assets: kit.mesh, field: window.S3Field, keep: !!window.__keep, pics: { logo: lc, them: lc, foeP: canvas(4, 4), foe0: canvas(4, 4), foe1: canvas(4, 4), foe2: canvas(4, 4), foe3: canvas(4, 4), foe4: canvas(4, 4), mate: canvas(4, 4), jersey: jersey(look, me.no, last, lc), coach: jersey(look, 42, 'Coach', lc), fans: crowd(look, pic.fans), skin1: pic.skin1, skin2: pic.skin2, cloth: pic.cloth, bits: pic.bits, grass: pic.grass, wall: wall(look, logo), led: ribbon(look), sign: sign(look, logo), screen: board(look, logo, { big: 'HOME RUN DERBY', sub: look.name.toUpperCase() }) } });
+        capLogo = lc; if (draw) return; draw = stage.draw({ assets: kit.mesh, field: window.S3Field, keep: !!window.__keep, pics: { logo: lc, them: lc, foeP: canvas(4, 4), foe0: canvas(4, 4), foe1: canvas(4, 4), foe2: canvas(4, 4), foe3: canvas(4, 4), foe4: canvas(4, 4), mate: canvas(4, 4), jersey: jersey(look, me.no, last, lc), coach: jersey(look, 42, 'Coach', lc), fans: crowd(look, pic.fans), skin1: pic.skin1, skin2: pic.skin2, cloth: pic.cloth, bits: pic.bits, grass: pic.grass, wall: wall(look, logo), led: ribbon(look), sign: sign(look, logo), screen: board(look, logo, { big: 'HOME RUN DERBY', sub: look.name.toUpperCase() }) } });
         size(); loaded(function () { if (gone || !draw) return; setup(); callNine(); var T = BPToday.day('derby3'), n0 = me.eyN; if (T) { if (T.drill === 'work') workOn(T.w); else if (T.drill === 'game') { var a0 = me.abN; me.abN = T.n; playReal(null, 1); me.abN = a0; } else if (T.drill === 'real') playReal(null, 1); else if (T.drill === 'knowit') { var q0 = me.knN; me.knN = T.n; knowIt(); me.knN = q0; } else { if (T.drill === 'fix') { var wk = BPToday.weak(), take = !wk || wk[0] !== 'derby3' || /go by/.test(wk[1]); BPToday.aim(take ? 'ball' : 'strike', take ? 'Letting balls go by' : 'Swinging at strikes'); } me.eyN = T.drill === 'fix' ? 20 : T.n; playEye(); me.eyN = n0; } } else fromLink(); prev = performance.now(); raf = requestAnimationFrame(tick);
         window.__d3 = { kit: kit, state: state, draw: draw, advance: advance, start: playRound, hold: function () { cancelAnimationFrame(raf); el.dataset.fixed = 1; }, real: playReal, eye: playEye, auto: function (v) { kit.e.d_auto(kit.game, v); }, card: function () { return mine || makeCard(); }, get H() { return H; }, over: roundOver, R: R, meet: function (id) { meet(RO.get(id)); } }; });
       }).catch(sorry);
@@ -637,7 +637,45 @@
     var m = String(e && e.message || e || ''), net = navigator.onLine === false || /fetch|load failed|network|^(skin\d|cloth|bits|grass|fans)$|\b[45]\d\d\b/i.test(m);
     return '<div class="d3box"><h2>The park won’t load</h2><p>' + (net ? 'Part of the game didn’t download. Check your connection, then try again.' : m === 'lost' || m === 'memory' ? 'Your phone ran low on memory. Close a few other apps, then try again.' : 'This phone or browser may be too old for the 3D games. Update it, or try another phone.') + '</p><button class="d3go" data-d="retry">Try again</button><a class="d3sub" href="./">Back to the Arcade</a></div>';
   }
-  window.BP3D = { wontLoad: wontLoad, own: own, loader: loader, ink: ink, load: load, warm: warm, get: function (f) { return get(f); }, here: HERE, picture: picture, canvas: canvas, jersey: jersey, crowd: crowd, wall: wall, ribbon: ribbon, sign: sign, board: board, Audio: Audio, fit: fit, face: FACE, rgb: rgb, shade: shade, esc: esc, skin: SKIN, tint: TINT };
+  /* a call or another app in the middle of a play: everything waits, and goes on where it was after a tap. Phones also throw a page's
+     picture away while it's out of sight, so it's painted again from the same pieces instead of ending the game */
+  function Stage(cv, el, o) {
+    var box = null, real = null, made = null, far = null, dots = null, over = false, t = 0, pics = {}, me = { up: false };
+    function shut() { if (box) box.remove(); box = null; }
+    function show(html) { shut(); me.up = true; o.stop(); box = document.createElement('div'); box.className = 'd3pz'; box.innerHTML = '<div class="d3box">' + html + '</div>'; el.appendChild(box); }
+    function off() { shut(); clearTimeout(t); t = setTimeout(function () { if (!box && me.up) { me.up = false; o.go(); } }, 450); }
+    me.pause = function () { if (me.up || over) return; show('<h2>Paused</h2><p>Your play is right where you left it.</p><button type="button" class="d3go">Keep going</button>'); box.querySelector('button').onclick = off; };
+    me.end = function () { over = true; clearTimeout(t); shut(); cv.removeEventListener('webglcontextlost', lost); cv.removeEventListener('webglcontextrestored', back); };
+    function lose() { if (document.hidden) { t = setTimeout(lose, 4000); return; } me.end(); me.up = false; o.sorry('lost'); }
+    function lost(ev) { ev.preventDefault(); if (over) return; real = null; me.was = o.playing(); show('<h2>One moment</h2><p>Setting the field again.</p>'); clearTimeout(t); t = setTimeout(lose, 6000); }
+    function back() {
+      if (over) return; clearTimeout(t);
+      try { real = new window.Derby3DDraw(cv, made); for (var k in pics) real.picture(k, pics[k]); if (far) real.farMesh(far); if (dots) real.size(dots[0], dots[1]); } catch (e) { real = null; return lose(); }
+      if (me.was) { me.up = false; me.pause(); } else off();
+    }
+    me.draw = function (opts) {
+      made = opts; real = new window.Derby3DDraw(cv, opts); cv.addEventListener('webglcontextlost', lost); cv.addEventListener('webglcontextrestored', back);
+      return { picture: function (k, p) { pics[k] = p; if (real) real.picture(k, p); }, farMesh: function (x) { far = x; if (real) real.farMesh(x); }, size: function (w, h) { dots = [w, h]; if (real) real.size(w, h); },
+        frame: function (a, b, c) { if (real) return real.frame(a, b, c); }, play: function (a, b, c) { if (real) return real.play(a, b, c); }, portrait: function (a, b) { if (!real) throw new Error('lost'); return real.portrait(a, b); }, end: function () { me.end(); if (real) real.end(); } };
+    };
+    return me;
+  }
+  /* a phone that falls behind gets fewer dots and a simpler picture, a step at a time. An iPhone in Low Power Mode holds every page
+     to 30 pictures a second however little there is to draw, so if two steps change nothing, the sharp picture comes back.
+     The first second and a half doesn't count: the phone is still getting ready */
+  function Pace(state, size) {
+    var n = -90, slow = 0, even = 0, sum = 0, steps = 0, held = false, me = { scale: 1, tick: tick }; try { held = sessionStorage.getItem('bp-30') === '1'; } catch (e) {}
+    function set(k, lean, crowd) { me.scale = k; state.lean = lean; state.crowd = crowd; size(); }
+    function tick(dt) {
+      if (++n <= 0) return; sum += dt; if (dt > .026) slow++; if (dt > .029 && dt < .038) even++; if (n <= 70) return;
+      var behind = slow > 42, at30 = even > 60 && sum / n < .037; n = slow = even = sum = 0; if (!behind || held && at30) return;
+      if (held) { held = false; steps = 9; try { sessionStorage.removeItem('bp-30'); } catch (e) {} } // slower than 30: it really is behind
+      else if (steps === 2 && at30) { held = true; try { sessionStorage.setItem('bp-30', '1'); } catch (e) {} return set(1, 0, 1); }
+      if (me.scale > .5) { steps++; set(Math.max(.5, me.scale * .8), 1, Math.max(.5, state.crowd - .15)); }
+    }
+    return me;
+  }
+  window.BP3D = { Pace: Pace, Stage: Stage, wontLoad: wontLoad, own: own, loader: loader, ink: ink, load: load, warm: warm, get: function (f) { return get(f); }, here: HERE, picture: picture, canvas: canvas, jersey: jersey, crowd: crowd, wall: wall, ribbon: ribbon, sign: sign, board: board, Audio: Audio, fit: fit, face: FACE, rgb: rgb, shade: shade, esc: esc, skin: SKIN, tint: TINT };
   window.FX_EXTRA = window.FX_EXTRA || {};
   window.FX_EXTRA.derby3 = { def: def, run: visit };
   if (/[?&]g=derby2\b/.test(location.search)) location.replace(location.search.replace('g=derby2', 'g=derby3'));

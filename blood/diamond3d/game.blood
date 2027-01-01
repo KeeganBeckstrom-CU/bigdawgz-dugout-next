@@ -852,6 +852,9 @@ fn wild_scene(mut g: Game, mut r: u32, outs: u32) -> bool {
     set_field(mut g, outs, false)
     g.p.wild = 1
     g.p.run[0].on = 0
+    // he has to see it get away before he goes; without this nobody could beat him home on the top levels
+    let sees: [f32; 4] = if g.spot == 0 { [0.15, 0.12, 0.30, 0.36] } else { [0.0, 0.0, 0.06, 0.16] }
+    g.p.run[3].react += sees[std.num.min(g.level, 3).to_u64()]
     for _k in 0..60 {
         let far = g.spot == CATCHER.to_u32()
         hit_it(mut g.h, if far { between(mut r, 7.0, 11.0) } else { between(mut r, 5.0, 8.0) }, std.f32.PI + between(mut r, -0.70, 0.70), between(mut r, -0.5, -0.1), 0, 0.5)
@@ -940,11 +943,11 @@ fn pickle_scene(mut g: Game, mut r: u32, outs: u32) {
     let i = base.to_u64()
     let lv = std.num.min(g.level, 3).to_u64()
     let late: [f32; 4] = [0.46, 0.38, 0.30, 0.24]
-    let soon: [f32; 4] = [2.4, 1.9, 1.4, 1.0]
+    let soon: [f32; 4] = [3.4, 3.1, 2.6, 2.0]
     let wide: [f32; 4] = [2.6, 2.3, 2.0, 1.7]
     g.p.run[i].react = if g.mode == GLOVE { late[lv] } else { 0.28 }
     g.p.run[i].top = if g.mode == GLOVE { l.legs * 0.92 } else { 5.9 }
-    let drops: [f32; 4] = [0.26, 0.20, 0.15, 0.11]
+    let drops: [f32; 4] = [0.36, 0.29, 0.20, 0.12]
     g.p.pk_drop = if g.mode == GLOVE { 0.0 } else { drops[lv] }
     g.p.pk_luck = (roll(mut r) * 60000.0).to_u32() + 1
     // the fielders in Run the Bases throw it too soon; the better they are, the less
@@ -1336,7 +1339,7 @@ fn glove_scene(mut g: Game, mut r: u32) {
         if me == PITCHER { side = side * 0.55; speed = speed * 0.82 }
         let az = aim(at, side)
         if lesson == L_SLOW { speed = between(mut r, 12.5, 16.0) + (if me == SHORT || me == SECOND { 3.5 } else { 0.0 }); up = between(mut r, -0.30, -0.04); side = between(mut r, -3.4, 3.4); az = aim(at, side) }
-        else if lesson == L_RANGE { side = (if roll(mut r) < 0.5 { -1.0 } else { 1.0 }) * between(mut r, 3.0, 5.2) * (1.0 - k * 0.05); speed = speed * 0.94; az = aim(at, side) }
+        else if lesson == L_RANGE { side = (if roll(mut r) < 0.5 { -1.0 } else { 1.0 }) * (if g.spot == 2 || g.spot == 5 { between(mut r, 2.2, 3.7) } else { between(mut r, 2.8, 4.7) }) * (1.0 - k * 0.05); speed = speed * 0.94; az = aim(at, side) }
         else if lesson == L_POP { up = between(mut r, 1.02, 1.16); speed = pop(size(at) + side * 0.8, up); az = aim(at, luck * 5.0 - 2.5) }
         else if lesson == L_LINER { speed = between(mut r, 25.0, 29.0) * l.speed; up = rise(speed, size(at), between(mut r, 0.9, 1.7)); az = aim(at, side * 0.55) }
         else if close { speed = speed * 0.95; az = aim(at, side * 0.7) }
@@ -2628,7 +2631,7 @@ fn judge_bases(mut g: Game) {
     if p.pickle != 0 {
         if p.over == 0 || p.over_t < 0.8 { return }
         // that is long enough for anybody behind him to move up
-        return verdict(mut g, if r.on == 2 { R_CAUGHT } else { R_ESCAPED }, r.on != 2 || p.throws >= (if g.level < 2 { 3 } else { 2 }))
+        return verdict(mut g, if r.on == 2 { R_CAUGHT } else { R_ESCAPED }, r.on != 2 || p.throws >= 2)
     }
     // two outs and it's in play: standing there is the one wrong answer
     let stood = p.outs == 2 && g.spot != 0 && g.first_act != 1 && !(p.moving == g.spot && g.first_act == 0)

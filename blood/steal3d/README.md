@@ -6,7 +6,7 @@ borrows the derby's painter, ballpark and people (`derby3d/draw.js`, `derby3d/de
 
 Test: `blood test` here. Build:
 
-    blood build steal3d.root --target wasm32-unknown-unknown --emit cdylib -o ../../test/assets/arcade/steal3d/steal.wasm
+    BLOOD_CPU=generic blood build steal3d.root --target wasm32-unknown-unknown --emit cdylib -o ../../test/assets/arcade/steal3d/steal.wasm
 
 ## A rep
 1. **Sign.** From first and second the coach gives a run of touches. The steal counts only right after the indicator, and on Hard and Expert a wipe-off cancels it. The team can match the signs to its real ones ("Your signs"); they are saved on that phone only.
@@ -86,3 +86,5 @@ subjects 9 and 124, free to use. The data was obtained from mocap.cs.cmu.edu. Th
 ## Guessing has to cost something
 
 Breaking on the pitcher's first move while he throws over is never scored as a good read, even when the runner is safe. `relay` sets how fast the man at the bag throws on to the next base; one time in five he is slow to see it. `notices` has the pitcher throw over when the lead is two and a half feet or more past `dive_limit`, so a giant lead can't be used to outrun the read.
+
+`BLOOD_CPU=generic` keeps SIMD out, so the game also runs on iOS 15 (iPhone 7, 6s and the first SE). Without it, it needs iOS 16.4.

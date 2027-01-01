@@ -47,7 +47,8 @@
     el.innerHTML = '<canvas class="d3c" aria-label="' + G.aria + '"></canvas><div class="d3h"></div><div class="d3m"></div>'; el.style.setProperty('--on', B.ink(look.ta)); el.style.setProperty('--ot', B.ink(look.tp));
     document.body.appendChild(el); document.body.classList.add('d3on'); if (/Test copy/.test(document.body.textContent)) el.style.setProperty('--dn', '16px');
     var cv = el.querySelector('canvas'), hud = el.querySelector('.d3h'), menu = el.querySelector('.d3m'), draw = null, snd = B.Audio(api.S), raf = 0, gone = false, logo = null, H = null, O = null, seen = 0, playing = false, mode = null, lob = null, foe = null, clubId = '', ui = {}, W = window.D3Coach(K, function () { return H; }, lv);
-    function hush() { if (document.hidden) snd.hush(); }
+    var stage = B.Stage(cv, el, { stop: function () { cancelAnimationFrame(raf); snd.hush(); }, go: function () { if (gone || !draw) return; prev = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); }, playing: function () { return playing; }, sorry: function (e) { if (gone) return; cancelAnimationFrame(raf); playing = false; draw = null; sorry(e); } });
+    function hush() { if (!document.hidden) return; snd.hush(); if (playing && draw && !el.dataset.fixed) stage.pause(); }
     document.addEventListener('visibilitychange', hush);
     function leave() { if (gone) return; gone = true; document.removeEventListener('visibilitychange', hush); window.removeEventListener('keydown', keys); window.removeEventListener('keyup', keyup); window.removeEventListener('resize', size); cancelAnimationFrame(raf); if (lob) lob.close(); snd.stop(); if (draw) draw.end(); el.remove(); document.body.classList.remove('d3on'); window.__dm = null; }
     function quit() { leave(); api.levels(); }
@@ -57,8 +58,8 @@
     /* ---------- the picture ---------- */
     var mine = { team: B.rgb(look.tp), gold: B.rgb(look.ta) }, them = null, crew = [], feet = new Float32Array(36);
     var state = { team: mine.team, gold: mine.gold, crowd: 1, flash: 0, hit: 0, exposure: 1.12, flying: 0, fire: 0, men: [], feet: feet, feetN: 0, batAt: 4504, batOn: true, lean: 0, soft: .0042, softAt: 44, glow: 15 };
-    var scale = 1, slowN = 0, prev = 0, frames = 0;
-    function size() { if (!draw) return; var d = Math.min(window.devicePixelRatio || 1, 2) * scale; draw.size(Math.max(2, Math.round(cv.clientWidth * d)), Math.max(2, Math.round(cv.clientHeight * d))); }
+    var prev = 0, pace = B.Pace(state, size);
+    function size() { if (!draw) return; var d = Math.min(window.devicePixelRatio || 1, 2) * pace.scale; draw.size(Math.max(2, Math.round(cv.clientWidth * d)), Math.max(2, Math.round(cv.clientHeight * d))); }
     /* the other team: the rival club's own players at their own positions, with their names on their backs */
     function club(id) {
       if (clubId === id) return; clubId = id; var t = RO.team(id), L = RO.players.filter(function (p) { return p.team === id; }), k = { tp: t.tp, ta: t.ta, name: t.name, short: t.short }, i; them = { team: B.rgb(t.tp), gold: B.rgb(t.ta) };
@@ -79,7 +80,7 @@
     }
     function tick(now) {
       if (gone) return; if (!api.alive(tok)) return leave(); raf = requestAnimationFrame(tick); var dt = Math.max(0, Math.min((now - prev) / 1000 || .016, .1)); prev = now; advance(dt);
-      if (document.visibilityState === 'visible' && !el.dataset.fixed) { frames++; if (dt > .026) slowN++; if (frames > 70) { if (slowN > 42 && scale > .5) { scale = Math.max(.5, scale * .8); state.lean = 1; state.crowd = Math.max(.5, state.crowd - .15); size(); } frames = slowN = 0; } }
+      if (document.visibilityState === 'visible' && !el.dataset.fixed) pace.tick(dt);
     }
     function advance(dt) {
       var a = kit.a; if (playing && H && H[K.show] === 1) dt *= .8; if (playing && glove) steer(); E().d_frame(kit.game, dt, cv.clientWidth / Math.max(1, cv.clientHeight), a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], kit.out, N);
@@ -121,6 +122,7 @@
       if (navigator.vibrate) try { navigator.vibrate(12); } catch (x) {}
     }
     function keys(ev) {
+      if (stage.up) return;
       if (kn && playing) { if (/^[1-4]$/.test(ev.key) && kn.got === null && kn.q.opts[ev.key - 1]) answer(kn.q.opts[ev.key - 1][0]); else if (ev.key === 'Enter' && !ev.target.closest('button')) onAsk(); return; }
       if (!playing || !H || ev.target.closest && ev.target.closest('button,input') && (ev.key === ' ' || ev.key === 'Enter')) return;
       if (/^Arrow/.test(ev.key)) { ev.preventDefault(); if (glove) { held[ev.key] = 1; return; } if (!ev.repeat) press({ ArrowLeft: 'back', ArrowRight: 'go', ArrowUp: 'half', ArrowDown: 'slide' }[ev.key]); return; }
@@ -356,7 +358,6 @@
       var does = { quit: quit, retry: go, stop: function () { if (lob) { lob.close(); lob = null; } setup(); }, mute: function () { api.S.setMuted(!api.S.muted); mute(); }, ready: function () { E().d_ready(kit.game); }, nextrep: nextRep, how: how, report: report, watch: function () { redo(1); }, redo: function () { redo(2); }, skip: function () { E().d_skip(kit.game); },
         reps: function () { practice(false); }, reads: function () { practice(true); }, flow: straight, set: setIt, fixgo: playSet, fixlink: sendSet, fixb: function () { var x = fixed(); x.m ^= 1 << v - 1; if (!glove && x.m & 1 << v - 1) x.s = v; fixed(); store(me); setIt(); }, fixo: function () { fixed().o = v; store(me); setIt(); }, fixs: function () { fixed().s = v; store(me); setIt(); }, fixp: function () { me.pick = v; store(me); setIt(); }, fixn: function () { me.n = Math.max(5, Math.min(MOST, me.n + v)); store(me); setIt(); }, knowit: knowIt, know: function () { answer(v); }, asknext: onAsk, quick: function () { meet(RO.random({ not: foe && foe.id, by: G.skill })); }, face: function () { meet(RO.get(d[1])); }, match: playMatch, league: league, lobby: lobby, home: setup, pick: function () { me.pick = v; store(me); setup(); }, each: function () { me.m = v; store(me); meet(foe); }, more: function () { amount(5); }, less: function () { amount(-5); } }[d[0]]; if (does) does();
     });
-    cv.addEventListener('webglcontextlost', function (ev) { ev.preventDefault(); if (gone) return; cancelAnimationFrame(raf); playing = false; draw = null; sorry('lost'); });
 
     function go() {
       var src = !Z.logo || Z.logo === 'TEAMLOGO' ? api.IMG + 'team-logo.png' : Z.logo, loaded = B.loader(menu, look, src);
@@ -368,7 +369,7 @@
         var tiny = B.canvas(4, 4), up = look.name.toUpperCase(), pics = { logo: lc, them: lc, me: B.jersey(look, no, last, lc), coach: B.jersey(look, 42, 'Coach', lc), bat: tiny, fans: B.crowd(look, pic.fans, window.S3Park.wardrobe(look)), skin1: pic.skin1, skin2: pic.skin2, cloth: pic.cloth, bits: pic.bits, grass: pic.grass, wall: B.wall(look, logo, G.wall), led: B.ribbon(look, G.led.concat([up])), sign: B.sign(look, logo), screen: B.board(look, logo, { big: G.title.toUpperCase(), sub: up }) };
         // our side: teammates in the field, or on the bases with you
         for (i = 0; i < 6; i++) pics['man' + i] = glove ? B.jersey(look, [18, 24, 3, 11, 5, 33][i], look.short, lc) : tiny; for (i = 0; i < 4; i++) pics['run' + i] = glove ? tiny : B.jersey(look, [12, 9, 27, 15][i], look.short, lc);
-        draw = new window.Derby3DDraw(cv, { assets: kit.mesh, ground: window.S3Field.ground, shaders: window.S3Park.shaders, keep: !!window.__keep, pics: pics }); size(); club(Math.random() < .5 ? 'rac' : 'gee'); E().d_menu(kit.game, G.mode); advance(.001); // builds the picture behind the loading screen
+        draw = stage.draw({ assets: kit.mesh, ground: window.S3Field.ground, shaders: window.S3Park.shaders, keep: !!window.__keep, pics: pics }); size(); club(Math.random() < .5 ? 'rac' : 'gee'); E().d_menu(kit.game, G.mode); advance(.001); // builds the picture behind the loading screen
         loaded(function () { if (gone || !draw) return; setup(); var T = BPToday.day(key), n0 = me.n; if (T) { me.n = T.n; if (T.drill === 'fix') fixIt(); else if (T.drill === 'work') workOn(T.w); else if (T.drill === 'knowit') knowIt(); else practice(T.drill === 'reads', T.set); me.n = n0; } else fromLink(); prev = performance.now(); raf = requestAnimationFrame(tick);
         window.__dm = { kit: kit, draw: draw, state: state, K: K, advance: advance, coach: W, hold: function () { cancelAnimationFrame(raf); el.dataset.fixed = 1; }, auto: function (ms) { if (ms) el.dataset.auto = 1; else delete el.dataset.auto; E().d_auto(kit.game, ms); }, press: press, begin: begin, get H() { return H; } }; });
       }).catch(sorry);
