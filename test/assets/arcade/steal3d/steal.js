@@ -494,5 +494,5 @@
   window.FX_EXTRA = window.FX_EXTRA || {};
   window.FX_EXTRA.steal3 = { def: def, run: visit };
   if (/[?&]g=steal2\b/.test(location.search)) location.replace(location.search.replace('g=steal2', 'g=steal3'));
-  if (/[?&]g=steal3\b/.test(location.search)) load().catch(function () {});
+  if (/[?&]g=steal3\b/.test(location.search)) B.warm(load);
 })();
