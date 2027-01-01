@@ -996,12 +996,22 @@ test "on the throw back he goes if the catcher lobs it and stays if he looks" {
             assert good.why == STOLE && good.ok == 1
             let asleep = on_the_lob(l, 1, 9.0, s)
             assert asleep.why == MISSED_SIGN && asleep.ok == 0
+            // and the slow motion is of the catcher, and comes to an end
+            assert can_replay(good)
+            replay(mut good)
+            let stopped: u32 = 0
+            for _i in 0..900 {
+                step(mut good, 1.0 / 60.0)
+                if good.frozen != 0 { stopped += 1 }
+                if good.replay == 0 { break }
+            }
+            assert good.replay == 0 && stopped > 60 && good.phase == CALL
             let held = on_the_lob(l, 2, 9.0, s)
             assert held.why == HELD && held.ok == 1
             let ran = on_the_lob(l, 2, 0.3, s)
             assert ran.why == TIPPED && ran.ok == 0 && ran.safe == 0
             let guess = on_the_lob(l, 1, -1.0, s)
-            assert guess.why == TIPPED && guess.ok == 0
+            assert guess.why == TIPPED && guess.ok == 0 && (guess.lob_at > 0.0 || !can_replay(guess))
         }
     }
 }

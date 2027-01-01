@@ -1100,7 +1100,13 @@ fn his_clip(g: Game) -> (u64, u64, f32) {
 }
 
 /// Whether there is a move worth watching again.
-pub fn can_replay(g: Game) -> bool { g.phase == CALL && g.moved_at >= 0.0 && g.why != LEFT_EARLY && g.plan != P_STEPOFF && g.replay == 0 && g.drill == 0 }
+/// On a delayed steal the slow motion is of the catcher: a lob, or a look.
+pub fn his_throw(g: Game) -> bool { g.lob != 0 && g.arm == A_HOME }
+
+pub fn can_replay(g: Game) -> bool {
+    if his_throw(g) { return g.phase == CALL && g.lob_at > 0.0 && g.replay == 0 }
+    g.phase == CALL && g.moved_at >= 0.0 && g.why != LEFT_EARLY && g.plan != P_STEPOFF && g.replay == 0 && g.drill == 0
+}
 
 const SLOW: f32 = 0.34
 const COME_SET: f32 = 0.6
@@ -1114,8 +1120,34 @@ pub fn replay(mut g: Game) {
     g.replay_t = 0.0
     g.flying = 0
     g.cut = 1
-    g.men[PITCHER] = stand(v3(0.0, 0.0, SPOT), 0.0, P_SET)
+    g.men[PITCHER] = stand(v3(0.0, 0.0, SPOT), 0.0, if his_throw(g) { F_READY } else { P_SET })
     g.men[PITCHER].lefty = g.lefty
+    if his_throw(g) { g.men[CATCHER] = stand(v3(0.0, 0.0, 1.35), std.f32.PI, K_READY) }
+}
+
+/// The catcher with the pitch in his mitt, slowly. It stops when a runner can tell a lob from a look.
+fn slow_throw(mut g: Game, dt: f32) {
+    let was = g.replay_t
+    g.replay_t += dt
+    let lobs_it = g.lob == 1
+    if was < COME_SET && g.replay_t >= COME_SET {
+        if lobs_it { play(mut g.men[CATCHER], (PITCH + 38).to_f32(), (PITCH + 60).to_f32(), 16.0 / 0.62 * SLOW, 0.5) }
+        else {
+            turn_to(mut g.men[CATCHER], facing(g.men[CATCHER].at, on_path(g.base, g.lead)), 9.0 * SLOW)
+            play(mut g.men[CATCHER], (PITCH + 26).to_f32(), (PITCH + 48).to_f32(), 60.0 * SLOW, 0.5)
+        }
+    }
+    let stop_ = COME_SET + (if lobs_it { 0.40 } else { 0.46 }) / SLOW
+    g.frozen = if g.replay_t >= stop_ && g.replay_t < stop_ + FREEZE { 1 } else { 0 }
+    if g.frozen == 0 { move_man(mut g.men[CATCHER], dt) }
+    let gone = COME_SET + 0.62 / SLOW + FREEZE
+    if g.replay_t < gone || !lobs_it { g.ball_a = g.men[CATCHER].hand; g.ball = g.ball_a }
+    else {
+        let to = v3(0.0, 1.1, SPOT)
+        let f = clamp((g.replay_t - gone) * SLOW * 9.5 / size(less(to, g.ball_a)), 0.0, 1.0)
+        g.ball = add(mix(g.ball_a, to, f), v3(0.0, 10.0 * f * (1.0 - f), 0.0))
+    }
+    if g.replay_t > (if lobs_it { gone + 1.3 } else { stop_ + FREEZE + 0.5 }) { end_replay(mut g) }
 }
 
 pub fn end_replay(mut g: Game) {
@@ -1126,6 +1158,7 @@ pub fn end_replay(mut g: Game) {
 }
 
 fn run_replay(mut g: Game, dt: f32) {
+    if his_throw(g) { return slow_throw(mut g, dt) }
     let (clip_, n, rel) = his_clip(g)
     let was = g.replay_t
     g.replay_t += dt
