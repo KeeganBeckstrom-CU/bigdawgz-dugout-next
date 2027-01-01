@@ -1,6 +1,6 @@
 /* Home Run Derby 3D: the words over the picture. */
 body.d3on{overflow:hidden}
-.d3{position:fixed;inset:0;z-index:90;background:#0b0a1a;color:#fff;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.d3{position:fixed;inset:0;z-index:90;background:#0b0a1a;color:#fff;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;overflow:hidden;overflow:clip;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .d3 *{box-sizing:border-box}
 .d3 button,.d3 a{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
 .d3c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
@@ -27,7 +27,7 @@ body.d3on{overflow:hidden}
 .d3live{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + var(--dn,0px) + 72px);text-align:center;opacity:0;transition:opacity .2s;text-shadow:0 2px 8px rgba(0,0,0,.7)}
 .d3live b{font-weight:800;font-size:64px;line-height:1;font-variant-numeric:tabular-nums}
 .d3live small{font-size:22px;margin-left:6px}
-.d3call{position:absolute;left:12px;right:12px;top:24%;text-align:center;opacity:0;text-shadow:0 3px 0 rgba(20,8,40,.75),0 6px 22px rgba(0,0,0,.6)}
+.d3call{position:absolute;left:12px;right:12px;top:24%;text-align:center;opacity:0;text-shadow:0 0 3px rgba(14,6,32,.95),0 2px 2px rgba(14,6,32,.95),0 0 20px rgba(14,6,32,.85)}
 .d3call b{display:block;font-weight:800;font-style:italic;font-size:min(calc(172vw / var(--n,9)),104px,20vh);line-height:.92;letter-spacing:-.01em}
 .d3call small{display:block;font-size:clamp(26px,8vw,46px);margin-top:4px;color:var(--ac)}
 .d3call.sm{top:max(19%,164px)}.d3call.sm b{font-size:min(calc(130vw / var(--n,9)),58px)}.d3call.sm small{font-size:22px}
@@ -132,4 +132,7 @@ body.d3on{overflow:hidden}
 .d3h.eye .d3pips,.d3h.eye .d3aim{display:none}
 .d3spot.mark{left:-13px;top:-13px;width:26px;height:26px;border-radius:50%;border:3px solid #fff;background:#ff8a70;box-shadow:0 0 0 3px rgba(14,11,32,.7);transition:none}.d3spot.mark.y{background:#5dff9b}
 .d3pl .k{display:inline-block;width:14px;height:14px;margin-right:9px;border-radius:50%;border:2.5px solid #cdc7e2;background:#1b1730}.d3pl .k.sw{background:var(--ac);border-color:var(--ac)}.d3box .d3pl{margin-bottom:12px}
-.d3go.tdn{display:flex;align-items:center;justify-content:center;text-decoration:none}.d3m .d3box .tdn~.d3go,.d3m .d3box .tdn~.d3go *{color:#fff!important}.d3m .d3box .tdn~.d3go{background:rgba(255,255,255,.14)}
+a.d3go{display:flex;align-items:center;justify-content:center;text-decoration:none}.d3m .d3box .tdn~.d3go,.d3m .d3box .tdn~.d3go *{color:#fff!important}.d3m .d3box .tdn~.d3go{background:rgba(255,255,255,.14)}
+/* game day: how each part went */
+.tgl{margin:12px 0 0}.tgl div{display:flex;justify-content:space-between;padding:5px 2px;font-size:18px;border-bottom:1px solid rgba(255,255,255,.14)}.tgl .o{opacity:.5}.tgl dd{margin:0;font-weight:800}
+.d3m .d3box h2{text-wrap:balance}

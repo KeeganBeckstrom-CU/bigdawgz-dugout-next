@@ -370,9 +370,9 @@
       } });
     }
     function practice(quick) {
-      var n = me.n; club(Math.random() < .5 ? 'rac' : 'gee');
-      begin({ solo: true, base: me.base, hand: me.hand, n: n, quick: quick, title: quick ? 'Quick reads' : 'Full reps', done: function (good, avg) {
-        var g = paid(Math.round(good * 10 / Math.max(10, n)), quick ? Math.min(5, n) + good : Math.min(10, n) + good * 3); snd.organ(good / n >= .6);
+      var n = me.n; club(BPToday.club());
+      begin({ solo: true, base: me.base, hand: me.hand, n: n, quick: quick, title: BPToday.title(quick ? 'Quick reads' : 'Full reps'), done: function (good, avg) {
+        var g = paid(Math.round(good * 10 / Math.max(10, n)), quick ? Math.min(5, n) + good : Math.min(10, n) + good * 3); snd.organ(good / n >= .6); var GD = BPToday.over(good, n); if (GD) return sheet(GD);
         sheet('<p class="d3k">' + (quick ? 'Quick reads' : 'Full reps') + '</p><h2>' + grade(good / n) + '</h2><div class="d3vs"><span class="w"><small>' + (quick ? 'Right reads' : 'Good reps') + '</small><b>' + good + '</b><small>of ' + n + '</small></span><span><small>Average jump</small><b>' + (avg ? (avg / 1000).toFixed(2) : '–') + '</b><small>seconds</small></span></div>' + habit() + '<p class="rva">+' + g.xp + ' XP. ' + lifetime() + (g.up ? ' Level up: ' + esc(g.up) + '!' : '') + '</p>' + BPToday.line('steal3') + '<button class="d3go" data-d="' + (quick ? 'reads' : 'reps') + '">Go again</button><div class="d3two"><button data-d="' + (quick ? 'reps' : 'reads') + '">' + (quick ? 'Full reps' : 'Quick reads') + '</button><button data-d="home">Done</button></div>');
       } });
     }
@@ -445,7 +445,7 @@
         var lc = B.canvas(256, 256); if (logo) { var k = 246 / Math.max(logo.width, logo.height); lc.getContext('2d').drawImage(logo, 128 - logo.width * k / 2, 128 - logo.height * k / 2, logo.width * k, logo.height * k); }
         var pics = { logo: lc, them: lc, me: B.jersey(look, no, last, lc), coach: B.jersey(look, 42, 'Coach', lc), bat: B.jersey(look, 12, 'Slugger', lc), fans: B.crowd(look, pic.fans, window.S3Park.wardrobe(look)), skin1: pic.skin1, skin2: pic.skin2, cloth: pic.cloth, bits: pic.bits, grass: pic.grass, wall: B.wall(look, logo, ['READ HIS FEET', 'GET DIRTY']), led: B.ribbon(look, ['STEAL OR STAY', look.name.toUpperCase(), 'WATCH HIS FEET', 'MAKE SOME NOISE']), sign: B.sign(look, logo), screen: B.board(look, logo, { big: 'STEAL OR STAY', sub: look.name.toUpperCase() }) }, tiny = B.canvas(4, 4); for (var i = 0; i < 6; i++) pics['man' + i] = tiny;
         draw = new window.Derby3DDraw(cv, { assets: kit.mesh, ground: ground, shaders: window.S3Park.shaders, keep: !!window.__keep, pics: pics }); size(); field9(Math.random() < .5 ? 'rac' : 'gee'); E().s_menu(kit.game); advance(.001); // builds the picture behind the loading screen
-        loaded(function () { if (gone || !draw) return; setup(); var T = BPToday.day('steal3'), n0 = me.n; if (T) { me.n = T.n; if (T.drill === 'fix') fixIt(); else if (T.drill === 'dirt') pitches(); else if (T.drill === 'knowit') knowIt(); else practice(T.drill === 'reads'); me.n = n0; } prev = performance.now(); raf = requestAnimationFrame(tick);
+        loaded(function () { if (gone || !draw) return; setup(); var T = BPToday.day('steal3'), n0 = me.n; if (T) { me.n = T.n; if (T.drill === 'game') { var b0 = me.base; me.base = 0; practice(false); me.base = b0; } else if (T.drill === 'fix') fixIt(); else if (T.drill === 'dirt') pitches(); else if (T.drill === 'knowit') knowIt(); else practice(T.drill === 'reads'); me.n = n0; } prev = performance.now(); raf = requestAnimationFrame(tick);
         window.__s3 = { kit: kit, draw: draw, state: state, K: K, advance: advance, hold: function () { cancelAnimationFrame(raf); el.dataset.fixed = 1; }, auto: function (ms) { E().s_auto(kit.game, ms); }, press: press, begin: begin, get H() { return H; } }; });
       }).catch(sorry);
     }
