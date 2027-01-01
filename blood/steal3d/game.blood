@@ -219,6 +219,8 @@ pub struct Game {
     pub focus: Focus,
     /// 1 makes every rep a green light.
     pub light: u32,
+    /// 1 makes quick reads all about the pitch: caught, blocked, or away from the catcher.
+    pub drill: u32,
     /// How quick this pitcher is to the plate (1 is usual), and how much longer this catcher takes to throw.
     pub pace: f32,
     pub pop: f32,
@@ -316,7 +318,7 @@ pub fn begin(mut g: Game) {
     g.slick = if g.lefty != 0 && g.base == 1 && good_ { 1 } else { 0 }
     // extra turns at the move this runner misses most, when it fits what he asked to practice
     let f = g.focus
-    let extra = g.light == 0 && f.base != 0 && roll(mut r2) < 0.40 && (g.pick_base == 0 || g.pick_base == f.base) && (g.hand == 0 || g.hand == f.lefty + 1)
+    let extra = g.light == 0 && g.drill == 0 && f.base != 0 && roll(mut r2) < 0.40 && (g.pick_base == 0 || g.pick_base == f.base) && (g.hand == 0 || g.hand == f.lefty + 1)
     if extra {
         g.base = f.base
         g.lefty = f.lefty
@@ -363,6 +365,7 @@ pub fn begin(mut g: Game) {
         g.sign_n = 0
         g.signs = [0; 10]
     }
+    if g.drill != 0 && g.quick != 0 { in_the_dirt(mut g, mut r3) }
     g.cover_at = 0.0
     g.sign_i = 0
     g.again = 0
@@ -416,6 +419,22 @@ pub fn begin(mut g: Game) {
     }
     tell(mut g, E_REP)
 }
+
+/// Every pitch goes home. Some are caught, some are blocked and stay close, and some get away.
+fn in_the_dirt(mut g: Game, mut r: u32) {
+    for i in 0..3 { if g.plans[i] != P_QUICK { g.plans[i] = P_KICK } }
+    g.steal_on = 0
+    g.snap = 0
+    let what = roll(mut r)
+    let far = roll(mut r)
+    g.dirt = if what < 0.70 { 1 } else { 0 }
+    g.kick = if what < 0.44 { 5.5 + 6.5 * far } else { 0.4 + 0.7 * far }
+}
+
+fn got_away(g: Game) -> bool { g.dirt != 0 && g.kick > 4.0 }
+
+/// Far enough along to see where the pitch is headed. Anything before that is a guess.
+fn on_its_way(g: Game) -> bool { g.plate_at > 0.0 || g.phase == LIVE && g.flying != 0 && g.t - g.ball_t0 > 0.4 * (g.ball_t1 - g.ball_t0) }
 
 /// A pitcher and a catcher he can beat, or can't. Half of each, and closer on the harder levels.
 fn weigh(mut g: Game, mut r: u32) {
@@ -625,9 +644,18 @@ pub fn see_again(mut g: Game) {
 fn answer(mut g: Game, what: u32) {
     g.answer = what
     let home = g.arm == A_HOME
-    let early = g.moved_at < 0.0
+    let early = g.moved_at < 0.0 || g.drill != 0 && !on_its_way(g)
+    if g.drill != 0 {
+        g.guess = 0
+        // from the bounce, and nothing for going back
+        g.jump = if what == 1 && !early { std.f32.max(0.01, g.t - g.act_t - g.plate_at) } else { 0.0 }
+        if g.plate_at <= 0.0 && g.jump > 0.0 { g.jump = 0.01 }
+    }
     let right = if early {
         false
+    } else if g.drill != 0 {
+        // a good runner goes on the down angle; from third he still waits until it's past the catcher
+        if what == 1 { got_away(g) && (g.base != 3 || g.plate_at > 0.0) } else { !got_away(g) }
     } else if g.base == 3 && home {
         // from third nobody goes until the ball is past the catcher
         let away = g.dirt != 0 && g.kick > 4.0
@@ -747,7 +775,7 @@ fn his_clip(g: Game) -> (u64, u64, f32) {
 }
 
 /// Whether there is a move worth watching again.
-pub fn can_replay(g: Game) -> bool { g.phase == CALL && g.moved_at >= 0.0 && g.why != LEFT_EARLY && g.plan != P_STEPOFF && g.replay == 0 }
+pub fn can_replay(g: Game) -> bool { g.phase == CALL && g.moved_at >= 0.0 && g.why != LEFT_EARLY && g.plan != P_STEPOFF && g.replay == 0 && g.drill == 0 }
 
 const SLOW: f32 = 0.34
 const COME_SET: f32 = 0.6
@@ -893,8 +921,10 @@ fn run_ball(mut g: Game) {
         let b = glove_of(g, g.rel_to)
         let pitch = g.arm == A_HOME && g.rel_from == PITCHER.to_u32()
         if pitch {
-            b = if g.dirt != 0 { v3(g.kick_x * 0.3, 0.05, -0.35) } else { v3(g.kick_x * 0.28, 0.45 + 0.35 * std.f32.abs(g.kick_x), 0.75) }
+            b = if g.dirt != 0 { v3(g.kick_x * 0.3, 0.05, -0.35) } else if g.drill != 0 { v3(g.kick_x * 0.28, 0.26 + 0.55 * std.f32.abs(g.kick_x), 0.75) } else { v3(g.kick_x * 0.28, 0.45 + 0.35 * std.f32.abs(g.kick_x), 0.75) }
             if g.phase != CALL { g.phase = LIVE }
+            // his secondary lead, landing as the ball does
+            if g.drill != 0 && g.act == R_LEAD { g.x_to = g.x + 1.5; tell(mut g, E_STEP) }
         }
         let far = size(less(b, a))
         send_ball(mut g, a, b, far / g.rel_v, if pitch { 0.03 * far } else { 0.045 * far }, g.rel_to)
@@ -1141,6 +1171,10 @@ fn judge(mut g: Game) {
 
 fn judge_quick(mut g: Game) {
     if g.answer != 0 || g.moved_at < 0.0 { return }
+    if g.drill != 0 {
+        if g.plate_at > 0.0 && g.t > g.plate_at + 1.5 - 0.18 * g.level.to_f32() { call(mut g, SLOW_READ, false, false) }
+        return
+    }
     let late = if g.arm == A_PICK { g.holder != PITCHER.to_u32() && g.flying == 0 } else { g.plate_at > 0.0 && (g.base != 3 || g.t > g.plate_at + 1.5) }
     if late { call(mut g, SLOW_READ, false, false) }
 }

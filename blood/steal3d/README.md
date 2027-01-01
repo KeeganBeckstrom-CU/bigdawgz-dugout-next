@@ -63,3 +63,10 @@ subjects 9 and 124, free to use. The data was obtained from mocap.cs.cmu.edu. Th
 - From first only, about a third of the reps without a steal sign (`steal_on` = `DELAY`). The first base coach says it in the runner's ear, so there are no touches to read. No ball in the dirt and no throw behind him on those.
 - Two shuffles, then go as the ball reaches the catcher. From about a quarter second before it gets there he is on time; sooner is `TIPPED` and never counts as a good rep. The catcher loses `NAP` and nobody breaks for the bag until `ASLEEP`, and both wear off the longer the runner waits.
 - Taught this way by mbaseballacademy.com, theoleballgame.com and active.com. Its jump is timed from the catch, so it stays out of the average.
+
+## In the dirt
+
+- `s_drill(1)` before `s_start` with `quick` 1: every rep is a pitch. About 44% get away, 26% are blocked and 30% are caught, some of them low. Go if it gets away, back if it doesn't.
+- From first and second he may go on the down angle, before the bounce. From third he has to wait until it's past the catcher. Answering before the ball is 40% of the way in is a guess and doesn't count.
+- His secondary lead happens by itself. The time shown is from the bounce, and it stays out of his jump record.
+- Coaches call it the dirt ball read: theoleballgame.com/baserunning-first-to-second.html, nwbca.com (Tommy Richards, 2019).

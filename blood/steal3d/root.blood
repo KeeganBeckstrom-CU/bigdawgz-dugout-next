@@ -32,6 +32,10 @@ pub fn s_hand(mut g: Game, hand: u32) { g.hand = hand }
 @export("s_light")
 pub fn s_light(mut g: Game, on: u32) { g.light = on }
 
+/// 1 turns quick reads into reading the pitch: go if it gets away, back if it doesn't. Set it before `s_start`.
+@export("s_drill")
+pub fn s_drill(mut g: Game, on: u32) { g.drill = on }
+
 @export("s_menu")
 pub fn s_menu(mut g: Game) {
     g.phase = MENU
