@@ -23,7 +23,7 @@ One engine, two games. Written in Blood, built to `test/assets/arcade/diamond3d/
 
     export PATH=$HOME/.blood/bin:$PATH BLOOD_TOOLCHAIN=local
     blood test
-    blood build diamond3d.root --target wasm32-unknown-unknown --emit cdylib -o ../../test/assets/arcade/diamond3d/diamond.wasm
+    BLOOD_CPU=generic blood build diamond3d.root --target wasm32-unknown-unknown --emit cdylib -o ../../test/assets/arcade/diamond3d/diamond.wasm
 
 Baserunning and fielding rules follow common youth coaching: go on the ground when forced, freeze on a line drive, halfway or tag on a fly, hold on a ball in front of you at second, go on one behind you, see it through with the infield in, run on contact with two outs.
 
@@ -58,3 +58,5 @@ Baserunning and fielding rules follow common youth coaching: go on the ground wh
 ## When to hold the ball
 
 `L_EAT` (third base only) is a slow roller nobody can turn into an out. `eat_scene` keeps one only if the closest play is lost by a quarter of a second or more for a fielder who does everything right (`par_spare`). Short and second always have a second to spare at this field size, so they don't get it.
+
+`BLOOD_CPU=generic` keeps SIMD out, so the game also runs on iOS 15 (iPhone 7, 6s and the first SE). Without it, it needs iOS 16.4.
