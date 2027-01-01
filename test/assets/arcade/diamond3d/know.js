@@ -35,7 +35,7 @@
       if ([0, 4, 5].indexOf(s.spot) < 0 || s.outs > 1 || s.inn || !b || on(s.mask, 1)) return;
       return { q: 'A grounder is hit right at you. The runner on ' + BAG[b] + ' takes a few steps and stops. What do you do?', opts: [[1, 'Look at him, then throw to first'], [0, 'Throw to first right away'], [2, 'Chase him']], ok: [1], why: 'A quick look sends him back. Then get the easy out at first. If you never look, he can go as soon as you throw.' };
     },
-    block: function (s) { if (!s.spot || s.spot > 5) return; return { q: 'A runner is coming to your base, and the ball is on the other side of the field. Can you stand in his way?', opts: YES, ok: [0], why: 'That’s obstruction. Without the ball, and with no play coming to you, leave him a clear path to the base.' }; },
+    block: function (s, rnd) { if (!s.spot || s.spot > 5) return; if (rnd() < .55) return { q: 'A runner is coming to your base, and the ball is already in your glove. Can you stand in front of the base and tag him?', opts: YES, ok: [1], why: 'With the ball, you can be in his way. Get the glove down low in front of the base and let him slide into the tag.' }; return { q: 'A runner is coming to your base, and the ball is on the other side of the field. Can you stand in his way?', opts: YES, ok: [0], why: 'That’s obstruction. Without the ball, and with no play coming to you, leave him a clear path to the base.' }; },
     away: function (s) { if (s.spot < 2 || s.spot > 5) return; return { q: 'You field a grounder, and your throw to first sails into the dugout. Where does the batter go?', opts: [[1, 'He stays at first'], [2, 'Second'], [3, 'Third']], ok: [2], why: 'A throw out of play gives every runner two bases. If you can’t get him, hold on to it.' }; },
     eat: function (s, rnd) { // sometimes the best throw is no throw
       var k = s.spot, m = s.mask, two = s.outs > 1; if (k === 1 || k > 5) return;
@@ -50,7 +50,7 @@
       if (k === 7 && m === 1) return { q: 'You’re in center field. The runner on first takes off for second, and the batter doesn’t swing. What do you do?', opts: [[2, 'Run in behind second'], [0, 'Stay where you are'], [3, 'Run in behind third']], ok: [2], why: 'The catcher’s throw is coming right at you. If it gets past the bag and you’re not there, he takes third too.' };
       if (k === 6 && m === 2) return { q: 'You’re in left field. The runner on second takes off for third, and the batter doesn’t swing. What do you do?', opts: [[3, 'Run in behind third'], [0, 'Stay where you are'], [2, 'Run in behind second']], ok: [3], why: 'If the catcher’s throw gets past third and nobody’s behind it, the runner scores.' };
     },
-    past: function (s) { if (s.spot !== 2) return; return { q: 'The batter is safe, runs straight past first base, and walks right back to it. Can you tag him out?', opts: YES, ok: [0], why: 'He can run through first and come right back. Tag him only if he makes a move toward second.' }; },
+    past: function (s, rnd) { if (s.spot !== 2) return; if (rnd() < .5) return { q: 'The batter is safe and runs past first base. He starts for second, then changes his mind. Can you tag him out?', opts: YES, ok: [1], why: 'Once he goes for second, he’s a runner like anyone else. Tag him before he gets back.' }; return { q: 'The batter is safe, runs straight past first base, and walks right back to it. Can you tag him out?', opts: YES, ok: [0], why: 'He can run through first and come right back. Tag him only if he makes a move toward second.' }; },
     ground: function (s) {
       if (s.spot === 1 || s.spot > 5) return; var m = s.mask, q = 'A grounder comes right to you. Where’s your play?';
       if (s.outs === 2) { var near = [1]; if (on(m, 1)) near.push(2); if (on(m, 1) && on(m, 2)) near.push(3); return { q: q, opts: BASES, ok: near, why: 'Two outs, so you only need one. Take the easiest out. First is always there' + (near.length > 1 ? ', and a short throw for a force is just as good.' : '.') }; }
@@ -136,7 +136,11 @@
     run: count, strike3: third(function (s) { return !s.spot; }, 'You swing and miss at strike three, and the catcher drops it. Can you run to first?')
   };
   /* the third out on a force, or on the batter before first, wipes out the run */
-  function count(s) { if (s.outs < 2 || !on(s.mask, 3)) return; return { q: (s.glove ? 'The runner on third crosses home, then you get the batter at first' : s.spot === 3 ? 'You cross home, then the batter’s thrown out at first' : 'The runner on third crosses home, then the batter’s thrown out at first') + ' for the third out. Does the run count?', opts: YES, ok: [0], why: 'No run counts when the batter makes the third out before he gets to first.' }; }
+  function count(s, rnd) {
+    if (s.outs < 2 || !on(s.mask, 3)) return;
+    if (rnd() < .5) return { q: 'Base hit. ' + (s.glove || s.spot !== 3 ? 'The runner on third crosses home' : 'You cross home') + ', then the batter is tagged out trying for second. That’s the third out. Does the run count?', opts: YES, ok: [1], why: 'The batter made it to first, and the run crossed before the tag, so it counts. If the tag came first, it wouldn’t.' };
+    return { q: (s.glove ? 'The runner on third crosses home, then you get the batter at first' : s.spot === 3 ? 'You cross home, then the batter’s thrown out at first' : 'The runner on third crosses home, then the batter’s thrown out at first') + ' for the third out. Does the run count?', opts: YES, ok: [0], why: 'No run counts when the batter makes the third out before he gets to first.' };
+  }
   function third(who, q) { return function (s) { if (!who(s)) return; var full = on(s.mask, 1), can = !full || s.outs === 2; return { q: q, opts: YES, ok: [can ? 1 : 0], why: can ? full ? 'First base is full, but with two outs the batter can always run on a dropped third strike.' : 'First base is open, so the batter can run on a dropped third strike.' : 'First base is full with less than two outs, so the batter’s out.' }; }; }
 
   window.D3Know = function (glove) {
