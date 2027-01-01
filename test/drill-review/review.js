@@ -42,6 +42,8 @@
   btn(false); $('play').onclick = function () { if (P && P.info) P.playing() ? P.pause() : P.play(); };
   $('seek').oninput = function () { if (P && P.info) { P.pause(); P.time(this.value / 1000 * P.info.len); } };
   document.querySelectorAll('[data-r]').forEach(function (b) { b.onclick = function () { document.querySelectorAll('[data-r]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); if (P) P.rate(+b.dataset.r); }; });
+  var SND = window.DrillSound, loud = true; try { loud = localStorage.getItem('bp-drill-sound') !== 'off'; } catch (e) {}
+  function snd() { SND.on(loud); $('snd').textContent = loud ? 'Sound on' : 'Sound off'; $('snd').setAttribute('aria-pressed', loud); } if (SND) { snd(); $('snd').onclick = function () { loud = !loud; try { localStorage.setItem('bp-drill-sound', loud ? 'on' : 'off'); } catch (e) {} snd(); }; } else $('snd').hidden = true;
   $('cam').onclick = function () { P.turn(0, 0); this.hidden = true; $('hint').hidden = false; };
   function step(n) { var L = shown.length ? shown : D.clips, i = L.indexOf(cur); open(L[((i < 0 ? 0 : i + n) + L.length) % L.length]); }
   $('next').onclick = function () { step(1); }; $('prev').onclick = function () { step(-1); }; $('ok').onclick = function () { vote('ok'); }; $('fix').onclick = function () { vote('fix'); };

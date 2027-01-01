@@ -67,6 +67,55 @@ def dust(men,things,floor,ts,fps=30):
     for i in range(1,len(ts)-1):
         if abs((ts[i+1]-ts[i])-(ts[i]-ts[i-1]))>2e-3:a.append([round(i/fps,3),round(float(ts[i]),3)])
     a.append([round((len(ts)-1)/fps,3),round(float(ts[-1]),3)]);return dict(puffs=sorted(o,key=lambda x:x[3])[:160],act=a)
+def noises(men,things,ts,fps=30):
+    """what you'd hear, and when: bat on ball, ball in leather, bounces, feet. [[clip time, what, how loud 0 to 1, how slowed down]]"""
+    from mo import BI
+    E=[];add=lambda t,k,v:E.append((float(t),k,float(np.clip(v,0,1))));HN=[]
+    for m in men:
+        P,M=m['a'].fk();fl=np.array([-1,1,1] if m.get('flip') else [1,1,1])
+        for s in 'LR':h=m['a'].hand(s,PALM[s])*fl;HN.append((h,m.get('hand','none' if 'hand' in m else 'glove') in('glove','mitt') and s=='L'))
+        n=len(P)
+        for s in 'LR':
+            f=(P[:,BI('foot'+s)]*fl);y=f[:,1];v=np.gradient(y)*FPS;last=-99;lo=np.percentile(y,5)
+            for i in range(10,n-3):
+                if y[i]<lo+.022<=y[i-1] and v[max(0,i-7):i+1].min()<-.35 and i-last>10:last=i;add(i/FPS,'step',.22+.16*min(-v[max(0,i-7):i+1].min(),3.5))
+    bats=[q for q in things if (q.kind.endswith('bat') or q.kind in('pipe','stick')) and q.n>2]
+    tip=lambda b,d:b.p+R.from_quat(b.q).apply([0,d,0])
+    for b in bats:
+        v=np.linalg.norm(np.gradient(tip(b,.70),axis=0),axis=1)*FPS;i=1
+        while i<len(v)-1:
+            if v[i]>9 and v[i]==v[max(0,i-24):i+25].max():add(max(0,i/FPS-.07),'whoosh',(v[i]-6)/22);i+=24
+            i+=1
+    for q in things:
+        if q.n<9 or not any(k in q.kind for k in('ball','tennis','sock','wiffle')):continue
+        soft='sock' in q.kind;p=q.p;n=q.n;last=-99;ac=np.zeros((n,3));ac[1:-1]=np.diff(p,2,axis=0)*FPS*FPS;vv=np.linalg.norm(np.gradient(p,axis=0),axis=1)*FPS
+        air=q.air|((np.abs(ac[:,0])<1.5)&(np.abs(ac[:,2])<1.5)&(ac[:,1]>-12.5)&(ac[:,1]<1)&(vv>1.0))   # nobody's holding it: it moves the way a loose ball does
+        for i in range(4,n-4):
+            if i-last<7 or q.on[i]<=0 or q.on[i-4]<=0 or q.on[i+4]<=0:continue
+            v1=(p[i-1]-p[i-4])/3*FPS;v2=(p[i+4]-p[i+1])/3*FPS;dv=v2-v1;d=np.linalg.norm(dv);sp1,sp2=np.linalg.norm(v1),np.linalg.norm(v2)
+            if d<1.1 or d>70 or not(air[i-2] or air[min(i+2,n-1)]):continue
+            # the sharpest spot nearby
+            g=[np.linalg.norm((p[j+1]-p[j])-(p[j]-p[j-1])) for j in range(i,min(i+5,n-1))];j=i+int(np.argmax(g));nb=9.
+            for b in bats:
+                if j<b.n:a_=b.p[j];c_=tip(b,.80)[j] if False else a_+R.from_quat(b.q[j]).apply([0,.80,0]);u=np.clip(((p[j]-a_)@(c_-a_))/.64,0,1);nb=min(nb,np.linalg.norm(p[j]-a_-(c_-a_)*u))
+            hd=min(((np.linalg.norm(h[min(j+2,len(h)-1)]-p[min(j+2,n-1)]),gl) for h,gl in HN),default=(9,False))
+            k=None
+            if nb<.20 and d>2.5:k=('crack',.25+d/38)
+            elif p[j,1]<.085 and v1[1]<-.7:k=('bounce',.15+-v1[1]/9)
+            elif hd[0]<.24 and sp1>1.2 and sp2<sp1*.75 and air[i-2]:k=('pop' if hd[1] else 'slap',.15+sp1/17)
+            elif d>3 and sp1>2.5 and hd[0]>.3 and air[i-2] and air[max(i-4,0)]:k=('wall',.15+d/26)
+            if k:add(j/FPS,'slap' if soft and k[0]!='bounce' else k[0],k[1]*(.45 if soft else 1));last=j
+    o=[]
+    for i in range(1,len(ts)):
+        a,b=ts[i-1],ts[i]
+        if not 0<b-a<.2:continue
+        sl=(b-a)*fps
+        for t,k,v in E:
+            if a<t<=b and not(k=='step' and sl<.45):o.append([round(i/fps,2),k,round(v,2),round(min(sl,1),2)])
+    o.sort();r=[]
+    for x in o:
+        if not any(y[1]==x[1] and x[0]-y[0]<.05 for y in r[-4:]):r.append(x)
+    return r[:150] or None
 def make(id,name,men,shots,things=(),set='field',floor=None,dirt=(),chalk=(),lines=(),marks=(),trails=(),fps=30,wide=None,drill=None,note=None,extra=None):
     """men: [dict(a=Act, hand='glove', hat='cap', no=7, skin=0)]"""
     men=[dict(m) for m in men];n=max(m['a'].n for m in men);ts=[];steps=[];t=0;cam=[];TR=[]
@@ -112,7 +161,8 @@ def make(id,name,men,shots,things=(),set='field',floor=None,dirt=(),chalk=(),lin
             for tr in(s.trail if isinstance(s.trail,list) else [s.trail]):
                 fn=tr['p'];x0,x1=tr['t'];g=np.arange(0,(x1-x0)/s.speed*30+1);q=sample(fn,(x0+g*s.speed/30)*FPS,smooth=True);TR.append(dict(t=round(a+s.hold0+(x0-s.t0)/s.speed,3),d=q.round(3).tolist(),w=tr.get('w',.03),n=tr.get('n',16),**({'col':tr['col']} if 'col' in tr else {})))
         t=b
-    ts=np.array(ts);F=len(ts);nums=[F,fps,len(men),len(things)]+[0]*12;out=[np.array(nums)]
+    ts=np.array(ts);DS=dust(men,things,floor,ts,fps) or {};DS['snd']=noises(men,things,ts,fps)   # before anything is written: tools/dust.py stops here
+    F=len(ts);nums=[F,fps,len(men),len(things)]+[0]*12;out=[np.array(nums)]
     def track(c):
         c=np.round(c).astype(int);assert np.abs(c).max()<32768,np.abs(c).max(0);d=np.vstack([c[:1],np.diff(c,axis=0)]);d=(d+32768)%65536-32768;return d.T.ravel()
     for m in men:
@@ -130,7 +180,7 @@ def make(id,name,men,shots,things=(),set='field',floor=None,dirt=(),chalk=(),lin
     info=dict(id=id,name=name,drill=drill or id,set=set,floor=floor,len=round(F/fps-1/fps,3),men=mi,things=[q.kind for q in things],steps=steps,dirt=[list(x) for x in dirt],chalk=[list(x) for x in chalk],lines=list(lines),marks=list(marks),trails=TR+list(trails),wide=round(wide,2),note=note)
     if span[0]>1.5 or span[2]>1.5:c=np.vstack([m['a'].root*([-1,1,1] if m.get('flip') else [1,1,1]) for m in men]);c=(c.min(0)+c.max(0))/2;info['mid']=[round(c[0],2),.7,round(c[2],2)]
     import zlib;info['h']='%x'%(zlib.crc32(np.concatenate(out).astype('<i2').tobytes())&0xffffffff)
-    info.update(dust(men,things,floor,ts,fps) or {});info.update(extra or {});json.dump({k:v for k,v in info.items() if k in('things','men','steps') or v not in(None,[],())},open(OUT+'clips/%s.json'%id,'w'),separators=(',',':'))
+    info.update(DS);info.update(extra or {});json.dump({k:v for k,v in info.items() if k in('things','men','steps') or v not in(None,[],())},open(OUT+'clips/%s.json'%id,'w'),separators=(',',':'))
     msg='%s %.1fs %dKB'%(id,F/fps,len(z)//1024)+(' MISS '+' '.join('%.2f@%s'%(m['a'].miss,m['a'].mt) for m in men) if max(m['a'].miss for m in men)>.03 else '')
     if not 14.5<=F/fps<=20.6:msg+=' LENGTH'
     low=min(m['a'].fk()[0][:,:,1].min() for m in men);msg+=' UNDER %.2f'%low if low<.012 else '';print(msg,flush=True);return info

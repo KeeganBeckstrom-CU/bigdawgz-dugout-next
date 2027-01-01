@@ -2,10 +2,10 @@
 from fam import *
 from d_team import pad,turn_throw
 MF=((-.10,.85,.35),(0,-.25,1))      # the mitt faces the pitch, fingers up
-CR=BOX(hip=(0,.36,-.10),pitch=20,bend=20,fL=(.25,0,.05),fR=(-.25,0,-.02),tL=30,tR=-32,pL=12,pR=14,kL=(.8,.1,1),kR=(-.8,.1,1),hL=(.05,.46,.46),oL=MF,hR=(-.16,.30,.04),oR=((.2,-1,.2),(1,0,.2)),eL=(1,-.5,-.2),eR=(-1,0,-.6),sL='g_open',sR='fist',look='ball')
-OK=P(CR,hip=(-.05,.37,-.10),pitch=16,bend=18,fL=(.34,0,.20),tL=28,pL=0,fR=(-.30,0,-.40),pR=80,tR=-24,kL=(.6,.4,1),kR=(-.5,-1,.6),hL=(.06,.50,.46))
-LOWK=dict(hL=(.03,.18,.50),oL=((-.85,-.35,.45),(.1,.15,1)),eL=(1,.2,0),pitch=30,bend=26,sL='g_open')
-LOWS=dict(hL=(.02,.35,.45),oL=((-.80,.15,.45),(.1,-.15,1)),eL=(1,.0,0),pitch=22,bend=22,sL='g_mid')
+CR=BOX(hip=(0,.36,-.12),pitch=10,bend=15,fL=(.25,0,.05),fR=(-.25,0,-.02),tL=30,tR=-32,pL=12,pR=14,kL=(.8,.1,1),kR=(-.8,.1,1),hL=(.05,.46,.46),oL=MF,hR=(-.16,.30,.04),oR=((.2,-1,.2),(1,0,.2)),eL=(1,-.5,-.2),eR=(-1,0,-.6),sL='g_open',sR='fist',look='ball')
+OK=P(CR,hip=(-.05,.37,-.11),pitch=8,bend=13,fL=(.34,0,.20),tL=28,pL=0,fR=(-.30,0,-.40),pR=80,tR=-24,kL=(.6,.4,1),kR=(-.5,-1,.6),hL=(.06,.50,.46))
+LOWK=dict(hL=(.03,.18,.50),oL=((-.85,-.35,.45),(.1,.15,1)),eL=(1,.2,0),pitch=18,bend=20,sL='g_open')
+LOWS=dict(hL=(.02,.35,.45),oL=((-.80,.15,.45),(.1,-.15,1)),eL=(1,.0,0),pitch=12,bend=16,sL='g_mid')
 BLK=P(CR,hip=(0,.375,-.06),pitch=24,bend=36,fL=(.27,0,-.40),fR=(-.27,0,-.42),pL=80,pR=80,tL=14,tR=-14,kL=(.5,-1,.6),kR=(-.5,-1,.6),hL=(.02,.12,.26),oL=((-.05,-1,.25),(0,.25,1)),hR=(-.05,.14,.17),oR=((.2,-1,.2),(.2,.2,1)),eL=(1,.3,0),eR=(-1,.3,0),sR='fist',look=(0,-1,.75),lift=.3)
 def bx(x,y,z0,z1):return [(i,j,k) for i in(-x,x) for j in(0,y) for k in(z0,z1)]
 GEAR=dict(hand='mitt',hat='none',gear=['mask','chest','shins'])

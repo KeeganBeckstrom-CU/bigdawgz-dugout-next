@@ -44,3 +44,10 @@ Clips
 - Hands on a bat: wrists may come within .15 m of the shoulder, and `swing()` moves the bat out until both hands hold it.
 - `chop=` in `runpath` shortens the steps near a turn. A two-point `fit` in `S()` stands for the whole box.
 - Never rebuild a clip while another job is writing it: one file came out damaged that way. After a full build, unpack every `.bin` and check its length.
+
+## Round 4
+- `clear.py`: arms go around the legs. It swings the elbow, opens the knee, and moves the hand last. `mo.keys` runs it on every posed move without a bat.
+- `build.py snug()`: the belt is fitted to the body, top and bottom edge separately. After `build.py`, run `touch.py` to write the shipped `kid.bin`.
+- `clip.js gaze()`: eyes follow the ball and blink (only while playing). The head does about 60% of looking down; the eyes do the rest.
+- `sound.js` plus `noises()` in `clip.py`: every sound is made in code. `tools/dust.py` recomputes dust and sounds and writes only the JSON.
+- `d_a.py` used to hold first drafts of f1, h2 and t2, and could overwrite the good ones. Only a10a is left in it.
