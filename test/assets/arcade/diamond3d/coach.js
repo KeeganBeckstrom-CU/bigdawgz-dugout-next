@@ -198,7 +198,14 @@
     }
     function catchVerdict() { // only what reads differently from behind the plate
       var w = h('why'), L = h('lesson'), b = h('threw'), best = h('best'), t = h('threwT'), late = t > .75, cb = h('cutBest');
-      if (L === BLOCK) return blockVerdict(w);
+      if (L === BLOCK && h('broke') < 3) return blockVerdict(w);
+      if (L === BLOCK) { // blocked it, and he tried to take the base anyway
+        var who = 'The ball sat in front of you, and the runner on ' + BAG[on(1) ? 1 : 2] + ' took off.';
+        if (w === OUT || w === DP) return v('You blocked it and threw him out', who, late ? 'You held it ' + sec(t) + '. Look up as you grab the ball, so you already know where he is.' : 'Both hands on the ball, feet under you, then throw. A runner who gets caught like that won’t try it again.', late && 'pop');
+        if (w === LATE) return v('Right base, just late', who, t > .5 ? 'You held it ' + sec(t) + '. Once the ball stops, get to it, pick it up and throw in one move.' : 'You were quick. Keep the ball closer when you block it and you’ve got him.', t > .5 && 'pop');
+        if (w === NOTHROW) return v('He took the base', who, 'Blocking it is half the job. Get up, grab the ball and throw to the base he’s running to.', 'pop');
+        if (w === WRONG) return v('The play was ' + AT[best], who, 'Throw to the base in front of the runner, not the one he left.', 'play');
+      }
       if (calls()) {
         if (w === CUT) return v('Good call, out ' + AT[cb || h('want')], whyCut(), 'You can see every runner from back there. That’s why it’s your call.');
         if (w === COVERED) return v('Out at home', 'You let it come through, and it beat the runner.', 'Catch it first, then put the tag down. Leave him a lane to the plate until you have the ball. That’s the rule.');
@@ -320,7 +327,7 @@
         : v(h('said') === 1 ? 'You both called it' : 'You ran into each other', whose() + out, h('said') === 1 ? 'You called for it, but he has the call over you. When you hear him, get out of the way.' : 'Say “You take it!” and give him room.', 'mine');
     }
     function tip(reps, x, z) {
-      if (h('phase') === 2 && h('lesson') === BLOCK) return lv > 1 || reps > 20 || h('block') ? '' : lv ? 'In the dirt? <b>Get in front of it.</b>' : 'In the dirt: <b>block it.</b> A strike: <b>don’t tap.</b>';
+      if (h('phase') === 2 && h('lesson') === BLOCK) return h('broke') === 2 ? lv > 1 ? '' : 'He’s going! <b>Throw to ' + BAG[on(1) ? 2 : 3] + '.</b>' : lv > 1 || reps > 20 || h('block') ? '' : lv ? 'In the dirt? <b>Get in front of it.</b>' : 'In the dirt: <b>block it.</b> A strike: <b>don’t tap.</b>';
       if (h('phase') === 2) return went = ''; if (h('duo') && !h('over')) return lv > 1 || reps > 30 ? '' : duoTip(); if (reps > 20 || lv > 1) return ''; var q = h('quick');
       if (h('pickle')) { if (h('over')) return ''; var me = h('holder') === h('spot'); if (!glove()) return h('bstate') === 1 ? 'He threw it. <b>Turn around!</b>' : h('bstate') === 3 ? 'Bad throw. <b>Run!</b>' : ''; return me ? h('best') ? '<b>Throw it!</b>' : 'Run right at him. Not yet.' : h('bstate') === 1 && !h('threw2') ? 'Here it comes. <b>Catch it and tag him.</b>' : 'Stay in front of the bag, glove up.'; }
       if (glove()) {
@@ -363,7 +370,7 @@
       if (h('duo')) return h('duoMine') ? 'Your ball, so you call it' : 'His ball, so you let him have it';
       if (back()) return 'Behind ' + BAG[h('behind')] + ', just in case';
       if (out()) return h('lesson') === OFLY ? 'That’s the catch' : 'That’s the throw, ' + (h('parThrow') === 4 ? 'home' : 'to ' + BAG[h('parThrow')]);
-      if (glove() && h('lesson') === BLOCK) return 'That’s how you block it';
+      if (glove() && h('lesson') === BLOCK) return h('broke') === 3 ? 'Block it, then throw him out' : 'That’s how you block it';
       if (calls()) return h('cutBest') ? 'The call is “Cut ' + ['', 'one', 'two', 'three'][h('cutBest')] + '”' : 'Let it come and tag him';
       if (glove() && h('job') === 7) return 'Behind ' + BAG[h('cutTo')] + ', just in case';
       if (glove() && h('job') === 6) return !h('cutBest') ? 'Let that one go through' : relay() ? 'That’s the relay to third' : 'Cut it, then throw ' + (h('cutBest') === 4 ? 'home' : 'to ' + BAG[h('cutBest')]);
@@ -512,7 +519,7 @@
       var L = [], w = h('why'); if (h('pickle')) { if (h('throws')) L.push(['Throws', String(h('throws')), glove() ? h('throws') < 3 : h('throws') > 2]); if (glove() && h('threw2')) L.push(['He was', Math.round(h('pkGap')) + ' ft from the catch', Math.abs(h('pkGap') - h('pkRight')) < 7]); L.push([glove() ? 'Took' : 'You lasted', h('t').toFixed(1) + ' s', undefined]); return L; }
       if (glove()) {
         var how = h('how2'), hop = h('hop');
-        if (h('lesson') === BLOCK) return h('block') ? [['Got down', sec(Math.max(0, h('blockT'))) + ' after he let go', undefined]] : [];
+        if (h('lesson') === BLOCK) { if (h('block')) L.push(['Got down', sec(Math.max(0, h('blockT'))) + ' after he let go', undefined]); if (h('broke') === 3 && h('threw')) L.push(['Got rid of it in', sec(h('threwT')), h('threwT') < .95]); return L; }
         if (h('had') === 1 && !(behind() && (h('lesson') === STEAL || h('lesson') === CORNERS))) L.push(['Fielded', (how === 4 ? 'Diving' : how === 3 ? 'Backhand' : how === 2 ? 'Glove side' : how === 5 ? 'Up high' : 'In front') + (hop === ROLL ? ', rolling' : hop === SHORTHOP ? ', short hop' : hop === LONGHOP ? ', long hop' : hop === BETWEEN ? ', in-between hop' : ''), hop === BETWEEN ? false : how === 1 || how === 5 ? true : undefined]);
         if (h('threw') && h('job') !== 6) { L.push(['Got rid of it in', sec(h('threwT')), h('threwT') < .95]); }
         if (h('job') === 6) { L.push(['Off the line by', Math.round(h('cutOff')) + ' ft', h('cutOff') < 4]); if (h('thereT') > 0) L.push(['In line in', sec(h('thereT')), true]); return L; }
