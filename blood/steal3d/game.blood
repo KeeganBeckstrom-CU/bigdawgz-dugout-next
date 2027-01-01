@@ -370,7 +370,8 @@ pub fn begin(mut g: Game) {
         g.lefty = f.lefty
         g.slick = if f.style == GOOD_MOVE { 1 } else { 0 }
     }
-    let on = roll(mut r) < 0.56
+    // about even, so running every time he goes home is no better than never running. First base has the delayed steal too
+    let on = roll(mut r) < (if g.base == 2 { 0.50 } else { 0.42 })
     g.steal_on = if (on || g.quick != 0) && g.base != 3 { 1 } else { 0 }
     for i in 0..3 {
         let p = roll(mut r)
