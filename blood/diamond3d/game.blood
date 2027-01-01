@@ -294,6 +294,7 @@ fn set_field(mut g: Game, outs: u32, close: bool) {
     p.cut_off = 0.0
     p.loft = 0.042
     p.nerve = 0.0
+    p.hasty = 0
     p.aim_to = 0
     p.bold = 0
     p.bunt = 0
@@ -1010,10 +1011,16 @@ fn glove_scene(mut g: Game, mut r: u32) {
         if !fits(g, lesson) { lesson = L_ROUTINE; g.lesson = lesson }
     }
     set_field(mut g, outs, close)
+    // with the infield in, their coach sends him on contact about half the time
+    let sent = lesson == L_IN && has(g.mask, 3) && g.mask != 7 && roll(mut r) < 0.5
+    if sent { g.p.bold = 3; g.p.nerve = 2.6 }
+    // and on a line drive, somebody is often too far off. A quick one always is, or there would be nothing to answer.
+    if lesson == L_LINER && outs < 2 && g.mask != 4 && (g.quick != 0 || roll(mut r) < 0.55) { g.p.hasty = if has(g.mask, 1) { 1 } else { 2 } }
     let try_: u32 = 0
     while try_ < 26 {
         // no luck with that one: an ordinary ground ball instead
         if try_ == 16 { lesson = L_ROUTINE; g.lesson = lesson }
+        if try_ == 16 || sent && try_ == 12 { sent = false; g.p.bold = 0; g.p.nerve = 0.0; g.p.hasty = 0 }
         let k = try_.to_f32()
         try_ += 1
         let at = g.p.men[me].at
@@ -1042,7 +1049,7 @@ fn glove_scene(mut g: Game, mut r: u32) {
         if std.f32.abs(az) > 0.77 { continue }
         let mine = foresee(mut g, NOBODY)
         if lesson == L_COVER { if !mine && g.par_made > 0 && g.my_job >= 1 && g.my_job <= 4 && g.par_throw == g.my_job { break } }
-        else if mine && g.par_made > 0 { break }
+        else if mine && g.par_made > (if g.p.hasty != 0 { 1 } else { 0 }) && (!sent || g.par_throw == 4) { break }
     }
 }
 
@@ -2036,6 +2043,7 @@ fn judge_glove(mut g: Game) {
     if g.quick != 0 {
         if g.p.state == B_HELD && g.p.holder == g.spot && g.had == 0 { g.had = 1; weigh(mut g) }
         if g.threw != 0 { return verdict(mut g, if fine_choice(g, g.threw) { F_OUT } else { F_WRONG }, fine_choice(g, g.threw)) }
+        if g.had != 0 && g.best == 0 && p.t > p.held_t + 0.9 { return verdict(mut g, F_HELD, true) }
         if g.had != 0 && p.t > p.held_t + (if g.level == 0 { 2.2 } else if g.level == 1 { 1.6 } else { 1.2 }) { return verdict(mut g, F_NOTHROW, false) }
         if p.over != 0 && p.over_t > 0.5 { verdict(mut g, F_NOTHROW, false) }
         return
@@ -2056,7 +2064,7 @@ fn judge_glove(mut g: Game) {
         return verdict(mut g, if made >= 1 { if g.par_made >= 2 && g.threw == 0 { F_NOTHROW } else { F_COVERED } } else { F_NOCOVER }, made >= 1 && !(g.par_made >= 2 && g.threw == 0))
     }
     if g.missed != 0 && g.had == 0 { return verdict(mut g, F_THROUGH, false) }
-    if g.hop == HOP_AIR && g.had == 1 { return verdict(mut g, if made >= 2 { F_TWO } else { F_CAUGHT }, made >= 1) }
+    if g.hop == HOP_AIR && g.had == 1 { return verdict(mut g, if made >= 2 { F_TWO } else { F_CAUGHT }, made >= 2 || made >= 1 && (g.par_made < 2 || g.level < 2)) }
     if g.par_caught != 0 && g.had != 1 { return verdict(mut g, F_DROPPED, false) }
     if g.had == 0 { return verdict(mut g, if g.bobbled != 0 { F_BOBBLE } else { F_THROUGH }, false) }
     if g.threw == 0 && g.p.rel_base == 0 { return if g.best == 0 && g.bobbled == 0 { verdict(mut g, F_HELD, true) } else { verdict(mut g, if g.bobbled != 0 { F_BOBBLE } else { F_NOTHROW }, false) } }
