@@ -152,3 +152,35 @@ def toes(a,low=-.018,ball=.025,most=48.):
     new,left=bend(a)
     if left:a=raised(a,left);new,_=bend(a)
     return a if new is None else like(a,new)
+# the kneeling drills: which man, and which knees are down
+KNEEL={i:(0,'LR') for i in 'c2 c5 f2 f12a f12b v46 v61 v66 v10 a1c a1d x5b'.split()}|{'r4':(1,'LR'),'t2':(0,'L'),'v4':(0,'R'),'v3':(0,'R'),'v2':(0,'R'),'v62':(0,'R'),'v63':(0,'R'),'h6':(1,'R')}
+def knees(a,sides,gear=False):
+    """a kneeling player rests on the knee. The body comes down until the knee touches; the feet and hands stay where they were"""
+    k=np.load(mo.W+'/kid.npz');P0=k['P'];W=k['W'][:,:24];P,M=a.fk();P=P.copy();M=M.copy();root=a.root.copy();V={}
+    for s in 'LR':
+        b=BI('shin'+s);v=np.where((k['mat']==2)&(np.linalg.norm(P0-mo.BH[b],axis=1)<.14))[0][::3];bs=[BI('thigh'+s),b];w=W[v][:,bs];V[s]=(P0[v],bs,w/np.maximum(w.sum(1,keepdims=True),1e-6))
+    def gap(P,M,s):
+        p,bs,w=V[s][:3];return sum(w[:,j]*(P[:,b,None,1]+np.einsum('fj,vj->fv',M[:,b,1],p-mo.BH[b])) for j,b in enumerate(bs)).min(1)-(.022 if gear else -.004)
+    P0_=P.copy();M0=M.copy();tot=np.zeros(a.n)
+    for it in range(4):
+        D=[];Wt=[]
+        for s in sides:
+            g=gap(P,M,s)
+            if it==0:V[s]+=(gf(np.clip((.17-gf(g,6))/.06,0,1),8),)
+            if it==0:V[s]+=(g*(1-V[s][3]),)   # while he is still on the way down only part of the gap closes
+            D.append(g-V[s][4]);Wt.append(V[s][3])
+        D=np.array(D);Wt=np.array(Wt);d=(D*Wt).sum(0)/np.maximum(Wt.sum(0),1e-6)*(Wt.max(0)>.01);tot=np.clip(tot+gf(d,5),0,.12)
+        for i in range(a.n):
+            if tot[i]<1e-4 and it==0:continue
+            dn=np.array([0,-tot[i],0]);m=list(M0[i])
+            for s in 'LR':
+                for u,l,e in(('thigh','shin','foot'),('uarm','farm','hand')):
+                    A,B,C=(P0_[i,BI(x+s)] for x in(u,l,e));f=m[0] if u=='thigh' else m[BI('chest')]
+                    if u=='thigh' and s in sides:   # the thigh keeps its angle; the shin settles back until the foot is at its old height
+                        B2=B+dn;h=C-B;h[1]=0;r=np.linalg.norm(C-B);C2=B2+h/max(np.linalg.norm(h),1e-6)*np.sqrt(max(r*r-(C[1]-B2[1])**2,1e-6));C2[1]=C[1]
+                        if np.linalg.norm(h)>.1:C=C2;m0=B2-(A+dn+C)/2;mo.limb(m,A+dn,u+s,l+s,e+s,C,m0+f@np.array([0,0,1e-4]),f);continue
+                    pole=B-(A+C)/2+f@np.array([0,0,.02 if u=='thigh' else -.02]);mo.limb(m,A+dn,u+s,l+s,e+s,C,pole,f)
+            M[i]=np.array(m)
+        root=a.root.copy();root[:,1]-=tot;q=like(a,R.from_matrix(M.reshape(-1,3,3)).as_quat().reshape(a.n,24,4));q.root=root;P,M=q.fk();M=M.copy()
+    print('   knees down: %.0f mm at most, %.0f mm left'%(1000*tot.max(),1000*np.median((D*Wt).sum(0)[Wt.max(0)>.9]/np.maximum(Wt.sum(0)[Wt.max(0)>.9],1)) if (Wt.max(0)>.9).any() else -1),'hands moved %.0f mm'%(1000*max(np.linalg.norm(P[:,BI('hand'+s)]-P0_[:,BI('hand'+s)],axis=1).max() for s in 'LR')),flush=True)
+    return q

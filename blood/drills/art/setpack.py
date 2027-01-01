@@ -11,6 +11,7 @@ def save(a,n,span,q=84,size=None):
     if size:im=im.resize(size,Image.LANCZOS)
     if n=='pano_cage':   # Blender's leftover colour speckle in the dark wall: smooth the colour, keep the detail, and compress it less
         y,cb,cr=im.convert('YCbCr').split();f=ImageFilter.GaussianBlur(5);g=np.array(im).astype(float);m=Image.fromarray(((g.max(2)-g.min(2)<38)*255).astype('u1')).filter(ImageFilter.GaussianBlur(3));im=Image.merge('YCbCr',(y,Image.composite(cb.filter(f),cb,m),Image.composite(cr.filter(f),cr,m))).convert('RGB');q=93
+    if n=='pano_room':q=95   # plain walls show every block of a strong compression
     im.save(OUT+n+'.webp',quality=q,method=6);print(n,os.path.getsize(OUT+n+'.webp'))
 def go(k,span,sun,sunC,top=None,**o):
     a=load(W+'/set/%s.exr'%k).astype(float);h,w=a.shape[:2];D,dw=dirs(h,w)

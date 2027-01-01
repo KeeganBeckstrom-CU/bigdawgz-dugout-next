@@ -61,7 +61,22 @@ WH=(.78,.77,.74);BK=(.03,.03,.033);GY=(.35,.36,.38);OR=(.85,.23,.03);YE=(.85,.60
 sphere(.0366,col=WH,kind='ball',n=32);done('ball')
 sphere(.032,col=(.62,.8,.07),kind='tennis',n=28);done('tennis')
 sphere(.036,col=(.85,.85,.85),rough=.4,n=24);done('wiffle')
-sphere(.045,col=(.5,.5,.52),rough=.95,kind='cloth',n=20);box((.0,.0,.0),(.05,.094,.05),col=(.55,.55,.57),rough=.95,kind='cloth');done('sock')
+def sockball():
+    # a pair of socks rolled up: a soft lumpy ball with the cuff folded over it
+    def blob(r,f,n,m,**k):
+        P=[];F=[]
+        for i in range(m+1):
+            a=np.pi*i/m
+            for j in range(n+1):b=2*np.pi*j/n;d=np.array([np.sin(a)*np.cos(b),-np.cos(a),np.sin(a)*np.sin(b)]);P.append(d*f(d))
+        for i in range(m):
+            for j in range(n):a=i*(n+1)+j;F+=[(a,a+n+1,a+1),(a+1,a+n+1,a+n+2)]
+        P=np.array(P);N=np.zeros_like(P);F=np.array(F);q=np.cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]])
+        for c in range(3):np.add.at(N,F[:,c],q)
+        N[::n+1]+=N[n::n+1];N[n::n+1]=N[::n+1];N*=np.sign((N*P).sum());N/=np.linalg.norm(N,axis=1)[:,None]+1e-12;add(P,N,F,**k)
+    def f(d):
+        c=d@np.array([.50,.62,.60]);roll=.0020*np.sin(9*d[0]+4*d[1])*np.sin(7*d[2]-3*d[1]);lip=.0052/(1+np.exp(-(c-.10)*42));groove=-.0036*np.exp(-((c-.06)/.045)**2);slit=-.0060*np.exp(-((d@np.array([.72,-.10,-.69]))/.07)**2)/(1+np.exp(-(c-.25)*16));return .0425+roll+lip+groove+slit
+    blob(.045,f,44,30,col=(.56,.56,.58),rough=.95,kind='cloth')
+sockball();done('sock')
 sphere(.075,col=(.10,.10,.11),rough=.7,n=28);done('medball')
 B_=[(0,.0),(.024,.0008),(.025,.012),(.0145,.022),(.0122,.10),(.0128,.26),(.018,.39),(.0265,.51),(.031,.59),(.0322,.74),(.030,.765),(.02,.775),(0,.776)]
 from scipy.interpolate import PchipInterpolator as PC
@@ -147,7 +162,9 @@ def towel():
     P=np.array(P);N=np.array(N);F=np.array(F);add(P,N,F,col=(.80,.80,.82),rough=.95,kind='cloth');add(P-[0,0,.004],-N,F[:,::-1],col=(.80,.80,.82),rough=.95,kind='cloth')
 towel();done('towel')
 # a cap off his head, upside down with the end of the brim at 0,0,0 and the crown out in front (+z)
-kd_=np.load(W+'/kid.npz');rg=json.load(open(W+'/rig.json'))['parts']['cap'];tt=kd_['T'][rg[0]//3:(rg[0]+rg[1])//3];uu,iv=np.unique(tt,return_inverse=True);P=kd_['P'][uu]*1.0;N=kd_['N'][uu]*1.0;tt=iv.reshape(-1,3);br=P[P[:,2].argmax()];P=(P-[0,br[1],br[2]-.02])*[-1,-1,1];N=N*[-1,-1,1];P[:,2]*=-1;P[:,0]*=-1;N[:,2]*=-1;N[:,0]*=-1;tt=tt[:,::-1];add(P,N,tt,col=(1,1,1),rough=.9,kind='team');add(P-N*.0015,-N,tt[:,::-1],col=(1,1,1),rough=.95,kind='team');done('capoff')
+kd_=np.load(W+'/kid.npz');rg=json.load(open(W+'/rig.json'))['parts']['cap'];
+# from the shipped player file, so it has the finished brim (run brim.py first)
+import gzip;zb=gzip.decompress(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../test/assets/drill3d/kid.bin'),'rb').read());zh=struct.unpack('<4I',zb[:16]);zv=np.frombuffer(zb,np.dtype([('p','<i2',4),('r','<i2',4),('n','i1',4),('uv','<i2',2),('b','u1',4),('w','u1',4)]),zh[1],16);tt=np.frombuffer(zb,'<u2',zh[2],16+zh[1]*32)[rg[0]:rg[0]+rg[1]];uu,iv=np.unique(tt,return_inverse=True);P=zv['p'][uu][:,:3]/16000.;N=zv['n'][uu][:,:3]/127.;tt=iv.reshape(-1,3);tt=tt[np.ptp(P[tt],axis=1).max(1)>1e-5];br=P[P[:,2].argmax()];P=(P-[0,br[1],br[2]-.02])*[-1,-1,1];N=N*[-1,-1,1];P[:,2]*=-1;P[:,0]*=-1;N[:,2]*=-1;N[:,0]*=-1;tt=tt[:,::-1];add(P,N,tt,col=(1,1,1),rough=.9,kind='team');add(P-N*.0015,-N,tt[:,::-1],col=(1,1,1),rough=.95,kind='team');done('capoff')
 # the catcher's mask on its own, with 0,0,0 where his head turns
 rg=json.load(open(W+'/rig.json'));hb=np.array(rg['head'][rg['bones'].index('head')]);rg=rg['parts']['mask'];tt=kd_['T'][rg[0]//3:(rg[0]+rg[1])//3]
 for m_,k_ in((20,dict(col=(1,1,1),rough=.45,kind='team')),(19,dict(col=(.05,.05,.055),rough=.4,kind='metal'))):
