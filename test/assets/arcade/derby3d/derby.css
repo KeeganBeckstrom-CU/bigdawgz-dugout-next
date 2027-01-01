@@ -153,6 +153,6 @@ a.d3go{display:flex;align-items:center;justify-content:center;text-decoration:no
 .d3:not(.s3) .d3now small{font-size:16px}.d3:not(.s3) .d3now b{font-style:normal;font-weight:800;font-stretch:84%;font-size:clamp(28px,9vw,52px);line-height:1}.d3:not(.s3) .d3now span{font-size:17px;font-weight:550}
 @media (orientation:landscape) and (max-height:560px){.d3:not(.s3) .d3rep h3{font-size:20px}.d3:not(.s3) .d3rep p{font-size:15.5px}.d3:not(.s3) .d3h .d3go{height:46px}.d3:not(.s3) .d3live b{font-size:38px}}
 @media (orientation:landscape) and (max-height:560px){.d3:not(.s3) .d3h.eye .d3call{left:20px;right:auto;max-width:42vw;text-align:left}.d3:not(.s3) .d3h.eye .d3call b{font-size:38px}.d3:not(.s3) .d3h.eye .d3call small{margin-left:0}}
-.d3wh{margin:10px 0 6px;font-size:21px}.d3wk{display:grid;grid-template-columns:1fr 1fr;margin-bottom:12px}.d3wk button{min-width:0;padding:0 8px;font-size:18px}
+.d3wh{margin:10px 0 6px;font-size:21px}.d3wk{display:grid;grid-template-columns:1fr 1fr;margin-bottom:12px}.d3wk button:first-child{grid-column:1/-1}.d3wk button{min-width:0;padding:0 8px;font-size:18px}
 /* know it first: the questions share their looks with the other three games, in steal.css and diamond.css */
 .d3:not(.s3) .s3ask{--ink:#121017}.d3:not(.s3) .s3sit svg{width:76px;height:56px}.d3h.know .d3aim,.d3h.know .d3zone,.d3h.know .d3spot,.d3h.know .d3sw,.d3h.know .d3ff,.d3h.know .d3hint,.d3h.know .d3pips,.d3h.know .d3rep{display:none}
