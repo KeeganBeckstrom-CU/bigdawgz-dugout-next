@@ -2137,6 +2137,8 @@ fn bases_scene(mut g: Game, mut r: u32) {
     }
     if lesson == B_TRAIL {
         if trail_scene(mut g, mut r, outs) { return }
+        // asked for as a drill, so keep looking
+        if g.focus == B_TRAIL { for _try in 0..12 { if trail_scene(mut g, mut r, outs) { return } } }
         lesson = B_BEHIND
         g.lesson = lesson
     }
