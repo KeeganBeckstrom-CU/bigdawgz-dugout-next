@@ -6,7 +6,7 @@ KEEP='c_idle c_idle2 c_clap1 c_clap2 p_set p_sign f_ready f_ready2 f_hold f_catc
 A={k:S[k] for k in KEEP};A.update(G);A['run']=run+[run[0]]
 fr=np.arange(92,280,2);foot=np.mean([fk(R.from_quat(PQ[f]).as_matrix(),PP[f])[BI('footR')] for f in range(92,140)],0)
 A['pitch']=[(PQ[f]/np.linalg.norm(PQ[f],axis=-1)[:,None],PP[f]-[foot[0],0,foot[2]+.10]) for f in fr]
-A['m_home']=MOVES['m_home']
+A['m_home']=MOVES['m_home'];A['m_jump']=MOVES['m_jump'];A['m_snap']=MOVES['m_snap']
 # the recorded swing: two frames of waiting, then load to follow-through at 60 a second
 raw=body.raw;at=64+300;sp=np.frombuffer(raw,'<f4',3*F*6,at).reshape(3,F,6);at+=3*F*24+K*12;sq=np.frombuffer(raw,'<i2',3*F*100,at).reshape(3,F,25,4)/32000.
 B=[20,64]+list(range(96,F,2));A['bat']=[(sq[1,f,:24],sp[1,f,:3]) for f in B];bats=[np.r_[sp[1,f,3:],sq[1,f,24]] for f in B];hit=B.index(CT)-2 if CT in B else 0
@@ -33,6 +33,7 @@ g=gzip.compress(raw_,9,mtime=0);os.makedirs(SITE+'diamond3d',exist_ok=True);open
 with open(HERE+'/../../diamond3d/clips.blood','w') as o:
     o.write('/// Where each pose starts in moves.bin and how many frames it has. Written by art/bake.py.\nnamespace diamond3d\n\n')
     for k,s,c in lines:o.write(f'pub const {k}: u64 = {s}\n'+(f'pub const {k}_N: u64 = {c}\n' if c>1 else ''))
+    o.write(f'pub const M_JUMP_REL: f32 = {REL["m_jump"]:.3f}\npub const M_SNAP_REL: f32 = {REL["m_snap"]:.3f}\n')
     o.write(f'pub const M_HOME_REL: f32 = {REL["m_home"] if "m_home" in REL else REL["home"]:.3f}\n/// The swing starts at BAT + 2, 60 frames a second; bat meets ball this many frames in.\npub const SWING_HIT: u64 = {hit}\n/// Where the hitter\'s hips are when the swing is done.\npub const BOX_X: f32 = {end[0]:.3f}\npub const BOX_Z: f32 = {end[2]:.3f}\n')
     o.write(f'pub const POSES: u64 = {n}\n/// How far one running stride carries, in meters.\npub const STRIDE: f32 = {speed*secs:.3f}\n')
 if 'sheet' in sys.argv:sheet([shot(*[b_[0],b_[1]-[-.8,0,.12]],'batter',eye=e,at=(0,.8,0),w=260,h=300) for e in((1.6,1.3,-3.4),(-3.4,1.2,-.6),(0,1.4,-3.4),(0,1.5,3.4))],4,sys.argv[-1])
