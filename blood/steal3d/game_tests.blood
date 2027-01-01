@@ -86,6 +86,7 @@ fn blank() -> Game {
         cut: 0,
         dust: 0.0,
         replay: 0, frozen: 0, replay_t: 0.0, focus: Focus { base: 0, lefty: 0, plan: 0, style: 0 },
+        light: 0, pace: 1.0, pop: 0.0, t_home: 0.0, t_pop: 0.0, t_run: 0.0, edge: 0.0,
         men: [stand(v3(0.0, 0.0, 0.0), 0.0, 0); 12],
     }
 }
@@ -566,4 +567,50 @@ test "a delayed steal is only from first, and never on a ball in the dirt" {
         }
     }
     assert(n > 15)
+}
+
+/// Green light reps: how many, how many right, how many he ran on, and the worst miss of the stopwatch.
+fn lights(level: u32, base: u32, always: bool, seed: u32) -> (u32, u32, u32, f32, u32) {
+    let g = blank()
+    g.their_arm = 88.0
+    g.their_glove = 88.0
+    g.light = 1
+    g.auto = 330
+    start(mut g, level, base, 30, 0, seed)
+    let (yes, robbed, was): (u32, u32, u32) = (0, 0, 0)
+    let off: f32 = 0.0
+    for _i in 0..90_000 {
+        if g.phase == OVER { break }
+        // somebody who runs no matter what
+        if always && g.phase != CALL && g.edge < 0.0 && g.arm == A_HOME && g.act == R_LEAD && g.t - g.moved_at > 0.33 + g.tell_after { go(mut g, 0.0) }
+        step(mut g, 1.0 / 60.0)
+        if g.phase == CALL && was != CALL {
+            assert g.steal_on == GREEN && g.base != 3 && g.sign_n == 0
+            if g.edge > 0.0 { yes += 1 }
+            if g.why == STOLE && g.edge < 0.0 { robbed += 1 }
+            if g.why == STOLE || g.why == CAUGHT || g.why == BAD_ODDS { off = std.f32.max(off, std.f32.abs(g.margin - g.edge)) }
+        }
+        was = g.phase
+    }
+    assert g.phase == OVER
+    (g.good, yes, robbed, off, g.reps)
+}
+
+test "with a green light the stopwatch is honest, and doing what it says works" {
+    for l in 0..4 {
+        for b in 0..4 {
+            let (good, yes, _r, off, n) = lights(l.to_u32(), b.to_u32(), false, (l * 97 + b * 31 + 5).to_u32())
+            assert off < 0.18
+            assert good + 3 >= n
+            assert yes > 7 && yes < 23
+        }
+    }
+}
+
+test "running when the numbers say no gets him thrown out" {
+    for l in 0..4 {
+        let (good, _y, robbed, _off, n) = lights(l.to_u32(), 1, true, (l * 53 + 9).to_u32())
+        assert robbed < 4
+        assert good < n - 5
+    }
 }
