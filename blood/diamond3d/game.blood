@@ -62,6 +62,8 @@ pub const F_TOO_LATE: u32 = 75
 pub const F_PAST: u32 = 57
 pub const F_TOOK: u32 = 58
 pub const F_DOWN: u32 = 59
+/// He was there for the throw and never got his glove up.
+pub const F_NO_CATCH: u32 = 76
 pub const F_LET_GO: u32 = 15
 pub const F_OFFLINE: u32 = 16
 pub const F_NO_CUT: u32 = 17
@@ -236,6 +238,16 @@ pub struct Game {
     /// A fly ball between him and a teammate: the teammate's number plus 1, and 1 if it is the player's ball.
     /// A pitch the catcher may have to block: where it is (0 a strike, 1 left, 2 middle, 3 right as he sees it), where he went (0 nowhere) and when,
     /// and how it came out: 1 smothered, 2 by him, 3 a strike caught, 4 a strike with him on his knees.
+    /// Turning to look at a runner: the base he is off, how much longer, and 1 while the thumb is still down.
+    pub gaze: u32,
+    pub gaze_t: f32,
+    pub gaze_on: u32,
+    /// How fast the picture is turning.
+    pub turn: f32,
+    /// Run the Bases: 1 he looks for the ball, 2 for his coach. For how much longer, and 1 while the thumb is down.
+    pub seek: u32,
+    pub seek_t: f32,
+    pub seek_on: u32,
     pub dirt: u32,
     pub block: u32,
     pub block_t: f32,
@@ -412,6 +424,11 @@ fn set_field(mut g: Game, outs: u32, close: bool) {
     p.side_i = 0
     p.veer = 0.0
     p.looked = 0
+    p.mitt = 0
+    p.mitt_t = -9.0
+    p.mitt_w = 1.0
+    p.dropped = 0
+    p.patient = if g.mode == GLOVE { 1 } else { 0 }
     p.cut_far = 11.5
     p.cut_t = 0.0
     let two = has(g.mask, 1) && outs < 2
@@ -497,6 +514,13 @@ pub fn begin(mut g: Game) {
     g.bobbled = 0
     g.missed = 0
     g.my_job = 0
+    g.gaze = 0
+    g.gaze_t = 0.0
+    g.gaze_on = 0
+    g.turn = 4.2
+    g.seek = 0
+    g.seek_t = 0.0
+    g.seek_on = 0
     g.there_t = 0.0
     g.moved_t = 0.0
     g.spot_on = 0
@@ -555,7 +579,7 @@ pub fn begin(mut g: Game) {
     if g.mode == GLOVE && g.p.cut_to != 0 && !(catching(g) && g.p.steal != 0) { g.p.cut_plan = 0 }
     if g.mode == GLOVE {
         g.p.mind = g.spot
-        if g.quick == 0 { g.p.me_man = g.spot }
+        if g.quick == 0 { g.p.me_man = g.spot; g.p.mitt = 1; g.p.mitt_w = mitt_time(g.level) }
     } else if g.quick == 0 { g.p.me_run = g.spot }
     g.phase = SCENE
     tell(mut g.p, E_REP)
@@ -701,13 +725,14 @@ fn steal_scene(mut g: Game, mut r: u32, outs: u32) -> bool {
     g.mask = if g.flow != 0 { g.f_mask } else if u < 0.5 { 1 } else if u < 0.76 { 2 } else { 3 }
     set_field(mut g, outs, false)
     g.p.steal = if g.mask == 1 { 4 } else if g.mask == 2 { 5 } else { 6 }
+    short_leads(mut g)
     g.p.run[0].on = 0
     g.h.first = 0.0
     g.h.up = 0.0
     g.h.speed = 0.0
     let room: f32 = if g.level == 0 { 0.30 } else if g.level == 1 { 0.20 } else if g.level == 2 { 0.12 } else { 0.07 }
     for _k in 0..60 {
-        let jump = between(mut r, 0.15, 1.05)
+        let jump = between(mut r, 0.40, 1.20)
         for b in 1..3 { g.p.run[b].top = level_of(g.level).legs + between(mut r, -0.4, 0.4) }
         g.p.jump = jump + room
         let _late = foresee(mut g, NOBODY)
@@ -1200,12 +1225,13 @@ fn take_scene(mut g: Game, mut r: u32, outs: u32) -> bool {
     g.p.men[HITTER].lefty = if g.p.taker == SHORT.to_u32() { 1 } else { 0 }
     g.p.behind = if mine { 0 } else { 2 }
     g.p.steal = 4
+    short_leads(mut g)
     g.p.run[0].on = 0
     g.h.first = 0.0
     g.h.up = 0.0
     g.h.speed = 0.0
     for _k in 0..60 {
-        g.p.jump = between(mut r, 0.15, 1.0)
+        g.p.jump = between(mut r, 0.40, 1.15)
         g.p.run[1].top = level_of(g.level).legs + between(mut r, -0.4, 0.4)
         let _run = foresee(mut g, NOBODY)
         if g.par_made == 0 || g.par_throw != 2 { continue }
@@ -1551,6 +1577,7 @@ fn back_scene(mut g: Game, mut r: u32, outs: u32) -> bool {
     if me == RIGHT { g.p.men[RIGHT].at = v3(21.5, 0.0, -44.0); g.p.men[RIGHT].yaw = facing(g.p.men[RIGHT].at, v3(0.0, 0.0, 0.0)); g.p.men[RIGHT].yaw_to = g.p.men[RIGHT].yaw }
     if steals {
         g.p.steal = if base == 2 { 4 } else { 5 }
+        short_leads(mut g)
         g.p.run[0].on = 0
         g.h.first = 0.0
         g.h.up = 0.0
@@ -1558,7 +1585,7 @@ fn back_scene(mut g: Game, mut r: u32, outs: u32) -> bool {
     }
     for _k in 0..70 {
         if steals {
-            g.p.jump = between(mut r, 0.15, 1.0)
+            g.p.jump = between(mut r, 0.40, 1.15)
             for b in 1..3 { g.p.run[b].top = level_of(g.level).legs + between(mut r, -0.4, 0.4) }
         } else {
             let c = roll(mut r)
@@ -1709,8 +1736,8 @@ fn look_scene(mut g: Game, mut r: u32, outs: u32) -> bool {
     set_field(mut g, outs, false)
     // a batter slow enough to leave time for a look
     let usual = g.p.run[0].top
-    g.p.run[0].top = std.f32.min(usual, 5.5)
-    for _k in 0..50 {
+    g.p.run[0].top = std.f32.min(usual, 5.2)
+    for _k in 0..80 {
         let at = g.p.men[me].at
         let speed = between(mut r, 24.0, 29.0) * level_of(g.level).speed * (if me == PITCHER { 0.82 } else { 1.0 })
         hit_it(mut g.h, speed, aim(at, between(mut r, -1.8, 1.8) * (if me == PITCHER { 0.55 } else { 1.0 })), between(mut r, -0.36, -0.06), 0, roll(mut r))
@@ -1733,9 +1760,9 @@ fn look_scene(mut g: Game, mut r: u32, outs: u32) -> bool {
 }
 
 /// How long a look takes.
-pub const LOOK_T: f32 = 0.22
+pub const LOOK_T: f32 = 0.42
 /// What is left after it, to see it and decide.
-fn look_room(level: u32) -> f32 { if level == 0 { 0.85 } else if level == 1 { 0.70 } else if level == 2 { 0.55 } else { 0.45 } }
+fn look_room(level: u32) -> f32 { if level == 0 { 0.60 } else if level == 1 { 0.48 } else if level == 2 { 0.38 } else { 0.32 } }
 
 /// The runner he can look back: on second or third, and nobody pushing him. 0 when there is none, or no reason to.
 pub fn can_look(g: Game) -> u32 {
@@ -1754,8 +1781,97 @@ pub fn look_back(mut g: Game) {
     let me = g.spot.to_u64()
     g.p.looked = 1
     g.p.transfer = std.f32.max(g.p.held_t + g.p.transfer, g.p.t) + LOOK_T - g.p.held_t
-    turn_to(mut g.p.men[me], facing(g.p.men[me].at, g.p.men[HITTER + b.to_u64()].at), 10.0)
+    gaze_at(mut g, b)
     tell(mut g.p, E_STEP)
+}
+
+/// Turns all the way around to him, so the player really sees him.
+fn gaze_at(mut g: Game, b: u32) {
+    let me = g.spot.to_u64()
+    g.gaze = b
+    g.gaze_t = LOOK_T + 0.12
+    turn_to(mut g.p.men[me], facing(g.p.men[me].at, g.p.men[HITTER + b.to_u64()].at), 12.0)
+}
+
+/// Before the pitch he can check on the lead runner too. The pitcher and catcher have their own way to do it.
+pub fn can_peek(g: Game) -> u32 {
+    if g.mode != GLOVE || g.phase != WIND || g.quick != 0 || g.show == 1 || g.t > 1.15 { return 0 }
+    if g.spot == PITCHER.to_u32() || g.spot == CATCHER.to_u32() || g.lesson == L_HOLD || g.lesson == L_BLOCK { return 0 }
+    if g.p.run[3].on == 1 { 3 } else if g.p.run[2].on == 1 { 2 } else if g.p.run[1].on == 1 { 1 } else { 0 }
+}
+
+/// The thumb on the look button: down, then up. As long as it is down he keeps looking.
+pub fn look_at(mut g: Game, down: u32) {
+    g.gaze_on = 0
+    if down == 0 { return }
+    let b = can_peek(g)
+    if b != 0 { gaze_at(mut g, b); g.gaze_on = 1; return }
+    if can_look(g) == 0 { return }
+    look_back(mut g)
+    g.gaze_on = 1
+}
+
+fn gazing(mut g: Game, dt: f32) {
+    if g.gaze_t <= 0.0 { return }
+    g.gaze_t -= dt
+    let holds = g.phase == LIVE && g.p.state == B_HELD && g.p.holder == g.spot && (g.p.rel_t <= 0.0 || g.p.rel_t - g.p.t > 0.20)
+    // back to the plate in time for the pitch, or to the bag he throws to
+    let early_ = g.phase == WIND && g.t < 1.30
+    if g.gaze_on != 0 && (holds || early_) && g.gaze_t < 0.10 { g.gaze_t = 0.10 }
+    if g.phase == WIND && !early_ || g.phase == LIVE && !holds || g.phase == CALL { g.gaze_t = 0.0 }
+    if holds && g.gaze_on != 0 && g.p.rel_t <= 0.0 { g.p.transfer = std.f32.max(g.p.transfer, g.p.t - g.p.held_t + 0.10) }
+    if g.gaze_t <= 0.0 {
+        g.gaze_on = 0
+        let me = g.spot.to_u64()
+        turn_to(mut g.p.men[me], facing(g.p.men[me].at, v3(0.0, 0.0, 0.0)), 12.0)
+    }
+}
+
+/// How long his glove stays up.
+pub fn mitt_time(level: u32) -> f32 { if level == 0 { 0.95 } else if level == 1 { 0.72 } else if level == 2 { 0.54 } else { 0.42 } }
+
+/// A throw is on its way to him.
+pub fn can_catch(g: Game) -> bool {
+    let p = g.p
+    g.mode == GLOVE && g.phase == LIVE && g.quick == 0 && g.show != 1 && p.mitt != 0 && p.over == 0 && p.state == B_AIR && p.rel_to == g.spot && p.me_man == g.spot && !(g.my_job == J_CUT && p.cut_to != 0 && p.throws == 1)
+}
+
+/// He puts his glove up for it. Too soon, and it is down again when the ball gets there.
+pub fn catch_it(mut g: Game, ago: f32) {
+    if !can_catch(g) { return }
+    let down = g.p.mitt_w + 0.12 + 0.07 * g.level.to_f32()
+    if g.p.mitt_t > -1.0 && g.p.t - g.p.mitt_t < down { return }
+    g.p.mitt_t = std.f32.max(g.p.t - clamp(ago, 0.0, 0.15), 0.0)
+    strike(mut g.p.men[g.spot.to_u64()], F_CATCH.to_f32(), 0.10)
+    tell(mut g.p, E_STEP)
+}
+
+/// On the bases: the thumb on the ball button or the coach button.
+pub fn seek_for(mut g: Game, what: u32, down: u32) {
+    if down == 0 { g.seek_on = 0; return }
+    if g.mode != BASES || g.quick != 0 || g.show == 1 || g.phase != WIND && g.phase != LIVE || what == 0 || what > 2 { return }
+    g.seek = what
+    g.seek_t = 0.75
+    g.seek_on = 1
+}
+
+fn seeking(mut g: Game, dt: f32) {
+    if g.seek_t <= 0.0 { return }
+    if g.seek_on == 0 { g.seek_t -= dt }
+    if g.seek_t <= 0.0 || g.phase != WIND && g.phase != LIVE { g.seek_t = 0.0; g.seek = 0; g.seek_on = 0 }
+}
+
+/// The coach who has him now: first base until he is on his way to second, then third.
+pub fn coach_for(g: Game) -> u64 { let r = g.p.run[g.spot.to_u64()]; if r.base == 0 && r.goal < 2 || g.p.wide != 0 && r.goal < 3 { COACH1 } else { COACH } }
+
+/// Before he runs he is closer to the bag, so he can leave as soon as the pitcher's foot is up and still be caught.
+fn short_leads(mut g: Game) {
+    for b in 1..3 {
+        if !off(g.p, b) || g.p.run[b].on != 1 { continue }
+        g.p.run[b].lead = lead_of(b.to_u32()) - 1.3
+        g.p.run[b].s = b.to_f32() * PATH + g.p.run[b].lead
+        g.p.men[HITTER + b].at = on_line(g.p.run[b])
+    }
 }
 
 fn glove_scene(mut g: Game, mut r: u32) {
@@ -1766,10 +1882,10 @@ fn glove_scene(mut g: Game, mut r: u32) {
     let first_ = me == FIRST
     // twenty chances in the hat; each position has its own
     let hat: [u32; 20] = if me == PITCHER { [1, 11, 2, 68, 13, 29, 3, 11, 68, 20, 66, 29, 2, 6, 68, 7, 13, 20, 10, 29] }
-        else if first_ { [1, 11, 2, 12, 3, 4, 13, 7, 64, 2, 9, 8, 12, 3, 10, 26, 64, 19, 6, 7] }
-        else if me == THIRD { [1, 5, 3, 13, 12, 8, 4, 26, 10, 7, 3, 2, 9, 11, 6, 66, 13, 19, 5, 65] }
-        else if me == SHORT { [1, 2, 11, 3, 12, 14, 4, 8, 7, 26, 13, 10, 5, 63, 9, 6, 14, 19, 63, 66] }
-        else { [1, 2, 11, 3, 12, 14, 4, 8, 7, 26, 13, 10, 5, 63, 9, 6, 14, 19, 63, 11] }
+        else if first_ { [1, 11, 2, 12, 3, 4, 13, 7, 64, 2, 9, 8, 12, 3, 10, 26, 64, 11, 6, 7] }
+        else if me == THIRD { [1, 5, 3, 13, 12, 8, 4, 26, 10, 7, 3, 2, 9, 11, 6, 66, 13, 11, 5, 65] }
+        else if me == SHORT { [1, 2, 11, 3, 12, 14, 4, 8, 7, 26, 13, 10, 5, 63, 9, 6, 14, 11, 63, 66] }
+        else { [1, 2, 11, 3, 12, 14, 4, 8, 7, 26, 13, 10, 5, 63, 9, 6, 14, 12, 63, 11] }
     // a run of reps goes through the hat without repeating much
     let at_ = (g.seed + g.rep * 7) % 20
     let lesson = hat[at_.to_u64()]
@@ -2095,9 +2211,9 @@ fn bases_scene(mut g: Game, mut r: u32) {
     let l = level_of(g.level)
     let b = g.spot
     let hat: [u32; 16] = if b == 0 { [22, 37, 23, 25, 24, 21, 33, 37, 23, 25, 24, 23, 33, 37, 23, 22] }
-        else if b == 1 { [30, 22, 32, 34, 36, 35, 23, 33, 54, 51, 34, 24, 31, 36, 35, 53] }
+        else if b == 1 { [30, 22, 32, 34, 36, 35, 23, 33, 54, 51, 34, 24, 31, 36, 35, 30] }
         else if b == 2 { [40, 41, 22, 43, 31, 30, 36, 44, 34, 35, 54, 38, 39, 24, 43, 38] }
-        else { [50, 41, 43, 31, 52, 44, 30, 39, 36, 35, 41, 51, 40, 52, 53, 22] }
+        else { [50, 41, 43, 31, 52, 44, 30, 39, 36, 35, 41, 51, 40, 52, 44, 22] }
     let lesson = hat[((g.seed + g.rep * 5) % 16).to_u64()]
     if g.focus != 0 && due_now(g) { for k in 0..16 { if hat[k] == g.focus { lesson = g.focus } } }
     // the first one on Easy is a plain one
@@ -2428,11 +2544,15 @@ pub fn ready(mut g: Game) {
     tell(mut g.p, E_PITCH)
 }
 
+/// The pitcher's front foot is off the ground.
+const LIFT_AT: f32 = 0.50
+
 fn wind(mut g: Game, dt: f32) {
     let was = g.t - dt
     if was < PITCH_AT && g.t >= PITCH_AT { play(mut g.p.men[PITCHER], M_HOME.to_f32(), (M_HOME + M_HOME_N - 1).to_f32(), 30.0, 0.07) }
     let rel = PITCH_AT + M_HOME_REL
     let swing = CONTACT - SWING_HIT.to_f32() / 60.0
+    if (g.p.steal != 0 || g.p.moving != 0) && was < LIFT_AT && g.t >= LIFT_AT { tell(mut g.p, E_YELL) }
     if g.p.steal != 0 {
         let left_ = CONTACT - g.p.jump
         if was < left_ && g.t >= left_ { tell(mut g.p, E_STEAL) }
@@ -3166,6 +3286,11 @@ fn judge_out(mut g: Game) {
 fn judge_glove(mut g: Game) {
     let p = g.p
     if g.duo != 0 { return judge_duo(mut g) }
+    if p.dropped != 0 {
+        // it went right by him
+        if p.over == 0 && p.t < p.t1 + 0.9 { return }
+        return verdict(mut g, F_NO_CATCH, false)
+    }
     if g.quick == 0 && g.spot.to_u64() >= LEFT { return judge_out(mut g) }
     if (g.p.taker != 0 || g.p.up_line != 0) && g.my_job == J_BACKUP { return judge_back(mut g) }
     if g.p.stray != 0 && g.my_job == 1 { return judge_stretch(mut g) }
@@ -3320,6 +3445,8 @@ pub fn step(mut g: Game, dt: f32) {
 
 fn tick(mut g: Game, dt: f32) {
     g.t += dt
+    gazing(mut g, dt)
+    seeking(mut g, dt)
     if g.auto != 0 && g.show != 1 { bot(mut g) }
     if g.phase == SCENE {
         for i in 0..MEN { move_man(mut g.p.men[i], dt) }
@@ -3416,6 +3543,7 @@ fn bot(mut g: Game) {
             g.stick_x = dx * k
             g.stick_z = dz * k
         }
+        if can_catch(g) && g.p.t > g.p.t1 - 0.32 { catch_it(mut g, 0.0) }
         if calls_it(g) && g.p.t > 0.5 + slow && g.p.cut_done == 0 { g.want = g.cut_best }
         if g.my_job == J_CUT && g.p.state == B_AIR && g.p.throws == 1 && g.p.cut_done == 0 { g.want = g.cut_best }
         if g.p.state == B_HELD && g.p.holder == g.spot && g.p.rel_t <= 0.0 && g.p.t > g.p.held_t + slow {
