@@ -780,3 +780,43 @@ test "when a throw over gets away he takes the next base, unless it stays close"
         assert(d[1] * 2 < d[0])
     }
 }
+
+test "a lead nobody could get back from brings a throw over" {
+    let over: u32 = 0
+    let calm: u32 = 0
+    for s in 1..41 {
+        let g = one(1, P_KICK, 1, 0, 0.0, 23.0)
+        g.seed = s.to_u32() * 131
+        for _i in 0..3000 { if g.moved_at >= 0.0 { break }; step(mut g, 1.0 / 60.0) }
+        if g.arm == A_PICK { over += 1 }
+        let h = one(1, P_KICK, 1, 0, 0.0, 12.0)
+        h.seed = s.to_u32() * 131
+        for _i in 0..3000 { if h.moved_at >= 0.0 { break }; step(mut h, 1.0 / 60.0) }
+        if h.arm == A_PICK { calm += 1 }
+    }
+    assert(over >= 24 && over < 40)
+    assert(calm == 0)
+}
+
+test "breaking on a pickoff is usually an out, and never a good read" {
+    for l in 0..4 {
+        let out_: u32 = 0
+        let n: u32 = 0
+        for s in 1..60 {
+            let g = one(1, P_PICK, 1, 0, 0.0, 11.0)
+            g.level = l.to_u32()
+            g.seed = s.to_u32() * 37
+            g.loose = 0
+            press_after(mut g, 0.2, true)
+            for _i in 0..900 {
+                if can_slide(g) && PATH - g.x < 2.7 { slide(mut g) }
+                step(mut g, 1.0 / 60.0)
+                if g.phase == CALL { break }
+            }
+            n += 1
+            assert(g.ok == 0)
+            if g.safe == 0 { out_ += 1 }
+        }
+        assert(out_ * 10 >= n * 6)
+    }
+}
