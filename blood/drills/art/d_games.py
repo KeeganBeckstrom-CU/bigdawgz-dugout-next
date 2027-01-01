@@ -71,7 +71,7 @@ def g7():
     F=[(-Rr-.3,0,0),(Rr+.3,0,0),(0,1.7,-Rr),(0,1.7,Rr),(0,0,Rr)];return dict(men=[MAN(a,no=(7,12,22,4)[i],skin=(1,2,0,1)[i]) for i,a in enumerate(A)],things=[B],**GR,shots=[S(.15,ct[1]+.2,4.8,38,'Stand in a circle. Flip it to anyone, using only your glove.',SLOW,el=17,fit=F),S(rl[1]-.35,ct[2]+.25,4.8,150,'Scoop it up with a stiff wrist. No throwing hand.',SLOW,el=9,fit=F,pad=.8),S(rl[2]-.35,ct[3]+.25,3.2,-62,'Bad flip or a drop is a letter.',SLOW,el=12,fit=F),S(.1,T-.1,None,12,'Spell O-U-T and you’re out.',FULL,el=22,fit=F)])
 @clip('g10','Seated Quick-Toss Race')
 def g10():
-    z=1.85;sit=BOX(hip=(0,.115,0),pitch=-4,bend=12,fL=(.30,.0,.60),fR=(-.30,.0,.60),pL=0,pR=0,tL=14,tR=-14,kL=(.5,1,.3),kR=(-.5,1,.3),lift=0,hL=(.12,.58,.34),oL=((-.1,.7,.7),(-.15,-.4,1)),hR=(-.14,.56,.30),oR=((.2,.5,.9),(.5,.3,-.5)),eL=(.8,-.8,-.2),eR=(-.8,-.8,-.2),sL='g_open',sR='relax',look='ball');rl=[];ct=[];t=.6;fl=.30;tr=.42;m=9;who=[]
+    z=1.85;sit=BOX(hip=(0,.094,0),pitch=-4,bend=12,fL=(.30,.0,.60),fR=(-.30,.0,.60),pL=0,pR=0,tL=14,tR=-14,kL=(.5,1,.3),kR=(-.5,1,.3),lift=0,hL=(.12,.58,.34),oL=((-.1,.7,.7),(-.15,-.4,1)),hR=(-.14,.56,.30),oR=((.2,.5,.9),(.5,.3,-.5)),eL=(.8,-.8,-.2),eR=(-.8,-.8,-.2),sL='g_open',sR='relax',look='ball');rl=[];ct=[];t=.6;fl=.30;tr=.42;m=9;who=[]
     for i in range(m):rl.append(t);ct.append(t+fl);who.append(i%2);t+=fl+tr
     T=t+.5;n=int(T*FPS)+1;kk=[]
     for p in(0,1):

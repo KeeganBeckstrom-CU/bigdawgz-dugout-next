@@ -78,7 +78,7 @@ def p11a():return grips(0)
 def p11b():return grips(1)
 def grips(which):
     g=lambda s:P(STAND,sL='relax',hL=(.20,.84,.10),sR=s,**SHOW);k=keys(K(0,g('ball')),K(1.4,g('ball')),K(1.7,g('two')),K(3.0,g('two')),K(3.3,g('change')),K(4.6,g('change')));n1=k.T
-    LY=BOX(hip=(0,.125,0),pitch=-88,bend=2,fL=(.12,0,.48),fR=(-.12,0,.48),tL=4,tR=-4,kL=(.1,1,.2),kR=(-.1,1,.2),hL=('w',.30,.05,-.10),hR=('w',-.13,.52,-.36),oR=(('w',0,1,.1),('w',0,-.1,1)),eR=('w',-.6,0,.8),sL='relax',sR='ball',look='ball')
+    LY=BOX(hip=(0,.074,0),pitch=-90,bend=2,fL=(.12,0,.48),fR=(-.12,0,.48),tL=4,tR=-4,kL=(.1,1,.2),kR=(-.1,1,.2),hL=('w',.30,.05,-.10),hR=('w',-.13,.52,-.36),oR=(('w',0,1,.1),('w',0,-.1,1)),eR=('w',-.6,0,.8),sL='relax',sR='ball',look='ball')
     r=.7;ks=[K(0,LY)]
     for i in range(2):t=i*1.5;ks+=[K(t+.45,LY,hR=('w',-.13,.46,-.36)),K(t+r,LY,hR=('w',-.13,.62,-.35)),K(t+r+.10,LY,hR=('w',-.13,.64,-.34),oR=(('w',0,.75,.65),('w',0,-.65,.75)),sR='open'),K(t+1.33,LY,hR=('w',-.13,.52,-.36),sR='open',oR=(('w',0,.8,-.5),('w',0,.5,.8))),K(t+1.5,LY,hR=('w',-.13,.47,-.36),sR='ball')]
     f=lambda lk:keys(*ks,look=lk);B0=np.repeat([[-.13,1.0,-.36]],10,0);l=f(B0);A=join(k,l,mix=.02);B=Thing('ball',A.n);d=A.T-l.T;B.held(0,d+r,A);T2=Thing('ball',A.n).held(1.55,3.05,A,q=TWOQ['R']);m_=slice(int(1.55*FPS),int(3.05*FPS));B.q[m_]=T2.q[m_]

@@ -156,3 +156,5 @@ Round 19
 - `seam` in fabric.py holds the shirt to the shoulder; slack gathers at the sleeve end and waist.
 - Baseball: true seam curve in stage.js. Spin axis is the ball's y. `GRIPQ` is four-seam, `TWOQ` is two-seam.
 - Bunts: `BUNTM` brings the bat out front before the top hand slides.
+- Older iPhones: build with `BLOOD_CPU=generic` (no SIMD; iOS 16.4 is needed otherwise). `unzip.js` opens the clips where the browser has no DecompressionStream. Needs WebGL2 (iOS 15). Not tried on a real older phone.
+- `/tmp/lie.py` idea: measure the lowest skin of anyone lying or sitting; p11b and g10 were floating.
