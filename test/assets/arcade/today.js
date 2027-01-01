@@ -66,12 +66,28 @@
     if (fix) { fix.hidden = !w; if (w) { fix.href = 'fx.html?g=' + w[0] + '&fix=1'; fix.innerHTML = '<span><b></b> is your toughest one lately, ' + w[2] + '% right.</span><u>Practice it in ' + NAME[w[0]] + '</u>'; fix.querySelector('b').textContent = w[1]; } }
     if (bar) bar.innerHTML = '<span>' + (s.done === GAMES.length ? '<b>Today’s reps are done.</b>' + (s.run > 1 ? ' ' + s.run + ' days in a row.' : ' Nice work.') + '</span>' : '<b>Today’s reps:</b> ' + (s.done ? s.done + ' of 4 games done' + (s.run ? ', ' + s.run + '-day run' : '') : s.run ? 'keep your ' + s.run + '-day run going' : NEED + ' in each game') + '.</span><a class="tgo" href="' + href(next(s)) + '">' + (s.done || Object.keys(s.n).length ? 'Keep going' : 'Start practice') + '</a>' + '<a class="tgo tdr" href="drills.html">Drills</a>');
   }
-  /* hand a practice link to the phone's share sheet, or copy it. o: q (after the ?), title, text, box to show the link in if neither works, done */
+  /* hand a practice link to the phone's share sheet, or copy it. o: q (after the ?), page (if not this one), title, text, box to show the link in if neither works, done */
   function send(o) {
-    var u = location.href.split('?')[0] + '?' + o.q;
+    var u = (o.page ? new URL(o.page, location.href).href : location.href.split(/[?#]/)[0]) + '?' + o.q;
     function show() { var i = document.createElement('input'); i.className = 'bpurl'; i.readOnly = true; i.value = u; i.setAttribute('aria-label', 'Practice link'); i.style.cssText = 'width:100%;margin-top:10px;height:44px;border:0;border-radius:8px;padding:0 12px;font-size:16px;background:#e9e5dc;color:#1c1030'; var old = o.box.querySelector('.bpurl'); if (old) old.remove(); o.box.appendChild(i); i.focus(); i.select(); }
     if (navigator.share && matchMedia('(pointer:coarse)').matches) return navigator.share({ title: o.title, text: o.title + ': ' + o.text, url: u }).catch(function () {});
     if (navigator.clipboard) return navigator.clipboard.writeText(u).then(o.done, show); show();
   }
-  window.BPToday = { send: send, add: add, line: line, hub: hub, state: state, weak: weak, day: day, level: level, lv: function (g) { return Math.max(0, Math.min(3, +(read().lv || {})[g] || 0)); }, over: function () { return ''; }, title: function (t) { return t; }, leave: function () {}, club: function () { return Math.random() < .5 ? 'rac' : 'gee'; }, aim: aim, hit: hit };
+  /* the Drills page: a coach turns on sending, then taps the drill to send */
+  function drills(box) {
+    var b = box.querySelector('button'), m = box.querySelector('p'), on = false;
+    function say(t) { m.textContent = t; m.hidden = !t; }
+    b.onclick = function () {
+      on = !on; document.body.classList.toggle('drsend', on); b.setAttribute('aria-pressed', on); b.textContent = on ? 'Done sending' : 'Coaches: send a drill'; var old = box.querySelector('.bpurl'); if (old) old.remove();
+      say(on ? 'Tap a drill below. Your players open the link and go right to it.' : '');
+    };
+    document.querySelectorAll('.drs a').forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        if (!on) return; e.preventDefault();
+        var n = a.querySelector('b').textContent, u = a.getAttribute('href').split('?');
+        send({ page: u[0], q: u[1], title: n + ' drill', text: a.querySelector('small').textContent, box: box, done: function () { say(n + ' link copied. Paste it in your team chat.'); } });
+      });
+    });
+  }
+  window.BPToday = { drills: drills, send: send, add: add, line: line, hub: hub, state: state, weak: weak, day: day, level: level, lv: function (g) { return Math.max(0, Math.min(3, +(read().lv || {})[g] || 0)); }, over: function () { return ''; }, title: function (t) { return t; }, leave: function () {}, club: function () { return Math.random() < .5 ? 'rac' : 'gee'; }, aim: aim, hit: hit };
 })();
