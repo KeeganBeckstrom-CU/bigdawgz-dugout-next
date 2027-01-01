@@ -178,6 +178,11 @@
     me.organ = function (up) { if (!on()) return; var t = a.currentTime + .05; (up ? [392, 440, 523, 659, 784] : [330, 392, 330, 262]).forEach(function (f, i) { [1, 2, 3].forEach(function (h) { ring(t + i * .13, f * h, i === 4 ? .9 : .2, .07 / h, 'sine'); }); }); };
     me.step = function (v) { if (!on()) return; var t = a.currentTime; burst(t, .07, 'lowpass', 420, .9, .55 * (v || 1), .7); };
     me.slide = function () { if (!on()) return; var t = a.currentTime, f = burst(t, .75, 'bandpass', 1500, .6, .55, .8); f.frequency.exponentialRampToValueAtTime(500, t + .6); burst(t, .16, 'lowpass', 260, 1, .9, .6); };
+    /* somebody yells it: the phone's own voice, when it has one */
+    me.yell = function (w) {
+      if (!on()) return; var t = a.currentTime; burst(t, .16, 'bandpass', 950, 2.2, .3); var v = window.speechSynthesis; if (!v || S.muted || !window.SpeechSynthesisUtterance) return;
+      try { v.cancel(); var u = new window.SpeechSynthesisUtterance(w + '!'); u.lang = 'en-US'; u.rate = 1.35; u.pitch = 1.15; u.volume = 1; v.speak(u); } catch (e) {}
+    };
     me.hush = function () { if (bedG) bedG.gain.setTargetAtTime(0, a.currentTime, .05); };
     me.stop = function () { if (bed) { try { bed.stop(); } catch (e) {} bed = null; a = null; } };
     return me;
@@ -197,7 +202,10 @@
     function hush() { if (!document.hidden) return; snd.hush(); if (playing && draw && !el.dataset.fixed) stage.pause(); }
     document.addEventListener('visibilitychange', hush);
     function leave() { if (gone) return; gone = true; document.removeEventListener('visibilitychange', hush); cancelAnimationFrame(raf); if (lob) lob.close(); snd.stop(); if (draw) draw.end(); el.remove(); document.body.classList.remove('d3on'); ['keydown', 'resize'].forEach(function (k, i) { window.removeEventListener(k, [keys, size][i]); }); window.__d3 = null; }
-    function quit() { leave(); api.levels(); }
+    function quit() { leave(); location.href = './'; }
+    function toMenu() { if (lob) { lob.close(); lob = null; } setup(); }
+    var lvMine = lv; // a team game can be on another level; his own comes back after it
+    function level(n) { lvMine = n; BPToday.level('derby3', n); api.S.ctx(); setup(); }
     function sorry(e) { if (window.console) console.error(e); menu.className = 'd3m'; menu.innerHTML = wontLoad(e); }
 
     var state = { team: rgb(look.tp), gold: rgb(look.ta), skin: TINT[me.skin], dark: me.skin > 2, ghost: 0, blur: 0, coachSkin: TINT[2], fire: 0, flying: 0, crowd: 1, flash: 0, hit: 0, trail: [.5, .5, .55], fat: 1, exposure: 1.10 };
@@ -248,10 +256,10 @@
     /* ---------- broadcast words and the aiming circle ---------- */
     var ui = {};
     function buildHud(round) {
-      hud.innerHTML = '<div class="d3top"><button class="d3x" data-d="quit" aria-label="Leave the derby"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="d3bug"><span class="d3hr"><b>0</b><small>HR</small></span><span class="d3who"><b>' + esc(last) + '</b><small>' + round + '</small></span><span class="d3pips" role="img"></span></div><button class="d3x" data-d="mute" aria-label="Sound"></button></div>' +
+      hud.innerHTML = '<div class="d3top"><button class="d3x" data-d="quit" aria-label="Stop and go back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="d3bug"><span class="d3hr"><b>0</b><small>HR</small></span><span class="d3who"><b>' + esc(last) + '</b><small>' + round + '</small></span><span class="d3pips" role="img"></span></div><button class="d3x" data-d="mute" aria-label="Sound"></button></div>' +
         '<svg class="d3aim" viewBox="-60 -60 120 120" aria-hidden="true"><circle class="ring" r="50"/></svg><i class="d3zone"></i><i class="d3spot"></i>' +
-        '<div class="d3foe" aria-live="polite"></div><div class="d3live"><b></b><small>feet</small></div><button class="d3ff" data-d="ff" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5l9 7-9 7zM12 5l9 7-9 7z"/></svg><span>Speed up</span></button><button class="d3tn" type="button"><span>Turn away</span></button><button class="d3sw" type="button">Swing</button><div class="d3call" role="status" aria-live="polite"></div><div class="d3tell"></div><div class="d3hint"></div><div class="d3rep"></div>';
-      ['hr b', 'pips', 'aim', 'zone', 'spot', 'live', 'call', 'tell', 'hint', 'ff', 'sw', 'tn', 'foe', 'rep'].forEach(function (k) { ui[k.split(' ')[0]] = hud.querySelector('.d3' + k); }); ui.ring = hud.querySelector('.ring'); mute(); ui.ff.addEventListener('pointerdown', function (ev) { ev.preventDefault(); hurry(); }); ui.sw.addEventListener('pointerdown', function (ev) { ev.preventDefault(); swing(ev); }); ui.tn.addEventListener('pointerdown', function (ev) { ev.preventDefault(); ev.stopPropagation(); duck(); });
+        '<div class="d3foe" aria-live="polite"></div><div class="d3live"><b></b><small>feet</small></div><button class="d3ff" data-d="ff" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5l9 7-9 7zM12 5l9 7-9 7z"/></svg><span>Speed up</span></button><button class="d3tn" type="button"><span>Turn away</span></button><div class="d3call" role="status" aria-live="polite"></div><div class="d3tell"></div><div class="d3hint"></div><div class="d3rep"></div>';
+      ['hr b', 'pips', 'aim', 'zone', 'spot', 'live', 'call', 'tell', 'hint', 'ff', 'tn', 'foe', 'rep'].forEach(function (k) { ui[k.split(' ')[0]] = hud.querySelector('.d3' + k); }); ui.ring = hud.querySelector('.ring'); mute(); ui.ff.addEventListener('pointerdown', function (ev) { ev.preventDefault(); hurry(); }); ui.tn.addEventListener('pointerdown', function (ev) { ev.preventDefault(); ev.stopPropagation(); duck(); });
     }
     function mute() { var b = hud.querySelector('[data-d=mute]'); if (b) b.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>' + (api.S.muted ? '<path d="M17 9l5 6M22 9l-5 6"/>' : '<path d="M17 8.5a5 5 0 0 1 0 7M19.6 6a8.5 8.5 0 0 1 0 12"/>') + '</svg>'; }
     var total = 0, need = '';
@@ -263,9 +271,9 @@
     var cuts = [];
     function lesson() {
       var n = cuts.length; if (n < 3) return ''; function c(k) { return cuts.filter(function (s) { return s === k; }).length; }
-      var T = { early: ['You were early on ', 'Let the ball get closer before you tap.'], late: ['You were late on ', 'Start your swing sooner.'], top: ['Your bat was over the ball on ', 'Slide it down to the pitch.'], under: ['Your bat was under the ball on ', 'Slide it up to the pitch.'], side: ['The ball was off the end or the handle on ', 'Slide the bat across to the pitch.'] };
+      var T = { early: ['You were early on ', 'Hold on longer. Let the ball get closer before you let go.'], late: ['You were late on ', 'Let go sooner.'], top: ['Your bat was over the ball on ', 'Slide it down to the pitch.'], under: ['Your bat was under the ball on ', 'Slide it up to the pitch.'], side: ['The ball was off the end or the handle on ', 'Slide the bat across to the pitch.'] };
       var k = Object.keys(T).sort(function (a, b) { return c(b) - c(a); })[0], m = c(k), g = c('');
-      return '<p class="d3tip">' + (m >= Math.max(2, n * .3) ? '<b>' + T[k][0] + (m === n ? 'every swing' : m + ' of ' + n + ' swings') + '.</b> ' + T[k][1] : g >= n * .6 ? '<b>On time and square on ' + (g === n ? 'every swing' : g + ' of ' + n + ' swings') + '.</b> Keep that up.' : '<b>A bit of everything.</b> Get the bat to the pitch first, then think about when to tap.') + '</p>';
+      return '<p class="d3tip">' + (m >= Math.max(2, n * .3) ? '<b>' + T[k][0] + (m === n ? 'every swing' : m + ' of ' + n + ' swings') + '.</b> ' + T[k][1] : g >= n * .6 ? '<b>On time and square on ' + (g === n ? 'every swing' : g + ' of ' + n + ' swings') + '.</b> Keep that up.' : '<b>A bit of everything.</b> Get the bat to the pitch first, then think about when to let go.') + '</p>';
     }
     function feedback() {
       var late = H[9], a = Math.abs(late), q = H[8], aim = H[7], w = [74, 56, 45, 36][lv], word = q > .93 ? 'Perfect' : late < 0 ? (a > w * 1.1 ? 'Very early' : 'Early') : (a > w * 1.1 ? 'Very late' : 'Late');
@@ -295,16 +303,16 @@
     }
     function words() {
       var n = H[29]; if (n - seen > 8) seen = n - 8; if (playing) { for (; seen < n; seen++) event(H[30 + seen % 8]); } else seen = n;
-      if (!playing) return; if (duel) duel.watch(); if (cardUp && H[0] !== 7) dropCard(); var ph = H[0], w = cv.clientWidth, h = cv.clientHeight, aim = ph >= 1 && ph <= 3 && !H[43] && !Y[1]; if (eye) eyeTop(); else if (ab) abTop(); else pips(); hud.classList.toggle('walk', ph === 7); ui.ff.classList.toggle('on', !eye && (ph === 4 || ph === 5 && H[3] > 0 && H[43])); ui.ff.classList.toggle('go', !!H[42]); ui.sw.classList.toggle('on', aim && !Y[1]); ui.tn.classList.toggle('on', !!ab && !eye && !!Y[2]); ui.tn.classList.toggle('now', lv === 0 && ph === 3 && !!Y[0] && !Y[1]);
+      if (!playing) return; flight = H[0] === 3 ? Math.max(flight, H[44]) : 0; if (duel) duel.watch(); if (cardUp && H[0] !== 7) dropCard(); var ph = H[0], w = cv.clientWidth, h = cv.clientHeight, aim = ph >= 1 && ph <= 3 && !H[43] && !Y[1]; if (eye) eyeTop(); else if (ab) abTop(); else pips(); hud.classList.toggle('walk', ph === 7); ui.ff.classList.toggle('on', !eye && (ph === 4 || ph === 5 && H[3] > 0 && H[43])); ui.ff.classList.toggle('go', !!H[42]); ui.tn.classList.toggle('on', !!ab && !eye && !!Y[2]); ui.tn.classList.toggle('now', lv === 0 && ph === 3 && !!Y[0] && !Y[1]);
       ui.aim.style.opacity = aim && !eye ? 1 : 0; var zone = aim || eye && ph > 0 && ph < 6; var R = H[12] * h; ui.aim.style.transform = 'translate(' + (H[13] * w) + 'px,' + (H[14] * h) + 'px) scale(' + R / 50 + ')';
       // green once the barrel is on the ball
       var ox = (H[13] - H[10]) * w / (R * 1.35), oy = (H[14] - H[11]) * h / R, on = ph === 3 && ox * ox + oy * oy < .3; hud.classList.toggle('lined', on && !eye);
       ui.zone.style.cssText = 'opacity:' + (zone ? 1 : 0) + ';left:' + H[21] * w + 'px;top:' + H[22] * h + 'px;width:' + (H[23] - H[21]) * w + 'px;height:' + (H[24] - H[22]) * h + 'px';
       // the closing ring (Easy and Medium) and the mark where the ball will cross (Easy)
-      var k = H[15]; if (ui.sw._b !== bunting()) { ui.sw._b = bunting(); ui.sw.textContent = ui.sw._b ? 'Pull back' : 'Swing'; } ui.ring.style.opacity = !ui.sw._b && lv < 2 && k > -.25 && ph === 3 ? 1 : 0; ui.ring.setAttribute('r', 21 + Math.max(0, k) * 78); ui.ring.classList.toggle('now', k < .13);
+      var k = H[15]; ui.ring.style.opacity = !bunting() && lv < 2 && k > -.25 && ph === 3 ? 1 : 0; ui.ring.setAttribute('r', 21 + Math.max(0, k) * 78); ui.ring.classList.toggle('now', k < .13);
       ui.spot.style.opacity = eye ? ph === 5 ? 1 : 0 : ph === 3 && lv === 0 && k > -.3 ? .95 : ph === 3 && lv === 1 && k < .6 && k > -.3 ? .8 : 0; ui.spot.style.transform = 'translate(' + H[13] * w + 'px,' + H[14] * h + 'px)';
       var fly = ph === 4 && H[5] > 250 && !(H[25] && H[39] < .3); ui.live.style.opacity = ph === 4 && H[18] > 60 && !(ab && (H[4] < 18 || state.held)) ? 1 : 0; if (fly || ph === 4) ui.live.firstChild.textContent = Math.round(Math.min(H[18], H[5]));
-      ui.hint.innerHTML = eye ? hintLeft > 0 && ph >= 1 && ph <= 3 ? (eye.cut ? 'It <b>disappears</b> partway.<br>Strike? Tap. Ball? Do nothing.' : '<b>Strike?</b> Tap to swing.<br><b>Ball?</b> Do nothing.') : '' : bunting() ? ph >= 1 && ph <= 3 && !H[43] ? 'Slide the <b>bat</b> to the top of the ball.<br>A ball? <b>Tap</b> to pull back.' : '' : hintLeft > 0 && ph >= 1 && ph <= 3 ? (matchMedia('(hover:hover)').matches ? 'The mouse moves the <b>bat</b>. Click to <b>swing</b>.' : 'Slide anywhere to move the <b>bat</b>.<br>Tap when the <b>ring</b> closes.'.replace('ring', lv < 2 ? 'ring' : 'ball').replace('closes', lv < 2 ? 'closes' : 'gets there')) : '';
+      ui.hint.innerHTML = eye ? hintLeft > 0 && ph >= 1 && ph <= 3 ? (eye.cut ? 'It <b>disappears</b> partway.<br>Strike? Tap. Ball? Do nothing.' : '<b>Strike?</b> Tap to swing.<br><b>Ball?</b> Do nothing.') : '' : bunting() ? ph >= 1 && ph <= 3 && !H[43] ? 'Slide the <b>bat</b> to the top of the ball.<br>A ball? <b>Let go</b> to pull back.' : '' : hintLeft > 0 && ph >= 1 && ph <= 3 ? (finger == null && !matchMedia('(hover:hover)').matches ? '<b>Hold</b> your thumb down<br>to get the bat ready.' : 'Slide to move the <b>bat</b>.<br><b>Let go</b> when the ' + (lv < 2 ? 'ring closes' : 'ball gets there') + '.' + (ab ? ' A ball? Keep holding.' : '')) : '';
     }
 
     /* ---------- real at-bats: a count, balls to take, changeups, and a job to do ---------- */
@@ -379,7 +387,7 @@
       else if (job === 1 && !good && r0 === 3) { fix = 'You hit it to the corner, so the runner had to stay at third. Up the middle or deep in the air scores him.'; why = 'job'; }
       else if (job === 3 && !good && r0 === 3) { fix = 'With the infield in, a ground ball doesn’t score him. Keep the bat a little lower and drive it in the air.'; why = 'job'; }
       else if (a && cuts.length > 1 && cuts.every(function (p) { return p.late * L.late > 0 && Math.abs(p.late) > w * .55; })) { fix = 'You were ' + (L.late < 0 ? 'early' : 'late') + ' on every swing, this one by ' + Math.abs(L.late / 1000).toFixed(2) + ' seconds. ' + (L.late < 0 ? 'Watch the ball out of his hand before you start.' : 'Get your front foot down before he lets go, so you’re ready to swing.'); why = L.late < 0 ? 'early' : 'late'; }
-      else if (a) { fix = L.late < 0 ? 'You were ' + (-L.late / 1000).toFixed(2) + ' seconds early. Let it get deeper.' : 'You were ' + (L.late / 1000).toFixed(2) + ' seconds late' + (ab.mix && !L.ch ? ' on the fastball. Be ready for it every pitch. You can wait on a slow one, but you can’t catch up to a fast one.' : '. Start your swing sooner.'); why = L.late < 0 ? 'early' : 'late'; }
+      else if (a) { fix = L.late < 0 ? 'You were ' + (-L.late / 1000).toFixed(2) + ' seconds early. Let it get deeper.' : 'You were ' + (L.late / 1000).toFixed(2) + ' seconds late' + (ab.mix && !L.ch ? ' on the fastball. Be ready for it every pitch. You can wait on a slow one, but you can’t catch up to a fast one.' : '. Let go sooner.'); why = L.late < 0 ? 'early' : 'late'; }
       else if (r0 === 7) { if (Math.abs(L.by) >= Math.abs(L.bx)) { fix = L.by > 0 ? 'You were on time, but your bat was over the ball. Move it down to the pitch.' : 'You were on time, but your bat was under the ball. Move it up to the pitch.'; why = L.by > 0 ? 'top' : 'under'; } else fix = 'You were on time, but the ball was too far to the ' + (L.bx > 0 ? 'right' : 'left') + ' of your bat. Slide it over to the pitch.'; }
       else if (L.la > 30) { fix = 'Your bat was under the ball. Move it up a little.'; why = 'under'; } else if (L.la < 6) { fix = 'Your bat was on top of the ball. Move it down a little.'; why = 'top'; }
       else fix = 'Good swing. Do that again and it finds a hole.';
@@ -498,21 +506,29 @@
     function hurry() { if (H && (H[0] === 4 || H[0] === 5)) E().d_fast(kit.game, 1); }
     function duck() { if (ab && !eye) E().d_turn(kit.game); }
     var moved = 0, downAt = 0;
-    /* A touch is judged by when the finger landed, and by the picture it was answering: phones show each frame a little late. */
-    var LAG = .035;
+    /* Hold to get the bat ready, slide to move it, let go to swing. Every touch is judged by the picture it was answering: phones show each frame a little late. */
+    var LAG = .035, EARLY = .8, flight = 0; // letting go in the first fifth of the pitch is a slip, not a swing
     function swing(ev, at) { var ago = ev && ev.timeStamp > 0 ? (prev - (at || ev.timeStamp)) / 1000 : 0; E().d_swing(kit.game, el.dataset.fixed ? 0 : Math.max(-.02, Math.min(.2, ago)) + (ev && ev.pointerType === 'touch' ? LAG : LAG / 2)); }
+    function pitchOn() { return !!H && H[0] === 3; }
     cv.addEventListener('pointerdown', function (ev) {
-      ev.preventDefault(); if (!playing) return; if (H && H[0] === 7) { E().d_skip(kit.game); return; } if (ev.pointerType === 'mouse' || finger != null) return swing(ev);
+      ev.preventDefault(); if (!playing) return; if (H && H[0] === 7) { E().d_skip(kit.game); return; } if (finger != null) return;
+      if (eye) return swing(ev); // ball or strike: there is no bat to hold, so a tap is the answer
+      finger = ev.pointerId; fx = ev.clientX; fy = ev.clientY; moved = 0; downAt = ev.timeStamp; landed = pitchOn() && !bunting() && H[44] < .2; try { cv.setPointerCapture(finger); } catch (e) {} E().d_hold(kit.game, 1);
       // a new touch just as the ball gets there can only mean one thing
-      if (H && H[0] === 3 && H[44] < .2) return swing(ev);
-      finger = ev.pointerId; fx = ev.clientX; fy = ev.clientY; moved = 0; downAt = ev.timeStamp; try { cv.setPointerCapture(finger); } catch (e) {}
+      if (landed) swing(ev);
     });
     cv.addEventListener('pointermove', function (ev) {
       if (!playing || !H) return; var h = cv.clientHeight; if (ev.pointerType === 'mouse') { E().d_hold(kit.game, 1); E().d_slide(kit.game, (ev.clientX / h - H[10] * cv.clientWidth / h), ev.clientY / h - H[11]); return; }
-      if (ev.pointerId !== finger) return; var dx = ev.clientX - fx, dy = ev.clientY - fy; moved += Math.abs(dx) + Math.abs(dy); fx = ev.clientX; fy = ev.clientY; if (moved > 3) E().d_hold(kit.game, 1); E().d_slide(kit.game, dx / h * 1.2, dy / h * 1.2);
+      if (ev.pointerId !== finger) return; var dx = ev.clientX - fx, dy = ev.clientY - fy; moved += Math.abs(dx) + Math.abs(dy); fx = ev.clientX; fy = ev.clientY; E().d_slide(kit.game, dx / h * 1.2, dy / h * 1.2);
     });
-    // a quick tap swings; lifting a thumb that was moving the bat never does
-    ['pointerup', 'pointercancel'].forEach(function (k) { cv.addEventListener(k, function (ev) { if (ev.pointerId !== finger) return; finger = null; if (!playing) return; E().d_hold(kit.game, 0); if (k === 'pointerup' && moved < 12 && ev.timeStamp - downAt < 260) swing(ev, downAt); }); });
+    var landed = false;
+    function letGo(ev, off) {
+      if (ev.pointerId !== finger) return; finger = null; if (!playing) return; if (ev.pointerType !== 'mouse') E().d_hold(kit.game, 0); if (off || landed || eye || !pitchOn()) return;
+      // onto the Turn away button: that's what he wants
+      if (ui.tn.classList.contains('on')) { var r = ui.tn.getBoundingClientRect(); if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) return duck(); }
+      var tap = moved < 12 && ev.timeStamp - downAt < 260; if (!tap && H[44] > EARLY * flight && !bunting()) return; swing(ev, tap ? downAt : 0); // a quick tap counts from when it landed
+    }
+    cv.addEventListener('pointerup', function (ev) { letGo(ev); }); cv.addEventListener('pointercancel', function (ev) { letGo(ev, true); });
     function keys(ev) { if (!playing || stage.up) return; var m = { ArrowLeft: [-.02, 0], ArrowRight: [.02, 0], ArrowUp: [0, -.02], ArrowDown: [0, .02] }[ev.key]; if (m) { E().d_hold(kit.game, 1); E().d_slide(kit.game, m[0], m[1]); ev.preventDefault(); } if (ev.target.closest && ev.target.closest('button')) return; if (ev.key === 'f' || ev.key === 'F') hurry(); if (ev.key === 't' || ev.key === 'T') duck(); if (ev.key === ' ' || ev.key === 'Enter') { if (H && H[0] === 7) E().d_skip(kit.game); else if (H && H[0] >= 8) goOn(); else swing(); ev.preventDefault(); } }
     window.addEventListener('keydown', keys); window.addEventListener('resize', size);
 
@@ -545,7 +561,7 @@
       kit.e.d_start(kit.game, lv, me.lefty ? 1 : 0, total, (seed + k * 131) % 60000); if (k !== 1) { kit.e.d_walk(kit.game); showCard(); } clearTimeout(soonT); onOver = function (hr, best) { R.hr += hr; R.best = Math.max(R.best, best); soon(function () { roundOver(k, hr); }, 900); };
     }
     function row(p, i, on, cut) { return '<li class="' + (p.me ? 'me ' : '') + (on ? 'in' : 'out') + (cut ? ' cut' : '') + '"><i>' + (i + 1) + '</i><span>' + esc(p.n) + '</span><b>' + p.s + '</b></li>'; }
-    function sheet(html) { playing = false; cardUp = false; finger = null; hud.innerHTML = ''; menu.className = 'd3m low'; menu.innerHTML = '<div class="d3box">' + html + '</div>'; }
+    function sheet(html) { idle('derby3'); playing = false; cardUp = false; finger = null; hud.innerHTML = ''; menu.className = 'd3m low'; menu.innerHTML = '<div class="d3box">' + html + '</div>'; }
     function roundOver(k, hr) {
       if (k === 0) {
         var all = R.field.map(function (r) { return { n: r.n, p: r.p, s: roll(r, 0) }; }); all.push({ n: last, me: 1, s: hr }); all.sort(function (a, b) { return b.s - a.s || (b.me || 0) - (a.me || 0); }); var at = all.findIndex(function (p) { return p.me; }); R.left = all.slice(0, 4).filter(function (p) { return !p.me; }); var ok = at < 4; if (ok) { var f = R.left[Math.min(R.left.length - 1, 2 - Math.min(at, 2))]; R.foe = { n: f.n, p: f.p, s: Math.max(3, roll(f, 1)) }; R.other = R.left.filter(function (p) { return p.n !== f.n; }); }
@@ -576,7 +592,7 @@
       var at = menu.querySelector('.rvc'); setTimeout(function () { if (gone || !at.isConnected) return; rivalCard(p).then(function (c) { if (c && at.isConnected) { c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Card for ' + p.n); at.appendChild(c); at.classList.add('on'); } }); }, 30);
     }
     var only = 0, WHICH = [[0, 'All of them'], [2, 'Runners on'], [3, 'Two strikes'], [4, 'Inside, outside'], [5, 'Changeups'], [6, 'Coming at you'], [1, 'Bunts']];
-    function begin(n, sd, title, real) { ab = eye = null; cuts = []; hud.classList.remove('eye'); kit.e.d_real(kit.game, real || 0); kit.e.d_only(kit.game, only); only = 0; total = n; menu.className = 'd3m off'; buildHud(title); playing = true; kit.e.d_plain(kit.game, 1); kit.e.d_start(kit.game, lv, me.lefty ? 1 : 0, n, sd % 60000); }
+    function begin(n, sd, title, real) { idle('derby3'); ab = eye = null; cuts = []; hud.classList.remove('eye'); kit.e.d_real(kit.game, real || 0); kit.e.d_only(kit.game, only); only = 0; total = n; menu.className = 'd3m off'; buildHud(title); playing = true; kit.e.d_plain(kit.game, 1); kit.e.d_start(kit.game, lv, me.lefty ? 1 : 0, n, sd % 60000); }
     function dots(a, n) { var h = ''; for (var i = 0; i < n; i++) h += '<i class="' + (i < a.length ? a[i] > 0 ? 'y' : 'n' : '') + '"></i>'; return h; }
     /* the two drills against a rival: the same number each, and if it's tied you keep going until somebody's ahead */
     var vs = null, FACE = [[0, 'Homers', '5 swings'], [1, 'Eye', '15 pitches'], [2, 'At-bats', '5 each']];
@@ -639,9 +655,9 @@
         } });
     }
 
-    function setup() { BPToday.leave();
+    function setup() { BPToday.leave(); idle('derby3', true); lv = api.G.lv = lvMine;
       playing = false; duel = null; ab = eye = vs = kn = null; onOver = null; clearTimeout(soonT); hud.classList.remove('eye'); kit.e.d_menu(kit.game); hud.innerHTML = ''; menu.className = 'd3m start'; var beat = RO.players.filter(function (x) { return RO.rec('derby3', x.id).w; }).length;
-      menu.innerHTML = '<button class="d3x d3back" data-d="quit" aria-label="Back to levels">' + BACK + '</button><h1><small>Under the lights</small>Home Run Derby</h1><div class="d3box d3home"><button class="d3go" data-d="quick">Quick match<small>Homers, eye or at-bats against a rival</small></button><div class="d3two"><button data-d="eyepage"><b>Ball or strike</b><small>Quick reads</small></button><button data-d="realpage"><b>Real at-bats</b><small>Situations</small></button></div><div class="d3two"><button data-d="knowit"><b>Know it first</b><small>What would you do?</small></button><button data-d="lobby"><b>Team Lobby</b><small>Play for prizes</small></button></div><div class="d3two"><button data-d="league"><b>Rivals</b><small>' + beat + ' of 18 beaten</small></button><button data-d="play"><b>Full derby</b><small>3 rounds, 8 hitters</small></button></div><button class="d3me" data-d="look">' + esc(last) + ', number ' + me.no + ', bats ' + (me.lefty ? 'left' : 'right') + ' <u>Change</u></button></div>';
+      menu.innerHTML = '<button class="d3x d3back" data-d="quit" aria-label="Back to the arcade">' + BACK + '</button><h1><small>Under the lights</small>Home Run Derby</h1><div class="d3box d3home">' + levels(def, lv) + '<button class="d3go" data-d="quick">Quick match<small>Homers, eye or at-bats against a rival</small></button><div class="d3two"><button data-d="eyepage"><b>Ball or strike</b><small>Quick reads</small></button><button data-d="realpage"><b>Real at-bats</b><small>Situations</small></button></div><div class="d3two"><button data-d="knowit"><b>Know it first</b><small>What would you do?</small></button><button data-d="lobby"><b>Team Lobby</b><small>Play for prizes</small></button></div><div class="d3two"><button data-d="league"><b>Rivals</b><small>' + beat + ' of 18 beaten</small></button><button data-d="play"><b>Full derby</b><small>3 rounds, 8 hitters</small></button></div><button class="d3me" data-d="look">' + esc(last) + ', number ' + me.no + ', bats ' + (me.lefty ? 'left' : 'right') + ' <u>Change</u></button></div>';
     }
     function dressing() {
       sheet('<h2>Your hitter</h2><div class="d3row"><span>Bats</span><div class="d3seg"><button data-d="bat:0" aria-pressed="' + !me.lefty + '">Right</button><button data-d="bat:1" aria-pressed="' + !!me.lefty + '">Left</button></div></div>' +
@@ -649,8 +665,8 @@
     }
     function dress() { state.skin = TINT[me.skin]; state.dark = me.skin > 2; draw.picture('jersey', jersey(look, me.no, last, capLogo)); mine = null; store(me); }
     el.addEventListener('click', function (ev) {
-      var b = ev.target.closest('[data-d]'); if (!b || !draw && b.dataset.d !== 'quit' && b.dataset.d !== 'retry') return; var d = b.dataset.d.split(':'), v = +d[1]; api.S.ctx(); if (playing && !kn) b.blur(); // or the space bar would press it again
-      if (d[0] === 'quit') return quit(); if (d[0] === 'retry') return go();
+      var l = ev.target.closest('[data-a^="lv:"]'); if (l && draw) return level(+l.dataset.a.slice(3)); var b = ev.target.closest('[data-d]'); if (!b || !draw && b.dataset.d !== 'quit' && b.dataset.d !== 'retry') return; var d = b.dataset.d.split(':'), v = +d[1]; api.S.ctx(); if (playing && !kn) b.blur(); // or the space bar would press it again
+      if (d[0] === 'quit') return b.closest('.d3h') ? toMenu() : quit(); if (d[0] === 'retry') return go();
       if (d[0] === 'mute') { api.S.setMuted(!api.S.muted); return mute(); } if (d[0] === 'ff') return hurry(); if (d[0] === 'play') { newDerby(); window.__d3 && (window.__d3.R = R); return playRound(0); } if (d[0] === 'quick') return meet(RO.random({ not: foe && foe.id, by: 'pow' })); if (d[0] === 'face') return meet(RO.get(d[1])); if (d[0] === 'match' || d[0] === 'again') return playMatch(); if (d[0] === 'league') return league(); if (d[0] === 'lobby') return lobby(); if (d[0] === 'home') return setup(); if (d[0] === 'look') return dressing(); if (d[0] === 'on') return goOn(); if (d[0] === 'send') return sendIt(d[1]); if (d[0] === 'realpage') return realPage(); if (d[0] === 'real') return playReal(); if (d[0] === 'eyepage') return eyePage(); if (d[0] === 'eye') return playEye(); if (d[0] === 'more') return tied && faceOff(tied.kind, tied); if (d[0] === 'vs') { me.vs = v; store(me); menu.querySelectorAll('.d3vsg button').forEach(function (q) { q.setAttribute('aria-pressed', q === b); }); return; } if (d[0] === 'eyc') { me.eyC = v; store(me); return eyePage(); } if (d[0] === 'eyn') { me.eyN = Math.max(10, Math.min(60, (me.eyN || 20) + v)); store(me); return eyePage(); } if (d[0] === 'abn') { me.abN = Math.max(3, Math.min(30, (me.abN || 5) + v)); store(me); return realPage(); } if (d[0] === 'knowit') return knowIt(); if (d[0] === 'know') return answer(v); if (d[0] === 'asknext') return onAsk(); if (d[0] === 'abt') { me.abT = v; store(me); return realPage(); } if (d[0] === 'next') return playRound(R.n + 1); if (d[0] === 'done') return done();
       if (d[0] === 'bat') me.lefty = v; if (d[0] === 'skin') me.skin = v; if (d[0] === 'no') me.no = (me.no + v + 100) % 100, me.noSet = 1; dress(); dressing();
     });
@@ -728,9 +744,15 @@
     }
     return me;
   }
-  window.BP3D = { Self: Self, Pace: Pace, Stage: Stage, wontLoad: wontLoad, own: own, loader: loader, ink: ink, paint: paint, load: load, warm: warm, tag: tag, grab: grab, art: art3, get: function (f) { return get(f); }, here: HERE, picture: picture, canvas: canvas, jersey: jersey, crowd: crowd, wall: wall, ribbon: ribbon, sign: sign, board: board, Audio: Audio, fit: fit, face: FACE, rgb: rgb, shade: shade, esc: esc, skin: SKIN, tint: TINT };
+  /* how hard it is, picked right on each game's menu. The buttons carry the same names the old level screen used */
+  function levels(d, lv) {
+    return '<p class="s3q">Level</p><div class="d3seg s3seg n4 lvs3">' + ['Easy', 'Medium', 'Hard', 'Expert'].map(function (n, i) { return '<button type="button" data-a="lv:' + i + '" aria-pressed="' + (i === lv) + '">' + n + '</button>'; }).join('') + '</div><p class="lvw">' + d.lv[lv] + '</p>';
+  }
+  /* an update may refresh the page while he's on a menu, never while he's playing (auto-update.js looks at this) */
+  function idle(key, on) { if (on) delete document.documentElement.dataset.game; else document.documentElement.dataset.game = key; }
+  window.BP3D = { levels: levels, idle: idle, Self: Self, Pace: Pace, Stage: Stage, wontLoad: wontLoad, own: own, loader: loader, ink: ink, paint: paint, load: load, warm: warm, tag: tag, grab: grab, art: art3, get: function (f) { return get(f); }, here: HERE, picture: picture, canvas: canvas, jersey: jersey, crowd: crowd, wall: wall, ribbon: ribbon, sign: sign, board: board, Audio: Audio, fit: fit, face: FACE, rgb: rgb, shade: shade, esc: esc, skin: SKIN, tint: TINT };
   window.FX_EXTRA = window.FX_EXTRA || {};
-  window.FX_EXTRA.derby3 = { def: def, run: visit };
+  window.FX_EXTRA.derby3 = { def: def, run: visit, menu: true };
   if (/[?&]g=derby2\b/.test(location.search)) location.replace(location.search.replace('g=derby2', 'g=derby3'));
   if (/[?&]g=derby3\b/.test(location.search)) warm(load);
 })();

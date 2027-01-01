@@ -65,6 +65,7 @@
     return '<header class="ghead">' + (back ? '<button class="gx" data-a="levels" aria-label="Back to levels">' : '<a class="gx" href="./" aria-label="Back to the arcade">') + '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>' + (back ? '</button>' : '</a>') + '<img src="' + icon(key) + '" alt=""><span><b>' + esc(GAMES[key].name) + '</b><small>' + esc(sub) + '</small></span></header>';
   }
   function levels() {
+    if (EX[key] && EX[key].menu) return start(BPToday.lv(key)); // the 3D games pick it on their own menu
     stop();
     var g = GAMES[key], p = P.data, h = p.hs[key];
     root.className = 'app';
@@ -748,6 +749,5 @@
   key = new URLSearchParams(location.search).get('g');
   if (!GAMES[key]) { location.replace('./'); return; }
   document.title = GAMES[key].name + ' · Arcade';
-  levels();
-  var dy = EX[key] && window.BPToday && BPToday.day && BPToday.day(key, true); if (dy) start(dy.lv); // today's practice goes straight in
+  var dy = EX[key] && window.BPToday && BPToday.day && BPToday.day(key, true); if (dy) start(dy.lv); else levels(); // today's practice goes straight in
 })();
