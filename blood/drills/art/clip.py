@@ -116,6 +116,43 @@ def noises(men,things,ts,fps=30):
     for x in o:
         if not any(y[1]==x[1] and x[0]-y[0]<.05 for y in r[-4:]):r.append(x)
     return r[:150] or None
+def operator(s,men,things,x,fps,n,tn,plain):
+    """a wide outdoor shot, filmed by someone who pans and zooms with the play instead of one camera that has to fit everything from start to end.
+    Swings toward the line between the players when that brings them closer. Gives (az, middle, distance) for every picture, or None when the plain camera is just as good"""
+    from scipy.ndimage import gaussian_filter1d as g1,maximum_filter1d as mx,minimum_filter1d as mn
+    m=max(8,int(len(x)/fps*8));ci=np.linspace(0,len(x)-1,m);fr=np.clip((x[ci.round().astype(int)]*FPS).astype(int),0,n-1);Q=[];H=[]
+    for i,q in enumerate(men):
+        if s.who is not None and i not in s.who:continue
+        J=q['a'].fk()[0][np.minimum(fr,q['a'].n-1)]*([-1,1,1] if q.get('flip') else [1,1,1]);Q+=[J,J[:,5:6]+[0,.24,0]];H.append(J[:,0])
+        if q['a'].bat is not None and s.fit!='body':b=q['a'].bat;Q.append(((b[0][fr]+R.from_quat(b[1][fr]).apply([0,.72,0]))*([-1,1,1] if q.get('flip') else [1,1,1]))[:,None])
+    own=isinstance(s.fit,list);balls=s.balls or own   # a frame set by hand: keep the ball in it too, unless it's way up in the air
+    if balls:
+        for q in things:
+            if q.n>2 and (balls is True or q.kind in balls) and (s.balls or 'ball' in q.kind):p=q.p[fr].astype(float).copy();p[~(q.on[fr]>0)|(own&(p[:,1]>2.3))]=np.nan;Q.append(p[:,None])
+    Q=np.concatenate(Q,1);miss=np.isnan(Q[...,0]);H=np.stack(H,1);el=np.radians(s.el);w=int(1.3*8)|1;sg=.55*8
+    near=1.45/2/np.tan(np.radians(s.fov)/2)/.66   # no closer than this, so he has room around him
+    def film(az,still=False):
+        a=np.radians(az);d=np.array([np.sin(a)*np.cos(el),np.sin(el),np.cos(a)*np.cos(el)]);rt=nrm(np.cross([0,1,0],d));up=np.cross(d,rt);X,Y,Z=Q@rt,Q@up,Q@d;hi=lambda v:np.where(miss,-1e3,v).max(1);lo=lambda v:np.where(miss,1e3,v).min(1)
+        if still:f=lambda v:np.full(m,v.max());g=lambda v:np.full(m,v.min())
+        else:f=lambda v:g1(mx(v,w,mode='nearest'),sg,mode='nearest');g=lambda v:g1(mn(v,w,mode='nearest'),sg,mode='nearest')
+        x1,x0,y1,y0=f(hi(X)),g(lo(X)),f(hi(Y)),g(lo(Y));z=(f(hi(Z))+g(lo(Z)))/2;cx,cy=(x0+x1)/2,(y0+y1)/2
+        for _ in range(4):
+            e=np.where(miss,0,np.maximum(np.abs(X-cx[:,None]),np.abs(Y-cy[:,None]))/tn+Z-z[:,None]).max(1);D=np.maximum(f(e),near);k=D[:,None]-(Z-z[:,None]);xs,ys=(X-cx[:,None])/k,(Y-cy[:,None])/k;cx=cx+f(hi(xs)+lo(xs))/2*D*.9 if still else cx+g1((hi(xs)+lo(xs))/2*D,sg,mode='nearest')*.9;cy=cy+g1((hi(ys)+lo(ys))/2*D,sg,mode='nearest')*.9
+        e=np.where(miss,0,np.maximum(np.abs(X-cx[:,None]),np.abs(Y-cy[:,None]))/tn+Z-z[:,None]).max(1);D=np.maximum(D,0)+max(0,(e-D).max())
+        mid=cx[:,None]*rt+cy[:,None]*up+z[:,None]*d;big=(1/(D[:,None]-(H-mid[:,None])@d)).mean(0);big=.6*big[0]+.4*big.mean();sep=1.
+        if H.shape[1]>1:u=np.sort(((H-mid[:,None])@rt)/(D[:,None]-(H-mid[:,None])@d)/tn,1);sep=np.percentile(np.diff(u,axis=1).min(1),20)
+        return big,sep,mid,D
+    unit=1.45/2/np.tan(np.radians(s.fov)/2);b0=film(s.az,True)
+    if own:md,D0_=plain;a=np.radians(s.az);b0=((1/(D0_-(H-md)@np.array([np.sin(a)*np.cos(el),np.sin(el),np.cos(a)*np.cos(el)]))).mean(0),b0[1])
+    if own:b0=(.6*b0[0][0]+.4*b0[0].mean(),b0[1])
+    if b0[0]*unit>.50:return None
+    best=None
+    lim=60 if s.tag=='Full speed' else 20   # a slow teaching shot keeps the side it was meant to be seen from
+    for da in range(-lim,lim+1,10):
+        q=film(s.az+da);v=q[0]*(1-abs(da)*.0032)*(1 if q[1]>.26 else .55+q[1])
+        if best is None or v>best[0]:best=(v,s.az+da,q)
+    if best[2][0]<b0[0]*1.10:return None
+    v,az,(big,sep,mid,D)=best;print('   filmed by hand: %s shot %.1f, players %.2f -> %.2f of the picture, %+d degrees'%(s.tag,s.t0,b0[0]*unit,big*unit,az-s.az),flush=True);i=np.arange(len(x));return np.radians(az),np.stack([np.interp(i,ci,mid[:,c]) for c in range(3)],1),np.interp(i,ci,D)
 def make(id,name,men,shots,things=(),set='field',floor=None,dirt=(),chalk=(),lines=(),marks=(),trails=(),fps=30,wide=None,drill=None,note=None,extra=None):
     """men: [dict(a=Act, hand='glove', hat='cap', no=7, skin=0)]"""
     men=[dict(m) for m in men];n=max(m['a'].n for m in men);ts=[];steps=[];t=0;cam=[];TR=[]
@@ -152,7 +189,10 @@ def make(id,name,men,shots,things=(),set='field',floor=None,dirt=(),chalk=(),lin
         go_=None
         if s.follow is not None:   # the camera travels with him
             fo=s.follow if isinstance(s.follow,tuple) else (0,0,0);m=men[(s.who or [0])[0]];from_=m['a'].root*([-1,1,1] if m.get('flip') else [1,1,1]);from scipy.ndimage import gaussian_filter1d as g1;c=g1(from_,22,axis=0,mode='nearest')*[1,0,1];c=sample(c,np.clip(x*FPS,0,n-1));fov=s.fov;h=1.62;D=s.dist or h/2/tn*1.12*s.room;go_=c+np.array([fo[0],.74+fo[1],fo[2]])
-        for i in range(k):a=az+np.radians(s.drift)*(i/max(k-1,1)-.5);dd=np.array([np.sin(a)*np.cos(el),np.sin(el),np.cos(a)*np.cos(el)]);mid=mid if go_ is None else go_[i];e=mid+dd*D;e[1]=max(e[1],.18);e=e if not box or go_ is None else np.array([np.clip(e[0],box[0]+.1,box[1]-.1),e[1],np.clip(e[2],box[2]+.1,box[3]-.1)]);cam.append([*(e*1000),*(mid*1000),np.radians(fov)*10000])
+        op=operator(s,men,things,x,fps,n,tn,(mid,D)) if not box and s.at is None and s.dist is None and s.follow is None and (s.fit is None or s.fit=='body' or isinstance(s.fit,list) and s.tag in(None,'Full speed') and s.speed>.7) else None
+        if op:az,go_,D_=op
+        for i in range(k):
+            a=az+np.radians(s.drift)*(i/max(k-1,1)-.5);D=D_[i] if op else D;dd=np.array([np.sin(a)*np.cos(el),np.sin(el),np.cos(a)*np.cos(el)]);mid=mid if go_ is None else go_[i];e=mid+dd*D;e[1]=max(e[1],.18);e=e if not box or go_ is None else np.array([np.clip(e[0],box[0]+.1,box[1]-.1),e[1],np.clip(e[2],box[2]+.1,box[3]-.1)]);cam.append([*(e*1000),*(mid*1000),np.radians(fov)*10000])
         a,b=f0/fps,len(ts)/fps
         if s.say or s.tag:
             if steps and s.say==steps[-1][2] and s.tag==steps[-1][3] :steps[-1][1]=b

@@ -14,7 +14,9 @@ def mitt_man(c,end,z,h=.62,x=0,seed=5,look=None):
     from d_catch import CR
     ks=[K(0,CR),K(max(.2,c-.5),CR,hL=(x*-1,h,.48)),K(c,CR,hL=(x*-1,h,.48)),K(c+.1,CR,hL=(x*-1,h-.01,.42)),K(max(end,c+.8),CR,hL=(x*-1,h-.01,.42))];return face(keys(*ks,off=MO_,seed=seed,look=look),z)
 def deliver(a,say,z=12.2,fl=.52,target=(0,.62),shots=None,skin=0,tags=(SLOW,SLOW,FULL),things=(),dry=False,az=(-76,-86),split=None,secs=(5.5,5.5),set='field',floor=None,man={},rubber=True,catch=True,**kw):
-    r=a.rel;c=r+fl;T=min(a.T,r+1.0);th=list(things);men=[MAN(a,skin=skin,**man)]
+    r=a.rel;c=r+fl
+    if not dry and catch and a.T<c+.5:a=join(a,hold(a,c+.5-a.T+.05),mix=.04);a.rel=r   # stay until it's caught
+    T=min(a.T,r+1.0);th=list(things);men=[MAN(a,skin=skin,**man)]
     if rubber:th.append(at('rubber',-.02,-.012,.16) if 0 else at('rubber',0,-.014,-.02))
     if not dry:
         B=Thing('ball',a.n);B.held(0,r-.012,a)
@@ -23,7 +25,7 @@ def deliver(a,say,z=12.2,fl=.52,target=(0,.62),shots=None,skin=0,tags=(SLOW,SLOW
         th.insert(0,B)
     sp=split or r-.75;q=[S(0,sp,secs[0],az[0],say[0],tags[0],who=[0]),S(sp,min(a.T,r+.55),secs[1],az[1],say[1],tags[1],who=[0],**({} if dry else dict(trail=arc_(a,r-.24,r+.2))))]
     if dry:q+=[S(0,T,None,-10,say[2],tags[2],el=8,who=[0]),S(0,T,None,-90,say[2],tags[2],el=8,who=[0])]
-    else:q+=[S(0,min(a.T,c+.3),None,-168,say[2],tags[2],el=10,balls=True),S(0,min(a.T,c+.3),None,-14,say[2],tags[2],el=8,balls=True)]
+    else:q+=[S(0,min(a.T,c+.3),None,-168,say[2],tags[2],el=10,balls=True),S(max(0,r-1.5),min(a.T,r+.6),None,-98,say[2],tags[2],el=6,who=[0])]
     return {**dict(men=men,things=th,set=set,floor=floor,dirt=[] if set!='field' else [[0,.35,1.6,-99],[0,z,1.7,-99]] if not dry else [[0,.35,1.6,-99]],shots=shots or q),**kw}
 GEAR=['mask','chest','shins']
 def stand_up(a,w,deg):
