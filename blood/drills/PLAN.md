@@ -61,3 +61,9 @@ Clips
 - `stage.js`: cloth outside or lining is settled once from the resting shape (`outward()` in clip.js), gloves have cords, stitching, a strap and a team label (material 15; the mitt is 16), the mound uses the infield dirt (`DIRT`).
 - `ahead()` in clip.py: when the partner stands between the camera and the player in a full-speed shot, and another shot already shows the player up close, that shot follows the player alone.
 - v28a and v28b use a real broomstick. f3: the cap brim sits at the mouth (head offset y -.022).
+
+## Round 6
+- Grass: `grass` shader and `mow()` in `stage.js`. About 250,000 blades in a 10 m square where the camera looks, placed by number so nothing is stored. `clearings()` keeps them off plates, bases, cones and lines. Slow phones drop to fewer blades, then a softer picture, then none (`tick` in clip.js).
+- Shoes are painted in code (material 4): knit, laces, midsole. The old shoe picture is no longer used for them.
+- `hang()` eases the simulated cloth back to the tailored shape between the legs, where it could turn inside out. Lining (`vIn`) is drawn only from the inside. Jersey below the belt line at the front is painted as pants.
+- `knees.py`: catcher's knee cups use joints 54 and 55, halfway between thigh and shin (`kneecaps()`). Order after `build.py`: `touch.py`, then `knees.py`.
