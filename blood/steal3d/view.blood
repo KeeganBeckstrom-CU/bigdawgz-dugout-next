@@ -21,8 +21,8 @@ fn eyes_on(g: Game) -> V3 {
     if g.replay != 0 { return v3(0.0, 0.62, RUBBER + 0.1) }
     if g.phase == SIGN { return add(g.men[COACH].at, v3(0.0, 1.12, 0.0)) }
     if watching(g) {
-        // once the ball leaves his hand, look to the plate
-        if g.arm == A_HOME && g.phase != MOVE && g.moved_at >= 0.0 {
+        // once the ball leaves his hand, look to the plate; an early answer doesn't take his eyes off the pitcher
+        if g.arm == A_HOME && g.phase != MOVE && g.moved_at >= 0.0 && (g.quick == 0 || g.flying != 0 || g.plate_at > 0.0) {
             let c = v3(0.0, 0.55, 0.6)
             return if g.dirt != 0 && g.plate_at > 0.0 && g.kick > 4.0 { mix(c, v3(g.ball.x, 0.5, g.ball.z), 0.7) } else { c }
         }
