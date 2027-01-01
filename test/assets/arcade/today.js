@@ -20,14 +20,14 @@
     try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} if (hit) P.award(all ? 30 : 10);
   }
   /* today's practice: a different drill in each game from one day to the next */
-  var PLAN = { steal3: ['reads', 'reps', 'dirt'], glove3: ['knowit', 'reads', 'reps'], bases3: ['reads', 'knowit', 'reps'], derby3: ['eye', 'real', 'eye'] }, ON = new URLSearchParams(location.search).get('day') === '1', FIX = new URLSearchParams(location.search).get('fix') === '1', used = false, aimed = null;
+  var PLAN = { steal3: ['reads', 'reps', 'knowit', 'dirt'], glove3: ['knowit', 'reads', 'reps'], bases3: ['reads', 'knowit', 'reps'], derby3: ['eye', 'real', 'eye'] }, ON = new URLSearchParams(location.search).get('day') === '1', FIX = new URLSearchParams(location.search).get('fix') === '1', used = false, aimed = null;
   function next(s) { var left = GAMES.filter(function (g) { return (s.n[g] || 0) < NEED; }); return left.filter(function (g) { return s.n[g]; })[0] || left[0]; }
   function href(g) { return 'fx.html?g=' + g + '&day=1'; }
   /* what to open this game into, once: { drill, n, lv }, or null for the ordinary menu. peek leaves it for the game itself. */
   function day(g, peek) {
     if (FIX && !used && GAMES.indexOf(g) >= 0) { if (!peek) used = true; return { drill: 'fix', n: 10, lv: Math.max(0, Math.min(3, +(read().lv || {})[g] || 0)) }; }
     if (!ON || used || GAMES.indexOf(g) < 0) return null; var s = read(), k = s.n[g] || 0; if (k >= NEED) return null; if (!peek) used = true;
-    return { drill: PLAN[g][Math.floor(Date.parse(s.day + 'T12:00:00Z') / 864e5) % 3], n: Math.max(5, NEED - k), lv: Math.max(0, Math.min(3, +(s.lv || {})[g] || 0)) };
+    return { drill: PLAN[g][Math.floor(Date.parse(s.day + 'T12:00:00Z') / 864e5) % PLAN[g].length], n: Math.max(5, NEED - k), lv: Math.max(0, Math.min(3, +(s.lv || {})[g] || 0)) };
   }
   function level(g, lv) { if (GAMES.indexOf(g) < 0) return; var s = read(); s.lv = s.lv || {}; s.lv[g] = lv; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
   /* a session built around one read (fx.html?g=...&fix=1): the game names it, reports each time it comes up, and the end of the session says how it went */
