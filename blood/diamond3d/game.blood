@@ -1533,6 +1533,8 @@ fn bases_scene(mut g: Game, mut r: u32) {
     }
     let u = roll(mut r)
     g.mask = if b == 0 { 0 } else if b == 1 { if u < 0.75 { 1 } else { 5 } } else if b == 2 { if lesson == B_FORCE { if u < 0.75 { 3 } else { 7 } } else if lesson == B_BEHIND || lesson == B_FRONT || u < 0.65 { 2 } else { 3 } } else if lesson == B_FORCE { 7 } else { if u < 0.7 || lesson == B_INFIELD_IN || lesson == B_FRONT { 4 } else { 5 } }
+    // from second on a fly ball, half the time there's a man on third to tag ahead of him
+    if b == 2 && (lesson == B_TAG || lesson == B_SHALLOW) && roll(mut r) < 0.5 { g.mask = 6 }
     if g.flow != 0 { g.mask = g.f_mask }
     if lesson == B_CORNERS {
         set_corners(mut g, outs)
@@ -1619,7 +1621,7 @@ fn bases_scene(mut g: Game, mut r: u32) {
             else if lesson == B_FLY { g.par_caught == 1 && g.par_base == b }
             else if lesson == B_INFLY { g.par_caught == (if drops { 0 } else { 1 }) && g.par_base == b }
             else if lesson == B_TAG { g.par_caught == 1 && g.par_base > b }
-            else if lesson == B_SHALLOW { g.par_caught == 1 && g.par_base == b }
+            else if lesson == B_SHALLOW { g.par_caught == 1 && g.par_base == b && (b != 2 || g.par_runs == 0) }
             else if lesson == B_FRONT { g.par_caught == 0 && (g.par_base == b || g.par_base > b && g.par_t > 1.9) }
             else if lesson == B_INFIELD_IN { g.par_caught == 0 && (g.par_base == b || g.par_base > b && g.par_t > 1.9) }
             else if lesson == B_BEHIND { g.par_caught == 0 && g.par_base > b }

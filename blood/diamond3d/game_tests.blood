@@ -1262,3 +1262,15 @@ test "from second with a man on third, he goes only when that man goes" {
         assert(c[3] == c[1])
     }
 }
+
+test "a fly ball with second and third: the man on second only moves up when the one ahead does" {
+    let n: u32 = 0
+    for seed in 1..400 {
+        let g = blank()
+        start(mut g, BASES, 1, 2, 1, 0, seed.to_u32() * 137)
+        if g.lesson != B_TAG && g.lesson != B_SHALLOW || g.mask != 6 { continue }
+        n += 1
+        if g.lesson == B_TAG { assert(g.par_base == 3 && g.par_runs > 0) } else { assert(g.par_base == 2 && g.par_runs == 0) }
+    }
+    assert(n > 15)
+}

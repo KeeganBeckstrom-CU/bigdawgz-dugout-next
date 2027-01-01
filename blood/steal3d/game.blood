@@ -781,6 +781,8 @@ pub fn back(mut g: Game, ago: f32) {
     if !can_back(g) { return }
     note_jump(mut g, ago)
     if g.lead <= 0.0 { g.lead = g.x }
+    // going back early is only careful, so it's kept apart from leaving early
+    if g.guess == 1 && g.quick == 0 { g.guess = 2 }
     g.act = R_BACK
     g.act_t = clamp(ago, 0.0, 0.15)
     g.v = 0.0
