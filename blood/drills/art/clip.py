@@ -79,7 +79,7 @@ def noises(men,things,ts,fps=30):
             f=(P[:,BI('foot'+s)]*fl);y=f[:,1];v=np.gradient(y)*FPS;last=-99;lo=np.percentile(y,5)
             for i in range(10,n-3):
                 if y[i]<lo+.022<=y[i-1] and v[max(0,i-7):i+1].min()<-.35 and i-last>10:last=i;add(i/FPS,'step',.22+.16*min(-v[max(0,i-7):i+1].min(),3.5))
-    bats=[q for q in things if q.kind.startswith('bat') and q.n>2]
+    bats=[q for q in things if (q.kind.endswith('bat') or q.kind in('pipe','stick')) and q.n>2]
     tip=lambda b,d:b.p+R.from_quat(b.q).apply([0,d,0])
     for b in bats:
         v=np.linalg.norm(np.gradient(tip(b,.70),axis=0),axis=1)*FPS;i=1

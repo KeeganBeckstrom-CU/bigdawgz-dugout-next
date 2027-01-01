@@ -18,7 +18,9 @@ def one(x):
         j.update({k:v for k,v in (got.get('d') or {}).items() if v});json.dump(j,open(f,'w'),separators=(',',':'));return i+' %d'%len(j.get('puffs',[]))+' '+' '.join('%s@%s/%s'%(x[1],x[0],x[2]) for x in j.get('snd',[]) if x[1]!='step')+' steps %d'%sum(x[1]=='step' for x in j.get('snd',[]))
     except Exception as e:return i+' ERR '+repr(e)[:200]
 if __name__=='__main__':
-    import re,glob;J=[(os.path.basename(f)[:-3],m) for f in sorted(glob.glob(D+'/d_*.py')) for m in re.findall(r"clip\('(\w+)'",open(f).read())]
+    import glob,clip;J=[]
+    for f in sorted(glob.glob(D+'/d_*.py')):importlib.import_module(os.path.basename(f)[:-3])
+    J=[(v[2].__module__,k) for k,v in clip.ALL.items()]
     if len(sys.argv)>1:J=[x for x in J if x[1] in sys.argv[1:]]
     with Pool(int(os.environ.get('N',4))) as p:
         for r in p.imap_unordered(one,J,chunksize=2):
