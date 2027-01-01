@@ -20,7 +20,7 @@
     try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} if (hit) P.award(all ? 30 : 10);
   }
   /* today's practice: a different drill in each game from one day to the next */
-  var PLAN = { steal3: ['reads', 'reps', 'knowit', 'dirt'], glove3: ['knowit', 'reads', 'reps'], bases3: ['reads', 'knowit', 'reps'], derby3: ['eye', 'real', 'knowit'] }, ON = new URLSearchParams(location.search).get('day') === '1', FIX = new URLSearchParams(location.search).get('fix') === '1', WORK = (/^[a-z0-9.]{1,12}$/.exec(new URLSearchParams(location.search).get('work') || '') || [''])[0], used = false, aimed = null, checked = false;
+  var PLAN = { steal3: ['reads', 'reps', 'knowit', 'dirt', 'lob'], glove3: ['knowit', 'reads', 'reps'], bases3: ['reads', 'knowit', 'reps'], derby3: ['eye', 'real', 'knowit'] }, ON = new URLSearchParams(location.search).get('day') === '1', FIX = new URLSearchParams(location.search).get('fix') === '1', WORK = (/^[a-z0-9.]{1,12}$/.exec(new URLSearchParams(location.search).get('work') || '') || [''])[0], used = false, aimed = null, checked = false;
   function next(s) { var left = GAMES.filter(function (g) { return (s.n[g] || 0) < NEED; }); return left.filter(function (g) { return s.n[g]; })[0] || left[0]; }
   function href(g) { return 'fx.html?g=' + g + '&day=1'; }
   /* what to open this game into, once: { drill, n, lv }, or null for the ordinary menu. peek leaves it for the game itself. */

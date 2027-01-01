@@ -26,7 +26,9 @@
       if (s.base !== 1 || s.mask !== 5) return;
       return { q: 'You’re stealing second, your teammate is on third, and the throw is going to beat you easily. What’s the smart play?', opts: [[0, 'Slide in and hope'], [1, 'Stop and get in a rundown']], ok: [1], why: 'Stop before the tag and make them chase you. While they do, your teammate can score from third. Just don’t get tagged first.' };
     },
-    breakup: function (s) { // sliding on a double play
+    breakup: function (s, rnd) { // sliding, and what it can cost you
+      if (s.base === 3) return; var n = BAG[s.base + 1];
+      if (!on(s.mask, s.base + 1) && (s.base === 2 || s.outs === 2 || rnd() < .6)) return { q: 'You beat the throw to ' + n + ', but your slide takes you past the bag. He tags you while you’re off it. Are you out?', opts: YES, ok: [1], why: 'You can only run past first base. Start your slide about 8 feet out, and keep a foot or a hand on the bag.' };
       if (s.base !== 1 || s.outs === 2) return;
       return { q: 'A grounder means you’re forced at second. Can you slide at the fielder to mess up his throw to first?', opts: YES, ok: [0], why: 'Slide straight into the bag. If you go out of your way to hit him, you’re out and the batter is out too.' };
     },
@@ -42,8 +44,9 @@
       if (s.base === 3 || !on(s.mask, s.base + 1)) return;
       return { q: 'You’ve got a great jump on this pitcher. Can you steal ' + BAG[s.base + 1] + '?', opts: [[0, 'Yes, on your own'], [1, 'Only if he goes too']], ok: [1], why: 'Your teammate is already on ' + BAG[s.base + 1] + '. You can only go if he goes too, on a double steal. Look ahead before every pitch.' };
     },
-    ball4: function (s) {
+    ball4: function (s, rnd) {
       if (s.balls !== 3 || s.base === 3 || on(s.mask, s.base + 1)) return; var f = forced(s), n = BAG[s.base + 1];
+      if (f && rnd() < .6) return { q: 'You’re stealing ' + n + ', and the pitch is ball four. The catcher throws anyway and beats you there. Do you get the base?', opts: YES, ok: [1], why: 'The walk pushes you up, so ' + n + ' is yours. Stay on the bag, because they can tag you if you slide past it.' };
       return { q: 'You’re stealing ' + n + ', and the pitch is ball four. The throw beats you there. Are you out?', opts: YES, ok: [f ? 0 : 1], why: f ? 'The walk gives you ' + n + ' for free. Just stay on the bag, because they can tag you if you slide past it.' : 'First base was open, so the walk doesn’t push you up. You’re still stealing, and they can tag you out.' };
     },
     foul: function (s, rnd) {
@@ -99,7 +102,7 @@
       return { q: 'Where do you take your lead off third?', opts: [[1, 'In foul ground'], [0, 'In fair ground']], ok: [1], why: 'If a fair ball hits you in fair ground, you’re out. In foul ground, it’s just a foul ball.' };
     }
   };
-  var NAMES = { delayed: 'the delayed steal', unsure: 'signs you’re not sure about', liner: 'line drives', corners: 'first and third', breakup: 'sliding on a double play', behind: 'the shortstop behind you', full: 'full counts', ahead: 'looking ahead', ball4: 'stealing on ball four', foul: 'foul balls', fly: 'fly balls while you steal', steal3: 'when to steal third', balk: 'balks', hitby: 'hit batters', wild: 'bad pickoff throws', strike3: 'dropped third strikes', ready: 'when to leave the bag', after: 'getting back', foulside: 'which side of the line at third', squeeze: 'the squeeze' };
+  var NAMES = { delayed: 'the delayed steal', unsure: 'signs you’re not sure about', liner: 'line drives', corners: 'first and third', breakup: 'sliding into a base', behind: 'the shortstop behind you', full: 'full counts', ahead: 'looking ahead', ball4: 'stealing on ball four', foul: 'foul balls', fly: 'fly balls while you steal', steal3: 'when to steal third', balk: 'balks', hitby: 'hit batters', wild: 'bad pickoff throws', strike3: 'dropped third strikes', ready: 'when to leave the bag', after: 'getting back', foulside: 'which side of the line at third', squeeze: 'the squeeze' };
 
   function ask(base, rnd, lately) {
     lately = lately || []; var T = Object.keys(ASK).filter(function (k) { return lately.indexOf(k) < 0; });
