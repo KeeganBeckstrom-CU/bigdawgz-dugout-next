@@ -165,7 +165,7 @@
     document.addEventListener('visibilitychange', hush);
     function leave() { if (gone) return; gone = true; document.removeEventListener('visibilitychange', hush); cancelAnimationFrame(raf); if (lob) lob.close(); snd.stop(); if (draw) draw.end(); el.remove(); document.body.classList.remove('d3on'); ['keydown', 'resize'].forEach(function (k, i) { window.removeEventListener(k, [keys, size][i]); }); window.__d3 = null; }
     function quit() { leave(); api.levels(); }
-    function sorry(e) { if (window.console) console.error(e); menu.className = 'd3m'; menu.innerHTML = '<div class="d3box"><h2>The park won’t load</h2><p>This game needs a newer phone or browser, or a better connection.</p><p class="d3why">' + esc(String(e && e.message || e || '').slice(0, 80)) + '</p><button class="d3go" data-d="retry">Try again</button><a class="d3sub" href="fx.html?g=derby">Play the old version</a></div>'; }
+    function sorry(e) { if (window.console) console.error(e); menu.className = 'd3m'; menu.innerHTML = wontLoad(e); }
 
     var state = { team: rgb(look.tp), gold: rgb(look.ta), skin: TINT[me.skin], dark: me.skin > 2, ghost: 0, blur: 0, coachSkin: TINT[2], fire: 0, flying: 0, crowd: 1, flash: 0, hit: 0, trail: [.5, .5, .55], fat: 1, exposure: 1.10 };
     var scale = 1, slowFrames = 0, prev = 0, frames = 0;
@@ -627,7 +627,12 @@
   var def = { name: 'Home Run Derby', icon: 'derby', blurb: 'A real ballpark at night. Aim, time it, and hit it into the seats.', unit: 'home runs',
     lv: ['Slow pitches and a ring that shows when to swing.', 'A little quicker, a little less help.', 'Real batting practice speed. No ring.', 'Fast, with movement. Every inch counts.'] };
   /* the ballpark, players, pictures and sounds, for the other 3D games */
-  window.BP3D = { own: own, loader: loader, ink: ink, load: load, warm: warm, get: function (f) { return get(f); }, here: HERE, picture: picture, canvas: canvas, jersey: jersey, crowd: crowd, wall: wall, ribbon: ribbon, sign: sign, board: board, Audio: Audio, fit: fit, face: FACE, rgb: rgb, shade: shade, esc: esc, skin: SKIN, tint: TINT };
+  /* what to say when a game can't start: the download, the phone running out of room, or a phone that can't draw it */
+  function wontLoad(e) {
+    var m = String(e && e.message || e || ''), net = navigator.onLine === false || /fetch|load failed|network|^(skin\d|cloth|bits|grass|fans)$|\b[45]\d\d\b/i.test(m);
+    return '<div class="d3box"><h2>The park won’t load</h2><p>' + (net ? 'Part of the game didn’t download. Check your connection, then try again.' : m === 'lost' || m === 'memory' ? 'Your phone ran low on memory. Close a few other apps, then try again.' : 'This phone or browser may be too old for the 3D games. Update it, or try another phone.') + '</p><button class="d3go" data-d="retry">Try again</button><a class="d3sub" href="./">Back to the Arcade</a></div>';
+  }
+  window.BP3D = { wontLoad: wontLoad, own: own, loader: loader, ink: ink, load: load, warm: warm, get: function (f) { return get(f); }, here: HERE, picture: picture, canvas: canvas, jersey: jersey, crowd: crowd, wall: wall, ribbon: ribbon, sign: sign, board: board, Audio: Audio, fit: fit, face: FACE, rgb: rgb, shade: shade, esc: esc, skin: SKIN, tint: TINT };
   window.FX_EXTRA = window.FX_EXTRA || {};
   window.FX_EXTRA.derby3 = { def: def, run: visit };
   if (/[?&]g=derby2\b/.test(location.search)) location.replace(location.search.replace('g=derby2', 'g=derby3'));

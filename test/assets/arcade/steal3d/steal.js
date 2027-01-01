@@ -70,7 +70,7 @@
     document.addEventListener('visibilitychange', hush);
     function leave() { if (gone) return; gone = true; document.removeEventListener('visibilitychange', hush); window.removeEventListener('keydown', keys); window.removeEventListener('resize', size); cancelAnimationFrame(raf); if (lob) lob.close(); snd.stop(); if (draw) draw.end(); el.remove(); document.body.classList.remove('d3on'); window.__s3 = null; }
     function quit() { leave(); api.levels(); }
-    function sorry(e) { if (window.console) console.error(e); menu.className = 'd3m'; menu.innerHTML = '<div class="d3box"><h2>The park won’t load</h2><p>This game needs a newer phone or browser, or a better connection.</p><p class="d3why">' + esc(String(e && e.message || e || '').slice(0, 80)) + '</p><button class="d3go" data-d="retry">Try again</button><a class="d3sub" href="game.html?g=steal">Play the old version</a></div>'; }
+    function sorry(e) { if (window.console) console.error(e); menu.className = 'd3m'; menu.innerHTML = B.wontLoad(e); }
     function E() { return kit.e; }
 
     /* ---------- the picture ---------- */
