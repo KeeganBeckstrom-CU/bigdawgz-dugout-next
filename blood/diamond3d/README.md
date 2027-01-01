@@ -60,3 +60,5 @@ Baserunning and fielding rules follow common youth coaching: go on the ground wh
 `L_EAT` (third base only) is a slow roller nobody can turn into an out. `eat_scene` keeps one only if the closest play is lost by a quarter of a second or more for a fielder who does everything right (`par_spare`). Short and second always have a second to spare at this field size, so they don't get it.
 
 `BLOOD_CPU=generic` keeps SIMD out, so the game also runs on iOS 15 (iPhone 7, 6s and the first SE). Without it, it needs iOS 16.4.
+
+`B_SIDE` (39) sends the runner home from second on a single or from third on a fly ball, with a throw that pulls the catcher to one side of the plate (`Play.side`, as the runner sees it: 1 left, 2 right). The throw is timed to get there just ahead of him. He picks a side (`slide_side`) and gets down by himself about nine feet out. Sliding away from the catcher makes the tag take `ACROSS` longer, which is enough to be safe; sliding into him or running in standing up is out.
