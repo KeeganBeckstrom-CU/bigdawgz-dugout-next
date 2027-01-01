@@ -4,5 +4,5 @@ Package {
     name: "diamond3d"
     entry: "diamond3d.root"
     caps: []
-    ffi: Ffi { symbols: ["d_*"] }
+    ffi: Ffi { symbols: ["d_*", "n_*"] }
 }
