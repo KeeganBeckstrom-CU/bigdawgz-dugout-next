@@ -17,8 +17,7 @@
   var kit = null, loading = null;
   function load() {
     if (loading) return loading;
-    var m = document.querySelector('meta[name="bp-build"]'), tag = '?b=' + (m ? m.content : '');
-    function get(f) { return fetch(HERE + f + tag).then(function (r) { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); }); }
+    function get(f) { return B.grab(HERE + f + B.tag('diamond3d', f)); }
     loading = Promise.all([B.load(), get('diamond.wasm').then(function (b) { return WebAssembly.instantiate(b, {}); }), get('moves.bin'), get('../steal3d/moves.bin')]).then(function (r) {
       var d = r[0], e = r[1].instance.exports; if (e.__wasm_call_ctors) e.__wasm_call_ctors();
       function room(n) { var p = e.blood_alloc(n, 16) >>> 0; if (!p) throw new Error('memory'); new Uint8Array(e.memory.buffer, p, n).fill(0); return p; }
@@ -368,8 +367,8 @@
     function go() {
       var src = !Z.logo || Z.logo === 'TEAMLOGO' ? api.IMG + 'team-logo.png' : Z.logo, loaded = B.loader(menu, look, src);
       var fonts = document.fonts ? Promise.race([Promise.all(['800 40px "Barlow Condensed"', 'italic 800 40px "Barlow Condensed"', '700 40px "Barlow Condensed"', '40px Lobster'].map(function (f) { return document.fonts.load(f); })).catch(function () {}), new Promise(function (r) { setTimeout(r, 2500); })]) : 0;
-      var mb = document.querySelector('meta[name="bp-build"]'), art = ['skin1', 'skin2', 'cloth', 'bits', 'grass', 'fans'];
-      Promise.all([load(), B.picture(src), fonts].concat(art.map(function (n) { return B.picture(B.here + n + '.webp?b=' + (mb ? mb.content : '')); }))).then(function (r) {
+      var art = ['skin1', 'skin2', 'cloth', 'bits', 'grass', 'fans'];
+      Promise.all([load(), B.picture(src), fonts].concat(art.map(function (n) { return B.art(n); }))).then(function (r) {
         if (gone || !api.alive(tok)) return leave(); if (draw) return; logo = r[1]; var pic = {}, i; art.forEach(function (n, i) { if (!r[3 + i]) throw new Error(n); pic[n] = r[3 + i]; });
         var lc = B.canvas(256, 256); if (logo) { var k = 246 / Math.max(logo.width, logo.height); lc.getContext('2d').drawImage(logo, 128 - logo.width * k / 2, 128 - logo.height * k / 2, logo.width * k, logo.height * k); }
         var tiny = B.canvas(4, 4), up = look.name.toUpperCase(), pics = { logo: lc, them: lc, me: B.jersey(look, self.no, last, cap = lc), coach: B.jersey(look, 42, 'Coach', lc), bat: tiny, fans: B.crowd(look, pic.fans, window.S3Park.wardrobe(look)), skin1: pic.skin1, skin2: pic.skin2, cloth: pic.cloth, bits: pic.bits, grass: pic.grass, wall: B.wall(look, logo, G.wall), led: B.ribbon(look, G.led.concat([up])), sign: B.sign(look, logo), screen: B.board(look, logo, { big: G.title.toUpperCase(), sub: up }) };
