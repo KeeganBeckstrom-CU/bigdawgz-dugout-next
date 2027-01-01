@@ -397,6 +397,9 @@ fn set_field(mut g: Game, outs: u32, close: bool) {
     p.dare = 0
     p.past_t = 0.0
     p.wander = 0
+    p.side = 0
+    p.side_i = 0
+    p.veer = 0.0
     p.looked = 0
     p.cut_far = 11.5
     p.cut_t = 0.0
@@ -1805,6 +1808,12 @@ pub const B_MOVING: u32 = 34
 pub const B_WIDE: u32 = 37
 /// Second and third, and he is on second: third base is open only if the man on it goes.
 pub const B_TRAIL: u32 = 38
+/// He is being sent home and the throw is off line: slide to the side the catcher isn't on.
+pub const B_SIDE: u32 = 39
+/// Around the tag, right into it, or never got down.
+pub const R_AROUND: u32 = 70
+pub const R_INTO: u32 = 71
+pub const R_UPRIGHT: u32 = 72
 /// What he did about a third strike that got away: never ran, ran when he was already out, or knew he was out.
 pub const R_STOOD: u32 = 37
 pub const R_NO_USE: u32 = 38
@@ -1954,13 +1963,45 @@ fn trail_scene(mut g: Game, mut r: u32, outs: u32) -> bool {
     false
 }
 
+/// From second it's a single, from third a fly ball deep enough to tag on.
+fn side_scene(mut g: Game, mut r: u32, outs: u32) -> bool {
+    let b = g.spot
+    if b < 2 { return false }
+    g.mask = if b == 2 { 2 } else { 4 }
+    set_field(mut g, if b == 3 && outs == 2 { 1 } else { outs }, false)
+    g.p.side = if roll(mut r) < 0.5 { 1 } else { 2 }
+    g.p.side_i = b
+    g.p.aim_to = 4
+    for _k in 0..90 {
+        let c = roll(mut r)
+        if b == 2 {
+            hit_it(mut g.h, between(mut r, 26.0, 32.0), if c < 0.3 { between(mut r, -0.50, -0.40) } else if c < 0.6 { between(mut r, -0.13, 0.13) } else { between(mut r, 0.40, 0.50) }, if roll(mut r) < 0.5 { between(mut r, -0.05, 0.06) } else { between(mut r, 0.20, 0.32) }, 0, roll(mut r))
+        } else {
+            let who = if c < 0.35 { LEFT } else if c < 0.65 { CENTER } else { RIGHT }
+            hit_it(mut g.h, between(mut r, 29.0, 34.5), aim(g.p.men[who].at, between(mut r, -4.0, 4.0)), between(mut r, 0.60, 0.85), 0, roll(mut r))
+        }
+        let _run = foresee(mut g, b)
+        if g.par_base != 4 || g.par_throw != 4 || g.par_caught != (if b == 3 { 1 } else { 0 }) { continue }
+        // the other side has to be wrong
+        g.p.dare = 4
+        let _into = foresee(mut g, b)
+        let out_ = g.par_base == 0
+        g.p.dare = 0
+        let _again = foresee(mut g, b)
+        if out_ && clear_cut(mut g, b) { return true }
+    }
+    g.p.side = 0
+    g.p.aim_to = 0
+    false
+}
+
 fn bases_scene(mut g: Game, mut r: u32) {
     let l = level_of(g.level)
     let b = g.spot
     let hat: [u32; 16] = if b == 0 { [22, 37, 23, 25, 24, 21, 33, 37, 21, 25, 24, 23, 33, 37, 23, 22] }
         else if b == 1 { [30, 22, 32, 34, 36, 35, 23, 33, 54, 51, 34, 24, 31, 36, 35, 53] }
-        else if b == 2 { [40, 41, 22, 43, 31, 30, 36, 44, 34, 35, 54, 38, 40, 24, 43, 38] }
-        else { [50, 41, 43, 31, 52, 44, 30, 50, 36, 35, 41, 51, 40, 52, 53, 22] }
+        else if b == 2 { [40, 41, 22, 43, 31, 30, 36, 44, 34, 35, 54, 38, 39, 24, 43, 38] }
+        else { [50, 41, 43, 31, 52, 44, 30, 39, 36, 35, 41, 51, 40, 52, 53, 22] }
     let lesson = hat[((g.seed + g.rep * 5) % 16).to_u64()]
     if g.focus != 0 && due_now(g) { for k in 0..16 { if hat[k] == g.focus { lesson = g.focus } } }
     // the first one on Easy is a plain one
@@ -1968,6 +2009,7 @@ fn bases_scene(mut g: Game, mut r: u32) {
     // the plays too long for a quick read become ones that keep go and hold about even
     if g.quick != 0 && (lesson == B_THROW || lesson == B_MOVING) { lesson = if b != 1 { B_SINGLE } else if roll(mut r) < 0.65 { B_LINER } else { B_FLY } }
     if g.quick != 0 && lesson == B_CORNERS { lesson = B_BEHIND }
+    if g.quick != 0 && lesson == B_SIDE { lesson = if b == 3 { B_TAG } else { B_SINGLE } }
     if g.quick != 0 && lesson == B_PICKLE { lesson = if b == 1 { B_FORCE } else { B_BEHIND } }
     // one base or two: about as many of each, so neither answer is a safe bet
     if g.quick != 0 && b == 0 { lesson = if roll(mut r) < 0.52 { B_GAP } else if lesson == B_BOOT { B_BOOT } else { B_SINGLE } }
@@ -1985,6 +2027,11 @@ fn bases_scene(mut g: Game, mut r: u32) {
     if lesson == B_THROW {
         if throw_scene(mut g, mut r, outs) { return }
         lesson = B_SINGLE
+        g.lesson = lesson
+    }
+    if lesson == B_SIDE {
+        if side_scene(mut g, mut r, outs) { return }
+        lesson = if b == 3 { B_TAG } else { B_SINGLE }
         g.lesson = lesson
     }
     if lesson == B_WIDE {
@@ -2142,6 +2189,7 @@ fn fits(g: Game, lesson: u32) -> bool {
         if lesson == B_STRIKE3 || lesson == B_PICKLE || lesson == B_THROW { return false }
         if lesson == B_WIDE { return g.spot == 0 && m == 0 }
         if g.spot == 0 { return true }
+        if lesson == B_SIDE { return g.spot == 2 && m == 2 || g.spot == 3 && m == 4 && !two }
         if two { return lesson == B_TWO_OUT || lesson == B_SINGLE || lesson == B_GAP }
         if lesson == B_TRAIL { return g.spot == 2 && !a && c }
         if lesson == B_MOVING { return g.spot == 1 && !b || g.spot == 2 && !c }
@@ -2781,6 +2829,20 @@ pub fn slide(mut g: Game) {
     start_slide(mut g.p, g.spot.to_u64())
 }
 
+/// He picks the side of the plate, 1 left or 2 right, and gets down when he is close enough.
+pub fn slide_side(mut g: Game, side: u32) {
+    if g.p.side == 0 || mine(g).goal != 4 { return slide(mut g) }
+    if can_slide(g) { g.p.veer = if side == 1 { -1.0 } else { 1.0 } }
+}
+
+fn gets_down(mut g: Game) {
+    let r = mine(g)
+    let left = 4.0 * PATH - r.s
+    if g.p.side == 0 || g.p.veer == 0.0 || r.goal != 4 || left > 2.9 || !can_slide(g) { return }
+    g.slid_from = left
+    slide_to(mut g.p, g.spot.to_u64(), g.p.veer)
+}
+
 pub fn can_slide(g: Game) -> bool {
     if g.mode != BASES || g.phase != LIVE || g.quick != 0 || g.p.pickle != 0 { return false }
     let r = mine(g)
@@ -2849,6 +2911,7 @@ fn run_coach(mut g: Game) {
         let fly = g.p.state == B_BAT && g.p.chase_air != 0 && g.h.first > g.p.t && g.h.up > 0.10 && g.p.outs < 2
         if fly { sign = if g.level == 0 && g.p.t > 0.7 { 4 } else { 0 } } else if early_run(g) { sign = 0 }
     }
+    if g.p.side != 0 { sign = if r.on == 1 && r.act == H_GO && r.goal >= 3 && r.s < 3.7 * PATH { 1 } else { 0 } }
     if g.p.caught != 0 && r.must_tag != 0 { sign = 4 }
     if sign == g.coach { return }
     g.coach = sign
@@ -3065,6 +3128,7 @@ fn judge_bases(mut g: Game) {
         if r.how == BY_FLY { return verdict(mut g, R_RIGHT, true) }
         // running hard into a play you have to make is good baserunning
         if g.par_base == 0 && (r.how == BY_FORCE || g.par_go != 0) || g.spot == 0 && r.how == BY_FORCE { return verdict(mut g, R_FORCED, g.first_act == 1 && g.go_t < prompt(g.level) || g.spot == 0) }
+        if p.side != 0 && r.base == 3 { return verdict(mut g, if r.slid == 0 { R_UPRIGHT } else if slides_away(p) { R_RAN_INTO } else { R_INTO }, false) }
         return verdict(mut g, R_RAN_INTO, false)
     }
     let settled = r.on == 3 && p.t > r.touch + 0.6 || p.over != 0 && p.over_t > 0.5 || r.act == H_ON && r.over <= 0.0 && p.t > r.touch + 1.4 && p.state == B_HELD && p.holder.to_u64() < LEFT && p.rel_t <= 0.0
@@ -3072,6 +3136,7 @@ fn judge_bases(mut g: Game) {
     if stood { return verdict(mut g, R_STOOD, false) }
     let got = if r.on == 3 { 4 } else { r.base }
     if got < g.par_base { return verdict(mut g, R_SHORT, false) }
+    if p.side != 0 && got == 4 && slides_away(p) { return verdict(mut g, R_AROUND, true) }
     if got > g.par_base && g.par_base != 0 { return verdict(mut g, R_BOLD, true) }
     if got > g.spot { return verdict(mut g, if p.caught != 0 { R_TAGGED } else { R_RIGHT }, true) }
     verdict(mut g, R_STAYED, true)
@@ -3171,10 +3236,11 @@ fn tick(mut g: Game, dt: f32) {
         if g.p.me_man != NOBODY && was == g.spot && g.p.chaser != g.spot && g.had == 0 { g.missed = 1; g.spot_on = 0 }
         if !had_ && g.p.holder == g.spot && g.p.state == B_HELD && g.had == 0 && g.quick == 0 { g.had = 3; weigh(mut g) }
     } else {
+        gets_down(mut g)
         run_coach(mut g)
         keep_waving(mut g)
         let r = mine(g)
-        if g.quick == 0 && g.show != 1 && g.level == 0 && can_slide(g) && r.goal.to_f32() * PATH - r.s < 2.75 && (ball_due(g.p, r.goal) - g.p.t < 1.4) { slide(mut g) }
+        if g.quick == 0 && g.show != 1 && g.level == 0 && can_slide(g) && !(g.p.side != 0 && r.goal == 4) && r.goal.to_f32() * PATH - r.s < 2.75 && (ball_due(g.p, r.goal) - g.p.t < 1.4) { slide(mut g) }
         if g.spot == 0 && r.act == H_HOLD && g.p.k3 == 0 && g.p.t > 0.26 && g.quick == 0 && g.show != 1 { set_act(mut g.p, 0, H_GO, 1) }
     }
     if g.show == 1 { if g.phase == LIVE { watch(mut g) }; return }
@@ -3252,7 +3318,7 @@ fn bot(mut g: Game) {
     run_smart(mut q, g.h, i)
     let a = q.run[i]
     let r = g.p.run[i]
-    if a.act == H_SLIDE && r.act != H_SLIDE { return slide(mut g) }
+    if a.act == H_SLIDE && r.act != H_SLIDE { return slide_side(mut g, if q.veer < 0.0 { 1 } else { 2 }) }
     if a.act == H_GO && (r.act != H_GO || a.goal > r.goal) { return go(mut g, 0.0) }
     if a.act == H_BACK && r.act != H_BACK && r.act != H_ON { return back(mut g, 0.0) }
     if a.act == H_HALF && r.act != H_HALF { halfway(mut g) }
