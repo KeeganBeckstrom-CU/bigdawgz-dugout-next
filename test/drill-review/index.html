@@ -14,7 +14,7 @@
     <div class="stage" id="stage"><p id="load" role="status">Loading the ballpark…</p></div>
     <div class="say" id="say" aria-live="off"><b></b><span></span></div>
     <div class="bar"><button id="play" type="button" aria-label="Play"></button><div class="track"><i id="ticks"></i><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Where in the clip"></div><span id="time"></span></div>
-    <div class="tools"><button type="button" id="snd" aria-pressed="true">Sound on</button><div class="seg" role="group" aria-label="Speed"><button type="button" data-r="1" aria-pressed="true">Normal</button><button type="button" data-r=".5" aria-pressed="false">Half</button><button type="button" data-r=".25" aria-pressed="false">Quarter</button></div><button type="button" id="cam" hidden>Reset view</button><span id="hint">Drag the picture to look from another side.</span></div>
+    <div class="tools"><button type="button" id="snd" aria-pressed="true">Sound on</button><div class="seg" id="hand" role="group" aria-label="Throws and bats"><button type="button" data-h="0" aria-pressed="true">Righty</button><button type="button" data-h="1" aria-pressed="false">Lefty</button></div><div class="seg" role="group" aria-label="Speed"><button type="button" data-r="1" aria-pressed="true">Normal</button><button type="button" data-r=".5" aria-pressed="false">Half</button><button type="button" data-r=".25" aria-pressed="false">Quarter</button></div><button type="button" id="cam" hidden>Reset view</button><span id="hint">Drag the picture to look from another side.</span></div>
   </section>
   <section class="info">
     <p class="crumb" id="crumb"></p><h2 id="name"></h2>
