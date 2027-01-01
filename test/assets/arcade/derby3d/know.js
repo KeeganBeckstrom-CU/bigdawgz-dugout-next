@@ -54,7 +54,7 @@
     },
     squeeze: function (s) {
       if (s.mask !== 4 || s.outs === 2 || s.strikes === 2) return;
-      return { q: 'You got the sign for a suicide squeeze, and the pitch is way outside. What do you do?', opts: [[1, 'Bunt at it anyway'], [0, 'Pull the bat back']], ok: [1], why: 'Your runner is already running home. If you don’t touch the ball, the catcher has him, so reach out and at least foul it off.' };
+      return { q: 'You got the sign for a squeeze, and the pitch is way outside. What do you do?', opts: [[1, 'Bunt at it anyway'], [0, 'Pull the bat back']], ok: [1], why: 'Your runner is already running home. If you don’t touch the ball, the catcher has him, so reach out and at least foul it off.' };
     },
     run: function (s) {
       if (s.mask !== 1 || s.outs === 2 || s.strikes === 2 || s.balls === 3) return;
