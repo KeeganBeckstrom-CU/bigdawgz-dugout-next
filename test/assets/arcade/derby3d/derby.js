@@ -173,7 +173,7 @@
       var e = kit.e, a = kit.a; e.d_frame(kit.game, dt, cv.clientWidth / Math.max(1, cv.clientHeight), a.joints[0], a.joints[1], a.swingAt[0], a.swingAt[1], a.swingTurn[0], a.swingTurn[1], a.pitchAt[0], a.pitchAt[1], a.pitchTurn[0], a.pitchTurn[1], a.walkAt[0], a.walkAt[1], a.walkTurn[0], a.walkTurn[1], kit.sparks, kit.nSparks, kit.out, 920);
       var o = arr(Float32Array, [kit.out, 920]); H = o.subarray(844, 896); words();
       state.flying = H[0] === 4 ? 1 : 0; state.blur = playing && H[0] === 7 ? 1 : 0; state.ghost += ((playing && H[0] >= 1 && H[0] <= 3 && !H[43] ? .92 : 0) - state.ghost) * Math.min(1, dt * (H[43] ? 22 : 9)); var hot = H[16] >= 3; state.fire += ((hot && playing ? 1 : 0) - state.fire) * Math.min(1, dt * 4); state.hit *= Math.exp(-dt * 6); state.flash *= Math.exp(-dt * 2.2);
-      state.trail = H[0] !== 4 ? [.10, .10, .12] : hot ? [2.2, .7, .10] : H[17] ? [1.8, 1.0, .15] : H[3] > 95 ? [.95, .88, .62] : [.35, .35, .4]; state.fat = H[0] === 4 ? 1.5 : .8; snd.crowd(o[58]); cast(o, dt); draw.frame(o, arr(Float32Array, [kit.sparks, kit.nSparks]), state);
+      state.trail = H[0] !== 4 ? [.10, .10, .12] : hot ? [2.2, .7, .10] : H[17] ? [1.8, 1.0, .15] : H[3] > 95 ? [.95, .88, .62] : [.35, .35, .4]; state.fat = H[0] === 4 ? 1.5 : .8; snd.crowd(o[58]); cast(o, dt); if (eye && eye.cut) vanish(o); draw.frame(o, arr(Float32Array, [kit.sparks, kit.nSparks]), state);
     }
 
     /* ---------- real at-bats: a rival club in the field behind a real pitcher, and your own teammates on base ---------- */
@@ -254,7 +254,7 @@
       var k = H[15]; if (ui.sw._b !== bunting()) { ui.sw._b = bunting(); ui.sw.textContent = ui.sw._b ? 'Pull back' : 'Swing'; } ui.ring.style.opacity = !ui.sw._b && lv < 2 && k > -.25 && ph === 3 ? 1 : 0; ui.ring.setAttribute('r', 21 + Math.max(0, k) * 78); ui.ring.classList.toggle('now', k < .13);
       ui.spot.style.opacity = eye ? ph === 5 ? 1 : 0 : ph === 3 && lv === 0 && k > -.3 ? .95 : ph === 3 && lv === 1 && k < .6 && k > -.3 ? .8 : 0; ui.spot.style.transform = 'translate(' + H[13] * w + 'px,' + H[14] * h + 'px)';
       var fly = ph === 4 && H[5] > 250 && !(H[25] && H[39] < .3); ui.live.style.opacity = ph === 4 && H[18] > 60 && !(ab && (H[4] < 18 || state.held)) ? 1 : 0; if (fly || ph === 4) ui.live.firstChild.textContent = Math.round(Math.min(H[18], H[5]));
-      ui.hint.innerHTML = eye ? hintLeft > 0 && ph >= 1 && ph <= 3 ? '<b>Strike?</b> Tap to swing.<br><b>Ball?</b> Do nothing.' : '' : bunting() ? ph >= 1 && ph <= 3 && !H[43] ? 'Slide the <b>bat</b> to the top of the ball.<br>A ball? <b>Tap</b> to pull back.' : '' : hintLeft > 0 && ph >= 1 && ph <= 3 ? (matchMedia('(hover:hover)').matches ? 'The mouse moves the <b>bat</b>. Click to <b>swing</b>.' : 'Slide anywhere to move the <b>bat</b>.<br>Tap when the <b>ring</b> closes.'.replace('ring', lv < 2 ? 'ring' : 'ball').replace('closes', lv < 2 ? 'closes' : 'gets there')) : '';
+      ui.hint.innerHTML = eye ? hintLeft > 0 && ph >= 1 && ph <= 3 ? (eye.cut ? 'It <b>disappears</b> partway.<br>Strike? Tap. Ball? Do nothing.' : '<b>Strike?</b> Tap to swing.<br><b>Ball?</b> Do nothing.') : '' : bunting() ? ph >= 1 && ph <= 3 && !H[43] ? 'Slide the <b>bat</b> to the top of the ball.<br>A ball? <b>Tap</b> to pull back.' : '' : hintLeft > 0 && ph >= 1 && ph <= 3 ? (matchMedia('(hover:hover)').matches ? 'The mouse moves the <b>bat</b>. Click to <b>swing</b>.' : 'Slide anywhere to move the <b>bat</b>.<br>Tap when the <b>ring</b> closes.'.replace('ring', lv < 2 ? 'ring' : 'ball').replace('closes', lv < 2 ? 'closes' : 'gets there')) : '';
     }
 
     /* ---------- real at-bats: a count, balls to take, changeups, and a job to do ---------- */
@@ -335,7 +335,7 @@
     }
     function playReal(V, all) {
       var n = V ? V.n : me.abN || 5; only = V || all ? 0 : me.abT || 0; field9(V); begin(n, Math.floor(Math.random() * 50000) + 1, '', 1); vs = V || null; ab = { n: n, cur: [], all: [], why: {}, good: 0 }; hud.classList.add('real'); hud.querySelector('.d3hr small').textContent = 'good';
-      onOver = function () {
+      clearTimeout(soonT); onOver = function () {
         var A = ab, good = A.good, s = A.all.filter(function (p) { return p.zone; }), b = A.all.filter(function (p) { return !p.zone && !p.keep && !p.run; }), ss = s.filter(function (p) { return p.swung; }).length, bs = b.filter(function (p) { return p.swung; }).length, on = A.all.filter(function (p) { return p.hit && p.zone && !p.bunt; }), avg = on.length ? on.reduce(function (m, p) { return m + p.late; }, 0) / on.length / 1000 : 0, top = Object.keys(A.why).sort(function (x, y) { return A.why[y] - A.why[x]; })[0];
         var R0 = me.rb = me.rb || { n: 0, good: 0, s: 0, ss: 0, b: 0, bs: 0 }; R0.n += n; R0.good += good; counted(s.length, ss, b.length, bs); ab = null; kit.e.d_real(kit.game, 0); if (V) return faced(V, good, top && A.why[top] > 1 ? 'Work on ' + WORK[top] + '.' : ''); var g = paid(Math.round(good * 10 / Math.max(10, n)), Math.min(10, n) + good * 3), k = good / n; snd.organ(k >= .5); var GD = BPToday.over(good, n); if (GD) return sheet(GD);
         sheet('<p class="d3k">Real at-bats</p><h2>' + (k >= .8 ? 'Tough out' : k >= .6 ? 'Good at-bats' : k >= .4 ? 'Getting there' : 'Keep swinging') + '</h2><div class="d3vs"><span class="w"><small>Good at-bats</small><b>' + good + '</b><small>of ' + n + '</small></span><span><small>Balls you let go</small><b>' + (b.length - bs) + '</b><small>of ' + b.length + '</small></span></div><p class="rva">You swung at ' + ss + ' of ' + s.length + ' strikes.' + (on.length > 1 ? ' Your contact was ' + (Math.abs(avg) < .012 ? 'right on time' : Math.abs(avg).toFixed(2) + ' seconds ' + (avg < 0 ? 'early' : 'late') + ' on average') + '.' : '') + '</p>' + (top && A.why[top] > 1 ? '<p><b>Work on ' + WORK[top] + '.</b> It came up ' + A.why[top] + ' times.</p>' : '') + '<p class="rva">+' + g.xp + ' XP.' + (g.up ? ' Level up: ' + esc(g.up) + '!' : '') + '</p>' + BPToday.line('derby3') + '<button class="d3go" data-d="real">Go again</button><div class="d3two"><button data-d="realpage">Change it up</button><button data-d="home">Done</button></div>');
@@ -371,6 +371,12 @@
 
     /* ---------- ball or strike: one decision after another, as many as you like ---------- */
     var eye = null, SPOT = { low: 'below your knees', high: 'above your hands', inside: 'inside', outside: 'outside' };
+    /* see it early: the ball goes away partway, so he has to decide from what he saw out of the hand */
+    var CUT = [0, .66, .5], SEEN = ['All', 'Most', 'Half'];
+    function vanish(o) {
+      if (H[0] !== 3) { eye.far = 0; return; } eye.far = Math.max(eye.far || 0, H[44]);
+      if (H[44] < eye.far * (1 - CUT[eye.cut])) { o[55] = 0; for (var i = 0; i < 48; i++) o[655 + i * 4] = 0; }
+    }
     function eyeTop() {
       var k = String(H[51]), t = 'Pitch ' + Math.min(eye.n, eye.n - H[1] + (H[0] === 5 ? 0 : 1)) + ' of ' + eye.n, r = eye.row > 1 ? eye.row + ' right in a row' : 'Ball or strike'; if (ui.hr.textContent !== k) ui.hr.textContent = k; if (eye.t !== t) hud.querySelector('.d3who b').textContent = eye.t = t; if (eye.r !== r) hud.querySelector('.d3who small').textContent = eye.r = r;
     }
@@ -382,9 +388,10 @@
       call(ok ? p.swung ? 'Good swing' : 'Good eye' : p.swung ? 'That was a ball' : 'That was a strike', p.zone ? p.swung ? what + (p.hit ? Math.abs(p.late) < [40, 30, 25, 20][lv] ? ', right on time' : ', ' + s : ', but ' + s) : what + ' in the zone' : what + ', ' + SPOT[w], (ok ? 'pp' : 'bad') + ' sm');
       ui.spot.className = 'd3spot mark ' + (ok ? 'y' : 'n'); hintLeft = Math.max(0, hintLeft - 1); return true;
     }
+    function eyeKey(c) { return c ? c + '-' + lv : lv; }
     function eyePage() {
-      me.eyN = me.eyN || 20; var B = me.eye && me.eye[lv];
-      sheet('<header class="lbh"><button type="button" class="lbx" data-d="home" aria-label="Back">' + BACK + '</button><div><h2>Ball or strike</h2><p>Make up your mind, one pitch after another.</p></div></header><ol class="d3how"><li>Tap to swing at a <b>strike</b>. Do nothing on a <b>ball</b>.</li><li>The bat finds the ball by itself, so just watch the pitch.</li><li>Look at his <b>hand</b> before he lets go. See the ball early.</li></ol><div class="d3row"><span>How many pitches</span><div class="d3num"><button data-d="eyn:-5" aria-label="Fewer pitches">−</button><b>' + me.eyN + '</b><button data-d="eyn:5" aria-label="More pitches">+</button></div></div>' + (B ? '<p class="rva">Your best on this level is ' + B + '% right.</p>' : '') + '<button class="d3go" data-d="eye">Step in</button>');
+      me.eyN = me.eyN || 20; var C = me.eyC || 0, B = me.eye && me.eye[eyeKey(C)];
+      sheet('<header class="lbh"><button type="button" class="lbx" data-d="home" aria-label="Back">' + BACK + '</button><div><h2>Ball or strike</h2><p>Make up your mind, one pitch after another.</p></div></header><ol class="d3how"><li>Tap to swing at a <b>strike</b>. Do nothing on a <b>ball</b>.</li><li>The bat finds the ball by itself, so just watch the pitch.</li><li>Look at his <b>hand</b> before he lets go. See the ball early.</li></ol><div class="d3row"><span>How many pitches</span><div class="d3num"><button data-d="eyn:-5" aria-label="Fewer pitches">−</button><b>' + me.eyN + '</b><button data-d="eyn:5" aria-label="More pitches">+</button></div></div><div class="d3row"><span>You see</span><div class="d3seg">' + SEEN.map(function (t, i) { return '<button data-d="eyc:' + i + '" aria-pressed="' + (i === C) + '">' + t + '</button>'; }).join('') + '</div></div>' + (C ? '<p class="rva">The ball disappears partway. Picture where it’s going and decide.</p>' : '') + (B ? '<p class="rva">Your best ' + (C ? 'this way' : 'on this level') + ' is ' + B + '% right.</p>' : '') + '<button class="d3go" data-d="eye">Step in</button>');
     }
     /* strikes and balls seen and swung at, older ones fading out so the numbers say how he's doing lately */
     function counted(s, ss, b, bs) {
@@ -392,13 +399,13 @@
       for (var i = 0; i < b; i++) BPToday.hit('ball', i >= bs); for (i = 0; i < s; i++) BPToday.hit('strike', i < ss);
     }
     function playEye(V) {
-      var n = V ? V.n : me.eyN || 20; field9(V); begin(n, V && V.seed || Math.floor(Math.random() * 50000) + 1, '', 2); vs = V || null; eye = { n: n, all: [], row: 0, top: 0 }; hintLeft = 3; hud.classList.add('eye'); hud.querySelector('.d3hr small').textContent = 'right';
-      onOver = function () {
-        var A = eye.all, good = A.filter(function (p) { return p.swung === p.zone; }).length, top = eye.top, k = good / n, s = A.filter(function (p) { return p.zone; }), b = A.filter(function (p) { return !p.zone; }), bad = b.filter(function (p) { return p.swung; }), took = s.filter(function (p) { return !p.swung; }), by = {}; eye = null; kit.e.d_real(kit.game, 0); hud.classList.remove('eye'); if (V && V.done) { vs = null; return V.done(good, top); } if (V) return faced(V, good, fixEye(A));
-        var fix = fixEye(A);
-        var M = me.eye = me.eye || {}, q = Math.round(k * 100), best = n >= 10 && q > (M[lv] || 0); if (best) M[lv] = q; counted(s.length, s.length - took.length, b.length, bad.length); var g = paid(Math.round(k * 5 * Math.min(1, n / 20)), Math.round(good * Math.min(1, 20 / n))); store(me); snd.organ(k >= .7);
+      var n = V ? V.n : me.eyN || 20; field9(V); begin(n, V && V.seed || Math.floor(Math.random() * 50000) + 1, '', 2); vs = V || null; eye = { n: n, all: [], row: 0, top: 0, cut: V ? 0 : me.eyC || 0 }; hintLeft = 3; hud.classList.add('eye'); hud.querySelector('.d3hr small').textContent = 'right';
+      clearTimeout(soonT); onOver = function () {
+        var A = eye.all, good = A.filter(function (p) { return p.swung === p.zone; }).length, top = eye.top, k = good / n, s = A.filter(function (p) { return p.zone; }), b = A.filter(function (p) { return !p.zone; }), bad = b.filter(function (p) { return p.swung; }), took = s.filter(function (p) { return !p.swung; }), by = {}, C = eye.cut, K = eyeKey(C); eye = null; kit.e.d_real(kit.game, 0); hud.classList.remove('eye'); if (V && V.done) { vs = null; return V.done(good, top); } if (V) return faced(V, good, fixEye(A));
+        var fix = fixEye(A); if (C < 2 && k >= .9 && n >= 10) fix = 'You see it well. Now try seeing only ' + SEEN[C + 1].toLowerCase() + ' of each pitch.';
+        var M = me.eye = me.eye || {}, q = Math.round(k * 100), best = n >= 10 && q > (M[K] || 0); if (best) M[K] = q; counted(s.length, s.length - took.length, b.length, bad.length); var g = paid(Math.round(k * 5 * Math.min(1, n / 20)), Math.round(good * Math.min(1, 20 / n))); store(me); snd.organ(k >= .7);
         var wrong = bad.concat(took).slice(-12);
-        sheet('<p class="d3k">Ball or strike</p><h2>' + (k >= .9 ? 'Great eye' : k >= .75 ? 'Good eye' : k >= .6 ? 'Getting there' : 'Keep looking') + '</h2><div class="d3vs"><span class="w"><small>Right</small><b>' + good + '</b><small>of ' + n + '</small></span><span><small>Longest streak</small><b>' + top + '</b><small>' + (best ? 'New best, ' + q + '%' : 'in a row') + '</small></span></div>' + (wrong.length ? '<div class="d3pl">' + plot(wrong, 1) + '<ol><li><i class="k sw"></i>' + plural(bad.length, 'ball') + ' you swung at</li><li><i class="k"></i>' + plural(took.length, 'strike') + ' you let go</li></ol></div>' : '') + '<p><b>' + fix + '</b></p><p class="rva">+' + g.xp + ' XP.' + (g.up ? ' Level up: ' + esc(g.up) + '!' : '') + '</p>' + BPToday.line('derby3') + '<button class="d3go" data-d="eye">Go again</button><div class="d3two"><button data-d="eyepage">Change it up</button><button data-d="home">Done</button></div>');
+        sheet('<p class="d3k">' + (C ? 'Saw ' + SEEN[C].toLowerCase() + ' of each pitch' : 'Ball or strike') + '</p><h2>' + (k >= .9 ? 'Great eye' : k >= .75 ? 'Good eye' : k >= .6 ? 'Getting there' : 'Keep looking') + '</h2><div class="d3vs"><span class="w"><small>Right</small><b>' + good + '</b><small>of ' + n + '</small></span><span><small>Longest streak</small><b>' + top + '</b><small>' + (best ? 'New best, ' + q + '%' : 'in a row') + '</small></span></div>' + (wrong.length ? '<div class="d3pl">' + plot(wrong, 1) + '<ol><li><i class="k sw"></i>' + plural(bad.length, 'ball') + ' you swung at</li><li><i class="k"></i>' + plural(took.length, 'strike') + ' you let go</li></ol></div>' : '') + '<p><b>' + fix + '</b></p><p class="rva">+' + g.xp + ' XP.' + (g.up ? ' Level up: ' + esc(g.up) + '!' : '') + '</p>' + BPToday.line('derby3') + '<button class="d3go" data-d="eye">Go again</button><div class="d3two"><button data-d="eyepage">Change it up</button><button data-d="home">Done</button></div>');
       };
     }
 
@@ -441,6 +448,8 @@
       (mine || makeCard()).then(function (c) { if (!c || !box.isConnected) return; c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Team card for ' + nm.join(' ')); var w = box.querySelector('.d3cw'); w.appendChild(c); w.insertAdjacentHTML('beforeend', '<i></i>'); box.classList.add('on'); }); snd.organ(true); snd.roar(.5);
       say({ big: last.toUpperCase(), sub: 'NUMBER ' + me.no });
     }
+    /* the result comes up a moment after the last ball, unless something else has started by then */
+    var soonT = 0; function soon(f, ms) { clearTimeout(soonT); soonT = setTimeout(function () { if (!gone) f(); }, ms); }
     function dropCard() { cardUp = false; var b = hud.querySelector('.d3card'); if (b) { b.classList.add('off'); setTimeout(function () { b.remove(); }, 260); } }
 
     /* ---------- the tournament ---------- */
@@ -450,7 +459,7 @@
     function roll(r, k) { return kit.e.d_rival(lv, SWINGS[k], r.p, seed + r.n.length * 977 + r.n.charCodeAt(1) * 31 + k * 4001) >>> 0; }
     function playRound(k) {
       R.n = k; total = SWINGS[k]; var foe = R.foe; need = k ? foe.n.split(' ')[1] + ' hit ' + foe.s : 'Top 4 move on'; menu.className = 'd3m off'; buildHud(ROUND[k] + (k ? ' · beat ' + foe.s : '')); playing = true; duel = null; ab = eye = null; hud.classList.remove('eye'); kit.e.d_real(kit.game, 0); kit.e.d_plain(kit.game, 0);
-      kit.e.d_start(kit.game, lv, me.lefty ? 1 : 0, total, (seed + k * 131) % 60000); if (k !== 1) { kit.e.d_walk(kit.game); showCard(); } onOver = function (hr, best) { R.hr += hr; R.best = Math.max(R.best, best); setTimeout(function () { if (!gone) roundOver(k, hr); }, 900); };
+      kit.e.d_start(kit.game, lv, me.lefty ? 1 : 0, total, (seed + k * 131) % 60000); if (k !== 1) { kit.e.d_walk(kit.game); showCard(); } clearTimeout(soonT); onOver = function (hr, best) { R.hr += hr; R.best = Math.max(R.best, best); soon(function () { roundOver(k, hr); }, 900); };
     }
     function row(p, i, on, cut) { return '<li class="' + (p.me ? 'me ' : '') + (on ? 'in' : 'out') + (cut ? ' cut' : '') + '"><i>' + (i + 1) + '</i><span>' + esc(p.n) + '</span><b>' + p.s + '</b></li>'; }
     function sheet(html) { playing = false; cardUp = false; finger = null; hud.innerHTML = ''; menu.className = 'd3m low'; menu.innerHTML = '<div class="d3box">' + html + '</div>'; }
@@ -516,7 +525,7 @@
       duel = { watch: function () { // they swing once my ball is down
         var u = MATCH - H[1]; if (u > used && (H[0] === 5 || H[0] === 6 || H[0] <= 1)) { used = u; } if (his.length < used && his.length < MATCH) { var f = all[his.length]; his.push(f); strip(f > 0 ? 'Home run, ' + f + ' ft' : f ? 'In the park, ' + -f + ' ft' : 'Swung and missed'); ui.foe.classList.add(f > 0 ? 'hit' : 'out'); need = p.first + ' has ' + outs(his); tally(); }
       } };
-      onOver = function (hr, best) { var b = Math.round(best); setTimeout(function () { if (!gone) matchOver(p, hr, b, outs(all), feet(all)); }, 1100); };
+      clearTimeout(soonT); onOver = function (hr, best) { var b = Math.round(best); soon(function () { matchOver(p, hr, b, outs(all), feet(all)); }, 1100); };
     }
     function paid(hr, xp) { var g = api.tally(hr, xp); me.played = 1; store(me); return g; }
     function matchOver(p, hr, b, h2, b2) {
@@ -538,7 +547,7 @@
         play: function (r, from, report) {
           lv = api.G.lv = r.lv; var had = from ? from.used : 0, sc = from ? from.score : 0, far = from ? from.tie : 0, used = 0, n = r.turns - had; if (r.game === 'derby3e') return eyes(); if (r.game === 'derby3k') { report(sc, far, had, false); return know({ n: n, seed: r.seed + had * 389, title: r.kind === 'week' ? 'Team Cup' : 'Team game', each: function () { report(sc + kn.good, Math.max(far, kn.top), had + kn.i, false); }, done: function (k) { paid(Math.round(k.good * 5 / Math.max(5, n)), 5 + k.good); report(sc + k.good, Math.max(far, k.top), r.turns, true); } }); } begin(n, r.seed + had * 7, r.kind === 'week' ? 'Team Cup' : 'Team game'); need = 'Good luck'; report(sc, far, had, false);
           duel = { watch: function () { var u = n - H[1]; if (u > used && u < n && H[0] !== 4) { used = u; report(sc + H[2], Math.max(far, H[20]), had + u, false); } } };
-          onOver = function (hr, best) { setTimeout(function () { if (gone) return; duel = null; playing = false; paid(hr, 10 + hr * 2); report(sc + hr, Math.max(far, best), r.turns, true); }, 1100); };
+          clearTimeout(soonT); onOver = function (hr, best) { soon(function () { duel = null; playing = false; paid(hr, 10 + hr * 2); report(sc + hr, Math.max(far, best), r.turns, true); }, 1100); };
           function eyes() {
             report(sc, far, had, false); function right(A) { return A.filter(function (p) { return p.swung === p.zone; }).length; }
             playEye({ n: n, seed: r.seed + had * 7, each: function () { used++; if (used < n) report(sc + right(eye.all), Math.max(far, eye.top), had + used, false); }, done: function (good, top) { playing = false; paid(Math.round(good / 4), 5 + good); report(sc + good, Math.max(far, top), r.turns, true); } });
@@ -548,7 +557,7 @@
     }
 
     function setup() { BPToday.leave();
-      playing = false; duel = null; ab = eye = vs = kn = null; onOver = null; hud.classList.remove('eye'); kit.e.d_menu(kit.game); hud.innerHTML = ''; menu.className = 'd3m start'; var beat = RO.players.filter(function (x) { return RO.rec('derby3', x.id).w; }).length;
+      playing = false; duel = null; ab = eye = vs = kn = null; onOver = null; clearTimeout(soonT); hud.classList.remove('eye'); kit.e.d_menu(kit.game); hud.innerHTML = ''; menu.className = 'd3m start'; var beat = RO.players.filter(function (x) { return RO.rec('derby3', x.id).w; }).length;
       menu.innerHTML = '<button class="d3x d3back" data-d="quit" aria-label="Back to levels">' + BACK + '</button><h1><small>Under the lights</small>Home Run Derby</h1><div class="d3box d3home"><button class="d3go" data-d="quick">Quick match<small>Homers, eye or at-bats against a rival</small></button><div class="d3two"><button data-d="eyepage"><b>Ball or strike</b><small>Quick reads</small></button><button data-d="realpage"><b>Real at-bats</b><small>Situations</small></button></div><div class="d3two"><button data-d="knowit"><b>Know it first</b><small>What would you do?</small></button><button data-d="lobby"><b>Team Lobby</b><small>Play for prizes</small></button></div><div class="d3two"><button data-d="league"><b>Rivals</b><small>' + beat + ' of 18 beaten</small></button><button data-d="play"><b>Full derby</b><small>3 rounds, 8 hitters</small></button></div><button class="d3me" data-d="look">' + esc(last) + ', number ' + me.no + ', bats ' + (me.lefty ? 'left' : 'right') + ' <u>Change</u></button></div>';
     }
     function dressing() {
@@ -559,7 +568,7 @@
     el.addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-d]'); if (!b || !draw && b.dataset.d !== 'quit' && b.dataset.d !== 'retry') return; var d = b.dataset.d.split(':'), v = +d[1]; api.S.ctx();
       if (d[0] === 'quit') return quit(); if (d[0] === 'retry') return go();
-      if (d[0] === 'mute') { api.S.setMuted(!api.S.muted); return mute(); } if (d[0] === 'ff') return hurry(); if (d[0] === 'play') { newDerby(); window.__d3 && (window.__d3.R = R); return playRound(0); } if (d[0] === 'quick') return meet(RO.random({ not: foe && foe.id, by: 'pow' })); if (d[0] === 'face') return meet(RO.get(d[1])); if (d[0] === 'match' || d[0] === 'again') return playMatch(); if (d[0] === 'league') return league(); if (d[0] === 'lobby') return lobby(); if (d[0] === 'home') return setup(); if (d[0] === 'look') return dressing(); if (d[0] === 'on') return goOn(); if (d[0] === 'realpage') return realPage(); if (d[0] === 'real') return playReal(); if (d[0] === 'eyepage') return eyePage(); if (d[0] === 'eye') return playEye(); if (d[0] === 'more') return tied && faceOff(tied.kind, tied); if (d[0] === 'vs') { me.vs = v; store(me); menu.querySelectorAll('.d3vsg button').forEach(function (q) { q.setAttribute('aria-pressed', q === b); }); return; } if (d[0] === 'eyn') { me.eyN = Math.max(10, Math.min(60, (me.eyN || 20) + v)); store(me); return eyePage(); } if (d[0] === 'abn') { me.abN = Math.max(3, Math.min(30, (me.abN || 5) + v)); store(me); return realPage(); } if (d[0] === 'knowit') return knowIt(); if (d[0] === 'know') return answer(v); if (d[0] === 'asknext') return onAsk(); if (d[0] === 'abt') { me.abT = v; store(me); return realPage(); } if (d[0] === 'next') return playRound(R.n + 1); if (d[0] === 'done') return done();
+      if (d[0] === 'mute') { api.S.setMuted(!api.S.muted); return mute(); } if (d[0] === 'ff') return hurry(); if (d[0] === 'play') { newDerby(); window.__d3 && (window.__d3.R = R); return playRound(0); } if (d[0] === 'quick') return meet(RO.random({ not: foe && foe.id, by: 'pow' })); if (d[0] === 'face') return meet(RO.get(d[1])); if (d[0] === 'match' || d[0] === 'again') return playMatch(); if (d[0] === 'league') return league(); if (d[0] === 'lobby') return lobby(); if (d[0] === 'home') return setup(); if (d[0] === 'look') return dressing(); if (d[0] === 'on') return goOn(); if (d[0] === 'realpage') return realPage(); if (d[0] === 'real') return playReal(); if (d[0] === 'eyepage') return eyePage(); if (d[0] === 'eye') return playEye(); if (d[0] === 'more') return tied && faceOff(tied.kind, tied); if (d[0] === 'vs') { me.vs = v; store(me); menu.querySelectorAll('.d3vsg button').forEach(function (q) { q.setAttribute('aria-pressed', q === b); }); return; } if (d[0] === 'eyc') { me.eyC = v; store(me); return eyePage(); } if (d[0] === 'eyn') { me.eyN = Math.max(10, Math.min(60, (me.eyN || 20) + v)); store(me); return eyePage(); } if (d[0] === 'abn') { me.abN = Math.max(3, Math.min(30, (me.abN || 5) + v)); store(me); return realPage(); } if (d[0] === 'knowit') return knowIt(); if (d[0] === 'know') return answer(v); if (d[0] === 'asknext') return onAsk(); if (d[0] === 'abt') { me.abT = v; store(me); return realPage(); } if (d[0] === 'next') return playRound(R.n + 1); if (d[0] === 'done') return done();
       if (d[0] === 'bat') me.lefty = v; if (d[0] === 'skin') me.skin = v; if (d[0] === 'no') me.no = (me.no + v + 100) % 100; dress(); dressing();
     });
     cv.addEventListener('webglcontextlost', function (ev) { ev.preventDefault(); if (gone) return; cancelAnimationFrame(raf); playing = false; draw = null; sorry('lost'); });

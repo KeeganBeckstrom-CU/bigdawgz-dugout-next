@@ -136,6 +136,8 @@ pub struct Play {
     pub chase_t: f32,
     pub chase_p: V3,
     pub chase_air: u32,
+    /// Whose fly ball it is when two men could catch it: his number plus 1. 0 when nobody has to say.
+    pub due: u32,
     pub caught: u32,
     pub posed: u32,
     /// A throw on its way out of a hand.
@@ -198,6 +200,8 @@ pub struct Play {
     pub steal: u32,
     /// How long the man stealing had been running when the catcher got the pitch.
     pub jump: f32,
+    /// The runner who was stealing when the batter hit it. 0 for none.
+    pub moving: u32,
     /// How far in front of second the man who can cut it stands.
     pub cut_far: f32,
     /// When the throw got to him.
@@ -353,7 +357,7 @@ pub fn since_bounce(h: Hit, t: f32) -> f32 {
 
 pub fn infielder(i: u64) -> bool { i < LEFT }
 pub fn quickness(i: u64) -> f32 { if i == CATCHER { 4.4 } else if i < LEFT { 5.0 } else { 5.7 } }
-fn reaction(i: u64) -> f32 { if i == PITCHER { 0.50 } else if i == CATCHER { 0.45 } else if i < LEFT { 0.28 } else { 0.40 } }
+pub fn reaction(i: u64) -> f32 { if i == PITCHER { 0.50 } else if i == CATCHER { 0.45 } else if i < LEFT { 0.28 } else { 0.40 } }
 
 /// The first moment fielder `i` can get to the ball, from `from` on.
 pub fn meet(p: Play, h: Hit, i: u64, from: f32) -> (f32, V3, bool) {
@@ -382,6 +386,10 @@ pub fn gather(p: Play, h: Hit, from: f32, skip: u32) -> (u32, f32, V3, bool) {
     let when: f32 = 99.0
     let spot_ = v3(0.0, 0.0, 0.0)
     let air = false
+    if p.due != 0 && p.due - 1 != skip {
+        let (t, b, a) = meet(p, h, (p.due - 1).to_u64(), from)
+        if a { return (p.due - 1, t, b, a) }
+    }
     for i in 0..9 {
         if i.to_u32() == skip { continue }
         let (t, b, a) = meet(p, h, i, from)
@@ -525,6 +533,15 @@ pub fn off_the_bat(mut p: Play, h: Hit) {
     p.chase_p = b
     p.chase_air = if air { 1 } else { 0 }
     p.posed = 0
+    if p.moving != 0 && p.run[p.moving.to_u64()].on == 1 {
+        let b = p.moving.to_u64()
+        let (far, v) = sprint(p.run[b].top, p.jump)
+        p.run[b].s = b.to_f32() * PATH + p.run[b].lead + far
+        p.run[b].v = v
+        p.run[b].act = H_GO
+        p.run[b].act_t = p.jump
+        p.run[b].goal = p.moving + 1
+    }
     give_jobs(mut p, h)
     send_all(mut p)
     tell(mut p, if p.wild != 0 { E_WILD } else if p.k3 != 0 { E_STRIKE3 } else { E_CRACK })
@@ -841,6 +858,8 @@ pub fn fly_out(mut p: Play) {
     p.caught = 1
     if p.infly == 2 { p.call_who = 0; p.call_at = 0; tell(mut p, E_OUT) }
     put_out(mut p, 0, BY_FLY)
+    // somebody who already reached the next base has to come all the way back too
+    for i in 1..4 { if p.run[i].on == 1 && p.run[i].base > p.run[i].start { p.run[i].base = p.run[i].start; if p.run[i].act == H_ON { p.run[i].act = H_HOLD; p.run[i].goal = p.run[i].start } } }
     for i in 1..4 { if p.run[i].on == 1 && p.run[i].s - p.run[i].base.to_f32() * PATH > 0.45 { p.run[i].must_tag = 1 } }
 }
 
@@ -1076,6 +1095,15 @@ fn run_one(mut p: Play, i: u64, dt: f32) {
         if r.goal > r.base + 1 && next < 3.0 { r.v = std.f32.min(r.v, r.top * 0.90) }
         r.s += r.v * dt
         p.run[i] = r
+        // a runner who has to tag up can't have the next base, however far he runs
+        if r.must_tag != 0 && r.s >= (r.base + 1).to_f32() * PATH - 0.25 {
+            p.run[i].s = (r.base + 1).to_f32() * PATH - 0.25
+            p.run[i].v = 0.0
+            p.run[i].act = H_HOLD
+            p.run[i].act_t = 0.0
+            p.run[i].goal = r.base
+            return
+        }
         while p.run[i].on == 1 && p.run[i].base < p.run[i].goal && p.run[i].s >= (p.run[i].base + 1).to_f32() * PATH - 0.25 { lands(mut p, i, p.run[i].base + 1) }
         r = p.run[i]
         if r.on != 1 { return }
@@ -1091,7 +1119,7 @@ fn run_one(mut p: Play, i: u64, dt: f32) {
         r.v = r.slide_v * std.f32.sqrt(std.f32.max(0.0, 1.0 - gone / 4.6))
         r.s = std.f32.min(end - FOOT * 0.86, r.s + r.v * dt)
         p.run[i] = r
-        if r.base < r.goal && end - r.s <= FOOT { lands(mut p, i, r.goal) }
+        if r.base < r.goal && r.must_tag == 0 && end - r.s <= FOOT { lands(mut p, i, r.goal) }
         r = p.run[i]
         if r.on != 1 { return }
         if r.base == r.goal && r.act_t > 1.0 {
@@ -1169,6 +1197,11 @@ pub fn run_smart(mut p: Play, h: Hit, i: u64) {
     }
     if p.t < r.react { return }
     let two = p.outs + p.made >= 2
+    if r.act == H_GO && p.moving == i.to_u32() && !two && r.base == r.start && p.state == B_BAT && p.chase_air != 0 && h.first > p.t && h.up > 0.10 {
+        // he was stealing, he looked in, and it is going to be caught
+        set_act(mut p, i, H_BACK, r.base)
+        return
+    }
     if r.act == H_GO {
         let left = r.goal.to_f32() * PATH - r.s
         // one more, if there is time for it and the base ahead is clear

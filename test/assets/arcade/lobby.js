@@ -101,7 +101,7 @@
     function wait(r) { var n = r.seats.length, s = Math.ceil((r.start_ms || 0) / 1000); return head(r.mine ? 'Your game' : esc(r.by) + '’s game', LV[r.lv] + ', ' + r.turns + ' ' + W.turns) + (r.status === 'live' ? '<p class="lbcount">' + Math.max(1, s) + '</p>' : '') + table(r) + (r.status === 'live' ? '' : r.mine ? '<button type="button" class="lbg" data-l="start"' + (n < 2 ? ' disabled' : '') + '>' + (n < 2 ? 'Waiting for a teammate' : 'Start with ' + n + ' players') + '</button>' : '<p class="lbe">Waiting for ' + esc(r.by) + ' to start.</p>') + '<button type="button" class="lbb" data-l="leave">' + (r.mine ? 'Close the room' : 'Leave') + '</button>'; }
     function result(r) {
       var m = mine(r) || {}, over = r.status === 'done', tie = over && r.seats.filter(function (s) { return s.place === 1; }).length > 1;
-      return head(over ? m.place === 1 ? tie ? 'Tied for first' : 'You won' : 'You finished ' + th(m.place) : r.kind === 'week' ? 'Your turn is in' : 'Waiting for the rest', over ? '' : r.kind === 'week' ? m.score + ' ' + unit + '. The cup closes in ' + left(r.left_ms).replace(' left', '').toLowerCase() + '.' : W.busy) + table(r) + '<p class="lbe">' + W.tie + '</p><button type="button" class="lbg" data-l="back">Back to the lobby</button>';
+      return head(over ? m.place === 1 ? tie ? 'Tied for first' : 'You won' : 'You finished ' + th(m.place) : r.kind === 'week' ? 'Your turn is in' : 'Waiting for the rest', over ? '' : r.kind === 'week' ? m.score + ' ' + unit + '. The cup closes in ' + left(r.left_ms).replace(' left', '').toLowerCase() + '.' : W.busy) + table(r) + '<p class="lbe">' + W.tie + '</p>' + (over && r.kind === 'now' && !coach ? '<button type="button" class="lbg" data-l="rematch">Play again</button><button type="button" class="lbb" data-l="back">' : '<button type="button" class="lbg" data-l="back">') + 'Back to the lobby</button>';
     }
     function draw() { paint(view === 'list' ? last ? list(last) : head('Team Lobby') + '<p class="lbe">Finding your team…</p>' : view === 'make' ? make() : view === 'wait' ? wait(cur) : view === 'end' ? result(cur) : seen); }
     function begin(r, from) { clearTimeout(timer); view = 'play'; cur = r; seen = ''; o.play(r, from, report); }
@@ -126,6 +126,12 @@
       if (d[0] === 'lv' || d[0] === 'turns') { form[d[0]] = +v; draw(); }
       if (d[0] === 'make') { var i = o.box().querySelector('input'); act(api('make', { p_kind: form.kind, p_lv: form.lv, p_turns: form.turns, p_prize: i ? i.value : '' }).then(function (r) { my = null; if (r.kind === 'week') { view = 'list'; } else { cur = r; view = 'wait'; } draw(); again(r.kind === 'week' ? 0 : 1200); })); }
       if (d[0] === 'join' || d[0] === 'cup') act(api('join', { p_id: v }).then(function (r) { my = null; cur = r; var m = mine(r); if (r.kind === 'week' || r.status === 'live' && m && m.used && !m.done) return begin(r, m.used ? m : null); view = m && m.done ? 'end' : 'wait'; draw(); again(400); }));
+      if (d[0] === 'rematch') { // a teammate from this game may have opened one already; if not, open it
+        var was = cur; act(api('list').then(function (r) {
+          last = r; var x = r.rooms.filter(function (q) { return q.kind === 'now' && q.status === 'open' && !q.mine && q.lv === was.lv && q.turns === was.turns && was.seats.some(function (s) { return !s.me && s.n === q.by; }); })[0];
+          return x ? api('join', { p_id: x.id }) : api('make', { p_kind: 'now', p_lv: was.lv, p_turns: was.turns, p_prize: '' });
+        }).then(function (r) { my = null; cur = r; view = 'wait'; draw(); again(400); }));
+      }
       if (d[0] === 'start') act(api('start', { p_id: cur.id }).then(function (r) { cur = r; draw(); again(400); }));
       if (d[0] === 'leave') leave();
       if (d[0] === 'close') { if (b.dataset.sure) act(api('leave', { p_id: v }).then(function () { again(0); })); else { b.dataset.sure = 1; b.textContent = 'Tap again to end it for everyone'; } }

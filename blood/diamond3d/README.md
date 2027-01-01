@@ -28,8 +28,12 @@ One engine, two games. Written in Blood, built to `test/assets/arcade/diamond3d/
 Baserunning and fielding rules follow common youth coaching: go on the ground when forced, freeze on a line drive, halfway or tag on a fly, hold on a ball in front of you at second, go on one behind you, see it through with the infield in, run on contact with two outs.
 
 ## Know it first
-`test/assets/arcade/diamond3d/know.js` asks one question before the pitch: where's your play, which base is yours, tag or touch, do you have to run. It is page-side only. The engine deals the scene (`d_start`) and the questions read `mask`, `outs`, `spot` and `inn`. Its grounder answers must match the engine's `parThrow`. With two outs the engine rates a force above a tag (`force_at` in play.blood).
+`test/assets/arcade/diamond3d/know.js` asks one question before the pitch: where's your play, which base is yours, tag or touch, do you have to run. It also asks about rules the plays themselves don't show: whose pop-up it is when two fielders call it, obstruction, throws out of play, running past first, being hit by a batted ball, running around a fielder, passing a teammate, and two runners on one base (OBR 5.06 and 5.09). It is page-side only. The engine deals the scene (`d_start`) and the questions read `mask`, `outs`, `spot` and `inn`. Its grounder answers must match the engine's `parThrow`. With two outs the engine rates a force above a tag (`force_at` in play.blood).
 
 `d_focus(lesson, press)` deals the play a player misses most in two reps out of five, or three out of five when `press` is 1. The Arcade's "toughest one" link (`fx.html?g=...&fix=1`) uses it, at the spot where he last missed that play. Steal or Stay has the same in `s_focus`. `gather` decides whose ball it is: among everybody who can get there, a pop-up goes to the man closest to it, and the pitcher last.
 
 `nine.blood` is not part of these two games: it moves the fielders and runners in the Home Run Derby's real at-bats.
+
+**Calling for the ball** (`L_CALL`, `duo_scene`, `two_men`, `judge_duo` in game.blood): a fly ball two fielders can both reach. It belongs to whoever ranks higher in `rank_of` (center, the corner outfielders, short, second, the corners, catcher, pitcher). He calls it or gives it up with `d_call`; silence, or two calls, is a drop. `Play.due` tells the other fielders whose it is.
+
+**Hit while he's stealing** (`B_MOVING`, `moving_scene` in game.blood, `Play.moving`): the runner leaves with the pitch and the batter swings. On the ground, or with two outs, he keeps going; in the air he gets back. Doing nothing keeps him running. A runner who has to tag up can't be given the next base (`fly_out`, `must_tag`).

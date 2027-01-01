@@ -70,3 +70,10 @@ subjects 9 and 124, free to use. The data was obtained from mocap.cs.cmu.edu. Th
 - From first and second he may go on the down angle, before the bounce. From third he has to wait until it's past the catcher. Answering before the ball is 40% of the way in is a guess and doesn't count.
 - His secondary lead happens by itself. The time shown is from the bounce, and it stays out of his jump record.
 - Coaches call it the dirt ball read: theoleballgame.com/baserunning-first-to-second.html, nwbca.com (Tommy Richards, 2019).
+
+## Scout the pitcher
+
+- `s_scout(1)` before `s_start` with `quick` 1: one pitcher for the whole set, with one habit (`his_habit`). He looks over once or twice before he goes home, or never looks and gives it away by how long he holds the ball. The opposite is a pickoff.
+- The first four (`WATCH`) are only to watch and don't count. They always have two or three pitches and one or two throws over. Then the page asks what the habit is, and the engine waits for `s_next`.
+- Knowing it lets the runner leave up to `FREE` seconds before the first move. On Hard and Expert he breaks the habit once, so the feet still matter.
+- Counting looks and hold times is how runners are taught to scout: peaktraining.ai/baseball/base-runner/film-study, mindandmuscle.ai/blog/parent-guides/teaching-advanced-base-running.
