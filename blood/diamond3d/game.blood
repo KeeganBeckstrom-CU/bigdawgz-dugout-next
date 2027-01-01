@@ -1333,6 +1333,8 @@ pub const B_THROW: u32 = 33
 pub const B_MOVING: u32 = 34
 /// A grounder, and the throw to first may get away. He runs through the bag and finds the ball.
 pub const B_WIDE: u32 = 37
+/// Second and third, and he is on second: third base is open only if the man on it goes.
+pub const B_TRAIL: u32 = 38
 /// What he did about a third strike that got away: never ran, ran when he was already out, or knew he was out.
 pub const R_STOOD: u32 = 37
 pub const R_NO_USE: u32 = 38
@@ -1452,12 +1454,42 @@ fn moving_scene(mut g: Game, mut r: u32, outs: u32) -> bool {
     false
 }
 
+/// A grounder with second and third. Nobody is forced, so the man on third decides for both of them.
+fn trail_scene(mut g: Game, mut r: u32, outs: u32) -> bool {
+    if g.spot != 2 { return false }
+    g.mask = 6
+    let goes = roll(mut r) < 0.5
+    let in_ = !goes && roll(mut r) < 0.6
+    set_field(mut g, outs, in_)
+    for _k in 0..70 {
+        let c = roll(mut r)
+        let whose = if goes { if c < 0.60 { SECOND } else { FIRST } } else if in_ { if c < 0.30 { SHORT } else if c < 0.70 { SECOND } else { FIRST } } else if c < 0.65 { THIRD } else { PITCHER }
+        hit_it(mut g.h, between(mut r, 23.0, 29.0) * (0.55 + 0.45 * level_of(g.level).speed), aim(g.p.men[whose].at, between(mut r, -2.5, 2.5)), between(mut r, -0.14, 0.0), 0, roll(mut r))
+        let _run = foresee(mut g, 2)
+        if g.par_caught != 0 { continue }
+        let fair = if goes { g.par_base == 3 && g.par_runs > 0 && g.par_t < 1.0 } else { g.par_base == 2 && g.par_go == 0 && g.par_runs == 0 }
+        if !fair || !clear_cut(mut g, 2) { continue }
+        if goes { return true }
+        // running anyway has to be wrong
+        g.p.dare = 2
+        let _try = foresee(mut g, 2)
+        let out_ = g.par_base == 0
+        g.p.dare = 3
+        let _later = foresee(mut g, 2)
+        let late_ = g.par_base == 0
+        g.p.dare = 0
+        let _again = foresee(mut g, 2)
+        if out_ && late_ { return true }
+    }
+    false
+}
+
 fn bases_scene(mut g: Game, mut r: u32) {
     let l = level_of(g.level)
     let b = g.spot
     let hat: [u32; 16] = if b == 0 { [22, 37, 23, 25, 24, 21, 33, 37, 21, 25, 24, 23, 33, 37, 23, 22] }
         else if b == 1 { [30, 22, 32, 34, 36, 35, 23, 33, 54, 51, 34, 24, 31, 36, 35, 53] }
-        else if b == 2 { [40, 41, 22, 43, 31, 30, 36, 44, 34, 35, 54, 40, 36, 24, 43, 41] }
+        else if b == 2 { [40, 41, 22, 43, 31, 30, 36, 44, 34, 35, 54, 38, 40, 24, 43, 38] }
         else { [50, 41, 43, 31, 52, 44, 30, 50, 36, 35, 41, 51, 40, 52, 53, 22] }
     let lesson = hat[((g.seed + g.rep * 5) % 16).to_u64()]
     if g.focus != 0 && due_now(g) { for k in 0..16 { if hat[k] == g.focus { lesson = g.focus } } }
@@ -1486,6 +1518,11 @@ fn bases_scene(mut g: Game, mut r: u32) {
     if lesson == B_WIDE {
         if wide_scene(mut g, mut r, outs) { return }
         lesson = B_RUN_OUT
+        g.lesson = lesson
+    }
+    if lesson == B_TRAIL {
+        if trail_scene(mut g, mut r, outs) { return }
+        lesson = B_BEHIND
         g.lesson = lesson
     }
     if lesson == B_MOVING {
@@ -1627,6 +1664,7 @@ fn fits(g: Game, lesson: u32) -> bool {
         if lesson == B_WIDE { return g.spot == 0 && m == 0 }
         if g.spot == 0 { return true }
         if two { return lesson == B_TWO_OUT || lesson == B_SINGLE || lesson == B_GAP }
+        if lesson == B_TRAIL { return g.spot == 2 && !a && c }
         if lesson == B_MOVING { return g.spot == 1 && !b || g.spot == 2 && !c }
         if lesson == B_TWO_OUT { return false }
         if lesson == B_INFLY { return a && b }
@@ -2532,7 +2570,7 @@ fn judge_bases(mut g: Game) {
         return verdict(mut g, R_RAN_INTO, false)
     }
     let settled = r.on == 3 && p.t > r.touch + 0.6 || p.over != 0 && p.over_t > 0.5 || r.act == H_ON && r.over <= 0.0 && p.t > r.touch + 1.4 && p.state == B_HELD && p.holder.to_u64() < LEFT && p.rel_t <= 0.0
-    if !settled { return }
+    if !settled || p.over == 0 && crowding(p) != 0 { return }
     if stood { return verdict(mut g, R_STOOD, false) }
     let got = if r.on == 3 { 4 } else { r.base }
     if got < g.par_base { return verdict(mut g, R_SHORT, false) }
