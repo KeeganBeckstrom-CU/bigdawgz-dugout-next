@@ -163,6 +163,8 @@ pub struct Game {
     pub par_deep: f32,
     /// The same, for every runner added up.
     pub par_sum: f32,
+    /// The base where the last out came, playing it ahead.
+    pub par_at: u32,
     /// In the outfield: how each throw would turn out, played ahead.
     pub vals: [f32; 5],
     /// Nobody can be thrown out: the base a coach would want it at, one ahead of the lead runner. 0 when the throw matters more.
@@ -292,6 +294,7 @@ fn set_field(mut g: Game, outs: u32, close: bool) {
     p.cut_off = 0.0
     p.loft = 0.042
     p.nerve = 0.0
+    p.hasty = 0
     p.aim_to = 0
     p.bold = 0
     p.bunt = 0
@@ -444,6 +447,11 @@ fn price(made: u32, runs: u32, along: f32, outs: u32) -> f32 {
     made.to_f32() * 2.0 - runs.to_f32() * 1.1 - along
 }
 
+/// The same for one throw to `b`. An out somewhere else was a runner being careless, not a reason to throw there.
+fn price_to(q: Play, b: u32, had: u32) -> f32 {
+    price(if q.made > had && q.call_at != b { had } else { q.made }, q.runs, far_along(q), q.outs)
+}
+
 /// Runs the whole play ahead with everybody doing his job.
 fn foresee(mut g: Game, me: u32) -> bool {
     if g.p.pickle != 0 {
@@ -478,6 +486,7 @@ fn foresee(mut g: Game, me: u32) -> bool {
     g.par_caught = q.caught
     g.par_deep = 0.0
     g.par_sum = far_along(q)
+    g.par_at = q.call_at
     for k in 0..4 { if q.run[k].on == 1 { g.par_deep = std.f32.max(g.par_deep, if q.run[k].base == 3 { 0.95 } else if q.run[k].base == 2 { 0.3 } else { 0.0 }) } }
     g.par_throw = if q.throws > 0 { q.thrown[0] } else { 0 }
     if me != NOBODY {
@@ -834,6 +843,7 @@ fn best_throw(mut g: Game) -> (f32, bool) {
     let next_: f32 = -99.0
     let best: u32 = 0
     let gets = false
+    let real = true
     g.vals = [-99.0; 5]
     for b in 2..5 {
         g.p.cut_to = b.to_u32()
@@ -841,11 +851,11 @@ fn best_throw(mut g: Game) -> (f32, bool) {
         let _run = foresee(mut g, NOBODY)
         let s = price(g.par_made, g.par_runs, g.par_sum, g.p.outs)
         g.vals[b] = s
-        if s > top { next_ = top; top = s; best = b.to_u32(); gets = g.par_made > g.par_caught } else { next_ = std.f32.max(next_, s) }
+        if s > top { next_ = top; top = s; best = b.to_u32(); gets = g.par_made > g.par_caught; real = !gets || g.par_at == best } else { next_ = std.f32.max(next_, s) }
     }
     g.p.cut_to = best
     g.p.aim_to = best
-    (top - next_, gets)
+    (if real { top - next_ } else { -1.0 }, gets)
 }
 
 /// Where it goes when nobody can be thrown out: one base ahead of the man who could still move up.
@@ -870,7 +880,7 @@ fn out_scene(mut g: Game, mut r: u32, outs: u32, lesson: u32, clear: f32) -> boo
     let at = g.p.men[me].at
     let most: [f32; 4] = [7.5, 10.5, 13.5, 16.0]
     // most throws from out here keep a runner where he is; some of them get him
-    let assist = roll(mut r) < 0.42
+    let assist = clear > 0.0 && roll(mut r) < 0.42
     let hope = g.mask != 0 && roll(mut r) < 0.65
     let least: [f32; 4] = [1.2, 0.8, 0.45, 0.2]
     for k in 0..260 {
@@ -921,6 +931,9 @@ fn out_scene(mut g: Game, mut r: u32, outs: u32, lesson: u32, clear: f32) -> boo
             g.rule = to
             return true
         }
+        if by < 0.0 { continue }
+        // nobody scores from first on a single, and the batter doesn't get to third on one
+        if lesson == O_HIT && g.p.aim_to > ahead_of(g.mask, false) && !has(g.mask, 2) { continue }
         let sure = by >= clear && (gets || k > 130)
         // second base is the answer often enough on its own
         if sure && (g.p.aim_to != 2 || !hope || k > 170) { return true }
@@ -944,7 +957,8 @@ fn out_ball(mut g: Game, mut r: u32) {
     g.lesson = lesson
     if out_scene(mut g, mut r, outs, lesson, 0.24) { return }
     g.lesson = if g.quick != 0 { O_HIT } else { O_FLY }
-    let _plain = out_scene(mut g, mut r, outs, g.lesson, -1.0)
+    // nothing with a clear answer: an everyday one, and never a ball that isn't his
+    for _try in 0..5 { if out_scene(mut g, mut r, outs, g.lesson, -1.0) { return } }
 }
 
 fn glove_scene(mut g: Game, mut r: u32) {
@@ -997,10 +1011,16 @@ fn glove_scene(mut g: Game, mut r: u32) {
         if !fits(g, lesson) { lesson = L_ROUTINE; g.lesson = lesson }
     }
     set_field(mut g, outs, close)
+    // with the infield in, their coach sends him on contact about half the time
+    let sent = lesson == L_IN && has(g.mask, 3) && g.mask != 7 && roll(mut r) < 0.5
+    if sent { g.p.bold = 3; g.p.nerve = 2.6 }
+    // and on a line drive, somebody is often too far off. A quick one always is, or there would be nothing to answer.
+    if lesson == L_LINER && outs < 2 && g.mask != 4 && (g.quick != 0 || roll(mut r) < 0.55) { g.p.hasty = if has(g.mask, 1) { 1 } else { 2 } }
     let try_: u32 = 0
     while try_ < 26 {
         // no luck with that one: an ordinary ground ball instead
         if try_ == 16 { lesson = L_ROUTINE; g.lesson = lesson }
+        if try_ == 16 || sent && try_ == 12 { sent = false; g.p.bold = 0; g.p.nerve = 0.0; g.p.hasty = 0 }
         let k = try_.to_f32()
         try_ += 1
         let at = g.p.men[me].at
@@ -1029,7 +1049,7 @@ fn glove_scene(mut g: Game, mut r: u32) {
         if std.f32.abs(az) > 0.77 { continue }
         let mine = foresee(mut g, NOBODY)
         if lesson == L_COVER { if !mine && g.par_made > 0 && g.my_job >= 1 && g.my_job <= 4 && g.par_throw == g.my_job { break } }
-        else if mine && g.par_made > 0 { break }
+        else if mine && g.par_made > (if g.p.hasty != 0 { 1 } else { 0 }) && (!sent || g.par_throw == 4) { break }
     }
 }
 
@@ -1738,7 +1758,8 @@ fn weigh(mut g: Game) {
     if me >= LEFT { ahead(mut g) }
     // on a steal he always throws: it was dealt because a good one gets him
     if g.p.steal != 0 && me == CATCHER && g.par_throw != 0 { let b = g.par_throw.to_u64(); for k in 1..5 { if k != b { g.worths[k] = std.f32.min(g.worths[k], g.worths[b] * 0.8) } }; g.worths[b] = std.f32.max(g.worths[b], 0.4) }
-    if g.threw == 0 { g.best = best_of(g.worths) } else { g.best2 = best_of(g.worths) }
+    // an outfielder's best throw is already picked
+    if g.threw != 0 { g.best2 = best_of(g.worths) } else if me < LEFT { g.best = best_of(g.worths) }
     if g.want != 0 && !calls_it(g) {
         let w = g.want
         g.want = 0
@@ -1762,11 +1783,13 @@ fn ahead(mut g: Game) {
             play_tick(mut q, g.h)
             if q.over != 0 { break }
         }
-        g.vals[b] = price(q.made, q.runs, far_along(q), q.outs)
+        g.vals[b] = price_to(q, b.to_u32(), g.p.made)
         low = std.f32.min(low, g.vals[b])
         // when it makes no difference, where the cutoff man is
         if g.vals[b] > top + (if b.to_u32() == to { -0.02 } else { 0.02 }) { top = g.vals[b]; if g.threw == 0 { g.best = b.to_u32() } }
     }
+    // the everyday throw is the one they teach, even when another would have done
+    if g.rule != 0 && g.threw == 0 && g.vals[g.rule.to_u64()] > top - 0.16 { g.best = g.rule }
     for b in 2..5 { g.worths[b] = g.vals[b] - low + 0.3 }
     g.worths[1] = 0.0
 }
@@ -2020,6 +2043,7 @@ fn judge_glove(mut g: Game) {
     if g.quick != 0 {
         if g.p.state == B_HELD && g.p.holder == g.spot && g.had == 0 { g.had = 1; weigh(mut g) }
         if g.threw != 0 { return verdict(mut g, if fine_choice(g, g.threw) { F_OUT } else { F_WRONG }, fine_choice(g, g.threw)) }
+        if g.had != 0 && g.best == 0 && p.t > p.held_t + 0.9 { return verdict(mut g, F_HELD, true) }
         if g.had != 0 && p.t > p.held_t + (if g.level == 0 { 2.2 } else if g.level == 1 { 1.6 } else { 1.2 }) { return verdict(mut g, F_NOTHROW, false) }
         if p.over != 0 && p.over_t > 0.5 { verdict(mut g, F_NOTHROW, false) }
         return
@@ -2040,7 +2064,7 @@ fn judge_glove(mut g: Game) {
         return verdict(mut g, if made >= 1 { if g.par_made >= 2 && g.threw == 0 { F_NOTHROW } else { F_COVERED } } else { F_NOCOVER }, made >= 1 && !(g.par_made >= 2 && g.threw == 0))
     }
     if g.missed != 0 && g.had == 0 { return verdict(mut g, F_THROUGH, false) }
-    if g.hop == HOP_AIR && g.had == 1 { return verdict(mut g, if made >= 2 { F_TWO } else { F_CAUGHT }, made >= 1) }
+    if g.hop == HOP_AIR && g.had == 1 { return verdict(mut g, if made >= 2 { F_TWO } else { F_CAUGHT }, made >= 2 || made >= 1 && (g.par_made < 2 || g.level < 2)) }
     if g.par_caught != 0 && g.had != 1 { return verdict(mut g, F_DROPPED, false) }
     if g.had == 0 { return verdict(mut g, if g.bobbled != 0 { F_BOBBLE } else { F_THROUGH }, false) }
     if g.threw == 0 && g.p.rel_base == 0 { return if g.best == 0 && g.bobbled == 0 { verdict(mut g, F_HELD, true) } else { verdict(mut g, if g.bobbled != 0 { F_BOBBLE } else { F_NOTHROW }, false) } }

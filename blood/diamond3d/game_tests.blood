@@ -7,13 +7,13 @@ fn blank() -> Game {
         reach_n: 0.0, want: 0, threw: 0, threw_t: 0.0, best: 0, worths: [0.0; 5], spare: [0.0; 5], threw2: 0, best2: 0, hop: 0, how: 0, off: 0.0, had: 0, bobbled: 0, 
         missed: 0, my_job: 0, there_t: 0.0, moved_t: 0.0, spot_x: 0.0, spot_z: 0.0, spot_on: 0, go_t: 0.0, first_act: 0, early: 0, slid_from: 0.0, coach: 0, sign_t: 0.0, 
         why: 0, ok: 0, answer: 0, called_t: 0.0, auto: 0, streak: 0, best_streak: 0, sum_t: 0.0, sum_n: 0, their_spd: 0.0, their_arm: 0.0, eye: V3 { x: 0.0, y: 0.0, 
-        z: 0.0 }, look: V3 { x: 0.0, y: 0.0, z: 0.0 }, fov: 0.0, cut: 0, hand_x: 0.0, show: 0, focus: 0, cut_best: 0, par_deep: 0.0, par_sum: 0.0, vals: [0.0; 5], rule: 0, mid: V3 { x: 0.0, y: 0.0, z: 0.0 }, tilt: 0.0, lift: 0.0, flow: 0, frame: 0, f_mask: 0, f_outs: 0, f_spot: 0, f_runs: 0, f_total: 0, f_clean: 0, n_mask: 0, n_outs: 0, n_spot: 0, n_runs: 0, n_end: 0, f_last: 0, h: Hit { first: 0.0, stop: 0.0, speed: 0.0, up: 0.0, az: 0.0, bad_at: 0.0, 
+        z: 0.0 }, look: V3 { x: 0.0, y: 0.0, z: 0.0 }, fov: 0.0, cut: 0, hand_x: 0.0, show: 0, focus: 0, cut_best: 0, par_deep: 0.0, par_sum: 0.0, par_at: 0, vals: [0.0; 5], rule: 0, mid: V3 { x: 0.0, y: 0.0, z: 0.0 }, tilt: 0.0, lift: 0.0, flow: 0, frame: 0, f_mask: 0, f_outs: 0, f_spot: 0, f_runs: 0, f_total: 0, f_clean: 0, n_mask: 0, n_outs: 0, n_spot: 0, n_runs: 0, n_end: 0, f_last: 0, h: Hit { first: 0.0, stop: 0.0, speed: 0.0, up: 0.0, az: 0.0, bad_at: 0.0, 
         path: [V3 { x: 0.0, y: 0.0, z: 0.0 }; 600] }, p: Play { t: 0.0, outs: 0, made: 0, runs: 0, third: 0, infield_in: 0, run: [Runner { on: 0, start: 0, base: 0, 
         goal: 0, act: 0, slid: 0, must_tag: 0, how: 0, s: 0.0, v: 0.0, lead: 0.0, act_t: 0.0, touch: 0.0, over: 0.0, top: 0.0, react: 0.0, out_t: 0.0, slide_from: 0.0, 
         slide_v: 0.0, margin: 0.0 }; 4], job: [0; 9], me_man: 0, mind: 0, me_run: 0, state: 0, ball: V3 { x: 0.0, y: 0.0, z: 0.0 }, holder: 0, held_t: 0.0, chaser: 0, 
         chase_t: 0.0, chase_p: V3 { x: 0.0, y: 0.0, z: 0.0 }, chase_air: 0, caught: 0, posed: 0, rel_t: 0.0, rel_base: 0, rel_to: 0, rel_v: 0.0, ta: V3 { x: 0.0, 
         y: 0.0, z: 0.0 }, tb: V3 { x: 0.0, y: 0.0, z: 0.0 }, t0: 0.0, t1: 0.0, to_base: 0, boot: 0, infly: 0, k3: 0, wild: 0, away: 0, arm: 0.0, think: 0.0, transfer: 0.0, over: 0, over_t: 0.0, thrown: [0; 4], 
-        throws: 0, cut_to: 0, relay: 0, cut_man: 0, cut_plan: 0, cut_done: 0, cut_off: 0.0, loft: 0.0, trail: 0, trail_i: 0, high: 0, nerve: 0.0, aim_to: 0, bold: 0, call_who: 0, call_at: 0, bunt: 0, steal: 0, jump: 0.0, cut_far: 0.0, cut_t: 0.0, pickle: 0, pk_men: [0; 2], pk_early: 0.0, pk_dir: 0.0, pk_seen: 0.0, pk_gap: 0.0, pk_right: 0.0, pk_drop: 0.0, pk_luck: 0, events: 0, log: [0; 8], quiet: 0, men: [Man { on: 0, lefty: 0, at: V3 { x: 0.0, y: 0.0, z: 0.0 }, yaw: 0.0, yaw_to: 0.0, spin: 0.0, big: 0.0, 
+        throws: 0, cut_to: 0, relay: 0, cut_man: 0, cut_plan: 0, cut_done: 0, cut_off: 0.0, loft: 0.0, trail: 0, trail_i: 0, high: 0, nerve: 0.0, aim_to: 0, bold: 0, hasty: 0, call_who: 0, call_at: 0, bunt: 0, steal: 0, jump: 0.0, cut_far: 0.0, cut_t: 0.0, pickle: 0, pk_men: [0; 2], pk_early: 0.0, pk_dir: 0.0, pk_seen: 0.0, pk_gap: 0.0, pk_right: 0.0, pk_drop: 0.0, pk_luck: 0, events: 0, log: [0; 8], quiet: 0, men: [Man { on: 0, lefty: 0, at: V3 { x: 0.0, y: 0.0, z: 0.0 }, yaw: 0.0, yaw_to: 0.0, spin: 0.0, big: 0.0, 
         now: 0.0, was: 0.0, fade: 0.0, fade_time: 0.0, rate: 0.0, stop: 0.0, to: V3 { x: 0.0, y: 0.0, z: 0.0 }, pace: 0.0, wait: 0.0, then: 0.0, then_yaw: 0.0, 
         head: 0.0, head_to: 0.0, hand: V3 { x: 0.0, y: 0.0, z: 0.0 }, glove: V3 { x: 0.0, y: 0.0, z: 0.0 }, eyes: V3 { x: 0.0, y: 0.0, z: 0.0 } }; 15] } }
 }
@@ -717,4 +717,79 @@ test "on a throw home, the runner behind goes when it's over the cutoff man and 
         let (_n2, good2, high2, _b) = on_the_throw(spot.to_u32(), 1, 2)
         assert good2 <= high2 + 1
     }
+}
+
+test "with two outs a grounder goes where the out is a force, not a tag" {
+    let n: u32 = 0
+    for s in 0..6 {
+        if s == CATCHER { continue }
+        let g = blank()
+        g.their_spd = 60.0
+        g.their_arm = 60.0
+        g.focus = L_LAST
+        start(mut g, GLOVE, 1, s.to_u32(), 24, 0, 300 + s.to_u32())
+        for _r in 0..24 {
+            if g.lesson == L_LAST && g.par_throw != 0 {
+                n += 1
+                let b = g.par_throw
+                assert(b == 1 || b == 2 && has(g.mask, 1) || b == 3 && has(g.mask, 1) && has(g.mask, 2) || b == 4 && g.mask == 7)
+            }
+            g.phase = CALL
+            next(mut g)
+        }
+    }
+    assert(n >= 30)
+}
+
+test "the outfield throw they teach is the one that counts" {
+    let taught: u32 = 0
+    for s in LEFT..9 {
+        for q in 0..26 {
+            let g = blank()
+            g.their_spd = 60.0
+            g.their_arm = 60.0
+            start(mut g, GLOVE, 1, s.to_u32(), 1, 1, q.to_u32() * 37 + 5)
+            for _i in 0..1500 { step(mut g, 1.0 / 60.0); if g.had != 0 { break } }
+            assert g.had != 0
+            assert g.best != 0
+            if g.rule != 0 { taught += 1; assert g.best == g.rule }
+            if g.lesson == O_HIT && g.mask == 0 { assert g.best == 2 }
+            if g.lesson == O_HIT && g.mask == 1 { assert g.best != 4 }
+        }
+    }
+    assert(taught >= 20)
+}
+
+test "with the infield in he goes home sometimes and holds sometimes" {
+    let home_: u32 = 0
+    let first_: u32 = 0
+    for s in 2..6 {
+        for q in 0..40 {
+            let g = blank()
+            g.their_spd = 60.0
+            g.their_arm = 60.0
+            start(mut g, GLOVE, 1, s.to_u32(), 1, (q % 2).to_u32(), q.to_u32() * 37 + 9)
+            if g.lesson != L_IN { continue }
+            if g.par_throw == 4 { home_ += 1 } else { first_ += 1 }
+        }
+    }
+    assert home_ >= 5
+    assert first_ >= 5
+}
+
+test "a quick line drive always has somebody to double off" {
+    let n: u32 = 0
+    for s in 2..6 {
+        for q in 0..60 {
+            let g = blank()
+            g.their_spd = 60.0
+            g.their_arm = 60.0
+            start(mut g, GLOVE, 1, s.to_u32(), 1, 1, q.to_u32() * 37 + 9)
+            if g.lesson != L_LINER { continue }
+            for _i in 0..900 { step(mut g, 1.0 / 60.0); if g.had != 0 { break } }
+            n += 1
+            assert g.best == (if has(g.mask, 1) { 1 } else { 2 })
+        }
+    }
+    assert n >= 4
 }

@@ -186,6 +186,8 @@ pub struct Play {
     pub nerve: f32,
     /// The one runner he is sending. 0 for all of them.
     pub bold: u32,
+    /// A runner who takes off on a line drive before he knows it's through. 0 for nobody.
+    pub hasty: u32,
     /// Where the outfielder throws it. 0 for the base his cutoff man lines up.
     pub aim_to: u32,
     pub call_at: u32,
@@ -683,10 +685,15 @@ pub fn plays(p: Play, man: u64, ready: f32, mut out: [f32; 5]) {
             let r = p.run[i]
             if r.on != 1 { continue }
             let m: f32 = -9.0
-            if forced(p, i) && r.base + 1 == b.to_u32() { m = p.t + run_time(r, b.to_u32()) - ball }
+            // it was caught, so the only base that matters is the one he left
+            if r.must_tag != 0 { if r.base == b.to_u32() { 
+                // one who took off early is still going the wrong way for a moment
+                let wrong = if p.hasty == i.to_u32() && i != 0 && r.act == H_GO { std.f32.max(0.0, p.held_t + 0.32 - p.t) } else { 0.0 }
+                m = p.t + back_time(r) + wrong * (1.0 + r.v / 4.9) - ball
+            } }
+            else if forced(p, i) && r.base + 1 == b.to_u32() { m = p.t + run_time(r, b.to_u32()) - ball }
             else if (r.act == H_GO || r.act == H_SLIDE) && r.base + 1 == b.to_u32() { m = p.t + run_time(r, b.to_u32()) - ball - TAG }
             else if r.act == H_GO && r.goal >= b.to_u32() && r.base < b.to_u32() { m = std.f32.min(0.6, p.t + run_time(r, b.to_u32()) - ball - TAG) }
-            else if r.must_tag != 0 && r.base == b.to_u32() { m = p.t + back_time(r) - ball }
             else if (r.act == H_BACK || r.act == H_HOLD || r.act == H_HALF) && r.base == b.to_u32() && r.s - r.base.to_f32() * PATH > 5.0 { m = p.t + back_time(r) + 0.15 - ball - TAG }
             out[b] = std.f32.max(out[b], m)
         }
@@ -695,7 +702,13 @@ pub fn plays(p: Play, man: u64, ready: f32, mut out: [f32; 5]) {
 
 pub fn chance(m: f32) -> f32 { clamp((m + 0.06) / 0.30, 0.0, 1.0) }
 
-/// What each throw is worth. Two outs: the surest out. Before that: stop the run, turn two, get the lead runner, then the sure one.
+/// Whether somebody has to run to `b`, so touching the base is enough.
+fn force_at(p: Play, b: u32) -> bool {
+    for i in 0..4 { if p.run[i].on == 1 && p.run[i].base + 1 == b && forced(p, i) { return true } }
+    false
+}
+
+/// What each throw is worth. Two outs: the surest out, and a base to touch is surer than a runner to tag. Before that: stop the run, turn two, get the lead runner, then the sure one.
 pub fn worth(p: Play, man: u64, ready: f32, mut out: [f32; 5]) {
     let m: [f32; 5] = [0.0; 5]
     plays(p, man, ready, mut m)
@@ -707,7 +720,7 @@ pub fn worth(p: Play, man: u64, ready: f32, mut out: [f32; 5]) {
         let c = chance(if p.bunt != 0 && (b == 2 || b == 3) { m[b] - 0.40 } else { m[b] })
         let far = gap(p.men[man].at, bag(b.to_u32()))
         if two {
-            out[b] = c * (3.0 - far * 0.008)
+            out[b] = c * (3.0 - far * 0.008) * (if force_at(p, b.to_u32()) { 1.0 } else { 0.76 })
             continue
         }
         // playing back means trading a run for an out, unless he is out by a mile
@@ -1146,6 +1159,11 @@ pub fn run_smart(mut p: Play, h: Hit, i: u64) {
     if i == 0 && r.act == H_HOLD {
         if p.t > 0.26 && p.k3 != 2 { set_act(mut p, 0, H_GO, 1) }
         return
+    }
+    if i != 0 && p.hasty == i.to_u32() && p.throws == 0 {
+        // off with the crack of the bat, and a beat before he sees it was caught
+        if p.caught == 0 && p.state == B_BAT { if p.t > 0.12 { set_act(mut p, i, H_GO, r.start + 1) }; return }
+        if p.caught != 0 && p.t < p.held_t + 0.32 { return }
     }
     if p.t < r.react { return }
     let two = p.outs + p.made >= 2
