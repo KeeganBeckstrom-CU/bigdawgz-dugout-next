@@ -132,3 +132,4 @@ body.d3on{overflow:hidden}
 .d3h.eye .d3pips,.d3h.eye .d3aim{display:none}
 .d3spot.mark{left:-13px;top:-13px;width:26px;height:26px;border-radius:50%;border:3px solid #fff;background:#ff8a70;box-shadow:0 0 0 3px rgba(14,11,32,.7);transition:none}.d3spot.mark.y{background:#5dff9b}
 .d3pl .k{display:inline-block;width:14px;height:14px;margin-right:9px;border-radius:50%;border:2.5px solid #cdc7e2;background:#1b1730}.d3pl .k.sw{background:var(--ac);border-color:var(--ac)}.d3box .d3pl{margin-bottom:12px}
+.d3go.tdn{display:flex;align-items:center;justify-content:center;text-decoration:none}.d3m .d3box .tdn~.d3go,.d3m .d3box .tdn~.d3go *{color:#fff!important}.d3m .d3box .tdn~.d3go{background:rgba(255,255,255,.14)}

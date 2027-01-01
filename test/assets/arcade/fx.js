@@ -132,7 +132,7 @@
   function learn(s) { if (G.lessons.indexOf(s) < 0) G.lessons.push(s); }
   function stop(keep) { delete document.documentElement.dataset.game; if (!G) return; G.timers.forEach(clearTimeout); G.timers = []; if (G.raf) cancelAnimationFrame(G.raf); G.tok = Math.random(); if (!keep) G = null; }
   function start(lv) {
-    stop();
+    stop(); if (window.BPToday && BPToday.level) BPToday.level(key, lv);
     G = { lv: lv, timers: [], tok: Math.random(), over: false, lessons: [] }; document.documentElement.dataset.game = key; // auto-update.js waits for this
     if (EX[key]) return EX[key].run(API, lv);
     ({ derby: derby, bases: bases, glove: glove, ace: ace, corn: corn })[key](lv);
@@ -749,4 +749,5 @@
   if (!GAMES[key]) { location.replace('./'); return; }
   document.title = GAMES[key].name + ' · Arcade';
   levels();
+  var dy = EX[key] && window.BPToday && BPToday.day && BPToday.day(key, true); if (dy) start(dy.lv); // today's practice goes straight in
 })();
