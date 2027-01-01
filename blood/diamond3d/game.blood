@@ -54,6 +54,9 @@ pub const F_JUMPED: u32 = 63
 pub const F_WASTED: u32 = 64
 pub const F_BALKED: u32 = 65
 pub const F_STALLED: u32 = 66
+/// Throwing to second with nobody there, and pitching with the shortstop out of his spot.
+pub const F_EMPTY: u32 = 73
+pub const F_HOLE: u32 = 74
 pub const F_PAST: u32 = 57
 pub const F_TOOK: u32 = 58
 pub const F_DOWN: u32 = 59
@@ -237,6 +240,9 @@ pub struct Game {
     pub broke: u32,
     /// Holding a runner: 1 a short lead, 2 too far off, 3 still walking when the pitcher comes set.
     pub keep: u32,
+    /// A man on second: when the shortstop breaks for the bag, and whether he threw with nobody there.
+    pub sneak: f32,
+    pub empty: u32,
     /// What he did about it: 1 pitched, 2 threw over, 3 pitched before he came to a stop.
     pub kept: u32,
     pub kept_t: f32,
@@ -500,6 +506,8 @@ pub fn begin(mut g: Game) {
     g.blocked = 0
     g.broke = 0
     g.keep = 0
+    g.sneak = 0.0
+    g.empty = 0
     g.kept = 0
     g.kept_t = 0.0
     g.far_off = 0.0
@@ -892,30 +900,56 @@ fn block_tick(mut g: Game, dt: f32) {
 const STOPPED: f32 = 1.0
 
 fn hold_scene(mut g: Game, mut r: u32, outs: u32) {
-    g.mask = 1
+    g.mask = if roll(mut r) < 0.45 { 2 } else { 1 }
+    let on2 = g.mask == 2
+    let b = g.mask.to_u64()
     set_field(mut g, if roll(mut r) < 0.3 { 2 } else { outs }, false)
     let u = roll(mut r)
     g.keep = if u < 0.36 { 1 } else if u < 0.70 { 2 } else { 3 }
-    g.far_off = if g.keep == 2 { between(mut r, 4.6, 5.5) } else { between(mut r, 2.6, 3.3) }
+    // he can go farther off second: nobody is standing on the bag
+    g.far_off = (if g.keep == 2 { between(mut r, 4.6, 5.5) } else { between(mut r, 2.6, 3.3) }) + (if on2 { 0.9 } else { 0.0 })
+    g.sneak = if on2 && g.keep == 2 { between(mut r, 1.8, 3.0) } else { 0.0 }
     g.halts = between(mut r, 2.2, 3.2)
-    let at = add(bag(1), v3(-0.45, 0.0, 0.30))
-    g.p.men[FIRST].at = at
-    g.p.men[FIRST].now = F_HOLD.to_f32()
-    g.p.men[FIRST].was = F_HOLD.to_f32()
-    g.p.men[FIRST].stop = F_HOLD.to_f32()
-    g.p.men[FIRST].yaw = facing(at, v3(0.0, 0.0, RUBBER))
-    g.p.men[FIRST].yaw_to = g.p.men[FIRST].yaw
+    if on2 {
+        // the shortstop plays a few steps behind him
+        let at = SHADE
+        g.p.men[SHORT].at = at
+        g.p.men[SHORT].yaw = facing(at, v3(0.0, 0.0, 0.0))
+        g.p.men[SHORT].yaw_to = g.p.men[SHORT].yaw
+    } else {
+        let at = add(bag(1), v3(-0.45, 0.0, 0.30))
+        g.p.men[FIRST].at = at
+        g.p.men[FIRST].now = F_HOLD.to_f32()
+        g.p.men[FIRST].was = F_HOLD.to_f32()
+        g.p.men[FIRST].stop = F_HOLD.to_f32()
+        g.p.men[FIRST].yaw = facing(at, v3(0.0, 0.0, RUBBER))
+        g.p.men[FIRST].yaw_to = g.p.men[FIRST].yaw
+    }
     g.p.men[PITCHER].now = P_SIGN.to_f32()
     g.p.men[PITCHER].stop = P_SIGN.to_f32()
-    g.p.run[1].s = PATH + 1.3
-    g.p.men[HITTER + 1].at = on_line(g.p.run[1])
+    g.p.run[b].s = b.to_f32() * PATH + 1.3
+    g.p.men[HITTER + b].at = on_line(g.p.run[b])
     hit_it(mut g.h, 5.0, 0.0, -0.3, 0, 0.5)
 }
 
-/// How far off first he is, `t` seconds in.
+/// Where the shortstop plays with a man on second, and where he takes the throw.
+const SHADE: V3 = V3 { x: -6.6, y: 0.0, z: -31.6 }
+const AT_SECOND: V3 = V3 { x: -0.45, y: 0.0, z: -30.3 }
+/// How long he stays at the bag before he goes back.
+const LINGERS: f32 = 1.9
+
+/// The man who takes the throw.
+pub fn taker_(g: Game) -> u64 { if g.mask == 2 { SHORT } else { FIRST } }
+
+/// Whether the shortstop is on his way to the bag, or there.
+pub fn sneaking(g: Game) -> bool { g.lesson == L_HOLD && g.sneak > 0.0 && g.t > g.sneak && g.t < g.sneak + LINGERS }
+
+/// How far off the base he is, `t` seconds in.
 fn off_by(g: Game, t: f32) -> f32 {
     if g.keep == 3 { return mix_f(1.3, g.far_off, clamp((t - 0.5) / (g.halts - 0.5), 0.0, 1.0)) }
-    mix_f(1.3, g.far_off, ease(0.1, 1.2, t))
+    let off_ = mix_f(1.3, g.far_off, ease(0.1, 1.2, t))
+    // he sees the shortstop behind him and comes back a few steps
+    if g.sneak > 0.0 { mix_f(off_, 3.2, ease(g.sneak + 0.9, g.sneak + 1.7, t)) } else { off_ }
 }
 
 fn mix_f(a: f32, b: f32, k: f32) -> f32 { a + (b - a) * k }
@@ -925,7 +959,7 @@ pub fn walking(g: Game) -> bool { g.lesson == L_HOLD && g.keep == 3 && g.t < g.h
 
 pub fn can_hold(g: Game) -> bool { g.lesson == L_HOLD && g.phase == WIND && g.kept == 0 && g.t > (if g.level < 2 { STOPPED } else { 0.3 }) }
 
-/// 1 pitches, 2 throws over to first.
+/// 1 pitches, 2 throws over.
 pub fn hold_it(mut g: Game, what: u32) {
     if !can_hold(g) || what < 1 || what > 2 { return }
     let was_walking = walking(g)
@@ -937,33 +971,44 @@ pub fn hold_it(mut g: Game, what: u32) {
     if g.kept == 1 {
         play(mut g.p.men[PITCHER], M_HOME.to_f32(), (M_HOME + M_HOME_N - 1).to_f32(), 30.0, 0.08)
         // off with his first move
-        g.back_at = if g.keep == 2 || was_walking { 1.0 } else { 0.0 }
+        g.back_at = if (g.keep == 2 && (g.sneak == 0.0 || g.t < g.sneak)) || was_walking { 1.0 } else { 0.0 }
         return
     }
-    if lefty { play(mut g.p.men[PITCHER], M_SNAP.to_f32(), (M_SNAP + M_SNAP_N - 1).to_f32(), 30.0, 0.06) }
+    if g.mask == 2 { play(mut g.p.men[PITCHER], M_SPIN.to_f32(), (M_SPIN + M_SPIN_N - 1).to_f32(), 30.0, 0.06) }
+    else if lefty { play(mut g.p.men[PITCHER], M_SNAP.to_f32(), (M_SNAP + M_SNAP_N - 1).to_f32(), 30.0, 0.06) }
     else { play(mut g.p.men[PITCHER], M_JUMP.to_f32(), (M_JUMP + M_JUMP_N - 1).to_f32(), 30.0, 0.06) }
-    strike(mut g.p.men[FIRST], F_CATCH.to_f32(), 0.3)
+    if g.mask == 1 { strike(mut g.p.men[FIRST], F_CATCH.to_f32(), 0.3) }
     let lead = off_by(g, g.t)
     let sees = if was_walking { 0.48 } else { 0.34 }
-    g.tag_at = g.t + over_rel(g) + gap(g.p.men[PITCHER].at, bag(1)) / 25.0
+    g.tag_at = g.t + over_rel(g) + gap(g.p.men[PITCHER].at, bag(g.mask)) / 25.0
+    g.empty = if g.mask == 2 && !sneaking(g) { 1 } else { 0 }
     g.back_at = g.t + sees + 0.25 + std.f32.max(0.0, lead - 2.0) / 4.6
 }
 
-fn over_rel(g: Game) -> f32 { if g.p.men[PITCHER].lefty != 0 { M_SNAP_REL } else { M_JUMP_REL } }
+fn over_rel(g: Game) -> f32 { if g.mask == 2 { M_SPIN_REL } else if g.p.men[PITCHER].lefty != 0 { M_SNAP_REL } else { M_JUMP_REL } }
 
 fn hold_tick(mut g: Game, dt: f32) {
     let was = g.t - dt
     if was < 0.15 && g.t >= 0.15 { strike(mut g.p.men[PITCHER], P_SET.to_f32(), STOPPED - 0.25) }
     let lag = if g.show == 1 { 0.45 } else { g.auto.to_f32() / 1000.0 }
-    if (g.show == 1 || g.auto != 0) && g.kept == 0 && g.t > lag + (if g.keep == 3 { g.halts } else { 1.2 }) { hold_it(mut g, if g.keep == 2 { 2 } else { 1 }) }
-    let him = HITTER + 1
+    if (g.show == 1 || g.auto != 0) && g.kept == 0 && g.t > lag + (if g.keep == 3 { g.halts } else if g.sneak > 0.0 { g.sneak } else { 1.2 }) { hold_it(mut g, if g.keep == 2 { 2 } else { 1 }) }
+    let b = g.mask.to_u64()
+    let him = HITTER + b
+    let man = taker_(g)
+    if g.sneak > 0.0 {
+        let in_ = g.sneak
+        let out_ = g.sneak + LINGERS
+        // once the throw is on its way he stays
+        if was < in_ && g.t >= in_ && g.kept == 0 { send_after(mut g.p.men[SHORT], AT_SECOND, 6.4, F_CATCH, facing(AT_SECOND, v3(0.0, 0.0, RUBBER)), 0.0) }
+        if was < out_ && g.t >= out_ && g.kept == 0 { send_after(mut g.p.men[SHORT], SHADE, 4.6, F_READY, facing(SHADE, v3(0.0, 0.0, 0.0)), 0.0) }
+    }
     let catcher_ = g.p.men[CATCHER].glove
     g.p.state = B_HELD
     g.p.ball = if g.t < 0.5 { g.p.men[PITCHER].glove } else { mix(g.p.men[PITCHER].glove, g.p.men[PITCHER].hand, 0.5) }
     let done: f32 = -1.0
     if g.kept == 0 {
-        g.p.run[1].s = PATH + off_by(g, g.t)
-        g.p.men[him].at = on_line(g.p.run[1])
+        g.p.run[b].s = b.to_f32() * PATH + off_by(g, g.t)
+        g.p.men[him].at = on_line(g.p.run[b])
         if g.t > STOPPED + (if g.level == 0 { 7.5 } else { 6.0 }) && g.phase == WIND { return verdict(mut g, F_STALLED, false) }
     } else if g.kept == 3 {
         done = g.kept_t + 0.7
@@ -980,9 +1025,10 @@ fn hold_tick(mut g: Game, dt: f32) {
             g.p.ball.y += 0.5 * k * (1.0 - k)
         }
         if g.back_at > 0.0 {
-            if g.p.run[1].s < 2.0 * PATH - 0.5 { g.p.run[1].lead = off_by(g, g.kept_t); if g.t > g.kept_t + 0.14 { dash(mut g, 1, g.t - g.kept_t - 0.14, dt) } }
+            if g.p.run[b].s < (b.to_f32() + 1.0) * PATH - 0.5 { g.p.run[b].lead = off_by(g, g.kept_t); if g.t > g.kept_t + 0.14 { dash(mut g, b, g.t - g.kept_t - 0.14, dt) } }
             if was < g.kept_t + 0.14 && g.t >= g.kept_t + 0.14 { tell(mut g.p, E_STEAL) }
-        } else if g.t > rel { creep(mut g, 1, off_by(g, g.kept_t) + 1.5, dt) }
+        } else if g.t > rel { creep(mut g, b, off_by(g, g.kept_t) + 1.5, dt) }
+        // nobody is at short if the ball goes there
         done = there + (if g.back_at > 0.0 { 0.9 } else { 0.6 })
     } else {
         let rel = g.kept_t + over_rel(g)
@@ -991,16 +1037,32 @@ fn hold_tick(mut g: Game, dt: f32) {
         else {
             let k = clamp((g.t - rel) / (g.tag_at - rel), 0.0, 1.0)
             if k < 1.0 { g.p.state = B_AIR }
-            if was < g.tag_at && g.t >= g.tag_at { tell(mut g.p, E_GLOVE); play(mut g.p.men[FIRST], F_TAG.to_f32(), (F_TAG + F_TAG_N - 1).to_f32(), 60.0, 0.10) }
-            g.p.ball = if k < 1.0 { mix(g.p.men[PITCHER].hand, g.p.men[FIRST].glove, k) } else { g.p.men[FIRST].glove }
+            if g.empty == 0 && was < g.tag_at && g.t >= g.tag_at { tell(mut g.p, E_GLOVE); play(mut g.p.men[man], F_TAG.to_f32(), (F_TAG + F_TAG_N - 1).to_f32(), 60.0, 0.10) }
+            if g.empty != 0 {
+                // over the bag and on into center field
+                let past_ = std.f32.max(0.0, g.t - g.tag_at)
+                g.p.state = B_AIR
+                g.p.ball = mix(g.p.men[PITCHER].hand, add(bag(2), v3(0.0, 1.1, 0.0)), k)
+                g.p.ball.z -= past_ * 15.0
+                g.p.ball.y = std.f32.max(0.06, g.p.ball.y - past_ * 2.0)
+            } else { g.p.ball = if k < 1.0 { mix(g.p.men[PITCHER].hand, g.p.men[man].glove, k) } else { g.p.men[man].glove } }
             g.p.ball.y += 0.5 * k * (1.0 - k)
+        }
+        if g.empty != 0 {
+            // he sees it get away and goes
+            if was < g.tag_at && g.t >= g.tag_at { tell(mut g.p, E_STEAL) }
+            if g.t > g.tag_at + 0.1 && g.p.run[b].s < (b.to_f32() + 1.0) * PATH - 0.5 { g.p.run[b].lead = off_by(g, g.kept_t); dash(mut g, b, g.t - g.tag_at - 0.1, dt) }
+            for i in 0..MEN { move_man(mut g.p.men[i], dt) }
+            g.p.t = g.t
+            if g.phase == WIND && g.t > g.tag_at + 1.3 { if g.show == 1 { return shown(mut g) }; verdict(mut g, F_EMPTY, false) }
+            return
         }
         // back to the bag, head first
         let lead = off_by(g, g.kept_t)
         let goes = g.back_at - 0.25 - std.f32.max(0.0, lead - 2.0) / 4.6
-        if was < goes && g.t >= goes { turn_to(mut g.p.men[him], facing(g.p.men[him].at, bag(1)), 16.0); play(mut g.p.men[him], R_DIVE.to_f32(), (R_DIVE + R_DIVE_N - 1).to_f32(), R_DIVE_N.to_f32() / (g.back_at - goes + 0.1), 0.10) }
-        g.p.run[1].s = PATH + mix_f(lead, 1.0, clamp((g.t - goes) / (g.back_at - goes), 0.0, 1.0))
-        g.p.men[him].at = on_line(g.p.run[1])
+        if was < goes && g.t >= goes { turn_to(mut g.p.men[him], facing(g.p.men[him].at, bag(g.mask)), 16.0); play(mut g.p.men[him], R_DIVE.to_f32(), (R_DIVE + R_DIVE_N - 1).to_f32(), R_DIVE_N.to_f32() / (g.back_at - goes + 0.1), 0.10) }
+        g.p.run[b].s = b.to_f32() * PATH + mix_f(lead, 1.0, clamp((g.t - goes) / (g.back_at - goes), 0.0, 1.0))
+        g.p.men[him].at = on_line(g.p.run[b])
         done = std.f32.max(g.tag_at, g.back_at) + 0.65
     }
     for i in 0..MEN { move_man(mut g.p.men[i], dt) }
@@ -1008,8 +1070,8 @@ fn hold_tick(mut g: Game, dt: f32) {
     if g.phase == WIND && done > 0.0 && g.t > done {
         if g.show == 1 { return shown(mut g) }
         let out_ = g.back_at > g.tag_at + 0.10
-        let why = if g.kept == 3 { F_BALKED } else if g.kept == 1 { if g.back_at > 0.0 { F_JUMPED } else { F_ON_TIME } } else if out_ { F_PICKED } else if g.keep == 2 || g.keep == 3 && g.kept_t < g.halts { F_CHASED } else { F_WASTED }
-        verdict(mut g, why, why <= F_CHASED)
+        let why = if g.kept == 3 { F_BALKED } else if g.kept == 1 { if g.back_at > 0.0 { F_JUMPED } else if g.sneak > 0.0 && g.kept_t < g.sneak + LINGERS + 0.9 { F_HOLE } else { F_ON_TIME } } else if out_ { F_PICKED } else if g.keep == 2 || g.keep == 3 && g.kept_t < g.halts { F_CHASED } else { F_WASTED }
+        verdict(mut g, why, why >= F_ON_TIME && why <= F_CHASED)
     }
 }
 

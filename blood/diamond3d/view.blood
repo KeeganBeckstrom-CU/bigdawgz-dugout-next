@@ -20,8 +20,8 @@ fn heading(g: Game) -> V3 {
     if g.lesson == L_HOLD && g.phase != MENU {
         // at the runner, until he goes home with it
         if g.kept == 1 && g.back_at <= 0.0 { return home }
-        let him = g.p.men[HITTER + 1].at
-        return unit(flat(less(if g.kept == 1 { him } else { mix(bag(1), him, 0.6) }, at)))
+        let him = g.p.men[HITTER + g.mask.to_u64()].at
+        return unit(flat(less(if g.kept == 1 { him } else { mix(bag(g.mask), him, if g.mask == 2 { 0.5 } else { 0.6 }) }, at)))
     }
     if g.phase != LIVE && g.phase != CALL { return home }
     let near = gap(g.p.ball, at)

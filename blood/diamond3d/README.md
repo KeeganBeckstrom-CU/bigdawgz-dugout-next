@@ -62,3 +62,4 @@ Baserunning and fielding rules follow common youth coaching: go on the ground wh
 `BLOOD_CPU=generic` keeps SIMD out, so the game also runs on iOS 15 (iPhone 7, 6s and the first SE). Without it, it needs iOS 16.4.
 
 `B_SIDE` (39) sends the runner home from second on a single or from third on a fly ball, with a throw that pulls the catcher to one side of the plate (`Play.side`, as the runner sees it: 1 left, 2 right). The throw is timed to get there just ahead of him. He picks a side (`slide_side`) and gets down by himself about nine feet out. Sliding away from the catcher makes the tag take `ACROSS` longer, which is enough to be safe; sliding into him or running in standing up is out.
+- Holding a runner on second (`hold_scene` with `mask` 2): about one in three, he takes a long lead and the shortstop breaks for the bag at `sneak`. Throw while he is there (`sneaking`). Any other throw goes into center field, and a pitch while he is away from short is marked wrong.

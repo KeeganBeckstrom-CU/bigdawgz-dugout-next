@@ -51,18 +51,21 @@ pub const M_JUMP: u64 = 332
 pub const M_JUMP_N: u64 = 33
 pub const M_SNAP: u64 = 365
 pub const M_SNAP_N: u64 = 31
-pub const BAT: u64 = 396
+pub const M_SPIN: u64 = 396
+pub const M_SPIN_N: u64 = 35
+pub const BAT: u64 = 431
 pub const BAT_N: u64 = 58
-pub const BUNT: u64 = 454
+pub const BUNT: u64 = 489
 pub const BUNT_N: u64 = 2
 pub const M_JUMP_REL: f32 = 0.500
 pub const M_SNAP_REL: f32 = 0.400
+pub const M_SPIN_REL: f32 = 0.600
 pub const M_HOME_REL: f32 = 0.900
 /// The swing starts at BAT + 2, 60 frames a second; bat meets ball this many frames in.
 pub const SWING_HIT: u64 = 24
 /// Where the hitter's hips are when the swing is done.
 pub const BOX_X: f32 = -0.932
 pub const BOX_Z: f32 = -0.266
-pub const POSES: u64 = 456
+pub const POSES: u64 = 491
 /// How far one running stride carries, in meters.
 pub const STRIDE: f32 = 2.820
