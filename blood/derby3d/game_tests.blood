@@ -510,7 +510,7 @@ test "the camera holds still on a bunt" {
 }
 
 test "a player who picks what to work on gets only those at-bats, and never the same runner job twice in a row" {
-    for only in 1..5 {
+    for only in 1..6 {
         let g = blank()
         g.hand = v3(-0.5, 1.8, -14.2)
         g.real = 1
@@ -523,7 +523,7 @@ test "a player who picks what to work on gets only those at-bats, and never the 
         for _i in 0..90000 {
             if g.phase == OVER { break }
             // the first at-bat is already up after start
-            if seen == 0 { assert g.job != J_HARD }
+            if seen == 0 && only != 5 { assert g.job != J_HARD }
             step(mut g, 1.0 / 60.0)
             if g.phase == BRIEF && was != BRIEF {
                 seen += 1
@@ -531,6 +531,7 @@ test "a player who picks what to work on gets only those at-bats, and never the 
                 if only == 2 { assert g.job == J_SCORE || g.job == J_MOVE || g.job == J_IN || g.job == J_RUN; assert g.job != last }
                 if only == 3 { assert g.job == J_BATTLE && g.strikes == 2 }
                 if only == 4 { assert g.job == J_WHERE }
+                if only == 5 { assert g.job == J_HARD }
                 last = g.job
             }
             was = g.phase
@@ -627,5 +628,35 @@ test "the inside pitch has to be met out in front" {
             let late = where_one(s.to_u32(), lefty.to_u32(), -1.0, 0.5)
             assert(late.hit.ev < good_.hit.ev - 6.0)
         }
+    }
+}
+
+test "working on the changeup mixes it about evenly with the fastball, and the fastball's timing misses it" {
+    for level in 0..4 {
+        let g = blank()
+        g.hand = v3(-0.5, 1.8, -14.2)
+        g.real = 1
+        g.only = 5
+        start(mut g, level.to_u32(), 0, 60, 99 + level.to_u32())
+        let slow_: u32 = 0
+        let all: u32 = 0
+        let fast: f32 = 0.0
+        let late_: f32 = 0.0
+        let was: u32 = 0
+        for _i in 0..200000 {
+            if g.phase == OVER { break }
+            if g.phase == BRIEF || g.phase == REPORT { go_on(mut g) }
+            step(mut g, 1.0 / 60.0)
+            if g.phase == PITCH && was != PITCH {
+                all += 1
+                if g.change != 0 { slow_ += 1; late_ += g.due } else { fast += g.due }
+            }
+            was = g.phase
+        }
+        assert(all > 60)
+        assert(slow_ * 10 > all * 3 && slow_ * 10 < all * 7)
+        // the gap between them is wider than the whole window for hitting one
+        let gap_ = late_ / slow_.to_f32() - fast / (all - slow_).to_f32()
+        assert(gap_ > level_of(level.to_u32()).bat.window)
     }
 }
