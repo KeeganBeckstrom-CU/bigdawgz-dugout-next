@@ -158,3 +158,10 @@ Round 19
 - Bunts: `BUNTM` brings the bat out front before the top hand slides.
 - Older iPhones: build with `BLOOD_CPU=generic` (no SIMD; iOS 16.4 is needed otherwise). `unzip.js` opens the clips where the browser has no DecompressionStream. Needs WebGL2 (iOS 15). Not tried on a real older phone.
 - `/tmp/lie.py` idea: measure the lowest skin of anyone lying or sitting; p11b and g10 were floating.
+
+Round 20 (all in mo.py unless said)
+- `feet`: a foot gets at least `SWING` (0.21 s) to step, so quick feet overlap instead of snapping.
+- `meet`/`stretch` in `join`: the strides of a run make up the gap to the next pose. Before, the body was dragged across.
+- `easy`/`unhurry`: hips never speed up or slow down faster than `PUSH` (13 m/s²).
+- Review page: picture and percentage while loading (`progress`), next clip fetched ahead (`warm`).
+- `clearground` (run in clip.py): a traveling foot comes about 2 inches off the ground. Slides and slow drags are left alone.
