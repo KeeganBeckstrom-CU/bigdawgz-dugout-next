@@ -90,6 +90,8 @@ fn eyes_on(g: Game) -> V3 {
         let c = add(add(bag(to), v3(0.0, 0.75, 0.0)), times(d, clamp(5.0 - left, 0.0, 4.0)))
         return if to == 3 { mix(c, g.p.men[COACH].at, 0.35) } else if to == 1 { mix(c, g.p.men[COACH1].at, 0.25) } else { c }
     }
+    // on the ground: now what is the man on third doing?
+    if g.lesson == B_TRAIL && r.base == g.spot && g.p.run[3].on == 1 && g.p.t > 0.38 && g.p.t < 2.2 && g.p.throws == 0 { return add(g.p.men[HITTER + 3].at, v3(0.0, 0.85, 0.0)) }
     if r.act == H_BACK && r.s - r.base.to_f32() * PATH > 2.4 { return add(bag(r.base), v3(0.0, 0.9, 0.0)) }
     b
 }
