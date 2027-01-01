@@ -225,6 +225,8 @@ pub struct Game {
     pub block: u32,
     pub block_t: f32,
     pub blocked: u32,
+    /// After a block: 1 the runner will try it if the ball is loose, 2 he is off, 3 the catcher has picked it up.
+    pub broke: u32,
     pub duo: u32,
     pub duo_mine: u32,
     /// What he called, 1 mine or 2 yours, and when. Then whether the teammate has called it, and whether they ran into each other.
@@ -474,6 +476,7 @@ pub fn begin(mut g: Game) {
     g.block = 0
     g.block_t = 0.0
     g.blocked = 0
+    g.broke = 0
     g.duo = 0
     g.duo_mine = 0
     g.said = 0
@@ -703,6 +706,50 @@ fn block_scene(mut g: Game, mut r: u32, outs: u32) {
     g.dirt = if c < 0.30 { 0 } else if c < 0.54 { 1 } else if c < 0.76 { 2 } else { 3 }
     // nobody hits this one
     hit_it(mut g.h, 5.0, 0.0, -0.3, 0, 0.5)
+    if g.dirt != 0 && (g.mask == 1 || g.mask == 2) && roll(mut r) < 0.85 { bold_one(mut g, mut r) }
+}
+
+/// He sees it bounce off the catcher and goes. Only when picking it up and making a good throw gets him.
+fn bold_one(mut g: Game, mut r: u32) {
+    g.p.steal = if g.mask == 1 { 4 } else { 5 }
+    let was = g.p.run[0].on
+    g.p.run[0].on = 0
+    let room: f32 = if g.level == 0 { 0.45 } else if g.level == 1 { 0.32 } else if g.level == 2 { 0.20 } else { 0.12 }
+    for _k in 0..140 {
+        let jump = between(mut r, 0.45, 1.05)
+        g.p.run[g.mask.to_u64()].top = level_of(g.level).legs + between(mut r, -0.5, 0.3)
+        g.p.jump = jump + room
+        let _late = foresee(mut g, NOBODY)
+        if g.par_made == 0 || g.par_throw != g.mask + 1 { continue }
+        g.p.jump = jump
+        let _good = foresee(mut g, NOBODY)
+        if g.par_made > 0 && g.par_throw == g.mask + 1 { g.broke = 1; break }
+    }
+    // until then it is only a pitch
+    g.p.steal = 0
+    g.p.run[0].on = was
+}
+
+/// How long after it hits the catcher the runner makes up his mind.
+const SEES_IT: f32 = 0.34
+
+/// The catcher has the loose ball in his hand and the runner is on his way: from here it is a steal.
+fn pounce(mut g: Game) {
+    g.broke = 3
+    g.p.steal = if g.mask == 1 { 4 } else { 5 }
+    g.p.run[0].on = 0
+    // dealt so that the base he is going to is the play
+    g.par_throw = g.mask + 1
+    g.par_made = 1
+    g.par_runs = 0
+    off_the_pitch(mut g.p)
+    tell(mut g.p, E_GLOVE)
+    g.phase = LIVE
+    if g.show == 1 { g.my_job = g.p.job[g.spot.to_u64()]; return aim_spot(mut g) }
+    g.my_job = J_BALL
+    g.had = 1
+    g.hop = HOP_ROLL
+    weigh(mut g)
 }
 
 /// How long a pitch takes to get there. The real thing on Expert.
@@ -777,6 +824,13 @@ fn block_tick(mut g: Game, dt: f32) {
             g.p.ball.y = std.f32.max(0.037, 0.34 * std.f32.abs(std.f32.cos(a * 7.0)) * std.f32.exp(0.0 - a * 2.2))
         }
     }
+    let has_it = there + SEES_IT + g.p.jump
+    if g.broke == 1 && g.blocked == 1 && g.t >= there + SEES_IT { g.broke = 2; tell(mut g.p, E_STEAL) }
+    if g.broke == 2 {
+        // up off his knees and onto the ball
+        if was < has_it - 0.36 && g.t >= has_it - 0.36 { strike(mut g.p.men[CATCHER], K_SCOOP.to_f32(), 0.18) }
+        if g.t > has_it - 0.12 { g.p.ball = mix(g.p.ball, g.p.men[CATCHER].hand, clamp((g.t - has_it + 0.12) / 0.12, 0.0, 1.0)) }
+    }
     for b in 1..4 {
         if g.p.run[b].on != 1 { continue }
         if g.blocked == 2 && g.t > there + 0.22 {
@@ -785,6 +839,10 @@ fn block_tick(mut g: Game, dt: f32) {
             dash(mut g, b, g.t - there - 0.22, dt); continue }
         if g.blocked == 0 && g.t > rel - 0.15 { creep(mut g, b, lead_of(b.to_u32()), dt) }
         // nothing to run on, so he gets back
+        if g.broke >= 2 {
+            dash(mut g, b, g.t - there - SEES_IT, dt)
+            continue
+        }
         if g.blocked != 0 && g.blocked != 2 && g.t > there + 0.25 {
             g.p.run[b].s = std.f32.max(b.to_f32() * PATH + 0.9, g.p.run[b].s - 2.8 * dt)
             g.p.men[HITTER + b].at = on_line(g.p.run[b])
@@ -792,7 +850,8 @@ fn block_tick(mut g: Game, dt: f32) {
     }
     for i in 0..MEN { move_man(mut g.p.men[i], dt) }
     g.p.t = g.t
-    if g.phase == WIND && g.t > there + 1.05 {
+    if g.broke == 2 && g.t >= has_it { return pounce(mut g) }
+    if g.phase == WIND && g.broke != 2 && g.t > there + 1.05 {
         if g.show == 1 { return shown(mut g) }
         verdict(mut g, if g.blocked == 1 { F_SMOTHER } else if g.blocked == 2 { F_PAST } else if g.blocked == 3 { F_TOOK } else { F_DOWN }, g.blocked == 1 || g.blocked == 3)
     }
@@ -2472,6 +2531,7 @@ fn ahead(mut g: Game) {
 /// The player picks a base. Before he has the ball it is his plan, and he throws there the moment he can.
 pub fn throw_it(mut g: Game, base: u32) {
     // he can make up his mind as soon as the runner goes
+    if g.phase == WIND && g.broke == 2 && base >= 1 && base <= 4 { g.want = base; return tell(mut g.p, E_STEP) }
     if g.phase == WIND && catching(g) && g.p.steal != 0 && g.t > CONTACT - g.p.jump && base >= 1 && base <= 4 { g.want = base; return tell(mut g.p, E_STEP) }
     if g.phase == LIVE && calls_it(g) && g.p.throws < 2 && g.p.holder != g.spot {
         // he is not throwing: he is telling the cutoff man what to do with it
@@ -2931,7 +2991,7 @@ fn tick(mut g: Game, dt: f32) {
         if g.quick != 0 && g.t > (if g.level == 0 { 2.6 } else if g.level == 1 { 2.1 } else { 1.6 }) { ready(mut g) }
         return
     }
-    if g.lesson == L_BLOCK && g.mode == GLOVE && (g.phase == WIND || g.phase == CALL) { return block_tick(mut g, dt) }
+    if g.lesson == L_BLOCK && g.mode == GLOVE && g.broke != 3 && (g.phase == WIND || g.phase == CALL) { return block_tick(mut g, dt) }
     if g.phase == WIND { return wind(mut g, dt) }
     if g.phase == OVER { return }
     if g.mode == GLOVE && g.quick == 0 && g.show != 1 {
