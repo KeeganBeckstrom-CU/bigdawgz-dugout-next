@@ -1500,7 +1500,15 @@ pub fn dress_runners(mut p: Play) {
         if r.on == 0 { if p.steal == 0 && p.wild == 0 || i != 0 { p.men[k].on = 0 }; continue }
         if r.on == 2 && p.t > r.out_t + 1.2 { continue }
         if i == 0 && r.act == H_HOLD { continue }
-        p.men[k].at = on_line(r)
+        let to = on_line(r)
+        // a left-handed hitter leaves from the other box
+        if i == 0 && p.men[k].lefty != 0 && r.start == 0 { to.x -= 2.0 * BOX_X * KID * (1.0 - ease(0.0, 5.0, r.s)) }
+        // past the side of the plate, reaching back for it with a hand
+        if r.act == H_SLIDE && p.side != 0 && i.to_u32() == p.side_i {
+            let d = way(std.f32.min(r.s, PATH * 3.99))
+            to = add(to, times(v3(0.0 - d.z, 0.0, d.x), p.veer * 0.72 * ease(0.0, 0.34, r.act_t)))
+        }
+        shift(mut p.men[k], to, if i == 0 && r.base == 0 { 0.16 } else { 0.22 })
         let d = way(std.f32.min(r.s, PATH * 3.99))
         let along = std.f32.atan2(d.x, d.z)
         let now = p.men[k].now
@@ -1508,8 +1516,6 @@ pub fn dress_runners(mut p: Play) {
             if now < R_SLIDE.to_f32() || now > (R_SLIDE + R_SLIDE_N).to_f32() { play(mut p.men[k], R_SLIDE.to_f32(), (R_SLIDE + R_SLIDE_N - 1).to_f32(), 42.0, 0.10) }
             p.men[k].yaw = along
             p.men[k].yaw_to = along
-            // past the side of the plate, reaching back for it with a hand
-            if p.side != 0 && i.to_u32() == p.side_i { p.men[k].at = add(p.men[k].at, times(v3(0.0 - d.z, 0.0, d.x), p.veer * 0.72 * ease(0.0, 0.34, r.act_t))) }
             continue
         }
         let moving = std.f32.abs(r.v) > 2.6 || (r.act == H_GO && r.on == 1) || r.over > 0.1 && r.v > 1.5
