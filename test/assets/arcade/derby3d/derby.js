@@ -100,6 +100,15 @@
       setTimeout(function () { b.classList.add('out'); setTimeout(then, 520); }, Math.max(0, 1000 - (performance.now() - t0))); };
   }
   /* words that sit on the team's second color: dark on a light one, white on a dark one */
+  /* the second color has to show up on the dark boxes, so a navy or black one is lightened until it does */
+  function bright(c, min) { for (var k = 0, o = c; k <= 1; k += .05) { o = lighten(c, k); var v = rgb(o); if (v[0] * .2126 + v[1] * .7152 + v[2] * .0722 >= (min || .112)) break; } return o; }
+  function lighten(c, k) { var h = c.replace('#', ''); if (h.length === 3) h = h.replace(/./g, '$&$&'); return '#' + [0, 2, 4].map(function (i) { var x = parseInt(h.slice(i, i + 2), 16); return ('0' + Math.round(x + (255 - x) * k).toString(16)).slice(-2); }).join(''); }
+  /* sets a team's colors on a screen. Black with a strong main color, like yellow, trades places: a gray button looks switched off */
+  function paint(el, tp, ta) {
+    var L = function (c) { var v = rgb(c); return v[0] * .2126 + v[1] * .7152 + v[2] * .0722; }, gap = function (c) { var v = [1, 3, 5].map(function (i) { return parseInt(c.substr(i, 2), 16); }); return Math.max.apply(0, v) - Math.min.apply(0, v); };
+    var swap = gap(ta) < 40 && L(ta) < .112 && gap(tp) > 90 && L(tp) > .112, m = swap ? ta : tp, a = bright(swap ? tp : ta);
+    [['--tm', m], ['--ac', a], ['--at', bright(a, .32)], ['--on', ink(a)], ['--ot', ink(m)]].forEach(function (x) { el.style.setProperty(x[0], x[1]); });
+  }
   function ink(c) { var v = rgb(c); return v[0] * .2126 + v[1] * .7152 + v[2] * .0722 > .2 ? '#15121c' : '#fff'; }
   function wall(look, logo, words) { words = words || ['HIT IT HERE', 'GO DEEP']; var ours = look.own && logo;
     var c = canvas(2048, 205), g = c.getContext('2d'); g.fillStyle = shade(look.tp, .55); g.fillRect(0, 0, 2048, 205); g.fillStyle = look.ta; g.fillRect(0, 0, 2048, 15); g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -157,7 +166,7 @@
     var Z = window.ZTC || {}, look = { tp: Z.tp || '#5C068C', ta: Z.ta || '#FFC93D', name: Z.name || 'Basepaths' }; if (Z.bd) { look.tp = '#5C068C'; look.ta = '#F2B632'; look.name = 'BigDawgz'; } look.own = own(Z);
     look.short = look.name.replace(/\s*\d+U$/i, '').slice(0, 14);
     var nm = (P.data.n || me.name || 'Slugger').split(/\s+/), last = (/^\d+$/.test(nm[nm.length - 1]) ? nm.join(' ') : nm[nm.length - 1]).slice(0, 12); me.no = numberOf(me, P); if (me.skin == null) me.skin = 1; me.lefty = me.lefty || 0;
-    root.className = 'fxapp'; el.className = 'd3'; el.style.setProperty('--tm', look.tp); el.style.setProperty('--ac', look.ta);
+    root.className = 'fxapp'; el.className = 'd3'; paint(el, look.tp, look.ta);
     el.innerHTML = '<canvas class="d3c" aria-label="Home Run Derby. A hitter in a ballpark at night."></canvas><div class="d3h"></div><div class="d3m"></div>';
     document.body.appendChild(el); document.body.classList.add('d3on'); if (/Test copy/.test(document.body.textContent)) el.style.setProperty('--dn', '16px');
     var cv = el.querySelector('canvas'), hud = el.querySelector('.d3h'), menu = el.querySelector('.d3m'), draw = null, snd = Audio(api.S), raf = 0, gone = false, logo = null, mine = null, cardUp = false, H = null, Y = null, seen = 0, playing = false, onOver = null, lob = null, duel = null, hintLeft = me.played ? 0 : 3;
@@ -696,7 +705,7 @@
     }
     return me;
   }
-  window.BP3D = { Self: Self, Pace: Pace, Stage: Stage, wontLoad: wontLoad, own: own, loader: loader, ink: ink, load: load, warm: warm, get: function (f) { return get(f); }, here: HERE, picture: picture, canvas: canvas, jersey: jersey, crowd: crowd, wall: wall, ribbon: ribbon, sign: sign, board: board, Audio: Audio, fit: fit, face: FACE, rgb: rgb, shade: shade, esc: esc, skin: SKIN, tint: TINT };
+  window.BP3D = { Self: Self, Pace: Pace, Stage: Stage, wontLoad: wontLoad, own: own, loader: loader, ink: ink, paint: paint, load: load, warm: warm, get: function (f) { return get(f); }, here: HERE, picture: picture, canvas: canvas, jersey: jersey, crowd: crowd, wall: wall, ribbon: ribbon, sign: sign, board: board, Audio: Audio, fit: fit, face: FACE, rgb: rgb, shade: shade, esc: esc, skin: SKIN, tint: TINT };
   window.FX_EXTRA = window.FX_EXTRA || {};
   window.FX_EXTRA.derby3 = { def: def, run: visit };
   if (/[?&]g=derby2\b/.test(location.search)) location.replace(location.search.replace('g=derby2', 'g=derby3'));

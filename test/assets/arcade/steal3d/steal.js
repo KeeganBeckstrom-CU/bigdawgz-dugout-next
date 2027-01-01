@@ -61,8 +61,8 @@
     look.own = B.own(Z); look.short = look.name.replace(/\s*\d+U$/i, '').slice(0, 14);
     var nm = (P.data.n || 'Runner').split(/\s+/), last = (/^\d+$/.test(nm[nm.length - 1]) ? nm.join(' ') : nm[nm.length - 1]).slice(0, 12), self = B.Self(P), cap = null;
     me.signs = me.signs || [1, 4, 6]; me.hand = me.hand || 0; if (me.base == null) me.base = 1; me.reps = me.reps || 0; me.n = Math.max(5, Math.min(MOST, me.n || 10)); me.m = me.m || 5; me.by = me.by || {};
-    root.className = 'fxapp'; el.className = 'd3 s3'; el.style.setProperty('--tm', look.tp); el.style.setProperty('--ac', look.ta);
-    el.innerHTML = '<canvas class="d3c" aria-label="Steal or Stay. You are on base, looking at the pitcher."></canvas><div class="d3h"></div><div class="d3m"></div>'; el.style.setProperty('--on', B.ink(look.ta)); el.style.setProperty('--ot', B.ink(look.tp));
+    root.className = 'fxapp'; el.className = 'd3 s3'; B.paint(el, look.tp, look.ta);
+    el.innerHTML = '<canvas class="d3c" aria-label="Steal or Stay. You are on base, looking at the pitcher."></canvas><div class="d3h"></div><div class="d3m"></div>';
     document.body.appendChild(el); document.body.classList.add('d3on'); if (/Test copy/.test(document.body.textContent)) el.style.setProperty('--dn', '16px');
     var cv = el.querySelector('canvas'), hud = el.querySelector('.d3h'), menu = el.querySelector('.d3m'), draw = null, snd = B.Audio(api.S), raf = 0, gone = false, logo = null, H = null, seen = 0, playing = false, mode = null, lob = null, foe = null, clubId = '', ui = {};
     var stage = B.Stage(cv, el, { stop: function () { cancelAnimationFrame(raf); snd.hush(); }, go: function () { if (gone || !draw) return; prev = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); }, playing: function () { return playing; }, sorry: function (e) { if (gone) return; cancelAnimationFrame(raf); playing = false; draw = null; sorry(e); } });
