@@ -34,8 +34,9 @@ def dartkeys(t,x,z,yaw=0,T=None,go=.9):
     b=lambda **k:P(BOX(pitch=12,bend=8,hip=(0,.72,.0),fL=(.10,0,.30),fR=(-.10,.02,-.30),pR=44,hL=(.26,.98,.26),sL='g_mid',eR=(-1,-.2,-.2)),x,z,yaw,**k);return [K(0,b(hR=(-.27,1.42,.02),oR=((.05,1,-.1),(.35,.1,1)),sR='ball',fL=(.10,.04,.05),fR=(-.10,0,-.10),pR=20)),K(t,b(hR=(-.16,1.40,.46),oR=((.05,.75,.7),(.1,-.5,1)),sR='ball')),K(t+.10,b(hR=(-.13,1.24,.58),oR=((.05,.05,1),(.1,-1,.1)),sR='open'))]
 def rundown(runner=True,after=True):
     """runs hard with the ball up, one short throw, tag"""
-    rel=2.05;v=5.0;d0=9.6;A1=runpath([(0,0),(0,2.6),(0,7.6)],[0,.95,1.98],still=P(READYG,0,0),v1=4.4,shape=('g_mid','ball'));A1=ballup(A1,.1,9)
-    k=dartkeys(.22,0,8.25);A2=runpath([(.10,8.5),(.55,10.0),(.95,12.2),(.95,13.6)],[0,.42,1.15,2.0],still=P(STAND,sL='g_mid'),v0=3.6,shape=('g_mid','relax'),phase=.5);A=seq(A1,k,A2,mix=.12);rel=A.st[1]+.22;zc=11.1;c=rel+.22
+    rel=2.13;A=runpath([(0,0),(0,2.6),(0,7.6),(.14,9.0),(.90,10.5),(1.30,12.0),(1.30,13.7)],[0,.95,1.98,2.29,2.72,3.42,4.35],still=P(READYG,0,0),end=P(STAND,sL='g_mid'),shape=('g_mid','ball'));A=ballup(A,.1,rel+.3)
+    # he never stops to throw: the legs keep running and only the upper body makes the dart throw
+    A=graft(A,keys(*dartkeys(.30,0,0),off=GO),rel,.30,rel-.30,rel+.34,ramp=(.24,.24));A.shape=np.hstack([A.shape[:,:3],shapes(A.n,[(0,'relax')],[(0,'ball'),(rel+.05,'open',.05),(rel+.4,'relax',.2)])[:,3:]]);zc=11.1;c=rel+.22
     r=runpath([(-.35,14.0),(-.35,13.2),(-.35,11.75)],[0,1.0,1.75],still=P(CATCH,0,0),v1=1.4,shape=('g_mid','relax')) if 0 else None
     F=[K(0,P(CATCH,-.42,0,hip=(0,.72,0),hL=(.12,1.28,.34),hR=(-.12,1.24,.32))),K(.9,P(CATCH,-.42,0,hip=(0,.72,0),hL=(.12,1.28,.34),hR=(-.12,1.24,.32))),K(1.35,P(CATCH,-.42,.55,hL=(.10,1.30,.40),hR=(-.10,1.26,.38))),K(c-.05,P(CATCH,-.42,1.15,hL=(.06,1.22,.44),hR=(-.08,1.2,.42))),K(c,P(CATCH,-.42,1.15,hL=(.06,1.22,.42),hR=(-.08,1.2,.40)))]
     if runner:F+=[K(c+.12,P(CATCH,-.42,1.2,hL=(.02,1.10,.30),hR=(-.03,1.10,.30),sL='g_mid')),K(c+.40,P(CATCH,-.42,1.52,hip=(0,.70,.10),pitch=14,hL=(-.10,1.02,.50),oL=((-.2,.3,1),(-.4,-.8,.2)),hR=(-.18,1.02,.46),oR=((.2,.3,1),(.6,-.6,0)),sL='g_mid',sR='ball')),K(c+.85,P(CATCH,-.42,1.5,hL=(.05,1.12,.34),hR=(-.02,1.12,.34),sL='g_mid')),K(c+1.6,P(STAND,-.42,1.45,sL='g_mid'))]
@@ -70,7 +71,7 @@ def v42():
     a,c,men,th_,T=around([(.45,-3.6),(-.35,-3.05),(-.95,-2.1),(-.75,-1.05)],[0,.75,1.45,2.1],(.0,.0,28),.62,None,cones=[(.30,-2.9),(-.28,-2.1),(-.12,-1.2)],skin=1,z=5.4,after=None);return dict(men=men,things=th_,floor='dirt',shots=[S(.1,1.9,5,140,'Ready step, then round the ball. Go around the cones, not at the ball.',SLOW,el=22,who=[0]),S(1.6,c+.45,5.4,52,'Right foot, left foot, field it out front.',SLOW,el=10,who=[0],hold=.5),S(0,T-.1,None,-150,'Finish with your body moving toward first base.',FULL,el=20,balls=True),S(0,T-.1,None,36,'Finish with your body moving toward first base.',FULL,el=16,who=[0])])
 @clip('v35','Rolled Ball on the Line')
 def v35():
-    c=1.75;rel=c+1.2;ks=[K(0,P(READYG,.05,-1.5)),K(.35,P(READYG,.05,-1.5)),K(.90,P(READYG,-.62,-.95,10),first='R'),K(1.17,P(READYG,-.55,-.45,16),first='L'),K(c-.14,P(GDN,0,0,14),first='R'),K(c,P(GDN,0,0,14))]+fun_(c,14)
+    c=1.75;rel=c+1.38;ks=[K(0,P(READYG,.05,-1.5)),K(.35,P(READYG,.05,-1.5)),K(.90,P(READYG,-.62,-.95,10),first='R'),K(1.17,P(READYG,-.55,-.45,16),first='L'),K(c-.14,P(GDN,0,0,14),first='R'),K(c,P(GDN,0,0,14))]+fun_(c,14)
     return play(ks,c,rel,(-.02,.42),('Step off the line and get around the ball.','Field it, then fire your feet back through toward your target.','10 reps. Never field it flat-footed on the line.'),skin=0,chalk=[[0,-4,0,8]],az=(150,-58),el=(16,9,16),gap=.5,z=7)
 def fun_(c,yaw=0,x=0,z=0):
     p=P(GDN,x,z,yaw);g=P(GDN,x,z,yaw,sL='g_mid',hR=(.02,.13,.43));return [K(c+.12,g),K(c+.45,P(UPB,x,z,yaw,fL=GDN['fL'],fR=GDN['fR']))]

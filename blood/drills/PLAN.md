@@ -67,3 +67,12 @@ Clips
 - Shoes are painted in code (material 4): knit, laces, midsole. The old shoe picture is no longer used for them.
 - `hang()` eases the simulated cloth back to the tailored shape between the legs, where it could turn inside out. Lining (`vIn`) is drawn only from the inside. Jersey below the belt line at the front is painted as pants.
 - `knees.py`: catcher's knee cups use joints 54 and 55, halfway between thigh and shin (`kneecaps()`). Order after `build.py`: `touch.py`, then `knees.py`.
+
+## Round 7
+- `iron.py`: the last look at every move. `iron()` finds arms, hands and knees that snap or shake for a few frames and carries them smoothly across; the hand keeps its path, or its place on the bat. The elbow or knee direction travels with the limb, so it can't fold onto it. `unlock()` sinks the hips up to 4.5 cm where a leg would lock straight just before the foot lifts. It runs in `keys`, `refit`, `put` and once more in `clip.py make()` (there a hand may only be calmed, never moved, because balls are already in place).
+- `lib.restep()`: where a crossfade would drag the feet, they take small steps.
+- Feet leave the ground gently (`mo.py`, lift curve to the power 1.8).
+- `put()` eases the spine in with the chest. Before, the back jumped by a few degrees when a throw ended.
+- `rundown()`: the runner keeps running through the throw; only the upper body throws.
+- `slide()`: the drop takes .3 s and keeps the running speed.
+- Check motion with `tools/motion/met.py` on `/tmp/fk` files. Goal: nothing above about 1,000 m/s2 except real throws.

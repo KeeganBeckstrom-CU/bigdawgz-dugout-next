@@ -21,7 +21,7 @@ def deliver(a,say,z=12.2,fl=.52,target=(0,.62),shots=None,skin=0,tags=(SLOW,SLOW
     if not dry:
         B=Thing('ball',a.n);B.held(0,r-.012,a)
         if catch:p=mitt_man(c,a.T,z,target[1],target[0]);men.append(dict(a=p,hand='mitt',hat='none',gear=GEAR,**PT0));B.held(c,a.T,p,'L',off=MPOCKET);B.fly(r-.012,c,rps=16,spin=(-1,0,0))
-        else:B.fly(r-.012,c,(target[0],target[1],z),rps=16,spin=(-1,0,0))
+        else:B.fly(r-.012,c+.6*fl/z,(target[0],target[1],z+.6),rps=16,spin=(-1,0,0))
         th.insert(0,B)
     sp=split or r-.75;q=[S(0,sp,secs[0],az[0],say[0],tags[0],who=[0]),S(sp,min(a.T,r+.55),secs[1],az[1],say[1],tags[1],who=[0],**({} if dry else dict(trail=arc_(a,r-.24,r+.2))))]
     if dry:q+=[S(0,T,None,-10,say[2],tags[2],el=8,who=[0]),S(0,T,None,-90,say[2],tags[2],el=8,who=[0])]
