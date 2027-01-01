@@ -364,13 +364,13 @@
     /* ---------- the team lobby ---------- */
     function lobby() {
       var lv0 = lv; sheet('');
-      lob = window.Lobby.open({ game: 'steal3', host: el, P: P, lv: lv, unit: 'good reps', words: { turns: 'reps', Turns: 'Reps', tie: 'Ties go to the quicker average jump.', same: 'Everyone gets the same pitcher', busy: 'Scores update after every rep' }, tap: function () { api.S.ctx(); }, snd: function (w) { snd.organ(w); if (w) snd.roar(.9); },
+      lob = window.Lobby.open({ game: 'steal3', host: el, P: P, lv: lv, unit: 'good reps', words: { turns: 'reps', Turns: 'Reps', tie: 'Ties go to the quicker average jump.', same: 'Everyone gets the same pitcher', busy: 'Scores update after every rep' }, kinds: [['steal3', 'Full reps'], ['steal3q', 'Quick reads', { turns: 'reads', Turns: 'Reads', same: 'Everyone gets the same moves' }, 'right reads'], ['steal3d', 'In the dirt', { turns: 'pitches', Turns: 'Pitches', same: 'Everyone gets the same pitches' }, 'right reads']], tap: function () { api.S.ctx(); }, snd: function (w) { snd.organ(w); if (w) snd.roar(.9); },
         box: function () { return menu.querySelector('.d3box'); }, show: function (h) { if (playing || menu.classList.contains('off') || !menu.querySelector('.d3box')) sheet(h); else menu.querySelector('.d3box').innerHTML = h; }, back: function () { lob.close(); lob = null; lv = api.G.lv = lv0; setup(); },
         board: function (r) { if (!playing || !ui.foe) return; vs(r.seats.filter(function (s) { return !s.me; }).sort(function (a, b) { return b.score - a.score; }).slice(0, 1).map(function (s) { return '<small>' + esc(s.n.split(' ')[0]) + '</small><b>' + s.score + '</b>'; })[0] || ''); ui.foe.className = 'd3foe on many'; ui.foe.innerHTML = r.seats.slice(0, 4).map(function (s) { return '<span class="' + (s.me ? 'me' : '') + '">' + esc(s.me ? 'You' : s.n.split(' ')[0]) + ' <b>' + s.score + '</b></span>'; }).join(''); },
         play: function (r, from, report) {
           lv = api.G.lv = r.lv; var had = from ? from.used : 0, sc = from ? from.score : 0, t0 = from ? from.tie : 0, used = 0, n = r.turns - had; club(r.seed % 2 ? 'rac' : 'gee'); report(sc, t0, had, false);
           function tie() { return Math.max(t0, H[K.jn] ? Math.max(0, Math.min(560, Math.round(560 - H[K.avg] / 2))) : 0); }
-          begin({ base: 0, n: n, seed: r.seed + had * 389, title: r.kind === 'week' ? 'Team Cup' : 'Team game', each: function () { used++; if (used < n) report(sc + H[K.good], tie(), had + used, false); }, done: function (good) { playing = false; paid(good * 10 / Math.max(5, n) | 0, 10 + good * 2); report(sc + good, tie(), r.turns, true); } });
+          begin({ base: 0, n: n, quick: r.game !== 'steal3', dirt: r.game === 'steal3d', seed: r.seed + had * 389, title: r.kind === 'week' ? 'Team Cup' : 'Team game', each: function () { used++; if (used < n) report(sc + H[K.good], tie(), had + used, false); }, done: function (good) { playing = false; paid(good * 10 / Math.max(5, n) | 0, 10 + good * 2); report(sc + good, tie(), r.turns, true); } });
         } });
     }
 
