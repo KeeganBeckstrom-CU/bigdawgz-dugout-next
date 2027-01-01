@@ -135,7 +135,7 @@ def x8():
     B.held(pt,a0.T,a0,pre);a=keys(*ks,look=B.p.copy());f=[(-.5,0,-.3),(.5,1.75,-.3),(0,0,z),(0,1.5,z)];return dict(men=[dict(a=a,skin=1)],things=[B,at('wall',0,0,z,180)],shots=[S(.35,ev[0][1]+.25,5.8,118,'Toss the ball off a wall and let it bounce once.',SLOW,el=8,fit=f,hold=.3),S(ev[2][0]-.15,ev[2][1]+.25,5.2,68,'Catch it with your bare hand, out in front.',SLOW,el=7,fit=[(-.5,0,0),(.5,1.8,0),(.2,0,1.1)],hold=.3),S(ev[2][1],a.T,None,142,'20 catches each hand.',FULL,el=12,fit=f)])
 @clip('t1','Four-Seam Grip Check')
 def t1():
-    b=BOX(hip=(0,.79,0),bend=3,fL=(.15,0,.02),fR=(-.15,0,-.02),hL=(.20,.96,.22),sL='relax',look=(0,.25,1),eR=(-.5,-1,-.4));ct=dict(hR=(-.10,1.10,.36),oR=((0,.1,1),(0,1,-.1)));dg=dict(hR=(-.10,1.05,.35),oR=((0,.1,1),(0,1,-.1)));tu=dict(hR=(-.10,1.20,.36),oR=((0,.2,1),(0,1,-.1)));sh_=dict(hR=(-.07,1.30,.40),oR=((.10,1,-.05),(.15,.05,1)),look=(-.15,-.12,1));sw=dict(hR=(-.07,1.30,.40),oR=((.10,1,-.05),(-.75,.05,-.6)),look=(-.15,-.12,1))
+    b=BOX(hip=(0,.79,0),bend=3,fL=(.15,0,.02),fR=(-.15,0,-.02),hL=(.20,.96,.22),sL='relax',look=(0,.25,1),eR=(-.5,-1,-.4));ct=dict(hR=(-.10,1.10,.36),oR=((0,.1,1),(0,1,-.1)));dg=dict(hR=(-.10,1.05,.35),oR=((0,.1,1),(0,1,-.1)));tu=dict(hR=(-.10,1.20,.36),oR=((0,.2,1),(0,1,-.1)));sh_=dict(hR=(-.07,1.30,.40),oR=((.25,.80,.50),(.10,.50,-.85)),look=(-.15,-.12,1));sw=dict(hR=(-.07,1.30,.40),oR=((.10,1,-.05),(-.75,.05,-.6)),look=(-.15,-.12,1))
     ks=[K(0,b,**ct,sR='ball'),K(.5,b,**ct,sR='ball')];t=.5;ev=[]
     for i in range(3):
         ks+=[K(t+.25,b,**dg,sR='ball'),K(t+.42,b,**tu,sR='open'),K(t+1.02,b,**ct,sR='open'),K(t+1.10,b,**dg,sR='ball'),K(t+1.5,b,**ct,sR='ball'),K(t+1.95,b,**sh_,sR='ball'),K(t+2.5,b,**sh_,sR='ball'),K(t+2.9,b,**sw,sR='ball'),K(t+3.3,b,**sw,sR='ball'),K(t+3.8,b,**ct,sR='ball')];ev.append((t+.42,t+1.02));t+=3.8
@@ -143,6 +143,6 @@ def t1():
     for r,c in ev:B.held(p,r,a);p=c
     B.held(p,a.T,a)
     for r,c in ev:B.fly(r,c,rps=2.3)
-    r,c=ev[0];f=[(-.35,.9,.1),(.3,.9,.1),(-.2,1.85,.2),(.2,1.85,.2)];cl=[(-.20,1.20,.36),(.06,1.46,.40)];return dict(men=[dict(a=a,skin=0)],things=[B],shots=[S(.4,c+.4,5.0,-14,'Toss the ball up and catch it. Don’t look at it.',SLOW,el=5,fit=f),S(c+.75,c+1.45,4.2,8,'Feel for the horseshoe. Two fingers across the seams, thumb underneath.',SLOW,el=3,fit=cl,hold=.4),S(c+1.5,c+2.25,4.0,-10,'Now check it. Hold it like an egg.',SLOW,el=6,fit=cl,hold=.4),S(ev[1][0]-.4,ev[1][0]+2.9,None,-20,'20 tosses.',FULL,el=6,fit=f)])
+    r,c=ev[0];f=[(-.35,.9,.1),(.3,.9,.1),(-.2,1.85,.2),(.2,1.85,.2)];cl=[(-.20,1.20,.36),(.06,1.46,.40)];return dict(men=[dict(a=a,skin=0)],things=[B],shots=[S(.4,c+.4,5.0,-14,'Toss the ball up and catch it. Don’t look at it.',SLOW,el=5,fit=f),S(c+.75,c+1.45,4.2,8,'Feel for the horseshoe. Two fingers across the seams, thumb underneath.',SLOW,el=7,fit=[(-.17,1.23,.38),(.05,1.43,.42)],dist=.62,hold=.4),S(c+1.5,c+2.25,4.0,-10,'Now check it. Hold it like an egg.',SLOW,el=6,fit=cl,hold=.4),S(ev[1][0]-.4,ev[1][0]+2.9,None,-20,'20 tosses.',FULL,el=6,fit=f)])
 if __name__=='__main__':
     import sys;build(sys.argv[1:])

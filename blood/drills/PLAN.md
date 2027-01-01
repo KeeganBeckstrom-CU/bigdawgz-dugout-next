@@ -150,3 +150,9 @@ Round 18
 - Lying face down and heading +x, his right side is +z. The dive back had both sides swapped.
 - The small patch at a deep hip bend is the pants folding into themselves, not the shirt.
 - A shot with `at=` skips the automatic operator camera; the rundown tags use it with `who=[1,2]` so nobody's back hides the glove.
+
+Round 19
+- Upper arms: the roll is undone near the shoulder (`unroll` in stage.js, `turn`/`armroll` in fabric.py; both must stay the same sum). Fixes ruffles and dark patches in swings and throws.
+- `seam` in fabric.py holds the shirt to the shoulder; slack gathers at the sleeve end and waist.
+- Baseball: true seam curve in stage.js. Spin axis is the ball's y. `GRIPQ` is four-seam, `TWOQ` is two-seam.
+- Bunts: `BUNTM` brings the bat out front before the top hand slides.

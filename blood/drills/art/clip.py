@@ -29,7 +29,16 @@ class Thing:
         i,j=int(round(t0*FPS)),min(s.n-1,int(round(t1*FPS)));A=a.hand(sa,(POCKET if sa=='L' else FBALL['R']) if oa is None else oa);B=b.hand(sb,FBALL[sb] if ob is None else ob);u=ss(np.linspace(0,1,j-i+1))[:,None];s.p[i:j+1]=A[i:j+1]*(1-u)+B[i:j+1]*u;s.on[i:j+1]=1;return s
     def off_(s,t0,t1=None):a=int(round(t0*FPS));b=s.n if t1 is None else int(round(t1*FPS))+1;s.on[a:b]=0;return s
     def path(s,P,q=None):s.p[:]=P;s.on[:]=1;s.q=s.q if q is None else np.asarray(q);return s
-GRIPQ={'R':[0,0,0,1.],'L':[0,0,0,1.]}
+def _four(s,up=.86):
+    """how the ball sits in the hand: the seam runs across the tips of the first two fingers and the horseshoe opens away from the ring finger"""
+    h=HF[s];a_,f,p=(nrm(np.array(h[i],float)) for i in(1,2,3));k=np.sqrt(1-up*up);u=f*up-p*k;t=f*k+p*up
+    M=np.stack([-t,np.cross(u,-t),u],1) if s=='R' else np.stack([u,np.cross(-t,u),-t],1);return R.from_matrix(M).as_quat()
+GRIPQ={s:_four(s) for s in 'LR'}
+def _two(s,up=.55):
+    """two-seam: the first two fingers lie along the seams where they run closest together"""
+    h=HF[s];f,p=(nrm(np.array(h[i],float)) for i in(2,3));k=np.sqrt(1-up*up);u=f*up-p*k;t=f*k+p*up;w=np.cross(u,t);r=np.sqrt(.5)
+    return R.from_matrix(np.stack([(w-t)*r,u,(w+t)*r],1)).as_quat()
+TWOQ={s:_two(s) for s in 'LR'}
 def bounce(b,t0,tb,t1,pb,p1=None,p0=None):b.fly(t0,tb,pb,p0);return b.fly(tb,t1,p1)
 def held_bat(a,kind='bat'):
     b=Thing(kind,a.n);b.p=a.bat[0].copy();b.q=a.bat[1].copy();b.on[:]=1;return b

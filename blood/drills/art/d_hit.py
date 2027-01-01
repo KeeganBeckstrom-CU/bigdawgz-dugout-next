@@ -79,11 +79,12 @@ def h8():
 # ---------- bunts ----------
 BUNT=BOX(hip=(0,.60,.02),yaw=-32,pitch=12,bend=16,twist=26,fL=(.10,0,.22),fR=(-.02,0,-.22),tL=-30,tR=-52,pR=12,eL=(.8,-.7,-.1),eR=(-.8,-.7,-.2),sL='grip',sR='pinch',look='ball',bp=('w',.06,.86,.46),bd=('w',-1,.30,.06),aL=.0,aR=.36)
 SB=BS(look='ball',aL=-.045,aR=.045)
+BUNTM=P(BUNT,hip=(0,.66,.02),yaw=-58,twist=12,pitch=10,bend=10,bp=('w',-.22,1.0,.28),bd=('w',-.45,.88,.14),aL=-.03,aR=.10)   # the bat comes out in front of him first, then the top hand slides
 def bunt(id,name,say,things=(),low=True,skin=0,z=7,mirror=False,drop=(-.9,1.6),toss=True,tagx=None):
     @clip(id,name)
     def f():
         c=1.75;L={**BUNT,'hip':(0,.50,.02),'bp':('w',.06,.66,.46)};use=L if low else BUNT;e=nrm([-1,.30,.06]);y=use['bp'][2];hit=np.array(use['bp'][1:])+e*.50+[0,0,.045]
-        ks=[K(0,SB),K(.55,SB),K(1.05,BUNT),K(1.4,use),K(c,use),K(c+.10,use,bp=('w',.06,y,.42)),K(c+1.0,use,bp=('w',.06,y,.44)),K(c+1.5,use,bp=('w',.06,y,.44))];n=int((c+1.5)*FPS)+1
+        ks=[K(0,SB),K(.55,SB),K(.84,BUNTM),K(1.14,BUNT),K(1.45,use),K(c,use),K(c+.10,use,bp=('w',.06,y,.42)),K(c+1.0,use,bp=('w',.06,y,.44)),K(c+1.5,use,bp=('w',.06,y,.44))];n=int((c+1.5)*FPS)+1
         if toss:
             r=c-.62;p=face(feeder('toss',r,c+1.5),z,-.3);B=Thing('ball',n);B.held(0,r,p);B.fly(r,c,hit,rps=3);g=(drop[0],.037,drop[1]);B.fly(c,c+.34,g,rps=5);B.roll(c+.34,c+1.5,(drop[0]*1.7,.037,drop[1]*1.9),hop=.04,ease=2)
             a=keys(*ks,bat='LR',off=FIST,look=B.p);men=[HM(a,skin=skin),dict(a=p,no=12,skin=1)];th=[held_bat(a),B,*things]
