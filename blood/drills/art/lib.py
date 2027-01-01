@@ -154,3 +154,10 @@ def flight(d,mph):return d/(mph*.44704)
 def tl(*x):
     """running clock helper: tl(.5,1,.3) -> 0,.5,1.5,1.8"""
     return np.concatenate([[0],np.cumsum(x)])
+def headdown(a,y=.108,when=None):
+    """lying on the back: the neck lets the head rest on the floor. y: height of the head joint. The eyes stay where they were"""
+    P_,M=a.fk();n,h=4,5;v=P_[:,h]-P_[:,n];L=np.linalg.norm(v,axis=1);d=v/L[:,None];want=np.arcsin(np.clip((y-P_[:,n,1])/L,-.95,.95));have=np.arcsin(np.clip(d[:,1],-1,1));g=np.minimum(want-have,0)
+    if when is not None:g=g*when
+    ax=np.cross(d,np.array([0,1.,0]));ax/=np.maximum(np.linalg.norm(ax,axis=1,keepdims=True),1e-6);Q=a.Q.copy();Q[:,n]=(R.from_rotvec(ax*g[:,None])*R.from_quat(Q[:,n])).as_quat()
+    from copy import copy
+    o=copy(a);o.Q=Q;o._P=None;return o

@@ -181,3 +181,5 @@ Round 25: `art/cleats.py KID.BIN KID.JSON` adds molded cleats as their own part 
 Round 26: `art/friendly.py KID.BIN KID.JSON` gives the players a relaxed face (mouth corners and cheeks up a little, brows not frowning). It marks the file, so running it twice does nothing. Order after a full build: touch, knees, cups, brim, friendly, cleats.
 
 Round 27: the players are a team. `TEAM` and `cast` in clip.js pick a number, skin tone and hair from the drill's id, so a drill (and its split parts) always shows the same player, partners are somebody else, and a mirror shows the player himself. The `no` and `skin` in the clip files are no longer used.
+
+Round 28: every clip looked at again, one moment (62% in) from each of its first three shots. Moments in between were not looked at this round. Lying on the back (p11b, x5d, v74), the head floated about 4 cm up; `headdown()` in `art/lib.py` lets the neck rest it on the floor or mat.
