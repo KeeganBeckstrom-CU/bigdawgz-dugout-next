@@ -49,7 +49,7 @@
   function Player(el, opt) {
     /* the dirt he kicks up, at clip time t */
     function puffs(i, t) { if (!i.puffs || !i.act) return null; var a = i.act, k = 1; while (k < a.length - 1 && a[k][0] <= t) k++; var p = a[k - 1], q = a[k], cut = q[0] - p[0] < .05, now = cut ? q[1] : p[1] + (q[1] - p[1]) * (t - p[0]) / (q[0] - p[0]), out = [];
-      for (k = 0; k < i.puffs.length && out.length < 40; k++) { var d = i.puffs[k], g = (now - d[3]) / (.6 + d[2] * 2.2); if (g <= 0 || g >= 1) continue; var r = d[2] * (.5 + 1.9 * Math.pow(g, .45)); out.push([d[0], r * .30 + g * d[2] * .5, d[1], r, .78 * Math.min(1, g * 14) * Math.pow(1 - g, 1.5), (k * .618) % 1, (k * .377) % 1]); } return out; }
+      for (k = 0; k < i.puffs.length && out.length < 40; k++) { var d = i.puffs[k], g = (now - d[3]) / (.6 + d[2] * 2.2); if (g <= 0 || g >= 1) continue; var r = d[2] * (.5 + 1.9 * Math.pow(g, .45)); var m = 1; i.puffs.forEach(function (e, j) { if (j !== k && e[3] <= now && now - e[3] < .5 && Math.hypot(e[0] - d[0], e[1] - d[1]) < .6) m++; }); out.push([d[0], r * .30 + g * d[2] * .5, d[1], Math.min(r, .42 + r * .25), .62 / Math.sqrt(m) * Math.min(1, g * 14) * Math.pow(1 - g, 1.5), (k * .618) % 1, (k * .377) % 1]); } return out; }
     var self = this, cv = document.createElement('canvas'), look = Object.assign({}, LOOK, opt.look || {}), K = null, S = null, stage = null, C = null, raf = 0, last = 0, t = 0, dead = false, playing = false, rate = 1, yaw = 0, up = 0, near = 1, have = {}, out = 0, dirty = true, slowest = 0, lawn = 1, lefty = false, scale = Math.min(window.devicePixelRatio || 1, 2);
     el.appendChild(cv); self.canvas = cv; self.on = opt.on || function () {};
     function floats(p, n) { return new Float32Array(K.e.memory.buffer, p, n); }
