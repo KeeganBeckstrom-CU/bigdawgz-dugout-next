@@ -107,14 +107,25 @@
     function begin(r, from) { clearTimeout(timer); view = 'play'; cur = r; seen = ''; o.play(r, from, report); }
     function poll() {
       if (shut || busy) return again(600); var v = view, r0 = key; if (v === 'make' || v === 'off') return;
-      var p = v === 'list' ? api('list').then(function (r) { if (r0 !== key) return; last = r; coach = !!r.coach; peek(); }) : v === 'play' ? tick() : api('tick', { p_id: cur.id }).then(function (r) { cur = r; });
+      var p = v === 'list' ? pay().then(function () { return api('list'); }).then(function (r) { if (r0 !== key) return; last = r; coach = !!r.coach; peek(); }) : v === 'play' ? tick() : api('tick', { p_id: cur.id }).then(function (r) { cur = r; });
       p.then(function () { if (shut || view !== v) return; if (v === 'wait' && cur.status === 'live' && cur.start_ms <= 0) return begin(cur, null); if (v !== 'play') draw(); if (v === 'end' && cur.status === 'done') { if (o.snd) o.snd(mine(cur) && mine(cur).place === 1); return; } again(v === 'list' ? 4000 : v === 'wait' ? cur.status === 'live' ? 400 : 1500 : v === 'end' && cur.kind === 'week' ? 8000 : 1800); },
-        function (e) { if (shut || view !== v) return; if (v === 'play') return again(2500); if (e.message === 'gone') { note = v === 'wait' ? 'That room has closed.' : ''; view = 'list'; seen = ''; return poll(); } if (v === 'list' && !last) { view = 'off'; paint(head('Team Lobby') + '<p class="lbe">' + esc(err(e)) + '</p>' + (e.message === 'offline' ? '<button type="button" class="lbg" data-l="retry">Try again</button>' : '')); return; } again(3000); });
+        function (e) { if (shut || view !== v) return; if (v === 'play') {
+            if (!my || !my[3]) return again(2500); if (e.message === 'offline') { paint(head('No connection') + '<p class="lbe">Your score is saved on this phone. It goes to your team as soon as you’re back online.</p>'); return again(2500); }
+            owe(null); my = null; note = err(e); view = 'list'; seen = ''; draw(); return again(0);
+          } if (e.message === 'gone') { note = v === 'wait' ? 'That room has closed.' : ''; view = 'list'; seen = ''; return poll(); } if (v === 'list' && !last) { view = 'off'; paint(head('Team Lobby') + '<p class="lbe">' + esc(err(e)) + '</p>' + (e.message === 'offline' ? '<button type="button" class="lbg" data-l="retry">Try again</button>' : '')); return; } again(3000); });
+    }
+    /* a finished turn the team doesn't have yet, because the connection dropped. It waits on this phone and goes first the next time */
+    var OWE = 'bp-lobby-owed', who = o.P && o.P.data && o.P.data.id || '';
+    function owe(v) { if (!real) return; try { if (v) localStorage.setItem(OWE, JSON.stringify(v)); else localStorage.removeItem(OWE); } catch (e) {} }
+    function pay() {
+      var v = null; try { v = JSON.parse(get(OWE) || 'null'); } catch (e) {}
+      if (!real || !v || !v.s || v.who !== who) return Promise.resolve(); if (Date.now() - v.t > 7 * 864e5) { owe(null); return Promise.resolve(); }
+      return call('dz_room_tick', { p_id: v.id, p_score: v.s[0], p_tie: v.s[1], p_used: v.s[2], p_done: true }).then(function (r) { owe(null); var m = mine(r); if (m && m.done) note = 'Your last score is in: ' + m.score + '.'; }, function (e) { if (e.message !== 'offline') owe(null); throw e; }).catch(function (e) { if (e.message === 'offline') throw e; });
     }
     /* what my phone says about my turn; kept until the team has it */
     var my = null, gotAt = 0;
-    function tick() { var s = my; return api('tick', s ? { p_id: cur.id, p_score: s[0], p_tie: s[1], p_used: s[2], p_done: s[3] } : { p_id: cur.id }).then(function (r) { cur = r; if (o.board) o.board(r); if (s && s[3] && view === 'play') { view = 'end'; seen = ''; draw(); if (cur.status !== 'done') again(1500); else if (o.snd) o.snd(mine(cur) && mine(cur).place === 1); } }); }
-    function report(score, tie, used, done) { my = [score, Math.round(tie), used, !!done]; if (done) { view = 'play'; seen = ''; paint(head('Sending your score') + '<p class="lbe">Hang on a second.</p>'); } again(done ? 0 : 50); }
+    function tick() { var s = my; return api('tick', s ? { p_id: cur.id, p_score: s[0], p_tie: s[1], p_used: s[2], p_done: s[3] } : { p_id: cur.id }).then(function (r) { cur = r; if (s && s[3]) owe(null); if (o.board) o.board(r); if (s && s[3] && view === 'play') { view = 'end'; seen = ''; draw(); if (cur.status !== 'done') again(1500); else if (o.snd) o.snd(mine(cur) && mine(cur).place === 1); } }); }
+    function report(score, tie, used, done) { my = [score, Math.round(tie), used, !!done]; if (done) { owe({ id: cur.id, s: my, who: who, t: Date.now() }); view = 'play'; seen = ''; paint(head('Sending your score') + '<p class="lbe">Hang on a second.</p>'); } again(done ? 0 : 50); }
     function act(p) { busy = true; note = ''; p.then(function () { busy = false; }, function (e) { busy = false; note = err(e); seen = ''; draw(); again(1500); }); }
     function click(ev) {
       var b = ev.target.closest('[data-l]'); if (!b || shut) return false; var d = b.dataset.l.split(':'), v = d[1]; if (o.tap) o.tap();
