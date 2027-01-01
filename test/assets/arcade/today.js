@@ -26,6 +26,15 @@
     if (k < NEED) return '<p class="tdl"><b>Today’s reps:</b> ' + k + ' of ' + NEED + ' ' + UNIT[g] + ' here.</p>';
     return '<p class="tdl on"><b>Done here for today.</b> ' + (left.length === 1 ? 'Only ' + NAME[left[0]] + ' is left.' : left.length + ' games to go.') + '</p>';
   }
+  /* the one thing worth practicing next, out of everything the four games have seen him do lately */
+  function weak() {
+    function js(k) { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } }
+    var L = [['steal3', 'bp-steal3d'], ['glove3', 'bp-glove3d'], ['bases3', 'bp-bases3d']].map(function (x) { var w = js(x[1]).weak; return w && w.length === 2 && [x[0], String(w[0]), +w[1] || 0]; });
+    var r = js('bp-derby3d').rb || {}; // real at-bats: strikes seen and swung at, balls seen and swung at
+    if (r.b >= 10 && r.bs / r.b > .25) L.push(['derby3', 'Letting balls go by', Math.round(100 - 100 * r.bs / r.b)]);
+    if (r.s >= 10 && r.ss / r.s < .7) L.push(['derby3', 'Swinging at strikes', Math.round(100 * r.ss / r.s)]);
+    return L.filter(Boolean).sort(function (a, b) { return a[2] - b[2]; })[0] || null;
+  }
   /* the Arcade: how each card stands, and one line under them */
   function hub(nav) {
     var s = state(), bar = nav.querySelector('.tday');
@@ -33,7 +42,9 @@
       var g = (a.getAttribute('href').match(/g=(\w+)/) || [])[1], k = Math.min(NEED, s.n[g] || 0), e = a.querySelector('em'); if (!e) return;
       e.textContent = k >= NEED ? 'Done' : k ? k + ' of ' + NEED : '3D'; a.classList.toggle('dn', k >= NEED);
     });
+    var w = weak(), fix = nav.querySelector('.tfix'); if (!fix && w) { fix = document.createElement('a'); fix.className = 'tfix'; nav.appendChild(fix); }
+    if (fix) { fix.hidden = !w; if (w) { fix.href = 'fx.html?g=' + w[0]; fix.innerHTML = '<span><b></b> is your toughest one lately, ' + w[2] + '% right.</span><u>Practice it in ' + NAME[w[0]] + '</u>'; fix.querySelector('b').textContent = w[1]; } }
     if (bar) bar.innerHTML = s.done === GAMES.length ? '<b>Today’s reps are done.</b>' + (s.run > 1 ? ' ' + s.run + ' days in a row.' : ' Nice work.') : '<b>Today’s reps:</b> ' + (s.done ? s.done + ' of 4 games done' + (s.run ? ', ' + s.run + '-day run' : '') : s.run ? 'keep your ' + s.run + '-day run going' : NEED + ' in each game') + '.';
   }
-  window.BPToday = { add: add, line: line, hub: hub, state: state };
+  window.BPToday = { add: add, line: line, hub: hub, state: state, weak: weak };
 })();

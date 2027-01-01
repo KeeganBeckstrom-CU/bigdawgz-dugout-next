@@ -186,7 +186,7 @@
     function time() { return glove ? H[K.threw] ? H[K.threwT] : 0 : H[K.spot] ? H[K.goT] : 0; }
     function sec(t) { return t.toFixed(2) + ' s'; }
     /* what each player reads well, by situation, so the ones he misses can come back more often */
-    function learn(ok) { var L = H[K.lesson], a; me.sk = me.sk || {}; a = me.sk[L] = me.sk[L] || [0, 0]; if (a[1] >= 24) { a[0] /= 2; a[1] /= 2; } a[1]++; if (ok) a[0]++; }
+    function learn(ok) { var L = H[K.lesson], a; me.sk = me.sk || {}; a = me.sk[L] = me.sk[L] || [0, 0]; if (a[1] >= 24) { a[0] /= 2; a[1] /= 2; } a[1]++; if (ok) a[0]++; var w = W.lessons().filter(function (l) { var z = me.sk[l[0]]; return z && z[1] >= 4 && z[0] / z[1] < .8; }).sort(function (x, y) { return pct(x[0]) - pct(y[0]); })[0]; me.weak = w ? [w[1], Math.round(100 * pct(w[0]))] : 0; }
     function pct(L) { var a = (me.sk || {})[L]; return a && a[1] >= 3 ? a[0] / a[1] : -1; }
     function weakest() { return W.lessons().map(function (l) { return l[0]; }).filter(function (L) { return (!glove || me.pick === 9 || (L > 14 && L < 19) === (me.pick > 5)) && (L !== 20 && L !== 29 || !me.pick || me.pick === 9 || L === 20 && me.pick === 1) && (L < 60 || me.pick === 1 || me.pick === 9) && me.sk && me.sk[L] && me.sk[L][1] >= 4 && pct(L) < .8; }).sort(function (a, b) { return pct(a) - pct(b); })[0] || 0; }
     function report() {
