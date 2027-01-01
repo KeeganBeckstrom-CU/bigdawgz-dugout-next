@@ -124,7 +124,7 @@ def operator(s,men,things,x,fps,n,tn,plain):
     for i,q in enumerate(men):
         if s.who is not None and i not in s.who:continue
         J=q['a'].fk()[0][np.minimum(fr,q['a'].n-1)]*([-1,1,1] if q.get('flip') else [1,1,1]);Q+=[J,J[:,5:6]+[0,.24,0]];H.append(J[:,0])
-        if q['a'].bat is not None and s.fit!='body':b=q['a'].bat;Q.append(((b[0][fr]+R.from_quat(b[1][fr]).apply([0,.72,0]))*([-1,1,1] if q.get('flip') else [1,1,1]))[:,None])
+        if q['a'].bat is not None and s.fit!='body':b=q['a'].bat;Q.append(((b[0][fr]+R.from_quat(b[1][fr]).apply([0,1.06 if any(k.kind=='stick' for k in things) else .72,0]))*([-1,1,1] if q.get('flip') else [1,1,1]))[:,None])
     own=isinstance(s.fit,list);balls=s.balls or own   # a frame set by hand: keep the ball in it too, unless it's way up in the air
     if balls:
         for q in things:
@@ -172,7 +172,7 @@ def make(id,name,men,shots,things=(),set='field',floor=None,dirt=(),chalk=(),lin
             if s.fit!='ends' and np.median(J[:,0,1])<.62:   # lying or low: count the real top of the head and the fingertips
                 u=lambda i,j:(J[:,i]-J[:,j])/np.maximum(np.linalg.norm(J[:,i]-J[:,j],axis=1),1e-6)[:,None]
                 P.append(J[:,5]+u(5,4)*.26);P+=[J[:,BI('hand'+k)]+u(BI('hand'+k),BI('farm'+k))*.17 for k in 'LR']
-            if m['a'].bat is not None and s.fit!='body':bt=m['a'].bat;P.append((bt[0][fr]+R.from_quat(bt[1][fr]).apply([0,.72,0]))*([-1,1,1] if m.get('flip') else [1,1,1]))
+            if m['a'].bat is not None and s.fit!='body':bt=m['a'].bat;P.append((bt[0][fr]+R.from_quat(bt[1][fr]).apply([0,1.06 if any(k.kind=='stick' for k in things) else .72,0]))*([-1,1,1] if m.get('flip') else [1,1,1]))
         if s.balls:
             for q in things:
                 if q.n>2 and (s.balls is True or q.kind in s.balls):o=q.on[fr]>0;P.append(q.p[fr][o])

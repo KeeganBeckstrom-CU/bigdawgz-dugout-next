@@ -51,3 +51,11 @@ Clips
 - `clip.js gaze()`: eyes follow the ball and blink (only while playing). The head does about 60% of looking down; the eyes do the rest.
 - `sound.js` plus `noises()` in `clip.py`: every sound is made in code. `tools/dust.py` recomputes dust and sounds and writes only the JSON.
 - `d_a.py` used to hold first drafts of f1, h2 and t2, and could overwrite the good ones. Only a10a is left in it.
+
+## Round 5
+- `lib.py gloved()`: the recorded pitcher had no glove. Until his hands break, the glove stands up at his chest with the ball hand inside.
+- `swing()` looks at the ball through contact with the chin down (`refit(down=.95)`).
+- `clip.py operator()`: wide outdoor shots are filmed by a camera that pans and zooms with the play. Full-speed shots may swing up to 60 degrees toward the line between the players, slow teaching shots 20. Used only when it makes the players at least 10% bigger. Hand-set frames (`fit=[...]`) use it on full-speed shots only; `fit='body'` opts a slow shot in.
+- `tools/sizes.js .32 ids` lists shots where the players are small.
+- `deliver()` runs until the catcher has the ball.
+- `stage.js`: cloth outside or lining is settled once from the resting shape (`outward()` in clip.js), gloves have cords, stitching, a strap and a team label (material 15; the mitt is 16), the mound uses the infield dirt (`DIRT`).

@@ -52,7 +52,7 @@ def lowbal(**k):
     return sideways(**{**dict(yaw=-96,hip=(.0,.70,-.02),fR=(0,0,0),tR=-92,fL=(-.10,.20,.26),pL=10,tL=-60,kL=(.35,.25,1),hL=(.10,1.0,.27),hR=(-.10,.98,.24),bend=6),**k})
 @clip('p5','Walk-In Windup Throws')
 def p5():
-    b=lambda **k:sideways(hL=(.07,1.06,.25),hR=(-.05,1.05,.25),**k);ks=[K(0,b(yaw=-20,fL=(.10,0,-.52),fR=(-.10,0,-.60),tL=-10,tR=-20,hip=(0,.77,-.56))),K(.35,b(yaw=-20,fL=(.10,0,-.52),fR=(-.10,0,-.60),tL=-10,tR=-20,hip=(0,.77,-.56))),K(.85,b(yaw=-44,fL=(.05,0,-.16),fR=(-.10,0,-.60),tL=-50,tR=-34,pR=22,hip=(0,.75,-.30))),K(1.35,b(yaw=-86,fL=(.05,0,-.16),fR=(.0,0,.0),tL=-60,tR=-90,pL=24,hip=(.0,.745,-.04))),K(1.72,b(yaw=-100,fL=(-.20,.42,.02),fR=(.0,0,.0),tL=-90,tR=-90,kL=(.05,.6,1),hip=(-.02,.76,-.03)))]
+    b=lambda **k:sideways(hL=(.02,1.06,.27),hR=(-.04,1.04,.25),oL=((-.30,.93,.20),(-.75,-.10,-.65)),oR=((.45,.62,.64),(.80,-.10,.59)),eL=(.8,-.75,-.1),eR=(-.8,-.75,-.1),**k);ks=[K(0,b(yaw=-20,fL=(.10,0,-.52),fR=(-.10,0,-.60),tL=-10,tR=-20,hip=(0,.77,-.56))),K(.35,b(yaw=-20,fL=(.10,0,-.52),fR=(-.10,0,-.60),tL=-10,tR=-20,hip=(0,.77,-.56))),K(.85,b(yaw=-44,fL=(.05,0,-.16),fR=(-.10,0,-.60),tL=-50,tR=-34,pR=22,hip=(0,.75,-.30))),K(1.35,b(yaw=-86,fL=(.05,0,-.16),fR=(.0,0,.0),tL=-60,tR=-90,pL=24,hip=(.0,.745,-.04))),K(1.72,b(yaw=-100,fL=(-.20,.42,.02),fR=(.0,0,.0),tL=-90,tR=-90,kL=(.05,.6,1),hip=(-.02,.76,-.03)))]
     a=onto(ks,.92,.22);return deliver(a,('Walk into it: front foot steps, back foot steps behind.','Go right into your leg lift without stopping, then throw.','Keep moving. Don’t rush your arm.'),skin=2,man={},rubber=False,split=1.75,secs=(4.6,5),z=11)
 @clip('p7','Changeup Grip Catch')
 def p7():
