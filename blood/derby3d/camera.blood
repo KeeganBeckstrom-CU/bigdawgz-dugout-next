@@ -18,8 +18,8 @@ pub fn aim_camera(mut g: Game, real: f32, aspect: f32) {
     let (e0, l0, f0) = plate_view(aspect, if g.lefty != 0 { -1.0 } else { 1.0 })
     let wide: f32 = if aspect < 1.0 { 1.0 } else { 0.72 }
     if g.phase == MENU {
-        // drifts around the park at night
-        let a = g.clock * 0.05 + 0.4
+        // drifts from side to side behind home, never far enough to end up in the stands
+        let a = 0.42 * std.f32.cos(g.clock * 0.12)
         g.eye = v3(std.f32.sin(a) * 34.0, 13.0 + 4.0 * std.f32.sin(g.clock * 0.13), 30.0 - 6.0 * std.f32.cos(a))
         g.look = v3(std.f32.sin(a) * -8.0, 10.0, -80.0)
         g.fov = 1.05 * wide
