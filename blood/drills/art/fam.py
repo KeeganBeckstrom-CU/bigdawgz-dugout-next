@@ -38,10 +38,12 @@ def catchplay(ks,rel,say,z=6.4,fl=.42,lead=.62,end=.6,ramp=(.28,.32),turn=0,lean
 def wallthrow(ks,rel,say,z=4.6,fl=.34,h=1.15,kind='ball',set='field',back=True,wall='wall',spots=(),skin=0,man={},az=(-64,-80),secs=(5,6),lead=.62,end=.6,ramp=(.28,.32),turn=0,lean=0,split=None,act=None,after=.95,grip='ball',tags=(SETUP,SLOW,FULL),x=0,hands='LR',speed=1.,start=0,hand='none',dirn_=1,things=(),el=8,**kw):
     """a throw into a wall, and the ball comes back"""
     a=act or throw(keys(*ks,off=GO if hand=='glove' else None),rel,lead,end,turn,hands,speed,lean,ramp,grip=grip);c=rel+fl;B=Thing(kind,a.n);r=.037;hit=(x,h,(z-r)*dirn_);B.held(0,rel-.012,a).fly(rel-.012,c,hit,rps=10,spin=(-1,0,0));d=min(.62,a.T-c-.05)
-    B.fly(c,c+d,(x*.6,r,dirn_*(z-2.2)),spin=(1,0,0),rps=6)
-    if a.T>c+d+.1:B.roll(c+d,a.T,(x*.4,r,dirn_*(z-3.0)),ease=1.6)
+    if kind=='sock':   # a sock has no bounce: it drops by the wall and flops over
+        d=.5;B.fly(c,c+d,(x,r,dirn_*(z-.42)),spin=(1,0,0),rps=1.5).roll(c+d,min(c+d+.35,a.T-.02),(x,r,dirn_*(z-.60)),ease=2).rest(min(c+d+.35,a.T-.02))
+    else:B.fly(c,c+d,(x*.6,r,dirn_*(z-2.2)),spin=(1,0,0),rps=6)
+    if kind!='sock' and a.T>c+d+.1:B.roll(c+d,a.T,(x*.4,r,dirn_*(z-3.0)),ease=1.6)
     sp=split or max(.3,rel-.62);T=min(a.T,rel+after+.2)
-    return {**dict(men=[dict(a=a,skin=skin,hand=hand,**man)],things=[B,at(wall,0,0,z*dirn_,180 if dirn_>0 else 0),*spots,*things],set=set,shots=[S(start,sp,secs[0],az[0],say[0],tags[0]),S(sp,min(a.T,rel+.62),secs[1],az[1],say[1],tags[1],trail=arc_(a,rel-.26,rel+.22)),S(start,T,None,-128 if dirn_>0 else -62,say[2],tags[2],el=el,balls=True),S(start,T,None,-150 if dirn_>0 else -36,say[2],tags[2],el=el+2,balls=True)]),**kw}
+    return {**dict(men=[dict(a=a,skin=skin,hand=hand,**man)],things=[B,*([at(wall,0,0,z*dirn_,180 if dirn_>0 else 0)] if wall else []),*spots,*things],set=set,shots=[S(start,sp,secs[0],az[0],say[0],tags[0]),S(sp,min(a.T,rel+.62),secs[1],az[1],say[1],tags[1],trail=arc_(a,rel-.26,rel+.22)),S(start,T,None,-128 if dirn_>0 else -62,say[2],tags[2],el=el,balls=True),S(start,T,None,-150 if dirn_>0 else -36,say[2],tags[2],el=el+2,balls=True)]),**kw}
 # ---------- fielding ----------
 FD=(0,-.62,1)
 GDN.update(oL=((.0,-.62,1),(0,.85,.55)),hL=(.05,.085,.40),hR=(-.05,.20,.43),oR=((.2,.0,1),(.35,-.9,-.1)))
