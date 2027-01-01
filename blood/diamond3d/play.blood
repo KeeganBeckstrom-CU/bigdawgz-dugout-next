@@ -177,6 +177,11 @@ pub struct Play {
     pub cut_done: u32,
     pub cut_off: f32,
     pub loft: f32,
+    /// A runner who can move up while they throw home: 0 nobody, 1 he reads the throw, 2 he goes on any throw. Then who he is,
+    /// and whether the throw sails over the cutoff man (1) or comes in where he can cut it (0).
+    pub trail: u32,
+    pub trail_i: u32,
+    pub high: u32,
     /// How much closer than usual their coach will cut it when he sends a runner, in seconds.
     pub nerve: f32,
     /// The one runner he is sending. 0 for all of them.
@@ -779,7 +784,7 @@ fn let_go(mut p: Play) {
     p.t0 = p.t
     p.t1 = p.t + std.f32.max(far / v, 0.08)
     p.to_base = p.rel_base
-    p.loft = if p.cut_man != NOBODY && p.throws == 0 { 0.016 } else { 0.042 }
+    p.loft = if p.cut_man != NOBODY && p.throws == 0 { if p.high != 0 { 0.075 } else { 0.016 } } else { 0.042 }
     p.holder = NOBODY
     p.rel_t = 0.0
     p.thrown[std.num.min(p.throws, 3).to_u64()] = p.rel_base
@@ -967,7 +972,7 @@ fn meets_cut(mut p: Play) -> bool {
     p.cut_off = off
     p.cut_done = 1
     p.cut_t = p.t
-    if p.cut_plan == 0 || off > 1.6 { return false }
+    if p.cut_plan == 0 || off > 1.6 || p.high != 0 { return false }
     p.cut_done = 2
     p.men[c].pace = 0.0
     strike(mut p.men[c], if p.ball.y > 1.45 { G_HIGH.to_f32() } else { F_CATCH.to_f32() }, 0.08)
@@ -1123,6 +1128,12 @@ pub fn run_smart(mut p: Play, h: Hit, i: u64) {
     let r = p.run[i]
     if r.on != 1 || r.act == H_SLIDE { return }
     let nerve: f32 = if p.bold == 0 || p.bold.to_u64() == i { p.nerve } else { 0.0 }
+    if p.trail != 0 && i == p.trail_i.to_u64() && (r.act == H_GO && r.goal == i.to_u32() + 1 || r.base == i.to_u32() + 1 && r.act != H_GO) && p.chaser.to_u64() >= LEFT && (r.act == H_GO || r.base > r.start) {
+        // around the bag with his eyes on the throw: over the cutoff man's head, he takes the next one
+        let now_ = p.throws > 0 && p.t > p.t0 + 0.24 && p.state == B_AIR && p.throws == 1
+        if now_ && (p.trail == 2 || p.high != 0) && clear_ahead(p, i, i.to_u32() + 2) { set_act(mut p, i, H_GO, i.to_u32() + 2) }
+        return
+    }
     if p.steal != 0 && i == 3 && r.act != H_GO {
         if p.steal == 1 { return }
         if p.steal == 2 { if p.t > POP + 0.14 { set_act(mut p, 3, H_GO, 4); tell(mut p, E_FOUR) }; return }
