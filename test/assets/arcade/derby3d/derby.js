@@ -263,6 +263,9 @@
     var OUTS = ['', 'Home run', 'Base hit', 'Ground out', 'Fly out', 'Lined out', 'Popped up', 'Struck out swinging', 'Struck out looking', 'Walk', 'Runner thrown out at second', 'Good bunt, runner at second', 'Popped up the bunt', 'Bunted foul, strike three'], WORK = { bunt: 'getting the bat on top of the ball when you bunt', pull: 'pulling the bat back when the bunt pitch is a ball', chase: 'letting balls go by', look: 'swinging at strikes when you have two on you', change: 'keeping your hands back on the changeup', early: 'letting the ball get deeper', late: 'starting your swing sooner', under: 'keeping the bat up on the ball', top: 'getting the bat under the ball', job: 'hitting it where the team needs it', run: 'swinging at every pitch on a hit and run' };
     function bases(on) { return '<svg class="d3dia" viewBox="0 0 46 34" aria-hidden="true">' + [[34, 20, 1], [23, 9, 2], [12, 20, 4]].map(function (b) { return '<rect x="' + (b[0] - 6) + '" y="' + (b[1] - 6) + '" width="12" height="12" transform="rotate(45 ' + b[0] + ' ' + b[1] + ')" class="' + (on & b[2] ? 'on' : '') + '"/>'; }).join('') + '</svg>'; }
     function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
+    var MAN = ['first', 'second', 'short', 'third', 'left', 'center', 'right'];
+    function whoGot(r) { // the man who made the play, the way a scorebook says it
+      if (!nine) return ''; var w = MAN[new Float32Array(kit.e.memory.buffer, nine.from, 40)[3]]; return w ? ' to ' + w : ''; }
     function abTop() {
       var b = Math.floor(H[47] / 10), k = H[47] % 10, h = '<b>' + Math.min(b, 3) + '-' + Math.min(k, 2) + '</b>'; if (ui.pips._h !== h) { ui.pips._h = h; ui.pips.innerHTML = h; ui.pips.className = 'd3pips count'; ui.pips.setAttribute('aria-label', plural(b, 'ball') + ', ' + plural(k, 'strike')); }
       var g = String(H[51]); if (ui.hr.textContent !== g) ui.hr.textContent = g; var t = Math.min(ab.n, ab.n - H[1] + 1) + ' of ' + ab.n; if (ab.t !== t) { ab.t = t; hud.querySelector('.d3who b').textContent = t; } var j = H[46] ? ['Nobody on', 'Man on third', 'Man on second', 'Infield in', 'Two strikes', 'Hit and run', 'Ahead 3 and 1', 'Sacrifice bunt'][H[46] - 1] : ''; if (ab.j !== j) { ab.j = j; hud.querySelector('.d3who small').textContent = j; }
@@ -288,7 +291,7 @@
     }
     /* what happened and the one thing to do about it */
     function judge() {
-      var r0 = H[50], job = H[46] - 1, L = ab.cur[ab.cur.length - 1] || {}, good = H[51] > ab.good, right = L.spray > 3, w = [74, 56, 45, 36][lv], a = Math.abs(L.late) > w * .55, t = OUTS[r0], fix, why = '', just = 'just ' + (L.zone ? '' : SPOT[where(L)]);
+      var r0 = H[50], job = H[46] - 1, L = ab.cur[ab.cur.length - 1] || {}, good = H[51] > ab.good, right = L.spray > 3, w = [74, 56, 45, 36][lv], a = Math.abs(L.late) > w * .55, t = r0 === 3 && job === 3 ? 'Runner out at home' : OUTS[r0] + (r0 > 1 && r0 < 7 ? whoGot(r0) : ''), fix, why = '', just = 'just ' + (L.zone ? '' : SPOT[where(L)]);
       if (r0 === 10) return [good, t, L.swung ? 'He was running and you missed it. Just get the bat on the ball, even if it’s a weak grounder.' : 'He left with the pitch and you let it go, so the catcher had an easy throw. On a hit and run you swing, ball or strike.', L.swung ? '' : 'run'];
       if (job === 5 && (r0 === 7 || r0 === 8)) return [good, t, r0 === 7 ? 'You’re out, and the catcher can throw him out too. With the runner going, shorten your swing and just get the bat on the ball.' : 'You’re out, and the catcher can throw him out too. On a hit and run you swing, ball or strike.', r0 === 7 ? '' : 'run'];
       if (job === 7) {

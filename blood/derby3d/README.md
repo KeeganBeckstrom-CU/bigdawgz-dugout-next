@@ -38,6 +38,7 @@ The camera stands still from the first look at the pitcher until the ball is hit
 `test/assets/arcade/roster.js`: two clubs, 18 made-up players, five ratings each. Use the same file in every new game, and never change an `id`, because wins and losses are saved under it.
 Their pictures are in `test/assets/arcade/rivals/`, made from MakeHuman people (CC0) and photographed in this game. To change one, edit its line in
 `art/rivals.py`, then from the art folder run `rivals.py`, `node rivals_shoot.js <local site>/` (Playwright) and `rivals_pack.py <site>/assets/arcade/rivals`. None of them is a real person.
+When only the uniform changes, `rivals_dress.js` and then `rivals_dress.py` put the new one on the pictures already there.
 
 ## Real at-bats: fielders and runners
 
