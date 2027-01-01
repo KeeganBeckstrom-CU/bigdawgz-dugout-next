@@ -7,7 +7,7 @@ fn blank() -> Game {
         reach_n: 0.0, want: 0, threw: 0, threw_t: 0.0, best: 0, worths: [0.0; 5], spare: [0.0; 5], threw2: 0, best2: 0, hop: 0, how: 0, off: 0.0, had: 0, bobbled: 0, 
         missed: 0, my_job: 0, there_t: 0.0, moved_t: 0.0, spot_x: 0.0, spot_z: 0.0, spot_on: 0, go_t: 0.0, first_act: 0, early: 0, slid_from: 0.0, coach: 0, sign_t: 0.0, 
         why: 0, ok: 0, answer: 0, called_t: 0.0, auto: 0, streak: 0, best_streak: 0, sum_t: 0.0, sum_n: 0, their_spd: 0.0, their_arm: 0.0, eye: V3 { x: 0.0, y: 0.0, 
-        z: 0.0 }, look: V3 { x: 0.0, y: 0.0, z: 0.0 }, fov: 0.0, cut: 0, hand_x: 0.0, show: 0, focus: 0, cut_best: 0, par_deep: 0.0, par_sum: 0.0, par_at: 0, vals: [0.0; 5], rule: 0, mid: V3 { x: 0.0, y: 0.0, z: 0.0 }, tilt: 0.0, lift: 0.0, flow: 0, frame: 0, f_mask: 0, f_outs: 0, f_spot: 0, f_runs: 0, f_total: 0, f_clean: 0, n_mask: 0, n_outs: 0, n_spot: 0, n_runs: 0, n_end: 0, f_last: 0, h: Hit { first: 0.0, stop: 0.0, speed: 0.0, up: 0.0, az: 0.0, bad_at: 0.0, 
+        z: 0.0 }, look: V3 { x: 0.0, y: 0.0, z: 0.0 }, fov: 0.0, cut: 0, hand_x: 0.0, show: 0, focus: 0, press: 0, cut_best: 0, par_deep: 0.0, par_sum: 0.0, par_at: 0, vals: [0.0; 5], rule: 0, mid: V3 { x: 0.0, y: 0.0, z: 0.0 }, tilt: 0.0, lift: 0.0, flow: 0, frame: 0, f_mask: 0, f_outs: 0, f_spot: 0, f_runs: 0, f_total: 0, f_clean: 0, n_mask: 0, n_outs: 0, n_spot: 0, n_runs: 0, n_end: 0, f_last: 0, h: Hit { first: 0.0, stop: 0.0, speed: 0.0, up: 0.0, az: 0.0, bad_at: 0.0, 
         path: [V3 { x: 0.0, y: 0.0, z: 0.0 }; 600] }, p: Play { t: 0.0, outs: 0, made: 0, runs: 0, third: 0, infield_in: 0, run: [Runner { on: 0, start: 0, base: 0, 
         goal: 0, act: 0, slid: 0, must_tag: 0, how: 0, s: 0.0, v: 0.0, lead: 0.0, act_t: 0.0, touch: 0.0, over: 0.0, top: 0.0, react: 0.0, out_t: 0.0, slide_from: 0.0, 
         slide_v: 0.0, margin: 0.0 }; 4], job: [0; 9], me_man: 0, mind: 0, me_run: 0, state: 0, ball: V3 { x: 0.0, y: 0.0, z: 0.0 }, holder: 0, held_t: 0.0, chaser: 0, 
@@ -792,4 +792,70 @@ test "a quick line drive always has somebody to double off" {
         }
     }
     assert n >= 4
+}
+
+fn pressed(spot: u32, level: u32, lesson: u32, press: u32) -> u32 {
+    let g = blank()
+    g.their_spd = 70.0
+    g.their_arm = 70.0
+    g.auto = 100
+    g.focus = lesson
+    g.press = press
+    start(mut g, GLOVE, level, spot, 40, 0, 1234)
+    let seen: u32 = 0
+    let last: u32 = 99
+    for _i in 0..60_000 {
+        step(mut g, 1.0 / 60.0)
+        if g.phase == OVER { break }
+        if g.phase == CALL && last != g.rep {
+            last = g.rep
+            if g.lesson == lesson { seen += 1 }
+        }
+    }
+    seen
+}
+
+test "a pop-up belongs to the infielder it is hit to, not to the pitcher" {
+    let men: [u64; 4] = [FIRST, SECOND, SHORT, THIRD]
+    for k in 0..4 {
+        let g = blank()
+        g.their_spd = 70.0
+        g.their_arm = 70.0
+        g.mode = GLOVE
+        g.level = 1
+        g.spot = men[k].to_u32()
+        g.mask = 1
+        set_field(mut g, 0, false)
+        let at = g.p.men[men[k]].at
+        hit_it(mut g.h, pop(size(at), 1.1), aim(at, 0.0), 1.1, 0, 0.5)
+        let (who, _when, _b, air) = gather(g.p, g.h, 0.0, NOBODY)
+        assert(air)
+        assert who == men[k].to_u32()
+    }
+}
+test "a session built on one play deals it about six times in ten" {
+    let picks: [(u32, u32); 6] = [(SHORT.to_u32(), L_TWO), (SECOND.to_u32(), L_RANGE), (THIRD.to_u32(), L_SLOW), (CATCHER.to_u32(), L_STEAL), (CENTER.to_u32(), O_GAP), (FIRST.to_u32(), L_IN)]
+    for k in 0..6 {
+        let (spot, lesson) = picks[k]
+        for press in 0..2 {
+            let g = blank()
+            g.their_spd = 70.0
+            g.their_arm = 70.0
+            g.auto = 100
+            g.focus = lesson
+            g.press = press.to_u32()
+            start(mut g, GLOVE, 1, spot, 40, 0, 1234)
+            let seen: u32 = 0
+            let last: u32 = 99
+            for _i in 0..60_000 {
+                step(mut g, 1.0 / 60.0)
+                if g.phase == OVER { break }
+                if g.phase == CALL && last != g.rep {
+                    last = g.rep
+                    if g.lesson == lesson { seen += 1 }
+                }
+            }
+            assert(seen >= (if press == 1 { 22 } else { 14 }))
+        }
+    }
 }

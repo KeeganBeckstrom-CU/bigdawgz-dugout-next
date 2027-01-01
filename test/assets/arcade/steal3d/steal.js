@@ -214,7 +214,14 @@
       if (dirty()) return [away() ? 'pa' : H[K.dirt] ? 'pb' : 'pc', !!H[K.ok]]; var id = b === 3 ? pick ? 'm3p' : H[K.dirt] && H[K.kick] > 13 ? 'm3a' : 'm3c' : b === 2 ? pick ? k === SPIN ? 'm2s' : 'm2k' : 'm2h' : !H[K.lefty] ? pick ? 'r1p' : 'r1h' : !pick ? 'l1h' : k === GOOD ? 'l1g' : k === SNAP ? 'l1s' : 'l1p';
       if (!quick && b < 3 && !pick && H[K.on] !== 1) return null; return [id, quick ? !!H[K.ok] : pick ? !(act === 1 || act === 3) && !(w === PICKED && !H[K.jump]) : b < 3 ? w !== MISSED : !!H[K.ok]];
     }
-    function learn() { var s = skill(); if (!s) return; me.sk = me.sk || {}; var a = me.sk[s[0]] = me.sk[s[0]] || [0, 0]; if (a[1] >= 24) { a[0] /= 2; a[1] /= 2; } a[1]++; if (s[1]) a[0]++; var w = SKILLS.filter(function (x) { var z = me.sk[x[0]]; return z && z[1] >= 4 && z[0] / z[1] < .8; }).sort(function (x, y) { return me.sk[x[0]][0] / me.sk[x[0]][1] - me.sk[y[0]][0] / me.sk[y[0]][1]; })[0]; me.weak = w ? [w[2] === 4 ? { pa: 'Pitches that get away', pb: 'Blocked pitches', pc: 'Caught pitches' }[w[0]] : w[1], Math.round(100 * me.sk[w[0]][0] / me.sk[w[0]][1])] : 0; }
+    function learn() { var s = skill(); if (!s) return; BPToday.hit(s[0], s[1]); me.sk = me.sk || {}; var a = me.sk[s[0]] = me.sk[s[0]] || [0, 0]; if (a[1] >= 24) { a[0] /= 2; a[1] /= 2; } a[1]++; if (s[1]) a[0]++; var w = SKILLS.filter(function (x) { var z = me.sk[x[0]]; return z && z[1] >= 4 && z[0] / z[1] < .8; }).sort(function (x, y) { return me.sk[x[0]][0] / me.sk[x[0]][1] - me.sk[y[0]][0] / me.sk[y[0]][1]; })[0]; me.weak = w ? [w[2] === 4 ? { pa: 'Pitches that get away', pb: 'Blocked pitches', pc: 'Caught pitches' }[w[0]] : w[1], Math.round(100 * me.sk[w[0]][0] / me.sk[w[0]][1])] : 0; }
+    /* straight into the read that fools him most, from the Arcade */
+    function fixIt() {
+      var s = SKILLS.filter(function (x) { return !!me.weak && (x[1] === me.weak[0] && x[2] < 4 || x[2] === 4 && { pa: 'Pitches that get away', pb: 'Blocked pitches', pc: 'Caught pitches' }[x[0]] === me.weak[0]); }).sort(function (x, y) { return rate(x) - rate(y); })[0], b0 = me.base, h0 = me.hand; if (!s) return;
+      BPToday.aim(s[0], me.weak[0]); me.base = s[2] === 4 ? 0 : s[2]; me.hand = s[2] === 1 ? s[3] + 1 : 0; only = s; if (s[2] === 4) pitches(); else practice(true); only = null; me.base = b0; me.hand = h0;
+    }
+    var only = null;
+    function rate(x) { var a = (me.sk || {})[x[0]]; return a && a[1] >= 4 ? a[0] / a[1] : 2; }
     function weakest(base, hand) { // the move worth extra reps
       return SKILLS.filter(function (s) { var a = (me.sk || {})[s[0]]; return s.length > 2 && s[4] != null && a && a[1] >= 4 && a[0] / a[1] < .8 && (!base || s[2] === base) && (!hand || s[2] > 1 || s[3] === hand - 1); }).sort(function (x, y) { return me.sk[x[0]][0] / me.sk[x[0]][1] - me.sk[y[0]][0] / me.sk[y[0]][1]; })[0] || null;
     }
@@ -310,7 +317,7 @@
     /* ---------- sessions ---------- */
     function club(id) { field9(id); battery(); }
     function begin(o) { // { base, n, quick, seed, title, each, done }
-      mode = o; habits = {}; menu.className = 'd3m off'; buildHud(o.title); E().s_book(kit.game, me.signs[0], me.signs[1], me.signs[2]); battery(); E().s_hand(kit.game, o.hand || 0); E().s_light(kit.game, o.light ? 1 : 0); E().s_drill(kit.game, o.dirt ? 1 : 0); var f = o.solo && !o.dirt && weakest(o.base, o.hand); E().s_focus(kit.game, f ? f[2] : 0, f ? f[3] : 0, f ? f[4] : 0, f ? f[5] : 0); seen = H ? H[K.events] : 0; playing = true; E().s_start(kit.game, lv, o.base, o.n, o.quick ? 1 : 0, o.seed || 1 + Math.floor(Math.random() * 50000));
+      mode = o; habits = {}; menu.className = 'd3m off'; buildHud(o.title); E().s_book(kit.game, me.signs[0], me.signs[1], me.signs[2]); battery(); E().s_hand(kit.game, o.hand || 0); E().s_light(kit.game, o.light ? 1 : 0); E().s_drill(kit.game, o.dirt ? 1 : 0); var f = o.solo && !o.dirt && (only && only[4] != null ? only : weakest(o.base, o.hand)); E().s_focus(kit.game, f ? f[2] : 0, f ? f[3] : 0, f ? f[4] : 0, f ? f[5] : 0, only ? { pa: 2, pb: 3, pc: 4, m3a: 2 }[only[0]] || 1 : 0); seen = H ? H[K.events] : 0; playing = true; E().s_start(kit.game, lv, o.base, o.n, o.quick ? 1 : 0, o.seed || 1 + Math.floor(Math.random() * 50000));
     }
     function sheet(html) { playing = false; mode = null; hud.innerHTML = ''; E().s_menu(kit.game); menu.className = 'd3m low'; menu.innerHTML = '<div class="d3box">' + html + '</div>'; }
     function paid(raw, xp) { var g = api.tally(raw, xp); me.played = 1; store(me); return g; }
@@ -406,7 +413,7 @@
         var lc = B.canvas(256, 256); if (logo) { var k = 246 / Math.max(logo.width, logo.height); lc.getContext('2d').drawImage(logo, 128 - logo.width * k / 2, 128 - logo.height * k / 2, logo.width * k, logo.height * k); }
         var pics = { logo: lc, them: lc, me: B.jersey(look, no, last, lc), coach: B.jersey(look, 42, 'Coach', lc), bat: B.jersey(look, 12, 'Slugger', lc), fans: B.crowd(look, pic.fans, window.S3Park.wardrobe(look)), skin1: pic.skin1, skin2: pic.skin2, cloth: pic.cloth, bits: pic.bits, grass: pic.grass, wall: B.wall(look, logo, ['READ HIS FEET', 'GET DIRTY']), led: B.ribbon(look, ['STEAL OR STAY', look.name.toUpperCase(), 'WATCH HIS FEET', 'MAKE SOME NOISE']), sign: B.sign(look, logo), screen: B.board(look, logo, { big: 'STEAL OR STAY', sub: look.name.toUpperCase() }) }, tiny = B.canvas(4, 4); for (var i = 0; i < 6; i++) pics['man' + i] = tiny;
         draw = new window.Derby3DDraw(cv, { assets: kit.mesh, ground: ground, shaders: window.S3Park.shaders, keep: !!window.__keep, pics: pics }); size(); field9(Math.random() < .5 ? 'rac' : 'gee'); E().s_menu(kit.game); advance(.001); // builds the picture behind the loading screen
-        loaded(function () { if (gone || !draw) return; setup(); var T = BPToday.day('steal3'), n0 = me.n; if (T) { me.n = T.n; if (T.drill === 'dirt') pitches(); else practice(T.drill === 'reads'); me.n = n0; } prev = performance.now(); raf = requestAnimationFrame(tick);
+        loaded(function () { if (gone || !draw) return; setup(); var T = BPToday.day('steal3'), n0 = me.n; if (T) { me.n = T.n; if (T.drill === 'fix') fixIt(); else if (T.drill === 'dirt') pitches(); else practice(T.drill === 'reads'); me.n = n0; } prev = performance.now(); raf = requestAnimationFrame(tick);
         window.__s3 = { kit: kit, draw: draw, state: state, K: K, advance: advance, hold: function () { cancelAnimationFrame(raf); el.dataset.fixed = 1; }, auto: function (ms) { E().s_auto(kit.game, ms); }, press: press, begin: begin, get H() { return H; } }; });
       }).catch(sorry);
     }

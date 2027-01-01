@@ -44,7 +44,10 @@ pub fn d_skip(mut g: Game) { shown(mut g) }
 pub fn d_flow(mut g: Game, on: u32) { g.flow = on }
 /// The situation to deal more often, from the ones he misses. Set it before `d_start`.
 @export("d_focus")
-pub fn d_focus(mut g: Game, lesson: u32) { g.focus = lesson }
+pub fn d_focus(mut g: Game, lesson: u32, press: u32) {
+    g.focus = lesson
+    g.press = press
+}
 @export("d_next")
 pub fn d_next(mut g: Game) { next(mut g) }
 
