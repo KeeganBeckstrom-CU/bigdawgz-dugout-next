@@ -118,3 +118,10 @@ Also in round 7
 - Pants under a shin guard are kept inside it (`uGuard` in stage.js).
 - A failed clip still ends with code 0. Look for FAILED in the log.
 - Cloth normals that point into the body (bunched armholes) are turned back to the surface, which removed black patches behind the shoulder. The chest protector is drawn 3 cm nearer so the shirt can't cut through it. The catcher's helmet has the team letter and vents.
+
+Round 14
+- `brim.py` builds the cap brim and helmet visor again on the shipped kid.bin (order after build.py: touch, knees, cups, brim). Same number of points, so clips don't change.
+- The catcher's back harness is painted on the shirt (`uGuard` in stage.js), so it moves with the cloth. The old strap shapes are skipped. The shirt's front stays put under the chest protector.
+- `lit()` widens the shine where bumps are finer than a pixel, so skin and leather don't sparkle.
+- Captions with "eyes closed" close the first player's eyes (`gaze()` in clip.js).
+- g3 (Pepper): the bat stops just past the ball, then he resets.

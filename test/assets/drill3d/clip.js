@@ -79,7 +79,7 @@
       things.forEach(function (n, i) { var b = 64 + i * 12; if (!/ball|tennis|sock|wiffle/.test(n) || !o[b] && !o[b + 1]) return; var d = [o[b + 3] - w[0], o[b + 7] - w[1], o[b + 11] - w[2]], l = [0, 1, 2].map(function (c) { return (o[a + c] * d[0] + o[a + 4 + c] * d[1] + o[a + 8 + c] * d[2]) / k; }), q = Math.hypot(d[0], d[1], d[2]), h = Math.atan2(l[0], l[2]), v = Math.atan2(l[1], Math.hypot(l[0], l[2])); if (l[2] > 0 && Math.abs(h) < .95 && v > -1.15 && v < .8 && q < best) { best = q; x = h; y = v; } });
       if (best > 8) { var s = Math.floor(t / 1.3 + j * .37); x = (rnd(s + j * 7) - .5) * .16; y = -.04 + (rnd(s + j * 7 + 3) - .5) * .08; }
       x = Math.max(-.42, Math.min(.42, x)); y = Math.max(-.34, Math.min(.22, y)); var g = gz[j]; if (g && playing) { x = g[0] + (x - g[0]) * .35; y = g[1] + (y - g[1]) * .35; } gz[j] = [x, y];
-      var n = Math.floor(t / 2.9), z = (t - n * 2.9) - .5 - rnd(n + j * 13) * 1.9, c = playing && z > 0 && z < .2 ? (z < .07 ? z / .07 : z < .10 ? 1 : 1 - (z - .10) / .10) : 0; return [x, y, c];
+      var n = Math.floor(t / 2.9), z = (t - n * 2.9) - .5 - rnd(n + j * 13) * 1.9, c = playing && z > 0 && z < .2 ? (z < .07 ? z / .07 : z < .10 ? 1 : 1 - (z - .10) / .10) : 0; if (!j) C.info.steps.forEach(function (q) { if (/eyes closed/.test(q[2])) { var u = q[0] + (q[1] - q[0]) * .35; if (t >= u && t < q[1]) c = Math.max(c, Math.min(1, (t - u) / .15)); } }); return [x, y, c];
     }
     function draw() {
       if (!C || dead) return; var e = K.e, i = C.info, w = cv.clientWidth || 360, h = cv.clientHeight || 360; stage.size(w * scale, h * scale);
