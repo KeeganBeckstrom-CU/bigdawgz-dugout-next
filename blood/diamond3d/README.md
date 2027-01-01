@@ -28,3 +28,5 @@ Baserunning and fielding rules follow common youth coaching: go on the ground wh
 
 ## Know it first
 `test/assets/arcade/diamond3d/know.js` asks one question before the pitch: where's your play, which base is yours, tag or touch, do you have to run. It is page-side only. The engine deals the scene (`d_start`) and the questions read `mask`, `outs`, `spot` and `inn`. Its grounder answers must match the engine's `parThrow`. With two outs the engine rates a force above a tag (`force_at` in play.blood).
+
+`d_focus(lesson, press)` deals the play a player misses most in two reps out of five, or three out of five when `press` is 1. The Arcade's "toughest one" link (`fx.html?g=...&fix=1`) uses it, at the spot where he last missed that play. Steal or Stay has the same in `s_focus`. `gather` decides whose ball it is: among everybody who can get there, a pop-up goes to the man closest to it, and the pitcher last.
