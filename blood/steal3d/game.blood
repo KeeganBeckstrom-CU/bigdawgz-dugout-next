@@ -905,7 +905,20 @@ fn catcher_throws(mut g: Game, ahead_: bool) {
     g.tag_due = g.t + wait + size(less(to, c)) / (l.throw + arm) + TAG + g.wild
 }
 
+/// Two and a half feet past where he could dive back from, and the pitcher sees it: he throws over instead, with his quickest move.
+fn notices(mut g: Game) {
+    if g.quick != 0 || g.drill != 0 || g.scout != 0 || g.plan == P_PICK || g.x < dive_limit(g) + 2.5 / FEET { return }
+    let luck = ((g.seed * 31 + g.rep * 17 + g.cycle * 7) % 100).to_f32() / 100.0
+    if luck > 0.62 + 0.13 * g.level.to_f32() { return }
+    g.plan = P_PICK
+    g.style = if g.base == 2 { SPIN } else if faces_him(g) { SNAP } else { JUMP_TURN }
+    g.dirt = 0
+    g.loose = 0
+    g.wild = 0.0
+}
+
 fn pitcher_moves(mut g: Game) {
+    notices(mut g)
     let l = team(g)
     g.moved_at = g.t
     g.lead = g.x
@@ -1133,6 +1146,13 @@ fn send_ball(mut g: Game, a: V3, b: V3, time: f32, up: f32, to: u32) {
     g.flying = 1
 }
 
+/// The man who took the pickoff, throwing on to the next base: how long he needs, and how hard. Now and then he is slow to see the runner go.
+fn relay(g: Game) -> (f32, f32) {
+    let l = g.level.to_f32()
+    let asleep = (g.seed + g.rep * 7) % 5 == 0
+    (0.56 - 0.03 * l + (if asleep { 0.45 } else { 0.0 }), 19.0 + 0.7 * l)
+}
+
 fn landed(mut g: Game) {
     g.flying = 0
     let who = g.going_to
@@ -1171,8 +1191,9 @@ fn landed(mut g: Game) {
         let to = if g.base == 3 { CATCHER } else { cover_ahead(g.base) }
         turn_to(mut g.men[w], facing(g.men[w].at, bag(g.base + 1)), 8.0)
         play(mut g.men[w], (PITCH + 30).to_f32(), (PITCH + 76).to_f32(), 38.0, 0.2)
-        throw_from(mut g, w, to, 0.62, 17.0)
-        g.tag_due = g.t + 0.62 + size(less(bag(g.base + 1), g.men[w].at)) / 17.0 + TAG
+        let (wait, speed) = relay(g)
+        throw_from(mut g, w, to, wait, speed)
+        g.tag_due = g.t + wait + size(less(bag(g.base + 1), g.men[w].at)) / speed + TAG
         return
     }
     if w == CATCHER { strike(mut g.men[w], K_TAG.to_f32(), 0.16) } else { play(mut g.men[w], F_TAG.to_f32() + 1.0, (F_TAG + 18).to_f32(), 48.0, 0.06) }
@@ -1308,7 +1329,8 @@ fn judge(mut g: Game) {
         let early = g.why == LEFT_EARLY
         let on_pick = g.arm == A_PICK && !early
         let why = if early { LEFT_EARLY } else if g.why == TIPPED { TIPPED } else if on_pick { if !safe_ { PICKED } else if g.steal_on != 0 { STOLE } else { WRONG_READ } } else if g.steal_on != 0 { if safe_ { STOLE } else if g.steal_on == GREEN && g.edge < 0.0 { BAD_ODDS } else { CAUGHT } } else if g.dirt != 0 && g.jump > g.plate_at - g.moved_at - 0.25 { if safe_ { TOOK_BASE } else { OUT_ON_DIRT } } else { NO_SIGN }
-        return call(mut g, why, why == STOLE || why == TOOK_BASE, safe_)
+        // going while he throws over is the wrong read, even on the day it works
+        return call(mut g, why, why == STOLE && !on_pick || why == TOOK_BASE, safe_)
     }
     if g.past_at > 0.0 {
         let since = g.t - g.past_at
