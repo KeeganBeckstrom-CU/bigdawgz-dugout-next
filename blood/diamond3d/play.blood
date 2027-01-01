@@ -973,7 +973,26 @@ fn let_go(mut p: Play) {
 }
 
 /// The ball is in his hands.
+/// He has it, so whoever was running in to help pulls up instead of running into him.
+fn pull_up(mut p: Play, man: u64) {
+    let at = flat(p.men[man].at)
+    for k in 0..9 {
+        if k == man || k.to_u32() == p.me_man || p.men[k].pace <= 0.0 || p.job[k] >= 1 && p.job[k] <= 4 { continue }
+        let from = flat(p.men[k].at)
+        let run_ = less(flat(p.men[k].to), from)
+        let far = size(run_)
+        if far < 0.1 { continue }
+        let d = times(run_, 1.0 / far)
+        // how close his way goes by the man with the ball
+        let along = clamp(dot(less(at, from), d), 0.0, far)
+        if size(less(at, add(from, times(d, along)))) > 1.5 { continue }
+        p.men[k].to = add(from, times(d, clamp(along - 3.2, 0.0, 1.8)))
+        p.men[k].then_yaw = facing(p.men[k].to, at)
+    }
+}
+
 pub fn takes_it(mut p: Play, man: u64, transfer: f32) {
+    if p.state == B_BAT { pull_up(mut p, man) }
     p.state = B_HELD
     p.holder = man.to_u32()
     p.held_t = p.t

@@ -3,7 +3,7 @@ namespace diamond3d
 
 fn blank() -> Game {
     Game { phase: 0, mode: 0, level: 0, quick: 0, pick: 0, spot: 0, reps: 0, rep: 0, good: 0, seed: 0, lesson: 0, mask: 0, par_made: 0, par_runs: 0, par_base: 0, 
-        par_caught: 0, par_go: 0, par_throw: 0, par_t: 0.0, t: 0.0, clock: 0.0, stick_x: 0.0, stick_z: 0.0, vx: 0.0, vz: 0.0, dive_t: 0.0, dive_side: 0.0, reach_t: 0.0, 
+        par_caught: 0, par_go: 0, par_throw: 0, par_t: 0.0, t: 0.0, clock: 0.0, stick_x: 0.0, stick_z: 0.0, vx: 0.0, vz: 0.0, held: 0, dive_t: 0.0, dive_side: 0.0, reach_t: 0.0, 
         reach_n: 0.0, want: 0, threw: 0, threw_t: 0.0, best: 0, worths: [0.0; 5], spare: [0.0; 5], threw2: 0, best2: 0, hop: 0, how: 0, off: 0.0, had: 0, bobbled: 0, 
         missed: 0, my_job: 0, there_t: 0.0, moved_t: 0.0, spot_x: 0.0, spot_z: 0.0, spot_on: 0, go_t: 0.0, first_act: 0, early: 0, slid_from: 0.0, coach: 0, sign_t: 0.0, 
         why: 0, ok: 0, answer: 0, called_t: 0.0, auto: 0, streak: 0, best_streak: 0, sum_t: 0.0, sum_n: 0, their_spd: 0.0, their_arm: 0.0, eye: V3 { x: 0.0, y: 0.0, 
@@ -1811,4 +1811,45 @@ test "nobody is drawn away from where he is for long" {
             assert g.phase == OVER
         }
     }
+}
+
+test "a thumb still down after the throw doesn't send him running" {
+    let n: u32 = 0
+    for k in 3..6 {
+        let g = blank()
+        g.auto = 200
+        g.their_spd = 70.0
+        g.their_arm = 70.0
+        start(mut g, GLOVE, 1, k.to_u32(), 12, 0, (k * 41).to_u32())
+        for _i in 0..30_000 {
+            if g.phase == OVER { break }
+            step(mut g, 1.0 / 60.0)
+            if g.phase == LIVE && g.threw != 0 && g.p.pickle == 0 && g.p.holder != g.spot && g.held == 1 {
+                let at = g.p.men[k].at
+                g.auto = 0
+                for _j in 0..50 { if g.phase == LIVE { g.stick_x = 1.0; step(mut g, 1.0 / 60.0) } }
+                assert gap(g.p.men[k].at, at) < 0.3
+                g.stick_x = 0.0
+                g.auto = 200
+                n += 1
+            }
+        }
+        assert g.phase == OVER
+    }
+    assert n > 6
+}
+
+test "the batter is out of the way when a wild pitch brings a play home" {
+    let n: u32 = 0
+    let g = blank()
+    g.auto = 200
+    g.their_spd = 70.0
+    g.their_arm = 70.0
+    start(mut g, GLOVE, 1, 1, 30, 0, 5)
+    for _i in 0..60_000 {
+        if g.phase == OVER { break }
+        step(mut g, 1.0 / 60.0)
+        if g.phase == LIVE && g.p.wild != 0 && g.p.run[0].on == 0 && g.p.t > 2.2 { n += 1; assert size(flat(g.p.men[HITTER].at)) > 3.5 }
+    }
+    assert g.phase == OVER && n > 20
 }
