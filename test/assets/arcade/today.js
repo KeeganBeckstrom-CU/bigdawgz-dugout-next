@@ -68,7 +68,7 @@
     });
     var w = weak(), fix = nav.querySelector('.tfix'); if (!fix && w) { fix = document.createElement('a'); fix.className = 'tfix'; nav.appendChild(fix); }
     if (fix) { fix.hidden = !w; if (w) { fix.href = 'fx.html?g=' + w[0] + '&fix=1'; fix.innerHTML = '<span><b></b> is your toughest one lately, ' + w[2] + '% right.</span><u>Practice it in ' + NAME[w[0]] + '</u>'; fix.querySelector('b').textContent = w[1]; } }
-    if (bar) bar.innerHTML = '<span>' + (s.done === GAMES.length ? '<b>Today’s reps are done.</b>' + (s.run > 1 ? ' ' + s.run + ' days in a row.' : ' Nice work.') + '</span>' : '<b>Today’s reps:</b> ' + (s.done ? s.done + ' of 4 games done' + (s.run ? ', ' + s.run + '-day run' : '') : s.run ? 'keep your ' + s.run + '-day run going' : NEED + ' in each game') + '.</span><a class="tgo" href="' + href(next(s)) + '">' + (s.done || Object.keys(s.n).length ? 'Keep going' : 'Start practice') + '</a>' + '<a class="tgo tdr" href="drills.html">' + (coach ? 'Coach: ' + (coach.ids.length - left(coach).length) + ' of ' + coach.ids.length : 'Drills') + '</a>');
+    if (bar) bar.innerHTML = '<span>' + (s.done === GAMES.length ? '<b>Today’s reps are done.</b>' + (s.run > 1 ? ' ' + s.run + ' days in a row.' : ' Nice work.') + '</span>' : '<b>Today’s reps:</b> ' + (s.done ? s.done + ' of 4 games done' + (s.run ? ', ' + s.run + '-day run' : '') : s.run ? 'keep your ' + s.run + '-day run going' : NEED + ' in each game') + '.</span><a class="tgo" href="' + href(next(s)) + '">' + (s.done || Object.keys(s.n).length ? 'Keep going' : 'Start practice') + '</a>' + '<a class="tgo tdr" href="drills.html">' + (coach ? (coach.own ? 'Drills: ' : 'Coach: ') + (coach.ids.length - left(coach).length) + ' of ' + coach.ids.length : 'Drills') + '</a>');
   }
   /* hand a practice link to the phone's share sheet, or copy it. o: q (after the ?), page (if not this one), title, text, box to show the link in if neither works, done */
   function send(o) {
@@ -79,13 +79,13 @@
   }
   /* the Drills page: a coach turns on sending, then taps the drill to send */
   function drills(box) {
-    var tried = 0, got = 0, all = document.querySelectorAll('.drs a');
+    var tried = 0, got = 0, low = [], all = document.querySelectorAll('.drs a');
     all.forEach(function (a) {
       var q = new URLSearchParams(a.getAttribute('href').split('?')[1]), p = score(q.get('g'), q.get('work')), i; if (p < 0) return;
-      tried++; if (p >= 80) got++; i = document.createElement('i'); i.className = p >= 80 ? 'top' : p < 60 ? 'low' : ''; i.textContent = p + '%'; i.setAttribute('aria-label', p + ' percent right lately'); a.insertBefore(i, a.firstChild);
+      tried++; if (p >= 80) got++; else low.push([p, a]); i = document.createElement('i'); i.className = p >= 80 ? 'top' : p < 60 ? 'low' : ''; i.textContent = p + '%'; i.setAttribute('aria-label', p + ' percent right lately'); a.insertBefore(i, a.firstChild);
     });
     if (tried) document.querySelector('.drt p').innerHTML = 'You’ve tried <b>' + tried + '</b> of ' + all.length + '. You get <b>' + got + '</b> right at least 80% of the time.';
-    fromCoach(all);
+    fromCoach(all); if (!plan(read())) mine(low);
     var b = box.querySelector('button'), m = box.querySelector('p'), on = false, picks = [], go = document.createElement('button'); go.type = 'button'; go.className = 'drgo'; go.hidden = true; b.after(go);
     function say(t) { m.textContent = t; m.hidden = !t; }
     function draw() {
@@ -120,15 +120,22 @@
     if (want) want.split('-').slice(0, 8).forEach(function (x) { if (by.hasOwnProperty(x) && !ids.some(function (y) { return y[0] === x; })) ids.push([x, name(by[x])]); });
     if (ids.length && JSON.stringify(ids) !== JSON.stringify((plan(s) || {}).ids)) { s.plan = { ids: ids, day: s.day, done: {} }; save(s); }
     var p = plan(s); if (!p) return; var L = left(p), d = document.createElement('section'); d.className = 'drs drp';
-    d.innerHTML = '<h2>From your coach</h2><p>' + (L.length ? p.ids.length - L.length + ' of ' + p.ids.length + ' done' : 'All done. Nice work.') + '</p><div>' + p.ids.map(function (x) { return '<a href="' + hrefOf(x[0]).replace('&', '&amp;') + '"' + (p.done[x[0]] ? ' class="dn"' : '') + '><b></b><small></small></a>'; }).join('') + '</div>' + (L.length ? '<a class="tgo" href="' + hrefOf(L[0][0]).replace('&', '&amp;') + '">' + (L.length < p.ids.length ? 'Keep going' : 'Start') + '</a>' : '');
+    d.innerHTML = '<h2>' + (p.own ? 'Your lowest skills' : 'From your coach') + '</h2><p>' + (L.length ? p.ids.length - L.length + ' of ' + p.ids.length + ' done' : 'All done. Nice work.') + '</p><div>' + p.ids.map(function (x) { return '<a href="' + hrefOf(x[0]).replace('&', '&amp;') + '"' + (p.done[x[0]] ? ' class="dn"' : '') + '><b></b><small></small></a>'; }).join('') + '</div>' + (L.length ? '<a class="tgo" href="' + hrefOf(L[0][0]).replace('&', '&amp;') + '">' + (L.length < p.ids.length ? 'Keep going' : 'Start') + '</a>' : '');
     d.querySelectorAll('div a').forEach(function (a, i) { var x = p.ids[i]; a.firstChild.textContent = x[1]; a.lastChild.textContent = p.done[x[0]] ? 'Done' : by[x[0]] ? by[x[0]].querySelector('small').textContent : ''; });
     document.querySelector('.drt').after(d);
+  }
+  /* his own three lowest, as one short practice. Two drills can share a score (covering first, covering your bag), so only one of those */
+  function mine(low) {
+    var had = {}, L = low.sort(function (x, y) { return x[0] - y[0]; }).filter(function (x) { var k = idOf(x[1]).split('.')[0]; if (had[k]) return false; return had[k] = true; }).slice(0, 3); if (L.length < 2) return;
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'tgo drm'; b.innerHTML = 'Work on your lowest ' + (L.length === 2 ? 'two' : 'three') + '<small></small>'; b.lastChild.textContent = L.map(function (x) { return name(x[1]); }).join(', ');
+    b.onclick = function () { var s = read(); s.plan = { ids: L.map(function (x) { return [idOf(x[1]), name(x[1])]; }), day: s.day, done: {}, own: 1 }; save(s); location.href = hrefOf(s.plan.ids[0][0]); };
+    document.querySelector('.drt').after(b);
   }
   /* the end of a drill from the coach's list: check it off and hand over to the next one */
   function sent(g) {
     if (!WORK || checked) return ''; checked = true; var s = read(), p = plan(s), id = g[0] + WORK; if (!p || !p.ids.some(function (x) { return x[0] === id; })) return '';
     p.done[id] = 1; var L = left(p); if (!L.length) p.end = s.day; save(s); var t = document.createElement('i'); t.textContent = L.length ? L[0][1] : '';
-    return '<p class="tdl on"><b>From your coach:</b> ' + (L.length ? p.ids.length - L.length + ' of ' + p.ids.length + ' done.' : 'all ' + p.ids.length + ' done. Nice work.') + '</p>' + (L.length ? '<a class="d3go tdn" href="' + hrefOf(L[0][0]).replace('&', '&amp;') + '">Next: ' + t.innerHTML + '</a>' : '');
+    return '<p class="tdl on"><b>' + (p.own ? 'Your lowest skills' : 'From your coach') + ':</b> ' + (L.length ? p.ids.length - L.length + ' of ' + p.ids.length + ' done.' : 'all ' + p.ids.length + ' done. Nice work.') + '</p>' + (L.length ? '<a class="d3go tdn" href="' + hrefOf(L[0][0]).replace('&', '&amp;') + '">Next: ' + t.innerHTML + '</a>' : '');
   }
   window.BPToday = { tally: tally, drills: drills, send: send, add: add, line: line, hub: hub, state: state, weak: weak, day: day, level: level, lv: function (g) { return Math.max(0, Math.min(3, +(read().lv || {})[g] || 0)); }, over: function () { return ''; }, title: function (t) { return t; }, leave: function () {}, club: function () { return Math.random() < .5 ? 'rac' : 'gee'; }, aim: aim, hit: hit };
 })();
