@@ -350,7 +350,7 @@
     function report() {
       var J = judge(), wk = ab.mix ? 5 : [0, 0, 2, 2, 2, 3, 2, 0, 1, 4][H[46]]; if (wk) BPToday.tally('derby3', 'ab' + wk, H[51] > ab.good); ab.good = H[51]; if (J[3]) ab.why[J[3]] = (ab.why[J[3]] || 0) + 1; ab.all = ab.all.concat(ab.cur); if (vs) vs.each(); snd[J[0] ? 'roar' : 'groan'](.6); ui.tell.className = 'd3tell'; ui.call.className = 'd3call';
       var lines = ab.cur.map(function (p, i) { return '<li>' + (i + 1) + '. ' + (p.ch ? 'Changeup' : 'Fastball') + ', <b class="' + ((H[46] === 6 ? p.swung : p.swung === p.zone && !(p.bunt && p.swung && !p.hit) || p.keep) ? 'y' : p.zone && !p.bunt && p.b === 3 && p.k < 2 ? '' : 'n') + '">' + (p.bunt ? p.swung ? p.zone ? p.hit ? 'bunted a strike' : 'missed a strike' : 'bunted at a ball' : p.zone ? 'pulled back on a strike' : 'let a ball go' : p.swung ? p.zone ? 'swung at a strike' : H[46] === 6 ? 'swung at a ball, like you should' : p.keep ? 'protected the plate' : 'chased a ball' : p.zone ? 'took a strike' : 'let a ball go') + '</b></li>'; });
-      ui.rep.innerHTML = '<h3 class="' + (J[0] ? 'y' : 'n') + '">' + J[1] + '</h3><p>' + J[2] + '</p><div class="d3pl">' + plot(ab.cur) + '<ol>' + lines.slice(-6).join('') + '</ol></div><button type="button" class="d3go" data-d="on">' + (H[1] <= 1 ? 'See how you did' : 'Next at-bat') + '</button>'; ui.rep.className = 'd3rep on';
+      ui.rep.innerHTML = '<h3 class="' + (J[0] ? 'y' : 'n') + '">' + J[1] + '</h3><p>' + J[2] + '</p><div class="d3pl">' + plot(ab.cur) + '<ol>' + lines.slice(-6).join('') + '</ol></div><button type="button" class="d3go" data-d="on">' + (H[1] <= 1 ? 'See how you did' : 'Next at-bat') + '</button>'; BPToday.words(ui.rep); ui.rep.className = 'd3rep on';
     }
     function goOn() { if (!ab || !H || H[0] !== 8 && H[0] !== 9) return; ui.rep.className = 'd3rep'; kit.e.d_go(kit.game); }
     function pct(a, b) { return b ? Math.round(100 * a / b) + '%' : '–'; }
@@ -398,7 +398,7 @@
     function answer(v) {
       if (!kn || kn.got !== null) return; var q = kn.q, ok = q.ok.indexOf(v) >= 0; kn.got = v; kn.i++; if (ok) kn.good++; kn.row = ok ? kn.row + 1 : 0; kn.top = Math.max(kn.top, kn.row); if (!ok) kn.miss.push(q); BPToday.tally('derby3', 'know', ok); BPToday.add('derby3'); ui.hr.textContent = kn.good;
       ui.ask.querySelectorAll('.g3ans button').forEach(function (b) { var w = +b.dataset.d.split(':')[1]; b.disabled = true; b.className = q.ok.indexOf(w) >= 0 ? 'y' : w === v ? 'n' : 'x'; });
-      ui.ask.querySelector('.g3why').innerHTML = '<p><b>' + (ok ? kn.row > 2 ? kn.row + ' in a row. ' : 'Right. ' : 'Not that one. ') + '</b>' + q.why + '</p><button type="button" class="d3go" data-d="asknext">' + (kn.i >= kn.n ? 'See how you did' : 'Next') + '</button>';
+      ui.ask.querySelector('.g3why').innerHTML = '<p><b>' + (ok ? kn.row > 2 ? kn.row + ' in a row. ' : 'Right. ' : 'Not that one. ') + '</b>' + q.why + '</p><button type="button" class="d3go" data-d="asknext">' + (kn.i >= kn.n ? 'See how you did' : 'Next') + '</button>'; BPToday.words(ui.ask.querySelector('.g3why'));
       if (ok) snd.crack(.6); else snd.groan(); if (navigator.vibrate) try { navigator.vibrate(ok ? 12 : [20, 50, 20]); } catch (x) {} if (kn.o.each && kn.i < kn.n) kn.o.each();
     }
     function onAsk() { if (!kn || kn.got === null) return; if (kn.i < kn.n) return askNext(); var k = kn; kn = null; hud.classList.remove('know'); kit.e.d_real(kit.game, 0); k.o.done(k); }

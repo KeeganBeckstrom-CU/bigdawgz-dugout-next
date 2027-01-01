@@ -217,7 +217,7 @@
     function ends() { return H[K.flow] ? H[K.nEnd] ? H[K.frame] + 1 >= H[K.reps] : false : H[K.rep] + 1 >= H[K.reps]; }
     function onward(end) { return ends() ? end : H[K.flow] ? H[K.nEnd] ? glove ? 'Next inning' : 'Bat again' : 'Next batter' : 'Next play'; }
     function seenIt() { put('<h3 class="y">' + W.shown() + '</h3><p>' + W.reason() + '</p><button type="button" class="d3go" data-d="redo">Now you try it</button><div class="d3two g3more"><button type="button" data-d="watch">Watch again</button><button type="button" data-d="nextrep">' + onward('Finish') + '</button></div>'); }
-    function put(h) { ui.card.innerHTML = h; var c = ui.card; setTimeout(function () { if (!gone && playing && c.innerHTML && H[K.phase] === 4) { c.className = 's3card on'; ui.call.className = 'd3call'; } }, el.dataset.fixed ? 0 : 650); }
+    function put(h) { ui.card.innerHTML = h; BPToday.words(ui.card); var c = ui.card; setTimeout(function () { if (!gone && playing && c.innerHTML && H[K.phase] === 4) { c.className = 's3card on'; ui.call.className = 'd3call'; } }, el.dataset.fixed ? 0 : 650); }
     function redo(k) { ui.card.className = 's3card'; E().d_again(kit.game, k); }
     function debrief() {
       var T = W.verdict(), L = W.facts(); if (!H[K.show]) note(T.why);
@@ -255,7 +255,7 @@
     function answer(v) {
       if (!kn || kn.got !== null) return; var q = kn.q, ok = q.ok.indexOf(v) >= 0; kn.got = v; kn.i++; if (ok) kn.good++; kn.row = ok ? kn.row + 1 : 0; kn.top = Math.max(kn.top, kn.row); if (!ok) kn.miss.push(q); BPToday.tally(key, 'know', ok); BPToday.add(key);
       ui.sc.querySelectorAll('.g3ans button').forEach(function (b) { var w = +b.dataset.d.split(':')[1]; b.disabled = true; b.className = q.ok.indexOf(w) >= 0 && (w === v || !ok) ? 'y' : w === v ? 'n' : 'x'; });
-      ui.sc.querySelector('.g3why').innerHTML = '<p><b>' + (ok ? kn.row > 2 ? kn.row + ' in a row. ' : 'Right. ' : 'Not that one. ') + '</b>' + q.why + '</p><button type="button" class="d3go" data-d="asknext">' + (kn.i >= kn.n ? 'See how you did' : 'Next') + '</button>';
+      ui.sc.querySelector('.g3why').innerHTML = '<p><b>' + (ok ? kn.row > 2 ? kn.row + ' in a row. ' : 'Right. ' : 'Not that one. ') + '</b>' + q.why + '</p><button type="button" class="d3go" data-d="asknext">' + (kn.i >= kn.n ? 'See how you did' : 'Next') + '</button>'; BPToday.words(ui.sc.querySelector('.g3why'));
       if (ok) snd.step(1); else snd.groan(); if (navigator.vibrate) try { navigator.vibrate(ok ? 12 : [20, 50, 20]); } catch (x) {} if (kn.o.each && kn.i < kn.n) kn.o.each();
     }
     function onAsk() { if (!kn || kn.got === null) return; if (kn.i < kn.n) return askNext(); var k = kn; kn = null; playing = false; hud.classList.remove('know'); k.o.done(k); }

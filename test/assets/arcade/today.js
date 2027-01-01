@@ -139,3 +139,54 @@
   }
   window.BPToday = { tally: tally, drills: drills, send: send, add: add, line: line, hub: hub, state: state, weak: weak, day: day, level: level, lv: function (g) { return Math.max(0, Math.min(3, +(read().lv || {})[g] || 0)); }, over: function () { return ''; }, title: function (t) { return t; }, leave: function () {}, club: function () { return Math.random() < .5 ? 'rac' : 'gee'; }, aim: aim, hit: hit };
 })();
+
+/* ---------- baseball words: tap one in the coaching to see what it means; the whole list is on the Drills page ---------- */
+(function () {
+  var W = [
+    ["force|forced|force play", "force", "A runner has to run because the runner behind him needs his base. Touch the next base with the ball and he’s out. No tag needed."],
+    ["tag up|tagged up|tags up|tagging up", "tag up", "On a fly ball, go back and touch your base. Once it’s caught, you can run."],
+    ["cutoff man|cutoff|relay man|relay", "cutoff man", "The fielder who stands between the outfielder and the base. He can catch a long throw and send it on, or hold it."],
+    ["rundown|pickle", "rundown", "A runner is caught between two bases and fielders chase him back and forth. Also called a pickle."],
+    ["infield fly|infield fly rule", "infield fly", "With a force at third and less than two outs, an easy infield pop-up is an out even if it drops. Runners don’t have to go."],
+    ["obstruction", "obstruction", "A fielder without the ball gets in a runner’s way. The umpire can give the runner the base."],
+    ["interference", "interference", "Getting in the way of someone making a play. A runner who does it is usually out. A catcher who gets in the way of a swing gives the batter first base."],
+    ["double plays|double play", "double play", "Two outs on one play."],
+    ["balk", "balk", "An illegal move by the pitcher with runners on. Every runner moves up a base."],
+    ["rubber", "rubber", "The white strip on the mound. The pitcher’s foot has to be touching it when he pitches."],
+    ["gap", "gap", "The open grass between two outfielders."],
+    ["in-between hop|short hop", "hop", "How the ball bounces to you. Just off the dirt or coming down is easy. On its way up is the hard one."],
+    ["backhand", "backhand", "Reaching across your body to catch with the glove turned over."],
+    ["changeup|changeups", "changeup", "A slow pitch thrown to look like a fastball."],
+    ["hit and run", "hit and run", "The runner goes with the pitch and the batter has to swing, so the runner gets a head start."],
+    ["sacrifice bunt|sacrifice fly|sacrifice", "sacrifice", "You make an out on purpose, or on a fly ball, to move a runner up."],
+    ["the other way", "the other way", "Hitting to the side you don’t pull to. That’s right field for a righty and left field for a lefty."],
+    ["lead runner", "lead runner", "The runner who is closest to home."],
+    ["pickoff throw|pickoff", "pickoff", "The pitcher throws to a base to get a runner who is leading off."],
+    ["green light", "green light", "The coach says you can go, or swing, if you think it’s a good one."],
+    ["crow hop", "crow hop", "A small hop toward your target before a long throw. It puts your legs into it."],
+    ["wild pitch|passed ball", "wild pitch", "A pitch that gets away from the catcher, so runners can move up."],
+    ["infield in|infield’s in|Infield’s in", "infield in", "The infielders stand closer so they can throw out a runner going home."],
+    ["line drive|line drives", "line drive", "A ball hit hard and straight that hasn’t touched the ground."],
+    ["pop-up|pop-ups", "pop-up", "A ball hit high in the air over the infield."],
+    ["backs up|back up bases|back up a base|back up the throw|back up first|back up second|back up third|back up home", "back up", "Run behind the base or the fielder, so you can stop the ball if it gets by."]
+  ];
+  var all = [], at = {}; W.forEach(function (w, i) { w[0].split('|').forEach(function (t) { all.push(t); at[t.toLowerCase()] = i; }); });
+  all.sort(function (a, b) { return b.length - a.length; }); var re = new RegExp('(^|[^a-z’-])(' + all.join('|') + ')(?![a-z-])', 'i');
+  function mark(box) { // at most two in one box, each word once
+    if (!box) return; var used = {}, n = 0, ps = box.querySelectorAll('p:not(.s3seq)');
+    for (var k = 0; k < ps.length; k++) {
+      var tw = document.createTreeWalker(ps[k], NodeFilter.SHOW_TEXT), t, L = []; while ((t = tw.nextNode())) L.push(t);
+      for (var i = 0; i < L.length && n < 2; i++) { var m = re.exec(L[i].data); if (!m) continue; if (at[m[2].toLowerCase()] in used) { L.splice(i + 1, 0, L[i].splitText(m.index + m[0].length)); continue; }
+        used[at[m[2].toLowerCase()]] = 1; n++; var r = L[i].splitText(m.index + m[1].length), b = document.createElement('span'); L.splice(i + 1, 0, r.splitText(m[2].length));
+        b.tabIndex = 0; b.setAttribute('role', 'button'); b.className = 'bpw'; b.setAttribute('aria-expanded', 'false'); b.dataset.w = at[m[2].toLowerCase()]; r.parentNode.insertBefore(b, r); b.appendChild(r); }
+    }
+  }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('.bpw'); if (!b) return; ev.stopPropagation(); ev.preventDefault();
+    var p = b.closest('p'), was = b.getAttribute('aria-expanded') === 'true', box = p.parentNode; box.querySelectorAll('.bpwd').forEach(function (d) { d.remove(); }); box.querySelectorAll('.bpw').forEach(function (x) { x.setAttribute('aria-expanded', 'false'); });
+    if (was) return; var w = W[+b.dataset.w], d = document.createElement('p'); d.className = 'bpwd'; d.setAttribute('role', 'status'); d.innerHTML = '<b>' + w[1].charAt(0).toUpperCase() + w[1].slice(1) + ':</b> ' + w[2]; b.setAttribute('aria-expanded', 'true'); p.parentNode.insertBefore(d, p.nextSibling); b.blur();
+  }, true);
+  document.addEventListener('keydown', function (ev) { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.className === 'bpw') { ev.preventDefault(); ev.stopPropagation(); ev.target.click(); } }, true);
+  BPToday.words = mark;
+  var end = document.querySelector('.drn'); if (end) { var s = document.createElement('details'); s.className = 'bpwl'; s.innerHTML = '<summary>Baseball words</summary><dl>' + W.slice().sort(function (a, b) { return a[1] < b[1] ? -1 : 1; }).map(function (w) { return '<div><dt>' + w[1].charAt(0).toUpperCase() + w[1].slice(1) + '</dt><dd>' + w[2] + '</dd></div>'; }).join('') + '</dl>'; end.parentNode.insertBefore(s, end); }
+})();
