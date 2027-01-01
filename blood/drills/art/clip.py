@@ -162,6 +162,13 @@ def make(id,name,men,shots,things=(),set='field',floor=None,dirt=(),chalk=(),lin
     tot=sum((s.t1-s.t0)/s.speed+s.hold+s.hold0 for s in shots);sl=[s for s in shots if s.speed<.8] or shots;st=sum((s.t1-s.t0)/s.speed for s in sl);want=min(max(tot,15.4),19.6)
     if abs(want-tot)>.01:
         for s in sl:s.speed/=max(.4,(st+want-tot)/st)
+    # a full-speed shot over the partner's shoulder leaves the one doing the drill tiny: when another shot already shows them both with him up close, this one stays on him
+    def ahead(s):
+        if len(men)!=2 or s.tag!='Full speed' or s.who is not None or s.fit is not None or s.at is not None or s.follow is not None:return None
+        a=np.radians(s.az);return float(np.median((np.median(men[1]['a'].root,0)-np.median(men[0]['a'].root,0))@np.array([np.sin(a),0,np.cos(a)])))
+    hd=[ahead(s) for s in shots]
+    for s,h in zip(shots,hd):
+        if h is not None and h>1.2 and any(k is not None and k<-.3 for k in hd):s.who=[0];s.balls=False;s.el=min(s.el,8)
     for j,s in enumerate(shots):
         dur=(s.t1-s.t0)/s.speed;k=max(2,int(round(dur*fps)));x=np.concatenate([np.full(int(s.hold0*fps),s.t0),np.linspace(s.t0,s.t1,k,endpoint=False),np.full(int(s.hold*fps),s.t1-1e-3)]);f0=len(ts);ts+=x.tolist();k=len(x)
         P=[];fr=np.unique(np.clip((np.linspace(s.t0,s.t1,24)*FPS).astype(int),0,n-1))

@@ -59,3 +59,5 @@ Clips
 - `tools/sizes.js .32 ids` lists shots where the players are small.
 - `deliver()` runs until the catcher has the ball.
 - `stage.js`: cloth outside or lining is settled once from the resting shape (`outward()` in clip.js), gloves have cords, stitching, a strap and a team label (material 15; the mitt is 16), the mound uses the infield dirt (`DIRT`).
+- `ahead()` in clip.py: when the partner stands between the camera and the player in a full-speed shot, and another shot already shows the player up close, that shot follows the player alone.
+- v28a and v28b use a real broomstick. f3: the cap brim sits at the mouth (head offset y -.022).
