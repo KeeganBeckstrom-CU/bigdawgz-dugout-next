@@ -329,6 +329,7 @@ fn set_field(mut g: Game, outs: u32, close: bool) {
     p.pk_drop = 0.0
     p.pk_luck = 1
     p.jump = 0.0
+    p.moving = 0
     p.cut_far = 11.5
     p.cut_t = 0.0
     let two = has(g.mask, 1) && outs < 2
@@ -1220,6 +1221,8 @@ pub const B_INFLY: u32 = 54
 pub const B_STRIKE3: u32 = 25
 /// They throw home behind the man ahead of him, and he can take a base on the throw.
 pub const B_THROW: u32 = 33
+/// He is stealing, and the batter hits it.
+pub const B_MOVING: u32 = 34
 /// What he did about a third strike that got away: never ran, ran when he was already out, or knew he was out.
 pub const R_STOOD: u32 = 37
 pub const R_NO_USE: u32 = 38
@@ -1281,18 +1284,45 @@ fn throw_scene(mut g: Game, mut r: u32, outs: u32) -> bool {
     false
 }
 
+/// He is stealing and the batter swings. On the ground he keeps going; in the air he has to get back.
+fn moving_scene(mut g: Game, mut r: u32, outs: u32) -> bool {
+    let b = g.spot
+    if b != 1 && b != 2 { return false }
+    g.mask = if g.flow != 0 { g.f_mask } else if b == 1 { 1 } else { 2 }
+    set_field(mut g, if g.flow == 0 && roll(mut r) < 0.22 { 2 } else { outs }, false)
+    let kind = roll(mut r)
+    let air = kind < 0.5
+    for _k in 0..60 {
+        g.p.moving = b
+        g.p.jump = between(mut r, 0.50, 0.85)
+        let c = roll(mut r)
+        let who: u64 = if kind < 0.3 { if c < 0.35 { LEFT } else if c < 0.65 { CENTER } else { RIGHT } } else if c < 0.3 { SHORT } else if c < 0.65 { SECOND } else if c < 0.85 { THIRD } else { FIRST }
+        let at = g.p.men[who].at
+        if kind < 0.3 { hit_it(mut g.h, between(mut r, 25.0, 31.0), aim(at, between(mut r, -5.0, 5.0)), between(mut r, 0.60, 0.85), 0, 0.5) }
+        else if air { let up = between(mut r, 1.02, 1.16); hit_it(mut g.h, pop(size(at) + between(mut r, -2.0, 2.0), up), aim(at, between(mut r, -2.5, 2.5)), up, 0, 0.5) }
+        else if kind < 0.8 { hit_it(mut g.h, between(mut r, 22.0, 28.0) * (0.55 + 0.45 * level_of(g.level).speed), aim(at, between(mut r, -2.5, 2.5)), between(mut r, -0.15, 0.0), 0, 0.5) }
+        else { hit_it(mut g.h, between(mut r, 27.0, 32.0), if c < 0.5 { between(mut r, -0.50, -0.08) } else { between(mut r, 0.08, 0.50) }, between(mut r, -0.05, 0.28), 0, 0.5) }
+        if std.f32.abs(g.h.az) > 0.77 { continue }
+        let _run = foresee(mut g, b)
+        let fair = if air { g.par_caught == 1 && (g.p.outs == 2 || g.par_base == b) } else { g.par_caught == 0 && g.par_base > b }
+        if fair && clear_cut(mut g, b) { return true }
+    }
+    g.p.moving = 0
+    false
+}
+
 fn bases_scene(mut g: Game, mut r: u32) {
     let l = level_of(g.level)
     let b = g.spot
     let hat: [u32; 16] = if b == 0 { [22, 21, 23, 25, 24, 21, 33, 23, 21, 25, 24, 23, 33, 21, 23, 22] }
-        else if b == 1 { [30, 22, 32, 31, 36, 35, 23, 33, 54, 51, 32, 24, 31, 36, 35, 53] }
-        else if b == 2 { [40, 41, 22, 43, 31, 30, 36, 44, 41, 35, 54, 40, 36, 24, 43, 41] }
+        else if b == 1 { [30, 22, 32, 34, 36, 35, 23, 33, 54, 51, 34, 24, 31, 36, 35, 53] }
+        else if b == 2 { [40, 41, 22, 43, 31, 30, 36, 44, 34, 35, 54, 40, 36, 24, 43, 41] }
         else { [50, 41, 43, 31, 52, 44, 30, 50, 36, 35, 41, 51, 40, 52, 53, 22] }
     let lesson = hat[((g.seed + g.rep * 5) % 16).to_u64()]
     if g.focus != 0 && due_now(g) { for k in 0..16 { if hat[k] == g.focus { lesson = g.focus } } }
     // the first one on Easy is a plain one
     if first_easy(g) { lesson = if b == 1 { B_FORCE } else { B_SINGLE } }
-    if g.quick != 0 && lesson == B_THROW { lesson = B_SINGLE }
+    if g.quick != 0 && (lesson == B_THROW || lesson == B_MOVING) { lesson = B_SINGLE }
     if g.quick != 0 && lesson == B_CORNERS { lesson = B_FRONT }
     if g.quick != 0 && lesson == B_PICKLE { lesson = if b == 1 { B_FORCE } else { B_BEHIND } }
     if g.quick != 0 && b == 0 { lesson = if lesson == B_RUN_OUT || lesson == B_STRIKE3 { B_SINGLE } else { lesson } }
@@ -1309,6 +1339,11 @@ fn bases_scene(mut g: Game, mut r: u32) {
     if lesson == B_STRIKE3 { return strike3_scene(mut g, mut r) }
     if lesson == B_THROW {
         if throw_scene(mut g, mut r, outs) { return }
+        lesson = B_SINGLE
+        g.lesson = lesson
+    }
+    if lesson == B_MOVING {
+        if moving_scene(mut g, mut r, outs) { return }
         lesson = B_SINGLE
         g.lesson = lesson
     }
@@ -1445,6 +1480,7 @@ fn fits(g: Game, lesson: u32) -> bool {
         if lesson == B_STRIKE3 || lesson == B_PICKLE || lesson == B_THROW { return false }
         if g.spot == 0 { return true }
         if two { return lesson == B_TWO_OUT || lesson == B_SINGLE || lesson == B_GAP }
+        if lesson == B_MOVING { return g.spot == 1 && !b || g.spot == 2 && !c }
         if lesson == B_TWO_OUT { return false }
         if lesson == B_INFLY { return a && b }
         if lesson == B_BUNT { return m == 1 || m == 2 || m == 3 || m == 4 }
@@ -1586,7 +1622,12 @@ fn wind(mut g: Game, dt: f32) {
         if was < SQUARE && g.t >= SQUARE { square(mut g) }
     } else if g.p.wild == 0 && was < swing && g.t >= swing { play(mut g.p.men[HITTER], (BAT + 2).to_f32(), (BAT + BAT_N - 1).to_f32(), 60.0, 0.06) }
     // the runners' second lead, with the pitch
-    if g.t > rel - 0.15 { for b in 1..4 { if g.p.run[b].on == 1 && !off(g.p, b) { creep(mut g, b, lead_of(b.to_u32()), dt) } } }
+    if g.p.moving != 0 {
+        let left_ = CONTACT - g.p.jump
+        if was < left_ && g.t >= left_ { tell(mut g.p, E_STEAL) }
+        if g.t > left_ { thief(mut g, g.p.moving.to_u64(), dt) }
+    }
+    if g.t > rel - 0.15 { for b in 1..4 { if g.p.run[b].on == 1 && !off(g.p, b) && !(g.p.moving == b.to_u32() && g.t > CONTACT - g.p.jump) { creep(mut g, b, lead_of(b.to_u32()), dt) } } }
     if g.p.steal != 0 && g.t > CONTACT - g.p.jump { stealing(mut g, dt) }
     if was < rel && g.t >= rel { tell(mut g.p, E_THROW) }
     if g.t < rel { g.p.ball = g.p.men[PITCHER].hand; g.p.state = B_HELD }
@@ -2014,6 +2055,8 @@ pub fn go(mut g: Game, ago: f32) {
     note(mut g, 1, ago)
     if g.p.pickle != 0 && r.act == H_GO { return }
     if r.act == H_GO {
+        // he is already running, so Go means keep going until he gets close
+        if early_run(g) { return tell(mut g.p, E_STEP) }
         if r.goal < 4 && (r.goal - r.base <= 1) { g.p.run[i].goal += 1; tell(mut g.p, E_STEP) }
         return
     }
@@ -2024,6 +2067,9 @@ pub fn go(mut g: Game, ago: f32) {
     g.p.run[i].act_t = clamp(ago, 0.0, 0.15)
     tell(mut g.p, E_GO)
 }
+
+/// Stealing when it was hit, and not near the next base yet.
+pub fn early_run(g: Game) -> bool { let r = mine(g); g.p.moving != 0 && g.p.moving == g.spot && r.act == H_GO && r.goal == g.spot + 1 && r.base == g.spot && r.s < (g.spot.to_f32() + 0.62) * PATH }
 
 pub fn back(mut g: Game, ago: f32) {
     if g.mode != BASES || g.phase != LIVE || g.answer != 0 { return }
@@ -2108,6 +2154,11 @@ fn run_coach(mut g: Game) {
         // he points at the throw: on the easier levels he says what it means, on the others it's up to the runner
         let seen = g.p.throws > 0 && g.p.t > g.p.t0 + 0.30
         sign = if g.level > 1 { 0 } else if seen && g.p.high != 0 && g.p.state == B_AIR && g.p.throws == 1 { 1 } else if seen { 2 } else { 0 }
+    }
+    if g.p.moving == g.spot && g.p.moving != 0 && r.act == H_GO && r.base == g.spot {
+        // he was stealing: nobody waves him on until it is clear the ball is down
+        let fly = g.p.state == B_BAT && g.p.chase_air != 0 && g.h.first > g.p.t && g.h.up > 0.10 && g.p.outs < 2
+        if fly { sign = if g.level == 0 && g.p.t > 0.7 { 4 } else { 0 } } else if early_run(g) { sign = 0 }
     }
     if g.p.caught != 0 && r.must_tag != 0 { sign = 4 }
     if sign == g.coach { return }
@@ -2268,7 +2319,7 @@ fn judge_bases(mut g: Game) {
         return verdict(mut g, if r.on == 2 { R_CAUGHT } else { R_ESCAPED }, r.on != 2 || p.throws >= (if g.level < 2 { 3 } else { 2 }))
     }
     // two outs and it's in play: standing there is the one wrong answer
-    let stood = p.outs == 2 && g.spot != 0 && g.first_act != 1
+    let stood = p.outs == 2 && g.spot != 0 && g.first_act != 1 && !(p.moving == g.spot && g.first_act == 0)
     if r.on == 2 {
         if p.t < r.out_t + 0.7 { return }
         if stood { return verdict(mut g, R_STOOD, false) }
