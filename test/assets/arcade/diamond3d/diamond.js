@@ -57,8 +57,8 @@
     /* ---------- the picture ---------- */
     var mine = { team: B.rgb(look.tp), gold: B.rgb(look.ta) }, them = null, crew = [], feet = new Float32Array(36);
     var state = { team: mine.team, gold: mine.gold, crowd: 1, flash: 0, hit: 0, exposure: 1.12, flying: 0, fire: 0, men: [], feet: feet, feetN: 0, batAt: 4504, batOn: true, lean: 0, soft: .0042, softAt: 44, glow: 15 };
-    var scale = 1, slowN = 0, prev = 0, frames = 0;
-    function size() { if (!draw) return; var d = Math.min(window.devicePixelRatio || 1, 2) * scale; draw.size(Math.max(2, Math.round(cv.clientWidth * d)), Math.max(2, Math.round(cv.clientHeight * d))); }
+    var prev = 0, pace = B.Pace(state, size);
+    function size() { if (!draw) return; var d = Math.min(window.devicePixelRatio || 1, 2) * pace.scale; draw.size(Math.max(2, Math.round(cv.clientWidth * d)), Math.max(2, Math.round(cv.clientHeight * d))); }
     /* the other team: the rival club's own players at their own positions, with their names on their backs */
     function club(id) {
       if (clubId === id) return; clubId = id; var t = RO.team(id), L = RO.players.filter(function (p) { return p.team === id; }), k = { tp: t.tp, ta: t.ta, name: t.name, short: t.short }, i; them = { team: B.rgb(t.tp), gold: B.rgb(t.ta) };
@@ -79,7 +79,7 @@
     }
     function tick(now) {
       if (gone) return; if (!api.alive(tok)) return leave(); raf = requestAnimationFrame(tick); var dt = Math.max(0, Math.min((now - prev) / 1000 || .016, .1)); prev = now; advance(dt);
-      if (document.visibilityState === 'visible' && !el.dataset.fixed) { frames++; if (dt > .026) slowN++; if (frames > 70) { if (slowN > 42 && scale > .5) { scale = Math.max(.5, scale * .8); state.lean = 1; state.crowd = Math.max(.5, state.crowd - .15); size(); } frames = slowN = 0; } }
+      if (document.visibilityState === 'visible' && !el.dataset.fixed) pace.tick(dt);
     }
     function advance(dt) {
       var a = kit.a; if (playing && H && H[K.show] === 1) dt *= .8; if (playing && glove) steer(); E().d_frame(kit.game, dt, cv.clientWidth / Math.max(1, cv.clientHeight), a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], kit.out, N);
