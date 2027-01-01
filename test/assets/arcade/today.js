@@ -20,12 +20,13 @@
     try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} if (hit) P.award(all ? 30 : 10);
   }
   /* today's practice: a different drill in each game from one day to the next */
-  var PLAN = { steal3: ['reads', 'reps', 'knowit', 'dirt'], glove3: ['knowit', 'reads', 'reps'], bases3: ['reads', 'knowit', 'reps'], derby3: ['eye', 'real', 'knowit'] }, ON = new URLSearchParams(location.search).get('day') === '1', FIX = new URLSearchParams(location.search).get('fix') === '1', used = false, aimed = null;
+  var PLAN = { steal3: ['reads', 'reps', 'knowit', 'dirt'], glove3: ['knowit', 'reads', 'reps'], bases3: ['reads', 'knowit', 'reps'], derby3: ['eye', 'real', 'knowit'] }, ON = new URLSearchParams(location.search).get('day') === '1', FIX = new URLSearchParams(location.search).get('fix') === '1', WORK = (/^[a-z0-9.]{1,12}$/.exec(new URLSearchParams(location.search).get('work') || '') || [''])[0], used = false, aimed = null;
   function next(s) { var left = GAMES.filter(function (g) { return (s.n[g] || 0) < NEED; }); return left.filter(function (g) { return s.n[g]; })[0] || left[0]; }
   function href(g) { return 'fx.html?g=' + g + '&day=1'; }
   /* what to open this game into, once: { drill, n, lv }, or null for the ordinary menu. peek leaves it for the game itself. */
   function day(g, peek) {
     if (FIX && !used && GAMES.indexOf(g) >= 0) { if (!peek) used = true; return { drill: 'fix', n: 10, lv: Math.max(0, Math.min(3, +(read().lv || {})[g] || 0)) }; }
+    if (WORK && !used && GAMES.indexOf(g) >= 0) { if (!peek) used = true; return { drill: 'work', w: WORK, n: 10, lv: Math.max(0, Math.min(3, +(read().lv || {})[g] || 0)) }; } // one skill, picked on the drills page
     if (!ON || used || GAMES.indexOf(g) < 0) return null; var s = read(), k = s.n[g] || 0; if (k >= NEED) return null; if (!peek) used = true;
     return { drill: PLAN[g][Math.floor(Date.parse(s.day + 'T12:00:00Z') / 864e5) % PLAN[g].length], n: Math.max(5, NEED - k), lv: Math.max(0, Math.min(3, +(s.lv || {})[g] || 0)) };
   }
@@ -63,7 +64,7 @@
     });
     var w = weak(), fix = nav.querySelector('.tfix'); if (!fix && w) { fix = document.createElement('a'); fix.className = 'tfix'; nav.appendChild(fix); }
     if (fix) { fix.hidden = !w; if (w) { fix.href = 'fx.html?g=' + w[0] + '&fix=1'; fix.innerHTML = '<span><b></b> is your toughest one lately, ' + w[2] + '% right.</span><u>Practice it in ' + NAME[w[0]] + '</u>'; fix.querySelector('b').textContent = w[1]; } }
-    if (bar) bar.innerHTML = '<span>' + (s.done === GAMES.length ? '<b>Today’s reps are done.</b>' + (s.run > 1 ? ' ' + s.run + ' days in a row.' : ' Nice work.') + '</span>' : '<b>Today’s reps:</b> ' + (s.done ? s.done + ' of 4 games done' + (s.run ? ', ' + s.run + '-day run' : '') : s.run ? 'keep your ' + s.run + '-day run going' : NEED + ' in each game') + '.</span><a class="tgo" href="' + href(next(s)) + '">' + (s.done || Object.keys(s.n).length ? 'Keep going' : 'Start practice') + '</a>');
+    if (bar) bar.innerHTML = '<span>' + (s.done === GAMES.length ? '<b>Today’s reps are done.</b>' + (s.run > 1 ? ' ' + s.run + ' days in a row.' : ' Nice work.') + '</span>' : '<b>Today’s reps:</b> ' + (s.done ? s.done + ' of 4 games done' + (s.run ? ', ' + s.run + '-day run' : '') : s.run ? 'keep your ' + s.run + '-day run going' : NEED + ' in each game') + '.</span><a class="tgo" href="' + href(next(s)) + '">' + (s.done || Object.keys(s.n).length ? 'Keep going' : 'Start practice') + '</a>' + '<a class="tgo tdr" href="drills.html">Drills</a>');
   }
   /* hand a practice link to the phone's share sheet, or copy it. o: q (after the ?), title, text, box to show the link in if neither works, done */
   function send(o) {
