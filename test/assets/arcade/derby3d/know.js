@@ -92,9 +92,15 @@
     change: function (s) {
       if (s.balls < 2 && s.strikes < 2) return;
       return { q: 'You keep swinging too early on his changeup. What should you do?', opts: [[1, 'Keep your hands back'], [0, 'Start sooner']], ok: [1], why: 'Take your stride, but leave your hands back until you see the ball. He wants you to swing before it gets there.' };
+    },
+    where: function (s, rnd) {
+      if (s.strikes > 1) return; var r = rnd();
+      if (r < .34) return { q: 'The pitch is on the outside corner. Where should you try to hit it?', opts: [[1, 'The other way'], [0, 'Pull it']], ok: [1], why: 'Let it get deeper and hit it the other way. Right side if you bat righty, left side if you bat lefty. Pulling it usually makes a weak grounder.' };
+      if (r < .67) return { q: 'The pitch is inside, over the plate. When should the bat meet it?', opts: [[1, 'Out in front'], [0, 'Deeper, by your back leg']], ok: [1], why: 'An inside pitch has to be met out in front of the plate. Wait too long and it gets in on your hands.' };
+      return { q: 'You’ve rolled over two outside pitches and grounded out both times. What should you fix?', opts: [[1, 'Wait a little longer'], [0, 'Swing sooner']], ok: [1], why: 'Rolling over means you got there too early and were pulling it. Let the outside pitch travel and hit it the other way.' };
     }
   };
-  var NAMES = { ahead: 'hitting when you’re ahead', two: 'two strikes', full: 'bases loaded, full count', three: '3-0 counts', move: 'moving the runner over', third: 'a runner on third', double: 'double plays', when: 'when to bunt', bunt: 'bunting', squeeze: 'the squeeze', run: 'the hit and run', strike3: 'dropped third strikes', foul: 'fouls with two strikes', hitby: 'getting hit by a pitch', box: 'the batter’s box', fly: 'pop-ups with runners on', first: 'running to first', change: 'changeups' };
+  var NAMES = { ahead: 'hitting when you’re ahead', two: 'two strikes', full: 'bases loaded, full count', three: '3-0 counts', move: 'moving the runner over', third: 'a runner on third', double: 'double plays', when: 'when to bunt', bunt: 'bunting', squeeze: 'the squeeze', run: 'the hit and run', strike3: 'dropped third strikes', foul: 'fouls with two strikes', hitby: 'getting hit by a pitch', box: 'the batter’s box', fly: 'pop-ups with runners on', first: 'running to first', change: 'changeups', where: 'inside and outside pitches' };
 
   function ask(rnd, lately) {
     lately = lately || []; var T = Object.keys(ASK).filter(function (k) { return lately.indexOf(k) < 0; });
