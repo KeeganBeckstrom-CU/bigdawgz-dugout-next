@@ -318,21 +318,21 @@ test "a real at-bat counts balls and strikes, and a hitter who only swings at st
     for level in 0..4 {
         g.real = 1
         g.auto = 1
-        start(mut g, level.to_u32(), 0, 40, (level * 97 + 5).to_u32())
+        start(mut g, level.to_u32(), 0, 80, (level * 97 + 5).to_u32())
         let walks: u32 = 0
         let ends: u32 = 0
         let was: u32 = 0
-        for _i in 0..90000 {
+        for _i in 0..180000 {
             if g.phase == OVER { break }
             step(mut g, 1.0 / 60.0)
             assert g.balls <= 4 && g.strikes <= 3
             if g.phase == REPORT && was != REPORT { ends += 1; if g.result == R_WALK { walks += 1 } }
             was = g.phase
         }
-        assert g.phase == OVER && ends == 40
-        assert walks > 0 && walks < 26
+        assert g.phase == OVER && ends == 80
+        assert walks > 0 && walks < 52
         // taking a ball on a hit and run is the wrong thing to do, and this hitter always takes it
-        assert g.good >= 20
+        assert g.good >= 40
     }
 }
 
@@ -510,7 +510,7 @@ test "the camera holds still on a bunt" {
 }
 
 test "a player who picks what to work on gets only those at-bats, and never the same runner job twice in a row" {
-    for only in 1..4 {
+    for only in 1..5 {
         let g = blank()
         g.hand = v3(-0.5, 1.8, -14.2)
         g.real = 1
@@ -530,6 +530,7 @@ test "a player who picks what to work on gets only those at-bats, and never the 
                 if only == 1 { assert g.job == J_BUNT }
                 if only == 2 { assert g.job == J_SCORE || g.job == J_MOVE || g.job == J_IN || g.job == J_RUN; assert g.job != last }
                 if only == 3 { assert g.job == J_BATTLE && g.strikes == 2 }
+                if only == 4 { assert g.job == J_WHERE }
                 last = g.job
             }
             was = g.phase
@@ -577,4 +578,54 @@ test "the fielder who gets the ball fits the call" {
     }
     assert(seen[1] > 30 && seen[2] > 15 && seen[3] > 30)
     assert(rushed * 10 < seen[1] + seen[2])
+}
+
+/// One pitch at somebody trying to hit it where it's pitched. `part` is the side he wants, `wait` how long past the usual time he swings, in bat windows.
+fn where_one(seed: u32, lefty: u32, part: f32, wait: f32) -> Game {
+    let g = blank()
+    g.hand = v3(-0.5, 1.8, -14.2)
+    let wide: [f32; 4] = [0.074, 0.056, 0.045, 0.036]
+    for k in 0..40 {
+        g.real = 1
+        start(mut g, seed % 4, lefty, 3, seed * 41 + k.to_u32())
+        g.job = J_WHERE
+        go_on(mut g)
+        for _i in 0..3000 {
+            if g.phase == PITCH {
+                if g.zone == 0 || part_of(g.to.x, lefty) * part < 0.4 { break }
+                g.aim_x = g.to.x
+                g.aim_y = g.to.y
+                if g.swung == 0 && g.t + SWING_TIME >= g.due + wait * wide[(seed % 4).to_u64()] { swing(mut g) }
+            }
+            if g.phase == REPORT || g.phase == FLIGHT { return g }
+            step(mut g, 1.0 / 240.0)
+        }
+    }
+    g
+}
+
+test "waiting on the outside pitch sends it the other way, and rushing it rolls it over" {
+    for lefty in 0..2 {
+        for s in 1..13 {
+            let good_ = where_one(s.to_u32(), lefty.to_u32(), 1.0, 0.45)
+            assert(good_.phase == FLIGHT)
+            assert(other_way(good_.hit.spray, lefty.to_u32()) > 6.0)
+            let early = where_one(s.to_u32(), lefty.to_u32(), 1.0, -0.5)
+            assert(other_way(early.hit.spray, lefty.to_u32()) < 6.0)
+            assert(early.hit.la < good_.hit.la - 8.0)
+            assert(early.hit.ev < good_.hit.ev - 3.0)
+        }
+    }
+}
+
+test "the inside pitch has to be met out in front" {
+    for lefty in 0..2 {
+        for s in 1..13 {
+            let good_ = where_one(s.to_u32(), lefty.to_u32(), -1.0, -0.45)
+            assert(other_way(good_.hit.spray, lefty.to_u32()) < -12.0)
+            assert(good_.fair == 1)
+            let late = where_one(s.to_u32(), lefty.to_u32(), -1.0, 0.5)
+            assert(late.hit.ev < good_.hit.ev - 6.0)
+        }
+    }
 }
