@@ -35,3 +35,5 @@ Baserunning and fielding rules follow common youth coaching: go on the ground wh
 `nine.blood` is not part of these two games: it moves the fielders and runners in the Home Run Derby's real at-bats.
 
 **Calling for the ball** (`L_CALL`, `duo_scene`, `two_men`, `judge_duo` in game.blood): a fly ball two fielders can both reach. It belongs to whoever ranks higher in `rank_of` (center, the corner outfielders, short, second, the corners, catcher, pitcher). He calls it or gives it up with `d_call`; silence, or two calls, is a drop. `Play.due` tells the other fielders whose it is.
+
+**Hit while he's stealing** (`B_MOVING`, `moving_scene` in game.blood, `Play.moving`): the runner leaves with the pitch and the batter swings. On the ground, or with two outs, he keeps going; in the air he gets back. Doing nothing keeps him running. A runner who has to tag up can't be given the next base (`fly_out`, `must_tag`).
