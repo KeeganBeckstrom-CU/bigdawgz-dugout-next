@@ -152,9 +152,9 @@
       } else {
         var run = H[K.act] === 1, sl = H[K.act] === 5; show(ui.pad, live && !(quick && H[K.answer])); ui.pad.classList.toggle('quick', !!quick);
         show(ui.back, quick || !!H[K.cBack]); set(ui.back, quick ? spot ? 'Stay' : 'Stay at first' : run ? H[K.goal] > H[K.base] + 1 ? 'Stop at ' + BAG[H[K.base] + 1] : 'Back' : 'Back');
-        var can2 = quick || !!H[K.cGo], sld = !quick && lv > 0 && run && !!H[K.cSlide] && H[K.goal] === H[K.base] + 1 && !(H[K.lesson] === 33 && H[K.goal] < spot + 2); show(ui.slide, sld); show(ui.go, can2 && !sld); set(ui.go, H[K.moving] === 1 && run ? 'Keep going' : quick ? spot ? 'Go' : 'Go to second' : run ? H[K.pickle] ? 'Go' : H[K.goal] < 4 ? H[K.goal] === 3 ? 'Go home' : 'Go to ' + BAG[H[K.goal] + 1] : 'Go' : 'Go'); ui.slide.classList.toggle('now', H[K.left] < 10.5 && H[K.left] > 6 && lv < 3); show(ui.half, !quick && !!H[K.cHalf]);
+        var can2 = quick || !!H[K.cGo], sld = !quick && lv > 0 && run && !!H[K.cSlide] && H[K.goal] === H[K.base] + 1 && !(H[K.lesson] === 33 && H[K.goal] < spot + 2); show(ui.slide, sld); show(ui.go, can2 && !sld); set(ui.go, H[K.moving] === 1 && run ? 'Keep going' : quick ? spot ? 'Go' : 'Go to second' : H[K.lesson] === 37 && H[K.base] === 1 && !run ? 'Go to second' : run ? H[K.pickle] ? 'Go' : H[K.goal] < 4 ? H[K.goal] === 3 ? 'Go home' : 'Go to ' + BAG[H[K.goal] + 1] : 'Go' : 'Go'); ui.slide.classList.toggle('now', H[K.left] < 10.5 && H[K.left] > 6 && lv < 3); show(ui.half, !quick && !!H[K.cHalf]);
         show(ui.map, (help || watch) && rolling && !quick); if (ui.map._on) map(ui.map.getContext('2d'), 280, 280, 74, 3.05, 1);
-        var c = rolling && !quick ? H[K.coach] : 0; set(ui.coach, !c || lv > 1 ? '' : c === 1 ? 'Coach: keep going!' : c === 2 ? run && H[K.goal] > H[K.base] + 1 ? 'Coach: stop!' : 'Coach: hold there' : c === 3 ? 'Coach: get down!' : 'Coach: get back!'); ui.coach.className = 'g3coach' + (c && lv < 2 ? ' on' : '') + (c === 1 ? ' y' : c === 4 || c === 2 ? ' n' : '');
+        var c = rolling && !quick ? H[K.coach] : 0; set(ui.coach, !c || lv > 1 ? '' : c === 1 ? H[K.lesson] === 37 && H[K.goal] < 2 ? 'Coach: take two!' : 'Coach: keep going!' : c === 2 ? run && H[K.goal] > H[K.base] + 1 ? 'Coach: stop!' : 'Coach: hold there' : c === 3 ? 'Coach: get down!' : 'Coach: get back!'); ui.coach.className = 'g3coach' + (c && lv < 2 ? ' on' : '') + (c === 1 ? ' y' : c === 4 || c === 2 ? ' n' : '');
       }
       set(ui.tip, quick && ph === 4 ? '<b>' + W.brief() + '</b>' : glove && ui.coach._h ? '' : rolling || ph === 2 ? watch ? W.watch(O[INFO + H[K.spot] * 8 + 3], O[INFO + H[K.spot] * 8 + 4]) : W.tip(me.reps, O[INFO + H[K.spot] * 8 + 3], O[INFO + H[K.spot] * 8 + 4]) : ''); ui.tip.classList.toggle('bymap', glove && ui.map._on);
     }
@@ -176,6 +176,7 @@
       if (k === 25) { call('Infield fly!', 'low'); return; }
       if (k === 27) { call('Wild pitch!', 'low'); snd.pop(); snd.step(.8); return; }
       if (k === 17 && glove && H[K.job] === 7 && H[K.throws]) call('It got away!', 'low');
+      if (k === 17 && !glove && H[K.lesson] === 37 && H[K.throws]) { snd.step(.8); if (lv < 2) call('It got away!', 'low'); }
       if (k === 26) { call('Strike three!', 'low'); snd.step(.8); return; }
       if (k === 24) { call('Pickle!', 'low'); snd.step(.6); }
       if (k === 21) { call('Bunt!', 'low'); snd.step(.6); }

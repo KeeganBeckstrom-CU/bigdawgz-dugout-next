@@ -93,6 +93,8 @@ pub struct Runner {
     pub act_t: f32,
     pub touch: f32,
     pub over: f32,
+    /// How far past first he was when he turned for second.
+    pub swing: f32,
     pub top: f32,
     pub react: f32,
     pub out_t: f32,
@@ -204,6 +206,10 @@ pub struct Play {
     pub moving: u32,
     /// The base an outfielder runs in to back up, and when the throw got there. Both 0 when nobody has to.
     pub behind: u32,
+    /// Run the Bases, a grounder and the throw to first: 1 it is caught, 2 it gets away from him, 3 it gets away but not far.
+    pub wide: u32,
+    /// The runner tries for second no matter what. For checking that it would be wrong.
+    pub dare: u32,
     pub past_t: f32,
     /// How far in front of second the man who can cut it stands.
     pub cut_far: f32,
@@ -266,7 +272,13 @@ pub fn on_line(r: Runner) -> V3 {
     let w = wide * ease(0.0, 2.6, x) * ease(0.0, 7.0, PATH - x)
     if r.act == H_GO && r.goal > b + 1 { w += 2.1 * ease(PATH - 11.0, PATH - 3.5, x) * ease(-0.2, 3.5, PATH - x + 0.8) }
     if r.start < b && r.base == b && x < 9.0 && r.act == H_GO { w += 1.6 * ease(0.0, 2.5, x) * ease(0.0, 6.0, 9.0 - x) }
-    let p = add(add(if b == 0 { v3(0.0, 0.0, -0.1) } else { bag(b) }, times(d, x + r.over)), times(out, w))
+    let p = add(add(if b == 0 { v3(0.0, 0.0, -0.1) } else { bag(b) }, times(d, x)), times(out, w))
+    // through first he keeps going the way he was running, and a little to the right of the line
+    let past = if r.over > 0.0 { r.over } else { r.swing * (1.0 - ease(0.0, 9.0, x)) }
+    if past > 0.0 {
+        let on = way((r.base.to_f32() - 0.5) * PATH)
+        p = add(p, add(times(on, past), times(v3(0.0 - on.z, 0.0, on.x), past * (if r.base == 1 { 0.22 } else { 0.0 }))))
+    }
     // the hitter starts from the batter's box
     if r.start == 0 && r.s < 5.0 { return mix(v3(BOX_X * KID, 0.0, BOX_Z * KID), p, ease(0.0, 5.0, r.s)) }
     p
@@ -473,6 +485,7 @@ pub fn wall_at(z: f32) -> f32 { 11.8 + (11.8 - z) * 0.716 }
 fn deep_for(p: Play) -> f32 {
     let b = bag(p.behind)
     let d = unit(flat(less(b, p.chase_p)))
+    if p.wide == 3 { return 2.6 }
     let far = how_deep(p.behind)
     for _k in 0..14 {
         let at = add(b, times(d, far))
@@ -483,7 +496,7 @@ fn deep_for(p: Play) -> f32 {
 }
 
 /// How long it takes to roll that far.
-pub fn rolls_for(p: Play) -> f32 { deep_for(p) / 6.0 }
+pub fn rolls_for(p: Play) -> f32 { deep_for(p) / (if p.wide == 3 { 4.0 } else { 6.0 }) }
 
 /// Where he goes: on the line of the throw, past the base.
 pub fn behind_spot(p: Play) -> V3 {
@@ -1030,7 +1043,7 @@ fn run_ball(mut p: Play, h: Hit) {
             if i.to_u32() == p.me_man && !(p.job[i] == J_BACKUP && g_ < 4.2) { continue }
             if g_ < best { best = g_; who = i.to_u32() }
         }
-        if backs { who = backer(p).to_u32(); best = gap(p.men[backer(p)].at, p.tb) }
+        if backs && p.wide != 3 { who = backer(p).to_u32(); best = gap(p.men[backer(p)].at, p.tb) }
         p.chaser = who
         p.chase_t = p.t + 0.5 + best / 5.0
         let y = facing(p.men[who.to_u64()].at, p.tb)
@@ -1178,6 +1191,7 @@ fn run_one(mut p: Play, i: u64, dt: f32) {
         }
     } else if r.act == H_BACK {
         r.v = std.f32.max(-5.1, r.v - 15.0 * dt)
+        r.swing = std.f32.max(0.0, r.swing - 4.0 * dt)
         r.s += r.v * dt
         if r.s <= home_ + 0.30 {
             r.s = home_
@@ -1192,6 +1206,8 @@ fn run_one(mut p: Play, i: u64, dt: f32) {
         // through first base, turning into foul ground
         r.v = std.f32.max(0.0, r.v - 5.0 * dt)
         r.over += r.v * dt
+        // rule 5.09(b)(4): he comes right back
+        if p.wide != 0 && r.v <= 0.0 && p.state == B_HELD { r.over = std.f32.max(0.06, r.over - 1.7 * dt) }
     }
     p.run[i] = r
 }
@@ -1211,7 +1227,11 @@ pub fn set_act(mut p: Play, i: u64, act: u32, goal: u32) {
     if p.run[i].act != act { p.run[i].act_t = 0.0 }
     p.run[i].act = act
     p.run[i].goal = goal
-    if act == H_GO { p.run[i].over = 0.0 }
+    if act == H_GO {
+        // he has to stop and turn first
+        if p.run[i].over > 0.3 { p.run[i].swing = p.run[i].over; p.run[i].v = 0.0 }
+        p.run[i].over = 0.0
+    }
 }
 
 /// What a well-coached runner does.
@@ -1261,6 +1281,11 @@ pub fn run_smart(mut p: Play, h: Hit, i: u64) {
     }
     if i == 0 {
         // on first after a hit: go if they throw it away
+        if p.wide != 0 && r.base == 1 && r.act == H_ON {
+            // through the bag, then he finds the ball
+            if r.act_t > r.react && p.state == B_LOOSE && (p.dare != 0 || to_spare(p, 0, 2) > 0.30) { set_act(mut p, 0, H_GO, 2) }
+            return
+        }
         if r.act == H_ON && r.over <= 0.0 && clear_ahead(p, 0, r.base + 1) && to_spare(p, 0, r.base + 1) > 0.9 - nerve { set_act(mut p, 0, H_GO, r.base + 1) }
         return
     }

@@ -39,3 +39,10 @@ Baserunning and fielding rules follow common youth coaching: go on the ground wh
 **Hit while he's stealing** (`B_MOVING`, `moving_scene` in game.blood, `Play.moving`): the runner leaves with the pitch and the batter swings. On the ground, or with two outs, he keeps going; in the air he gets back. Doing nothing keeps him running. A runner who has to tag up can't be given the next base (`fly_out`, `must_tag`).
 
 **Running in behind a base** (`O_BACK`, `back_scene`, `judge_back` in game.blood; `behind`, `behind_spot`, `deep_for` in play.blood): a play that isn't the outfielder's ball. Right field backs up first on infield grounders, center backs up second on force plays and steals, left backs up third when the runner on second steals. About half the throws get away. He has until a bad throw would roll to his spot, plus a little extra on the easier levels; only runs he can make are dealt. Right field starts shallower here, as 12U right fielders do. The camera stays inside the wall (`wall_at`).
+
+## Overthrows at first
+
+- `B_WIDE` in Run the Bases, from home: a grounder, and the throw to first is caught (`wide` 1), gets away into foul ground (2) or gets away but stays by the first baseman (3). He runs through the bag, finds the ball, and takes second only on 2. `wide_scene` deals a 3 only when going would be an out (`dare`).
+- It uses the same bad throw that Gold Glove's outfielders back up, so right field comes to get it.
+- Past first a runner keeps going straight and a little into foul ground (`on_line`, `over`), and turns for second from where he is (`swing`).
+- Taught this way in 12U baserunning drills: 4660academy.com/blog/12u-baserunning-drills, mbaseballacademy.com/running-through-first-base. He can't be tagged coming right back: rule 5.09(b)(4) exception.

@@ -207,7 +207,7 @@ fn write_hud(g: Game, mut out: [f32]) {
         p.third.to_f32(), p.over.to_f32(), p.chase_t, g.t, size(flat(p.chase_p)) * FEET, g.show.to_f32(), p.call_who.to_f32(), p.call_at.to_f32(), p.cut_to.to_f32(), (if g.mode == BASES { p.high } else { g.cut_best }).to_f32(), p.cut_done.to_f32(), p.cut_off * FEET, g.lift, g.spot_x, g.spot_z, g.rule.to_f32(),
         p.pickle.to_f32(), p.pk_gap * FEET, p.pk_right * FEET, flag(p.pickle != 0 && p.pk_dir > 0.0), p.infly.to_f32(), p.k3.to_f32(),
         (g.flow % 2).to_f32(), g.frame.to_f32(), g.f_runs.to_f32(), g.f_total.to_f32(), g.f_clean.to_f32(), g.n_mask.to_f32(), g.n_outs.to_f32(), g.n_spot.to_f32(), g.n_runs.to_f32(), g.n_end.to_f32(),
-        g.duo.to_f32(), g.said.to_f32(), g.duo_mine.to_f32(), g.heard.to_f32(), g.said_t, if p.moving == 0 { 0.0 } else if g.phase == LIVE && !early_run(g) { 2.0 } else { 1.0 }, p.behind.to_f32(),
+        g.duo.to_f32(), g.said.to_f32(), g.duo_mine.to_f32(), g.heard.to_f32(), g.said_t, if p.moving == 0 { 0.0 } else if g.phase == LIVE && !early_run(g) { 2.0 } else { 1.0 }, (if g.mode == BASES { p.wide } else { p.behind }).to_f32(),
     ]
     for i in 0..141 { out[O_HUD + i] = hud[i] }
 }
