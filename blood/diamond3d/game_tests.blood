@@ -1892,3 +1892,20 @@ test "holding it after a slow start isn't a good play, and a quick player never 
     assert quick_ < 9
     assert slow_ > 5
 }
+
+/// How many full plays in a hundred come out good for a batter who never tries for second.
+fn first_only(level: u32, seed: u32) -> u32 {
+    let g = blank()
+    start(mut g, BASES, level, 0, 100, 0, seed)
+    for _i in 0..300_000 {
+        if g.phase == OVER { break }
+        if g.phase == SCENE && g.t > 0.3 { ready(mut g) }
+        if g.phase == CALL && g.p.t > g.called_t + 0.3 { next(mut g) }
+        step(mut g, 1.0 / 60.0)
+    }
+    g.good
+}
+
+test "from home, always stopping at first is not a safe bet" {
+    for l in 0..4 { assert first_only(l.to_u32(), (l * 977 + 4242).to_u32()) < 57 }
+}
