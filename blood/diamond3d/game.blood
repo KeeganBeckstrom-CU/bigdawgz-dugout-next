@@ -168,6 +168,8 @@ pub struct Game {
     pub focus: u32,
     /// 1 when the whole session is about that situation.
     pub press: u32,
+    /// 1 when the player throws left-handed, so his glove is on his right.
+    pub throws_left: u32,
     /// What the cutoff man should do: 0 let it go, or the base to throw to.
     pub cut_best: u32,
     /// How close to home the other team's runners ended up, so stopping the lead runner is worth more.
@@ -366,6 +368,7 @@ fn set_field(mut g: Game, outs: u32, close: bool) {
     for i in 0..9 {
         let at = depth(i, close && i < LEFT, two, hold)
         p.men[i] = stand(at, facing(at, v3(0.0, 0.0, 0.0)), if i == PITCHER { P_SET } else if i == CATCHER { K_CROUCH } else if i >= LEFT { F_STAND } else { F_READY })
+        if g.mode == GLOVE && i.to_u32() == g.spot { p.men[i].lefty = g.throws_left }
     }
     p.men[PITCHER].at = v3(0.0, 0.0, RUBBER + 0.21)
     p.men[PITCHER].yaw = 0.0
@@ -2060,7 +2063,7 @@ pub fn dive(mut g: Game, side: f32) {
     g.dive_t = 0.0
     g.p.men[me].yaw = std.f32.atan2(f.x, f.z)
     g.p.men[me].yaw_to = g.p.men[me].yaw
-    let c = if g.dive_side > 0.0 { G_DIVE_L } else { G_DIVE_R }
+    let c = if (g.dive_side > 0.0) == (g.p.men[me].lefty == 0) { G_DIVE_L } else { G_DIVE_R }
     play(mut g.p.men[me], c.to_f32(), (c + 19).to_f32(), 34.0, 0.06)
     tell(mut g.p, E_DIVE)
 }
@@ -2171,7 +2174,9 @@ fn field_it(mut g: Game) {
     let hop = hop_at(g.h, g.p.t)
     g.hop = hop
     g.off = side
-    g.how = if diving { HOW_DIVE } else if b.y > 1.4 { HOW_HIGH } else if side > 0.5 { HOW_FORE } else if side < -0.42 { HOW_BACK } else { HOW_FRONT }
+    // his glove side is his left, or his right when he throws left-handed
+    let gloved = if g.p.men[me].lefty != 0 { 0.0 - side } else { side }
+    g.how = if diving { HOW_DIVE } else if b.y > 1.4 { HOW_HIGH } else if gloved > 0.5 { HOW_FORE } else if gloved < -0.42 { HOW_BACK } else { HOW_FRONT }
     let bad = g.h.bad_at > 0.0 && g.p.t > g.h.bad_at && g.p.t < g.h.bad_at + 0.40
     let v = std.f32.sqrt(g.vx * g.vx + g.vz * g.vz)
     let sd = (g.seed + g.rep * 389 + 77) % 60_000

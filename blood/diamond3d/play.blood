@@ -1121,8 +1121,8 @@ fn meets_cut(mut p: Play) -> bool {
 pub fn pose_for(mut m: Man, b: V3, time: f32) {
     let f = v3(std.f32.sin(m.yaw), 0.0, std.f32.cos(m.yaw))
     let d = less(b, m.at)
-    // his left is the glove side
-    let side = d.x * f.z - d.z * f.x
+    // his left is the glove side, unless he throws left-handed
+    let side = (d.x * f.z - d.z * f.x) * (if m.lefty != 0 { -1.0 } else { 1.0 })
     m.pace = 0.0
     let pose = if b.y > 1.45 { G_HIGH } else if b.y > 0.85 { F_CATCH } else if side > 0.50 { G_FORE } else if side < -0.42 { G_BACK } else if b.y > 0.45 { G_MID } else { G_LOW }
     strike(mut m, pose.to_f32(), time)
