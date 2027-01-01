@@ -702,3 +702,34 @@ test "a bunter who never moves the bat does not get the job done most of the tim
     }
     assert(g.good < 48)
 }
+
+/// One derby swing tapped at the same moment in time, `off` seconds from perfect, on a phone drawing every `dt`.
+fn swing_at(level: u32, seed: u32, off: f32, dt: f32) -> Game {
+    let g = blank()
+    start(mut g, level, 0, 2, seed)
+    for _i in 0..1600 {
+        step(mut g, dt)
+        let when_ = g.due - SWING_TIME + off
+        if g.phase == PITCH && g.swung == 0 && g.t >= when_ {
+            g.aim_x = g.to.x
+            g.aim_y = g.to.y - 0.01
+            swing_since(mut g, g.t - when_)
+        }
+        if g.phase == AFTER { break }
+    }
+    g
+}
+
+test "a swing goes just as far on a phone that draws fewer frames" {
+    for level in 0..4 {
+        for n in 1..26 {
+            let off = ((n % 5).to_f32() - 2.0) * 0.008
+            let a = swing_at(level.to_u32(), n.to_u32() * 211, off, 1.0 / 60.0)
+            let b = swing_at(level.to_u32(), n.to_u32() * 211, off, 1.0 / 30.0)
+            let c = swing_at(level.to_u32(), n.to_u32() * 211, off, 1.0 / 120.0)
+            assert(a.gone == b.gone && a.gone == c.gone)
+            assert(std.f32.abs(a.feet - b.feet) < 6.0)
+            assert(std.f32.abs(a.feet - c.feet) < 6.0)
+        }
+    }
+}

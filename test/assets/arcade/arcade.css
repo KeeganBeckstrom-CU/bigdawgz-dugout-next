@@ -297,3 +297,20 @@ h1{margin:0 0 4px;font-weight:700;font-size:28px;line-height:1.05;text-shadow:0 
 .tgd{background:#fff;color:#1c1030}
 @media (max-width:699px){.tday{flex-wrap:wrap;gap:6px 8px}.tday>span{flex:1 0 100%}.tgo{flex:1;padding:8px 10px;text-align:center}.t3d{aspect-ratio:2.25/1}}
 @media (max-width:359px){.t3d{aspect-ratio:5/3}.t3d em{font-size:12px;padding:1px 6px}}
+
+/* the drills page: every skill in the four 3D games, in plain words */
+.tdr{background:rgba(18,16,26,.82);color:#fff}
+@media (max-width:699px){.tgo{flex:1 1 auto;padding:8px;white-space:nowrap}}
+.drt{margin:14px 0 12px;color:#fff}.drt h1{margin:0;font-size:34px;line-height:1.05;font-weight:800}.drt p{margin:5px 0 0;font-size:17px;color:#e6ecff}
+.drj{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}.drj a{padding:10px 13px;border-radius:10px;background:rgba(18,16,26,.78);color:#fff;font-size:16px;font-weight:700;text-decoration:none}
+.drc{position:sticky;top:8px;z-index:3;margin:0 0 12px}.drc button{min-height:44px;padding:0 14px;border:0;border-radius:10px;background:rgba(18,16,26,.78);color:#f2b632;font:inherit;font-size:16px;font-weight:700}.drc p{margin:8px 0 0;padding:10px 12px;border-radius:10px;background:#12101a;color:#fff;font-size:16px;line-height:1.3}
+.drsend .drc button{background:#f2b632;color:#1c1030}.drsend .drc{margin:0 -14px 12px;padding:26px 14px 12px;top:0;background:#12101a;border-bottom:3px solid #f2b632}.drsend .drc p{padding:0;background:none}.drsend .drs{scroll-margin-top:150px}.drsend .drs a{box-shadow:inset 0 0 0 2px #f2b632}body:not(.drsend) .drc{position:static}.drc button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.drs{scroll-margin-top:12px}.drs h2{margin:22px 0 10px;color:#fff;font-size:22px;line-height:1.1;font-weight:800}
+.drs>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.drs a{display:flex;flex-direction:column;justify-content:center;min-height:66px;box-sizing:border-box;padding:10px 12px;border-radius:12px;background:rgba(18,16,26,.78);color:#fff;text-decoration:none}
+.drs a{position:relative}.drs a i{position:absolute;right:10px;top:12px;font-style:normal;font-size:15px;font-weight:750;color:#fff}.drs a i+b{padding-right:44px}.drs a i.top{color:#f2b632}.drs a i.low{color:#ffb3a6}.drs a:active i{color:#1c1030}.drt p b{color:#f2b632}
+.drs a b{font-size:17px;line-height:1.12;font-weight:750}.drs a small{margin-top:4px;font-size:14.5px;line-height:1.2;color:#cfd3e6}
+.drs a:active,.drj a:active{background:#f2b632;color:#1c1030}.drs a:active small{color:#1c1030}.drs a:focus-visible,.drj a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.drn{margin:22px 0 30px;color:#e6ecff;font-size:15px;line-height:1.35}
+@media (min-width:700px){.drs>div{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:359px){.tgo{font-size:15px;padding:9px 5px}.tday{column-gap:6px}}

@@ -701,6 +701,8 @@ fn scouting(level: u32, base: u32, hand: u32, way: u32, seed: u32) -> (u32, u32,
         if g.phase == CALL && was != CALL {
             if g.rep < WATCH {
                 assert g.why == WATCHED
+                // he gets to see where the ball went
+                assert g.arm == A_PICK || g.plate_at > 0.0
                 if g.plan == P_KICK { homes += 1 }
             }
             broken += g.broke
@@ -818,5 +820,16 @@ test "breaking on a pickoff is usually an out, and never a good read" {
             if g.safe == 0 { out_ += 1 }
         }
         assert(out_ * 10 >= n * 6)
+    }
+}
+
+test "waiting to see the throw isn't a quick read, except on Easy" {
+    for base in 1..3 {
+        let (easy, _a, _b) = play_out(0, base.to_u32(), 20, 1, 900, 911)
+        let (hard, _c, _d) = play_out(2, base.to_u32(), 20, 1, 900, 911)
+        let (sharp, _e, _f) = play_out(3, base.to_u32(), 20, 1, 500, 911)
+        assert easy.good >= 18
+        assert hard.good == 0
+        assert sharp.good == 20
     }
 }
