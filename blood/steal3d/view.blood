@@ -49,7 +49,12 @@ fn eyes_on(g: Game) -> V3 {
 }
 
 pub fn aim_eyes(mut g: Game, dt: f32, aspect: f32) {
-    let at = on_path(g.base, if g.replay != 0 { g.lead } else { g.x })
+    let x = if g.replay != 0 { g.lead } else { g.x }
+    let gone = g.eye_x - x
+    if g.cut != 0 || g.replay != 0 { g.drift = 0.0 } else if std.f32.abs(gone) > 0.19 && std.f32.abs(gone) < 2.0 { g.drift += gone }
+    g.drift *= std.f32.exp(0.0 - dt * 9.0)
+    g.eye_x = x
+    let at = on_path(g.base, std.f32.max(0.0, x + g.drift))
     let speed = if g.replay != 0 { 0.0 } else { std.f32.abs(g.v) }
     let bob = clamp(speed / TOP, 0.0, 1.0)
     let step_ = g.clock * (6.0 + 13.0 * bob)

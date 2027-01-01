@@ -127,7 +127,7 @@ pub fn send(mut m: Man, to: V3, pace: f32, then: u64, yaw: f32) {
     strike(mut m, RUN.to_f32(), 0.18)
 }
 
-fn near_turn(from: f32, to: f32) -> f32 {
+pub fn near_turn(from: f32, to: f32) -> f32 {
     let d = to - from
     let whole = std.f32.PI * 2.0
     d - whole * std.f32.floor(d / whole + 0.5)

@@ -1783,6 +1783,8 @@ test "a runner always sees it from where he is, and his eyes never hop" {
                     if him.on == 1 && him.slid == 0 {
                         assert gap(g.eye, on_line(him)) < 4.5
                         if live { assert gap(g.eye, was) < 0.45 }
+                        // never down at his own feet
+                        assert unit(less(g.look, g.eye)).y > -0.62
                     }
                 }
                 live = g.phase == LIVE && g.p.run[g.spot.to_u64()].slid == 0
