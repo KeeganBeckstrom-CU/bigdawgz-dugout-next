@@ -73,6 +73,8 @@ fn eyes_on(g: Game) -> V3 {
     // he follows it with his eyes, not by staring straight up
     let b = v3(g.p.ball.x, std.f32.min(g.p.ball.y, 1.3 + gap(g.p.ball, g.eye) * 0.30), g.p.ball.z)
     if r.on != 1 { return if r.on == 3 { v3(0.0, 1.0, RUBBER) } else { b } }
+    // coming around the bag he finds the ball, because the throw decides what he does next
+    if g.p.trail != 0 && r.act != H_SLIDE && r.goal < g.spot + 2 && g.p.t > g.p.chase_t - 0.2 && (r.base > g.spot || (g.spot + 1).to_f32() * PATH - r.s < 9.0) { return b }
     if r.act == H_GO || r.act == H_SLIDE {
         if g.p.t < 0.55 && g.spot != 0 { return b }
         let next = (r.base + 1).to_f32() * PATH - r.s
