@@ -334,6 +334,7 @@ fn set_field(mut g: Game, outs: u32, close: bool) {
     p.jump = 0.0
     p.moving = 0
     p.behind = 0
+    p.taker = 0
     p.wide = 0
     p.dare = 0
     p.past_t = 0.0
@@ -571,6 +572,8 @@ pub const O_BACK: u32 = 28
 pub const L_CALL: u32 = 26
 /// The catcher's own: throwing out a runner, and strike three that got by him.
 pub const L_STEAL: u32 = 61
+/// The middle infield on a steal of second: one covers, the other runs in behind, and the batter decides which.
+pub const L_TAKE: u32 = 63
 pub const L_STRIKE3: u32 = 62
 
 /// Somebody is stealing and there is no cutoff man: second, third, or both. Finds one a good throw gets, with a little time to spare.
@@ -703,6 +706,35 @@ fn holds_up(mut g: Game, plan: u32) -> bool {
 }
 
 /// Finds one where cutting it or letting it go is clearly the better play.
+/// The man on first is stealing, and it is up to the batter's side who covers: a righty pulls it toward short, so short
+/// stays a beat and backs up, and second base has the bag. A lefty is the other way around.
+fn take_scene(mut g: Game, mut r: u32, outs: u32) -> bool {
+    let me = g.spot
+    let mine = roll(mut r) < 0.55
+    g.mask = 1
+    set_field(mut g, outs, false)
+    g.p.taker = if mine { me } else { mate_of(me) }
+    g.p.men[HITTER].lefty = if g.p.taker == SHORT.to_u32() { 1 } else { 0 }
+    g.p.behind = if mine { 0 } else { 2 }
+    g.p.steal = 4
+    g.p.run[0].on = 0
+    g.h.first = 0.0
+    g.h.up = 0.0
+    g.h.speed = 0.0
+    for _k in 0..60 {
+        g.p.jump = between(mut r, 0.15, 1.0)
+        g.p.run[1].top = level_of(g.level).legs + between(mut r, -0.4, 0.4)
+        let _run = foresee(mut g, NOBODY)
+        if g.par_made == 0 || g.par_throw != 2 { continue }
+        if !mine {
+            if 0.75 + (gap(g.p.men[me.to_u64()].at, g.par_back) - 2.4) / 5.0 > g.par_past + back_room(g) { continue }
+            g.p.away = if roll(mut r) < 0.5 { 1 } else { 0 }
+        }
+        return true
+    }
+    false
+}
+
 fn corners_scene(mut g: Game, mut r: u32, outs: u32) -> bool {
     let me = g.spot.to_u64()
     let breaks = (me == SECOND || me == CATCHER) && roll(mut r) < 0.55
@@ -1165,13 +1197,13 @@ fn glove_scene(mut g: Game, mut r: u32) {
     let hat: [u32; 20] = if me == PITCHER { [1, 11, 2, 20, 13, 29, 3, 11, 13, 20, 1, 29, 2, 6, 11, 7, 13, 20, 10, 29] }
         else if first_ { [1, 11, 2, 12, 3, 4, 13, 7, 2, 11, 9, 8, 12, 3, 10, 26, 6, 19, 13, 7] }
         else if me == THIRD { [1, 5, 3, 13, 12, 8, 4, 26, 10, 7, 3, 2, 9, 11, 6, 12, 13, 19, 5, 7] }
-        else { [1, 2, 11, 3, 12, 14, 4, 8, 7, 26, 13, 10, 5, 12, 9, 6, 14, 19, 8, 11] }
+        else { [1, 2, 11, 3, 12, 14, 4, 8, 7, 26, 13, 10, 5, 63, 9, 6, 14, 19, 63, 11] }
     // a run of reps goes through the hat without repeating much
     let at_ = (g.seed + g.rep * 7) % 20
     let lesson = hat[at_.to_u64()]
     if g.focus != 0 && due_now(g) { for k in 0..20 { if hat[k] == g.focus { lesson = g.focus } } }
     if g.level == 0 && lesson == L_RANGE && g.rep < 3 && g.press == 0 || first_easy(g) { lesson = L_ROUTINE }
-    if g.quick != 0 && (lesson == L_COVER || lesson == L_POP || lesson == L_CALL || lesson == L_CUT || lesson == L_CORNERS || lesson == L_PICKLE || lesson == L_WILD || lesson == L_BACKUP || lesson == L_BUNT && (me == SECOND || me == SHORT)) { lesson = if at_ % 2 == 0 { L_TWO } else { L_IN } }
+    if g.quick != 0 && (lesson == L_COVER || lesson == L_POP || lesson == L_CALL || lesson == L_CUT || lesson == L_CORNERS || lesson == L_TAKE || lesson == L_PICKLE || lesson == L_WILD || lesson == L_BACKUP || lesson == L_BUNT && (me == SECOND || me == SHORT)) { lesson = if at_ % 2 == 0 { L_TWO } else { L_IN } }
     if g.flow != 0 { lesson = pick_lesson(g, mut r, hat) }
     g.lesson = lesson
     let u = roll(mut r)
@@ -1202,6 +1234,8 @@ fn glove_scene(mut g: Game, mut r: u32) {
     if lesson == L_CUT && cut_scene(mut g, mut r, outs) { return }
     if lesson == L_CORNERS && corners_scene(mut g, mut r, outs) { return }
     if lesson == L_CORNERS { lesson = L_TWO; g.lesson = lesson; g.mask = 1 }
+    if lesson == L_TAKE && take_scene(mut g, mut r, outs) { return }
+    if lesson == L_TAKE { lesson = L_TWO; g.lesson = lesson; g.mask = 1 }
     if lesson == L_BUNT && bunt_scene(mut g, mut r, outs) { return }
     if lesson == L_BUNT { lesson = L_TWO; g.lesson = lesson; g.mask = 1 }
     if lesson == L_CUT { lesson = L_COVER; g.lesson = lesson; g.mask = if me == THIRD { 3 } else { 1 } }
@@ -1211,6 +1245,7 @@ fn glove_scene(mut g: Game, mut r: u32) {
         if !fits(g, lesson) { lesson = L_ROUTINE; g.lesson = lesson }
     }
     set_field(mut g, outs, close)
+    if g.mask == 1 && (me == SHORT || me == SECOND) && (g.seed + g.rep * 5) % 7 < 3 { g.p.men[HITTER].lefty = 1 }
     // with the infield in, their coach sends him on contact about half the time
     let sent = lesson == L_IN && has(g.mask, 3) && g.mask != 7 && roll(mut r) < 0.5
     if sent { g.p.bold = 3; g.p.nerve = 2.6 }
@@ -1601,6 +1636,7 @@ fn fits(g: Game, lesson: u32) -> bool {
         if lesson == L_CUT { return (m == 2 || m == 3) && !two }
     }
     if lesson == L_LAST { return two }
+    if lesson == L_TAKE { return m == 1 }
     if lesson == L_ROUTINE || lesson == L_SLOW || lesson == L_RANGE || lesson == L_POP { return true }
     if lesson == L_COVER { return if me == FIRST || me == PITCHER { !a } else if me == THIRD { a && b && !two } else { a && !two } }
     if two { return false }
@@ -2377,6 +2413,7 @@ fn judge_glove(mut g: Game) {
     let p = g.p
     if g.duo != 0 { return judge_duo(mut g) }
     if g.quick == 0 && g.spot.to_u64() >= LEFT { return judge_out(mut g) }
+    if g.p.taker != 0 && g.my_job == J_BACKUP { return judge_back(mut g) }
     if p.pickle != 0 {
         if p.over == 0 || p.over_t < 0.8 { return }
         return verdict(mut g, if p.made > 0 { F_TAGGED } else if p.run[p.pickle.to_u64()].base > p.pickle { F_ESCAPED } else { F_GOT_BACK }, p.made > 0)
