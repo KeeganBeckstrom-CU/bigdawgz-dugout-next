@@ -54,3 +54,7 @@ Baserunning and fielding rules follow common youth coaching: go on the ground wh
 ## Second and third, from second
 
 `B_TRAIL` (38) deals a grounder with runners on second and third and the player on second. Nobody is forced, so he goes only when the man on third goes. Plays are kept only when that is clear: going behind him has to work, and when he holds, running anyway (right away or a little later, `Play.dare` 2 and 3) has to be an out. `crowding` in play.blood handles two runners on one base: it belongs to the man ahead, the ball goes there, and the one who came late is out when tagged (rule 5.06(a)(2)). The player's eyes check the ball, then turn to the man on third.
+
+## When to hold the ball
+
+`L_EAT` (third base only) is a slow roller nobody can turn into an out. `eat_scene` keeps one only if the closest play is lost by a quarter of a second or more for a fielder who does everything right (`par_spare`). Short and second always have a second to spare at this field size, so they don't get it.
