@@ -34,7 +34,7 @@ def dartkeys(t,x,z,yaw=0,T=None,go=.9):
     b=lambda **k:P(BOX(pitch=12,bend=8,hip=(0,.72,.0),fL=(.10,0,.30),fR=(-.10,.02,-.30),pR=44,hL=(.26,.98,.26),sL='g_mid',eR=(-1,-.2,-.2)),x,z,yaw,**k);return [K(0,b(hR=(-.27,1.42,.02),oR=((.05,1,-.1),(.35,.1,1)),sR='ball',fL=(.10,.04,.05),fR=(-.10,0,-.10),pR=20)),K(t,b(hR=(-.16,1.40,.46),oR=((.05,.75,.7),(.1,-.5,1)),sR='ball')),K(t+.10,b(hR=(-.13,1.24,.58),oR=((.05,.05,1),(.1,-1,.1)),sR='open'))]
 def rundown(runner=True,after=True):
     """runs hard with the ball up, one short throw, tag"""
-    rel=2.13;A=runpath([(0,0),(0,2.6),(0,7.6),(.06,9.0),(.50,10.5),(.95,12.3),(.95,13.7)],[0,.95,1.98,2.29,2.72,3.42,4.35],still=P(READYG,0,0),end=P(STAND,sL='g_mid'),shape=('g_mid','ball'));A=ballup(A,.1,rel+.3)
+    rel=2.13;A=runpath([(0,0),(0,2.6),(0,7.6),(.14,9.0),(.90,10.5),(1.30,12.0),(1.30,13.7)],[0,.95,1.98,2.29,2.72,3.42,4.35],still=P(READYG,0,0),end=P(STAND,sL='g_mid'),shape=('g_mid','ball'));A=ballup(A,.1,rel+.3)
     # he never stops to throw: the legs keep running and only the upper body makes the dart throw
     A=graft(A,keys(*dartkeys(.30,0,0),off=GO),rel,.30,rel-.30,rel+.34,ramp=(.24,.24));A.shape=np.hstack([A.shape[:,:3],shapes(A.n,[(0,'relax')],[(0,'ball'),(rel+.05,'open',.05),(rel+.4,'relax',.2)])[:,3:]]);zc=11.1;c=rel+.22
     r=runpath([(-.35,14.0),(-.35,13.2),(-.35,11.75)],[0,1.0,1.75],still=P(CATCH,0,0),v1=1.4,shape=('g_mid','relax')) if 0 else None
