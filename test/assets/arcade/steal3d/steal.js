@@ -415,7 +415,7 @@
 
     /* ---------- the front page and the team's signs ---------- */
     function seg(k, opts, on) { return '<div class="d3seg s3seg">' + opts.map(function (x) { return '<button type="button" data-d="' + k + ':' + x[0] + '" aria-pressed="' + (x[0] === on) + '">' + x[1] + '</button>'; }).join('') + '</div>'; }
-    function setup() {
+    function setup() { BPToday.leave();
       kn = null; hud.classList.remove('know'); playing = false; mode = null; E().s_menu(kit.game); hud.innerHTML = ''; menu.className = 'd3m start';
       menu.innerHTML = '<button class="d3x d3back" data-d="quit" aria-label="Back to levels">' + BACK + '</button><h1>Steal or Stay</h1><div class="d3box d3home"><p class="s3q">You’re on</p>' + seg('base', [[1, 'First'], [2, 'Second'], [3, 'Third'], [0, 'Mix']], me.base) + '<p class="s3q">Pitcher</p>' + seg('hand', [[1, 'Righty'], [2, 'Lefty'], [0, 'Mix']], me.hand) +
         '<div class="s3row s3n"><span>How many reps</span><div><button type="button" data-d="less" aria-label="Fewer reps">–</button><b aria-live="polite"></b><button type="button" data-d="more" aria-label="More reps">+</button></div></div>' +

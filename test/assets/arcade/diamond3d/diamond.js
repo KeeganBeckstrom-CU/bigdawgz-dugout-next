@@ -309,7 +309,7 @@
 
     /* ---------- the front page ---------- */
     function seg(k, opts, on) { return '<div class="d3seg s3seg n' + opts.length + '">' + opts.map(function (x) { return '<button type="button" data-d="' + k + ':' + x[0] + '" aria-pressed="' + (x[0] === on) + '">' + x[1] + '</button>'; }).join('') + '</div>'; }
-    function setup() {
+    function setup() { BPToday.leave();
       playing = false; mode = kn = null; E().d_menu(kit.game, G.mode); hud.innerHTML = ''; menu.className = 'd3m start';
       menu.innerHTML = '<button class="d3x d3back" data-d="quit" aria-label="Back to levels">' + BACK + '</button><h1>' + G.title + '</h1><div class="d3box d3home"><p class="s3q">' + G.q + '</p>' + seg('pick', G.picks, me.pick) +
         '<div class="s3row s3n"><span>How many plays</span><div><button type="button" data-d="less" aria-label="Fewer plays">–</button><b aria-live="polite"></b><button type="button" data-d="more" aria-label="More plays">+</button></div></div>' +
