@@ -171,3 +171,7 @@ Round 21: arms stay inside what a real arm can do. `wristed` in `art/mo.py` swin
 Round 22: cloth is packed more truly. 96 shirt and 128 pants shapes (were 64 and 56), fitted with the hard frames counting extra, and `tidy` in `art/drape.py` first drops pushes a folded joint would hide. Points off by more than 15 mm went from 1.4% to about 0.2% of the pants. `cloth.bin` 1.4 to 2.3 MB, clips about a third bigger. The counts live in the file, so no Blood change. `drape.py` can pack ids in parallel (`xargs -P4`). `thumbs.json` picks the moment for a preview picture.
 
 Round 23: the trees round the field are grown (`grow` in `art/sets.py`: trunk, limbs, twigs, small leaves, two pines) instead of leafy balls. To redo only the trees: `sets.py field nograss band` (about 8 minutes), `band.py OLD.exr`, `setpack.py field`. setpack uses `field_join.npy` when it is there, so delete that after a full render.
+
+Round 24: the room's window looks out on a backyard (board fence, shrubs, grown trees). To redo only the window: `sets.py room nograss band`, `band.py room OLD.exr`, `setpack.py room`.
+
+Also round 24: the hairline is worked out per pixel (`hairline` in stage.js, same numbers as `hairmask` in build.py) and the hair tapers toward its edge.
