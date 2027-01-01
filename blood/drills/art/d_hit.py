@@ -1,6 +1,7 @@
 """Hitting drills. The pitcher is toward +z; a right-hander faces -x, so -90 is the camera in front of him."""
 from fam import *
-def barrel(a,d=.62):return a.bat[0]+R.from_quat(a.bat[1]).apply([0,d,0])
+def barrel(a,d=None):
+    d=d or getattr(a,'reach',.62);return a.bat[0]+R.from_quat(a.bat[1]).apply([0,d,0])
 def sw(pre=0,**k):
     a=swing(**k);t=a.tip
     if pre:a=join(hold(a,pre,0),a,mix=.05);pre=a.T-(SW0.n-1)/FPS
@@ -29,14 +30,14 @@ def onehand(id,name,h,say,drill=None,bat='shortbat',tee=True,skin=0,**kw):
     @clip(id,name,drill)
     def f():
         a=SW0;P_,M=a.fk();o='R' if h=='L' else 'L';sg=-1 if o=='R' else 1
-        s=swing(height=TEE['tee_mid'],hands=h,sweet=.47 if bat=='shortbat' else .62);spot_=lambda x:x.fk()[0][:,3]+np.einsum('nij,j->ni',x.fk()[1][:,3],np.array([sg*-.02,.12,.17]))
-        kw_={'h'+o:(spot_(s),None,np.ones(s.n))};fl={'L':FIST['L'],'R':FIST['R']};fl[o]=PALM[o];s2=refit(s,off=fl,**kw_);s2.shape=shapes(s.n,[(0,'grip' if h=='L' else 'open')],[(0,'grip' if h=='R' else 'open')]);s2.bat=s.bat;s2.tip=s.tip;t=s.tip;s2=join(hold(s2,.3,0),s2,mix=.05);s2.tip=t;s2.con=s2.T-(s.n-1)/FPS+SCON
+        s=swing(height=TEE['tee_mid'],hands=h,sweet=.47 if bat!='bat' else .62);spot_=lambda x:x.fk()[0][:,3]+np.einsum('nij,j->ni',x.fk()[1][:,3],np.array([sg*-.02,.12,.17]))
+        kw_={'h'+o:(spot_(s),None,np.ones(s.n))};fl={'L':FIST['L'],'R':FIST['R']};fl[o]=PALM[o];s2=refit(s,off=fl,**kw_);s2.shape=shapes(s.n,[(0,'grip' if h=='L' else 'open')],[(0,'grip' if h=='R' else 'open')]);s2.bat=s.bat;s2.tip=s.tip;t=s.tip;s2=join(hold(s2,.3,0),s2,mix=.05);s2.tip=t;s2.con=s2.T-(s.n-1)/FPS+SCON;s2.reach=1.03 if bat=='stick' else .62
         return dict(men=[HM(s2,skin=skin)],things=[held_bat(s2,bat)]+(tee_ball(s2) if tee else []),set='cage',fps=60,shots=swingshots(s2,say,(4.4,4.0,3.0)),**kw)
 onehand('h4a','One-Hand Tee Swings: Bottom Hand','L',('Bottom hand only. Choke up on a short bat, other hand on your chest.','Lead with the knob. Short to the ball.','Stay through it, then let it finish.','8 swings.'),'h4',skin=2)
 onehand('h4b','One-Hand Tee Swings: Top Hand','R',('Top hand only. Choke up, other hand on your chest.','Palm up as you hit it. Short to the ball.','Stay through it toward the middle.','8 swings, then 8 with both hands.'),'h4',skin=2)
 onehand('v29','Top-Hand Tee Swings','R',('Top hand on the bat, other hand on your chest.','Palm up at contact, with a little bend in your elbow.','Extend through, then let the hand turn over.','8 swings.'),skin=0)
-onehand('v28a','One-Hand Broomstick Swings: Top Hand','R',('Top hand only, on a broomstick or bat. Load up.','Swing through with your palm up.','Reach out, then finish.','8 swings.'),'v28','shortbat',False,skin=1)
-onehand('v28b','One-Hand Broomstick Swings: Bottom Hand','L',('Bottom hand only, palm down. Load up.','Swing, leading with your hand.','Extend all the way through.','8 swings.'),'v28','shortbat',False,skin=1)
+onehand('v28a','One-Hand Broomstick Swings: Top Hand','R',('Top hand only, on a broomstick or bat. Load up.','Swing through with your palm up.','Reach out, then finish.','8 swings.'),'v28','stick',False,skin=1)
+onehand('v28b','One-Hand Broomstick Swings: Bottom Hand','L',('Bottom hand only, palm down. Load up.','Swing, leading with your hand.','Extend all the way through.','8 swings.'),'v28','stick',False,skin=1)
 def reflect(m,xm):
     """his reflection in a mirror at x = xm"""
     a=m['a'];r=a.move(x=-2*xm);return {**m,'a':r,'flip':1}

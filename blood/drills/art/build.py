@@ -17,7 +17,7 @@ for k in range(NL):
     d=.0012+k*.0016;fr=k/(NL-1);dr=np.array([0,-1,-.35])*(fr**2)*.004
     L.append(dict(P=hs['P'][u]+hs['N'][u]*d*(.4+.6*hm[u][:,None])+dr,N=hs['N'][u],uv=np.c_[np.full(len(u),fr),hm[u]],W=hs['W'][u],Tr=t,mat=np.full(len(u),14.),R=hs['R'][u]))
 parts['hair']=merge(L)
-g=onhand('glove');parts['glove']=g;parts['mitt']=onhand('mitt')
+g=onhand('glove');parts['glove']=g;parts['mitt']=onhand('mitt',mat=16)
 # the belt, the pants' waistband and the shirt's tuck all follow one ring of weights, so nothing gaps when he bends
 pq,pw=parts['pants']['P'],parts['pants']['W'];k=(pq[:,1]>.795)&(pq[:,1]<.862);ringA=np.arctan2(pq[k,0],pq[k,2]-.01);ringW=pw[k]
 def ring(P):

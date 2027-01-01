@@ -25,7 +25,11 @@ def legdown(b):
         for b_ in('thighL','shinL','footL','toeL'):Q[i,BI(b_)]=R.from_matrix(m[BI(b_)]).as_quat()
     return depop(Act(Q,b.root,b.shape,b.bat,b.off))
 def _pitch():
-    b=moc('124_01',236,520).move(deg=18);P,_=b.fk();p=P[FPS:int(1.42*FPS),BI('footR')].mean(0);b.root=b.root-[p[0],0,p[2]];b._P=None;b.off=GO;return legdown(b)
+    b=moc('124_01',236,520).move(deg=18);P,_=b.fk();p=P[FPS:int(1.42*FPS),BI('footR')].mean(0);b.root=b.root-[p[0],0,p[2]];b._P=None;b.off=GO;return gloved(legdown(b))
+def gloved(a,t0=.80,t1=1.10):
+    """the recorded pitcher had no glove on. Until his hands break, the glove stands up in front of his chest with the throwing hand inside it"""
+    P,M=a.fk();n=a.n;C=M[:,3];t=np.arange(n)/FPS;w=1-ss((t-t0)/(t1-t0));at_=lambda v:P[:,3]+np.einsum('nij,j->ni',C,np.array(v,float));tn=lambda s,f,p:np.einsum('nij,jk->nik',C,hori(s,f,p));pl=lambda s,v:np.einsum('nij,j->ni',C,np.array(v))*w[:,None]+((P[:,BI('farm'+s)]-(P[:,BI('uarm'+s)]+P[:,BI('hand'+s)])/2)*8+np.array([0,-.12,0]))*(1-w[:,None])
+    o=refit(a,off={'L':GO['L'],'R':FBALL['R']},hL=(at_((.0,.11,.27)),tn('L',(-.30,.93,.20),(-.75,-.10,-.65)),w),hR=(at_((-.01,.10,.255)),tn('R',(.45,.62,.64),(.80,-.10,.59)),w),poleL=pl('L',[.8,-.75,-.1]),poleR=pl('R',[-.8,-.75,-.1]));o.off=a.off;return o
 PITCH=_pitch();PREL=1.735           # back foot at 0,0; stride foot lands near 0,0,1.0
 def pitchact(t0=0.,t1=2.33):
     a=cut(PITCH,t0,t1);r=PREL-t0;a.shape=shapes(a.n,[(0,'g_mid')],[(0,'ball'),(r+.05,'open',.05),(r+.3,'relax',.2)]);a.rel=r;return a
@@ -93,7 +97,7 @@ def swing(height=.70,out=0.0,depth=0.0,hands='LR',barrel=None,sweet=.60,face=Non
                 sh=P[i,BI('uarm'+s)];q=g[i]+d_[i]+bd[i]*(-.045 if s=='L' else .045)-sh;D=np.linalg.norm(q);mx=.485
                 if D>mx:h=np.array([q[0],0,q[2]]);d_[i]-=nrm(h)*(D-mx)*min(2.,D/max(np.linalg.norm(h),.15))*.7
     d_=gf(d_,4,axis=0);g=g+d_;tip=tip+(g[CT]-want)
-    lk=pch([196,312,330,344,362,385,470],np.array([(0,1.1,9),(0,1.1,9),tip+[0,0,.6],tip+[0,0,.1],tip+[0,.3,2.4],(0,2,9),(0,2.2,9)]),fr.astype(float))
+    lk=pch([196,312,328,340,352,372,392,470],np.array([(0,1.1,9),(0,1.1,9),tip+[0,0,.4],tip+[0,0,.02],tip+[0,0,.08],tip+[0,.3,2.4],(0,2,9),(0,2.2,9)]),fr.astype(float))
     al=None
     if hands=='L':al={'L':-.045}
     if hands=='R':al={'R':-.02}
@@ -104,7 +108,7 @@ def swing(height=.70,out=0.0,depth=0.0,hands='LR',barrel=None,sweet=.60,face=Non
             h=o.hand(s,FIST[s])-g;e+=h-bd*(h*bd).sum(1)[:,None]
         if np.linalg.norm(e,axis=1).max()<.008:break
         e=gf(e*1.15,3.5,axis=0);g=g+e-w[:,None]*e[CT]
-    o=refit(a,bat=(g,bd,hands)+((al,) if al else ()),look=lk);o.tip=tip;o.con=SCON;o.shape=shapes(n,[(0,'grip')],[(0,'grip')]);return o
+    o=refit(a,bat=(g,bd,hands)+((al,) if al else ()),look=lk,down=.95);o.tip=tip;o.con=SCON;o.shape=shapes(n,[(0,'grip')],[(0,'grip')]);return o
 # ---------- small moves ----------
 def toss_keys(t0,rel,base,side='R',reach=(-.10,.92,.46),back=(-.26,.72,-.10),after=(-.10,1.15,.50)):
     """underhand toss: arm back, forward and up"""

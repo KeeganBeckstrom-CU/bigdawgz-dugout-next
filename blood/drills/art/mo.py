@@ -30,13 +30,13 @@ def slerpc(a,b,t,st,key):
     qa=R.from_matrix(a);v=(qa.inv()*R.from_matrix(b)).as_rotvec();l=np.linalg.norm(v);p=st.get(key)
     if p is not None and l>1e-6:v=min((v+v/l*2*np.pi*k for k in(-1,0,1)),key=lambda x:np.linalg.norm(x-p))
     st[key]=v;return (qa*R.from_rotvec(v*t)).as_matrix()
-def headturns(C,L):
+def headturns(C,L,down=.58):
     """how the head turns to look along L (n,3). It never flips when the thing he's watching passes behind him or straight overhead. C: the chest"""
     from scipy.ndimage import gaussian_filter1d as gf
     n=len(L);lf=np.einsum('nji,nj->ni',C,L/np.maximum(np.linalg.norm(L,axis=1),1e-6)[:,None]);hz=np.hypot(lf[:,0],lf[:,2]);azs=np.arctan2(lf[:,0],lf[:,2]);j0=int(np.argmin(np.abs(azs)-hz));u=azs.copy()
     for i in range(j0+1,n):u[i]=u[i-1]+(azs[i]-u[i-1]+np.pi)%(2*np.pi)-np.pi
     for i in range(j0-1,-1,-1):u[i]=u[i+1]+(azs[i]-u[i+1]+np.pi)%(2*np.pi)-np.pi
-    azs=np.clip(u,-1.35,1.35)*np.clip(hz/.35,0,1)**.7;els=np.clip(np.arctan2(lf[:,1],np.maximum(hz,1e-6)),-1.1,1.0);els=np.where(els<-.25,-.25+(els+.25)*.58,els)   # the eyes do the rest of looking down, so his face stays in view
+    azs=np.clip(u,-1.35,1.35)*np.clip(hz/.35,0,1)**.7;els=np.clip(np.arctan2(lf[:,1],np.maximum(hz,1e-6)),-1.1,1.0);els=np.where(els<-.25,-.25+(els+.25)*down,els)   # the eyes do the rest of looking down, so his face stays in view
     if n>30:azs=gf(slew(azs,.075),3.5,mode='nearest');els=gf(slew(els,.07),3.,mode='nearest')
     f=np.einsum('nij,nj->ni',C,np.stack([np.sin(azs)*np.cos(els),np.sin(els),np.cos(azs)*np.cos(els)],1));r0=np.einsum('nij,nj->ni',C,np.stack([np.cos(azs),0*azs,-np.sin(azs)],1));cu=C[:,1,1]
     # keep his eyes level, but never by a twist when he looks nearly straight up or down
@@ -385,11 +385,11 @@ def settle(a,air=False):
     y=lowest(a);a.root=a.root.copy();a.root[:,1]-=np.median(np.sort(y)[:max(3,len(y)//4)]) if air else gf(y,6);a._P=None;return a
 def center(a,f=0,bone='hips'):
     P,_=a.fk();a.root=a.root-P[f,BI(bone)]*[1,0,1];a._P=None;return a
-def refit(a,feet=None,bat=None,look=None,hL=None,hR=None,poleL=None,poleR=None,off=None,shape=None,hips=None,w=None):
+def refit(a,feet=None,bat=None,look=None,hL=None,hR=None,poleL=None,poleR=None,off=None,shape=None,hips=None,w=None,down=.58):
     """keeps the recorded body but puts feet / hands / the bat exactly where we say. feet: {'L': (n,3) ankle path or None}; bat: (grip (n,3), dir (n,3), hands); hX: (positions, turns or None, weight)"""
     P,M=a.fk();P=P.copy();n=a.n;Q=np.zeros((n,24,4));off=off or a.off;rt=a.root if hips is None else hips;miss=0;mt='';EL={'lim':16.}
     if look is not None:
-        L=np.asarray(look[0] if isinstance(look,tuple) else look,float)[:n];L=L if len(L)==n else np.vstack([L,np.repeat(L[-1:],n-len(L),0)]);HT=headturns(M[:,3],L-(P[:,3]+(rt-P[:,0])+np.einsum('nij,j->ni',M[:,3],np.array([0,.40,.06]))))
+        L=np.asarray(look[0] if isinstance(look,tuple) else look,float)[:n];L=L if len(L)==n else np.vstack([L,np.repeat(L[-1:],n-len(L),0)]);HT=headturns(M[:,3],L-(P[:,3]+(rt-P[:,0])+np.einsum('nij,j->ni',M[:,3],np.array([0,.40,.06]))),down)
     for i in range(n):
         m=[x.copy() for x in M[i]];p=[rt[i]]
         for b in range(1,24):p.append(p[PAR[b]]+m[PAR[b]]@(BH[b]-BH[PAR[b]]))

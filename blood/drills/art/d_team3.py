@@ -111,7 +111,7 @@ def g1():
 def f3():
     c=1.9;ks=appr(c)+fun(c)+[K(c+1.4,P(UPB,hip=(0,.70,-.03),pitch=12,bend=12,hL=(.06,.92,.25),hR=(-.02,.95,.26),look=(0,-.1,1)))];a,p,B=onetoss(ks,c,.8,5.2)
     # the cap, turned over with the brim in his teeth
-    M=a.fk()[1][:,5];C=Thing('capoff',a.n);C.path(a.point('head',(0,.045,.112)),(R.from_matrix(M)*R.from_euler('x',14,degrees=True)).as_quat())
+    M=a.fk()[1][:,5];C=Thing('capoff',a.n);C.path(a.point('head',(0,-.022,.108)),(R.from_matrix(M)*R.from_euler('x',14,degrees=True)).as_quat())
     d=both(a,p,B,c,('Flip your cap over and bite the brim so it sticks out. It blocks your view up close.','You can only see the ball if your glove is out front. Reach, and watch it all the way in.','10 reps.'),skin=2,things=[C]);d['men'][0]['hat']='none';return d
 if __name__=='__main__':
     import sys;build(sys.argv[1:])
