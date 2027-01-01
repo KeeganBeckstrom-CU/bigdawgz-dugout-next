@@ -483,6 +483,12 @@ pub fn give_jobs(mut p: Play, h: Hit) {
         if c == CATCHER { p.job[PITCHER] = 4 }
         if p.run[2].on != 1 { p.job[THIRD] = 3 }
     }
+    if c < LEFT {
+        // nobody in the outfield stands and watches a ball in the infield
+        for o in LEFT..9 { p.job[o] = J_BACKUP }
+        let empty = p.run[1].on != 1 && p.run[2].on != 1 && p.run[3].on != 1
+        if empty && p.chase_air == 0 && p.job[CATCHER] == 4 && p.job[PITCHER] != 4 && p.behind < 2 { p.job[CATCHER] = J_BACKUP }
+    }
     if p.behind != 0 && c < LEFT { p.job[backer(p)] = J_BACKUP }
     p.job[c] = J_BALL
 }
@@ -554,6 +560,28 @@ pub fn backup_spot(p: Play) -> V3 {
     flat(add(b, times(unit(flat(less(b, p.chase_p))), 6.2)))
 }
 
+/// Past `b` on a line from the ball, short of the wall.
+fn past(p: Play, b: V3, far: f32) -> V3 {
+    let d = unit(flat(less(b, p.chase_p)))
+    let k = far
+    for _n in 0..14 {
+        let at = add(b, times(d, k))
+        if wall_at(at.z) - std.f32.abs(at.x) > 2.0 { break }
+        k -= 0.5
+    }
+    flat(add(b, times(d, k)))
+}
+
+/// Where an outfielder runs while the ball is in the infield: behind the throw, or behind the man fielding it.
+fn help_spot(p: Play, i: u64) -> V3 {
+    let c = p.chaser.to_u64()
+    let behind_him = flat(add(p.chase_p, times(unit(flat(p.chase_p)), 14.0)))
+    if i == RIGHT { return if c == FIRST || c == SECOND { behind_him } else { past(p, bag(1), 9.0) } }
+    if i == LEFT { return if c == THIRD || c == SHORT { behind_him } else { past(p, bag(3), 11.0) } }
+    if p.run[1].on != 1 && (c == SECOND || c == PITCHER) { return behind_him }
+    past(p, bag(2), 13.0)
+}
+
 fn job_spot(p: Play, i: u64) -> V3 {
     let j = p.job[i]
     if j >= 1 && j <= 4 { return cover_spot(j, p.chase_p) }
@@ -568,6 +596,9 @@ fn job_spot(p: Play, i: u64) -> V3 {
     if j == J_BACKUP {
         if p.behind != 0 && i == backer(p) { return behind_spot(p) }
         if p.taker != 0 && i.to_u32() == mate_of(p.taker) { return v3(0.0, 0.0, bag(2).z - 4.3) }
+        if i >= LEFT && p.chaser.to_u64() < LEFT { return help_spot(p, i) }
+        // nobody on: he trails the batter up the line, in foul ground
+        if i == CATCHER { return v3(bag(1).x - 0.5, 0.0, bag(1).z + 4.5) }
         if i >= LEFT { return mix(p.men[i].at, flat(add(p.chase_p, times(unit(flat(p.chase_p)), 7.0))), 0.6) }
         if i == PITCHER && p.cut_to != 0 { return backup_spot(p) }
         if i == PITCHER { return if p.chaser.to_u64() >= LEFT { v3(-2.0, 0.0, 5.0) } else { p.men[i].at } }
