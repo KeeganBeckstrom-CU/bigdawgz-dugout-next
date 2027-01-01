@@ -3,7 +3,7 @@
    end of every session show where the day stands. Missing a day only restarts the run of days.
    Today's practice (fx.html?g=...&day=1) opens each game straight into one drill, then hands over to the next game. */
 (function () {
-  var NEED = 10, GAMES = ['steal3', 'glove3', 'bases3', 'derby3'], UNIT = { steal3: 'reps', glove3: 'plays', bases3: 'plays', derby3: 'swings' }, NAME = { steal3: 'Steal or Stay', glove3: 'Gold Glove', bases3: 'Run the Bases', derby3: 'Home Run Derby' };
+  var NEED = 10, GAMES = ['steal3', 'glove3', 'bases3', 'derby3'], UNIT = { steal3: 'reps', glove3: 'plays', bases3: 'plays', derby3: 'pitches' }, NAME = { steal3: 'Steal or Stay', glove3: 'Gold Glove', bases3: 'Run the Bases', derby3: 'Home Run Derby' };
   var P = window.Profile, KEY = 'bp-reps:' + (P && P.who || 'me');
   function yesterday(day) { var d = new Date(day + 'T12:00:00'); d.setDate(d.getDate() - 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function read() {
