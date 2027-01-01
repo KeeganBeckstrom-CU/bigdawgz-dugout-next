@@ -455,6 +455,22 @@ def qst(a,b,u):
     a=cont(a);b=cont(b);w=(u*(1-u)+1e-6).reshape((-1,)+(1,)*(a.ndim-2));sg=np.sign(((a*b).sum(-1)*w).sum(0));sg=np.where(sg==0,1,sg);b=b*sg[...,None]
     d=np.clip((a*b).sum(-1),-1,1);t=np.arccos(d);sn=np.sin(t);uu=np.asarray(u,float).reshape((-1,)+(1,)*(a.ndim-2));near=np.abs(sn)<1e-3
     wa=np.where(near,1-uu,np.sin((1-uu)*t)/np.where(near,1,sn));wb=np.where(near,uu,np.sin(uu*t)/np.where(near,1,sn));q=a*wa[...,None]+b*wb[...,None];l=np.linalg.norm(q,axis=-1,keepdims=True);return q/np.maximum(l,1e-9)
+LIFTED=[]
+def clearground(a,high=.062):
+    """a foot on its way somewhere comes off the ground. Only the legs change. Slow drags (a pitcher's back toe) and slides are left alone"""
+    from scipy.ndimage import gaussian_filter1d as gf,maximum_filter1d as mf
+    P,M=a.fk();Q=None
+    for s in 'LR':
+        t=P[:,BI('toe'+s)];f=P[:,BI('foot'+s)];v=gf(np.linalg.norm(np.gradient(f[:,[0,2]],axis=0),axis=1)*FPS,.02*FPS);lo=np.percentile(t[:,1],4);e=np.clip((v-1.0)/1.6,0,1);e=e*e*(3-2*e)
+        up=np.clip(high*e-np.maximum(np.minimum(t[:,1],f[:,1]-.04)-lo,0),0,high)*np.clip((P[:,0,1]-.42)/.1,0,1)
+        if up.max()<.008:continue
+        up=np.minimum(gf(mf(up,int(.04*FPS)|1),.022*FPS),high);LIFTED.append((s,round(float(up.max()),3),round(float((up>.01).mean()*a.n/FPS),2)))
+        if Q is None:Q=a.Q.copy()
+        for i in np.where(up>.0005)[0]:
+            m=[x.copy() for x in M[i]];kn=P[i,BI('shin'+s)]-(P[i,BI('thigh'+s)]+f[i])/2+m[0]@np.array([0,0,.03]);limb(m,P[i,BI('thigh'+s)],'thigh'+s,'shin'+s,'foot'+s,f[i]+[0,up[i],0],kn,m[0])
+            for b in('thigh','shin'):Q[i,BI(b+s)]=R.from_matrix(m[BI(b+s)]).as_quat()
+    if Q is None:return a
+    o=Act(Q,a.root,a.shape,a.bat,a.off);o.__dict__.update({k:v for k,v in a.__dict__.items() if k not in o.__dict__ and k[0]!='_'});o.miss=a.miss;return o
 MET=[]
 def stretch(a,E,end):
     """the strides near the end (or the start) of a run come out a little longer or shorter, so he's E (x,z) further along by then. Planted feet stay planted"""

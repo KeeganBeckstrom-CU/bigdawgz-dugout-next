@@ -164,3 +164,4 @@ Round 20 (all in mo.py unless said)
 - `meet`/`stretch` in `join`: the strides of a run make up the gap to the next pose. Before, the body was dragged across.
 - `easy`/`unhurry`: hips never speed up or slow down faster than `PUSH` (13 m/s²).
 - Review page: picture and percentage while loading (`progress`), next clip fetched ahead (`warm`).
+- `clearground` (run in clip.py): a traveling foot comes about 2 inches off the ground. Slides and slow drags are left alone.
