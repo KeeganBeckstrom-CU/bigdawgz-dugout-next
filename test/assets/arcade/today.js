@@ -20,7 +20,7 @@
     try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} if (hit) P.award(all ? 30 : 10);
   }
   /* today's practice: a different drill in each game from one day to the next */
-  var PLAN = { steal3: ['reads', 'reps', 'knowit', 'dirt'], glove3: ['knowit', 'reads', 'reps'], bases3: ['reads', 'knowit', 'reps'], derby3: ['eye', 'real', 'eye'] }, ON = new URLSearchParams(location.search).get('day') === '1', FIX = new URLSearchParams(location.search).get('fix') === '1', used = false, aimed = null;
+  var PLAN = { steal3: ['reads', 'reps', 'knowit', 'dirt'], glove3: ['knowit', 'reads', 'reps'], bases3: ['reads', 'knowit', 'reps'], derby3: ['eye', 'real', 'knowit'] }, ON = new URLSearchParams(location.search).get('day') === '1', FIX = new URLSearchParams(location.search).get('fix') === '1', used = false, aimed = null;
   function next(s) { var left = GAMES.filter(function (g) { return (s.n[g] || 0) < NEED; }); return left.filter(function (g) { return s.n[g]; })[0] || left[0]; }
   function href(g) { return 'fx.html?g=' + g + '&day=1'; }
   /* what to open this game into, once: { drill, n, lv }, or null for the ordinary menu. peek leaves it for the game itself. */
@@ -65,5 +65,5 @@
     if (fix) { fix.hidden = !w; if (w) { fix.href = 'fx.html?g=' + w[0] + '&fix=1'; fix.innerHTML = '<span><b></b> is your toughest one lately, ' + w[2] + '% right.</span><u>Practice it in ' + NAME[w[0]] + '</u>'; fix.querySelector('b').textContent = w[1]; } }
     if (bar) bar.innerHTML = '<span>' + (s.done === GAMES.length ? '<b>Today’s reps are done.</b>' + (s.run > 1 ? ' ' + s.run + ' days in a row.' : ' Nice work.') + '</span>' : '<b>Today’s reps:</b> ' + (s.done ? s.done + ' of 4 games done' + (s.run ? ', ' + s.run + '-day run' : '') : s.run ? 'keep your ' + s.run + '-day run going' : NEED + ' in each game') + '.</span><a class="tgo" href="' + href(next(s)) + '">' + (s.done || Object.keys(s.n).length ? 'Keep going' : 'Start practice') + '</a>');
   }
-  window.BPToday = { add: add, line: line, hub: hub, state: state, weak: weak, day: day, level: level, lv: function (g) { return Math.max(0, Math.min(3, +(read().lv || {})[g] || 0)); }, over: function () { return ''; }, title: function (t) { return t; }, club: function () { return Math.random() < .5 ? 'rac' : 'gee'; }, aim: aim, hit: hit };
+  window.BPToday = { add: add, line: line, hub: hub, state: state, weak: weak, day: day, level: level, lv: function (g) { return Math.max(0, Math.min(3, +(read().lv || {})[g] || 0)); }, over: function () { return ''; }, title: function (t) { return t; }, leave: function () {}, club: function () { return Math.random() < .5 ? 'rac' : 'gee'; }, aim: aim, hit: hit };
 })();

@@ -876,3 +876,63 @@ test "the first play on easy is a plain one" {
         assert(h.lesson == L_ROUTINE)
     }
 }
+
+/// Plays one situation over and over with the built-in player. Returns the good plays, and how many different lessons came up.
+fn fixed_(mode: u32, pick: u32, mask: u32, outs: u32, spot: u32, level: u32) -> (u32, u32) {
+    let g = blank()
+    g.their_spd = 70.0
+    g.their_arm = 70.0
+    g.auto = 120
+    g.flow = 2
+    g.f_mask = mask
+    g.f_outs = outs
+    g.f_spot = spot
+    start(mut g, mode, level, pick, 8, 0, 31 + mask * 7 + outs * 3 + pick)
+    let seen: u32 = 999
+    let kinds: [u32; 80] = [0; 80]
+    for _i in 0..60_000 {
+        if g.phase == OVER { break }
+        if g.rep != seen {
+            seen = g.rep
+            assert g.mask == mask && g.p.outs == outs
+            if mode == BASES { assert g.spot == spot }
+            kinds[g.lesson.to_u64()] = 1
+        }
+        step(mut g, 1.0 / 60.0)
+    }
+    assert g.phase == OVER && g.rep == 7
+    let n: u32 = 0
+    for k in kinds { n += k }
+    (g.good, n)
+}
+
+test "a picked situation never changes, in the field" {
+    let good: u32 = 0
+    let all: u32 = 0
+    for pick in 0..9 {
+        for mask in 0..8 {
+            let outs = ((pick + mask) % 3).to_u32()
+            let (ok, kinds) = fixed_(GLOVE, pick.to_u32(), mask.to_u32(), outs, 0, 1)
+            good += ok
+            all += 8
+            assert kinds >= 1
+        }
+    }
+    assert good * 10 >= all * 8
+}
+
+test "a picked situation never changes, on the bases" {
+    let good: u32 = 0
+    let all: u32 = 0
+    for mask in 0..8 {
+        for spot in 0..4 {
+            if spot > 0 && !has(mask.to_u32(), spot.to_u32()) { continue }
+            for outs in 0..3 {
+                let (ok, _kinds) = fixed_(BASES, 9, mask.to_u32(), outs.to_u32(), spot.to_u32(), 1)
+                good += ok
+                all += 8
+            }
+        }
+    }
+    assert good * 10 >= all * 8
+}

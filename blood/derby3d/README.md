@@ -26,7 +26,8 @@ Nothing is fetched from the team database or sent anywhere.
 - **Quick match** (`d_plain(1)`, `d_duel`): five swings each against one rival. Their power and contact ratings set how often and how far they homer. Ties go to the longest homer.
 - **Team Lobby**: `test/assets/arcade/lobby.js`, shared by any arcade game. Rooms for right now (2 to 12 teammates) and a week-long Team Cup. Everyone gets the same seed, so the same pitches.
   It needs `test/supabase/basepaths-game-rooms.sql` in the team database. Until that has been run it says the lobby isn't open yet. With sample data the teammates are made up.
-- **Real at-bats** (`d_real(1)`): a count and one of seven jobs, like moving a runner or a hit and run. `outcome` turns contact into a hit or an out, `did_job` says whether it helped. `judge` in `derby.js` picks the coaching line: with two strikes a swing at a close ball is right, and on a hit and run every swing is.
+- **Real at-bats** (`d_real(1)`): a count and one of eight jobs, like moving a runner or a hit and run. On a sacrifice bunt (`J_BUNT`, `bunt_at`) he squares around, sliding sets the height of the bat and a tap pulls it back: on top of the ball keeps it down, under it pops it up, and a foul with two strikes is an out. `bunt.blood` is his pose, written by `art/bunt.py`. `outcome` turns contact into a hit or an out, `did_job` says whether it helped. `judge` in `derby.js` picks the coaching line: with two strikes a swing at a close ball is right, and on a hit and run every swing is. `d_only` picks which ones come up: all, bunts, runners on, or two strikes.
+- **Know it first** (`know.js`, `window.HitKnow`): one question before the pitch on counts, outs, runners and the rules of an at-bat. The page only, no engine. Lobby game `derby3k`.
 - **Ball or strike** (`d_real(2)`): one decision after another. The bat finds the ball by itself; right is swinging at a strike or letting a ball go.
 - **Rival drills** (`faceOff` in `derby.js`): a quick match can also be 15 pitches of ball or strike, or five real at-bats each. Contact decides how often a rival is right. Ties keep going until somebody is ahead.
 - **Full derby**: three rounds against seven rivals.
@@ -37,3 +38,7 @@ The camera stands still from the first look at the pitcher until the ball is hit
 `test/assets/arcade/roster.js`: two clubs, 18 made-up players, five ratings each. Use the same file in every new game, and never change an `id`, because wins and losses are saved under it.
 Their pictures are in `test/assets/arcade/rivals/`, made from MakeHuman people (CC0) and photographed in this game. To change one, edit its line in
 `art/rivals.py`, then from the art folder run `rivals.py`, `node rivals_shoot.js <local site>/` (Playwright) and `rivals_pack.py <site>/assets/arcade/rivals`. None of them is a real person.
+
+## Real at-bats: fielders and runners
+
+`send_fielder` in game.blood decides who gets each ball, where and when, so that it always agrees with `outcome`. `d_play` hands that to the page, which passes it to `n_frame` in `blood/diamond3d/nine.blood`; that one only moves the players. The page fetches Gold Glove's engine and poses the first time they are needed, and real at-bats still work without them. The practice screen and the big-league bases are only drawn in the derby itself.

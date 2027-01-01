@@ -209,6 +209,7 @@
     }
     if (look.ground) SH = Object.assign({}, SH, { ground: [SH.ground[0], look.ground(SH.ground[1])] }); // another game's field
     if (look.shaders) SH = look.shaders(SH); // and its park
+    if (look.field) SH = Object.assign({}, SH, { ground2: [SH.ground[0], look.field.ground(SH.ground[1])] }); // real at-bats: a 12U infield in the same park
     Object.keys(SH).forEach(prog);
     function use(k) {
       var q = P[k];
@@ -224,8 +225,12 @@
     var F = gl.FLOAT, quad;
 
     /* ---------- meshes ---------- */
-    var A = look.assets, geo = {};
-    geo.players = vao(function () { buf(A.verts); at(0, 4, gl.SHORT, 24, 0); at(1, 4, gl.BYTE, 24, 8, true); at(2, 2, gl.SHORT, 24, 12); gl.enableVertexAttribArray(3); gl.vertexAttribIPointer(3, 4, gl.UNSIGNED_BYTE, 24, 16); at(4, 4, gl.UNSIGNED_BYTE, 24, 20, true); buf(A.tris, gl.ELEMENT_ARRAY_BUFFER); });
+    var A = look.assets, geo = {}, cut = null;
+    if (look.field) { // what only one of the two uses goes last: the practice screen and big-league bases, then the 12U bags
+      var PK = A.park, IX = A.parkIdx, keep = [], big0 = [], vs = Array.prototype.slice.call(PK), bagAt; for (var t3 = 0; t3 < IX.length; t3 += 3) { var nr = true; for (var t4 = 0; t4 < 3; t4++) { var t5 = IX[t3 + t4] * 9; if (!(Math.abs(PK[t5]) < 20 && PK[t5 + 1] < 3 && PK[t5 + 2] < -13.5 && PK[t5 + 2] > -39.3)) nr = false; } (nr ? big0 : keep).push(IX[t3], IX[t3 + 1], IX[t3 + 2]); }
+      var bags = []; look.field.bags(vs, bags); cut = [keep.length, big0.length, bags.length]; A = Object.assign({}, A, { park: new Float32Array(vs), parkIdx: new Uint32Array(keep.concat(big0, bags)) });
+    }
+    var vertB; geo.players = vao(function () { vertB = buf(A.verts); at(0, 4, gl.SHORT, 24, 0); at(1, 4, gl.BYTE, 24, 8, true); at(2, 2, gl.SHORT, 24, 12); gl.enableVertexAttribArray(3); gl.vertexAttribIPointer(3, 4, gl.UNSIGNED_BYTE, 24, 16); at(4, 4, gl.UNSIGNED_BYTE, 24, 20, true); buf(A.tris, gl.ELEMENT_ARRAY_BUFFER); });
     geo.park = vao(function () { buf(A.park); at(0, 3, F, 36, 0); at(1, 3, F, 36, 12); at(2, 3, F, 36, 24); buf(A.parkIdx, gl.ELEMENT_ARRAY_BUFFER); });
     var big = new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]);
     geo.quad = vao(function () { buf(big); at(0, 2, F, 0, 0); });
@@ -307,21 +312,25 @@
     }
     function lit(o, s) { m4('uVP', o.subarray(0, 16)); v3('uEye', o.subarray(16, 19)); v3('uTeam', s.team); v3('uGold', s.gold); f1('uTime', o[19]); m4('uL0', o.subarray(20, 36)); m4('uL1', o.subarray(36, 52)); f1('uTexel', 1 / SM); bind('uS0', shadow[0].t, 6); bind('uS1', shadow[1].t, 7); }
     function parkOn(o) { f1('uCheer', o[58]); bind('uWall', T.wall, 0); bind('uLed', T.led, 1); bind('uScreen', T.screen, 2); bind('uSign', T.sign, 3); gl.bindVertexArray(geo.park); }
-    function ground(o, s, near) { use('ground'); lit(o, s); bind('uLogo', T.logo, 1); bind('uGrass', T.grass, 0); f1('uNear', near); gl.uniform4f(U('uBall'), o[52], o[53], o[54], s.flying ? 1 : 0); gl.uniform2f(U('uArm'), s.men ? 999 : o[364 + 3], s.men ? 999 : o[364 + 11]); gl.uniform1i(U('uMenN'), s.men ? s.feetN : 0); if (s.men) gl.uniform3fv(U('uMen'), s.feet); gl.bindVertexArray(geo.quad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+    function ground(o, s, near) { use(s.field ? 'ground2' : 'ground'); lit(o, s); bind('uLogo', T.logo, 1); bind('uGrass', T.grass, 0); f1('uNear', near); gl.uniform4f(U('uBall'), o[52], o[53], o[54], s.flying ? 1 : 0); gl.uniform2f(U('uArm'), s.men ? 999 : o[364 + 3], s.men ? 999 : o[364 + 11]); gl.uniform1i(U('uMenN'), s.men || s.field ? s.feetN : 0); if (s.men || s.field) gl.uniform3fv(U('uMen'), s.feet); gl.bindVertexArray(geo.quad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     /* turf, crowd, sky and stands */
     function world(o, s, near, plain) {
       gl.disable(gl.BLEND); ground(o, s, near || 0);
       use('fans'); lit(o, s); f1('uCheer', o[58]); gl.uniform4f(U('uSplash'), o[59], o[60], o[61], o[62]); bind('uFans', T.fans, 0); gl.bindVertexArray(geo.fans); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.floor(A.fanCount * s.crowd));
       use('sky'); lit(o, s); gl.uniformMatrix4fv(U('uInv'), false, inverse(o)); f1('uFlash', s.flash); gl.bindVertexArray(geo.quad); gl.depthFunc(gl.LEQUAL); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.depthFunc(gl.LESS);
       // the net is see-through and comes with the park, so it goes after the sky
-      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); use('park'); lit(o, s); parkOn(o); gl.drawElements(gl.TRIANGLES, A.parkIdx.length, gl.UNSIGNED_INT, 0); gl.disable(gl.BLEND);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); use('park'); lit(o, s); parkOn(o); if (!cut) gl.drawElements(gl.TRIANGLES, A.parkIdx.length, gl.UNSIGNED_INT, 0); else if (!s.field) gl.drawElements(gl.TRIANGLES, cut[0] + cut[1], gl.UNSIGNED_INT, 0); else { gl.drawElements(gl.TRIANGLES, cut[0], gl.UNSIGNED_INT, 0); gl.drawElements(gl.TRIANGLES, cut[2], gl.UNSIGNED_INT, (cut[0] + cut[1]) * 4); } gl.disable(gl.BLEND);
     }
     function players(o, s, coach) {
       use('player'); lit(o, s); bind('uLogo', T.logo, 1); bind('uCloth', T.cloth, 3); bind('uBits', T.bits, 4); bind('uEnv', env, 5, gl.TEXTURE_CUBE_MAP); gl.bindVertexArray(geo.players);
-      bind('uJersey', T.jersey, 0); bind('uSkinT', s.dark ? T.skin2 : T.skin1, 2); f1('uFlip', o[63]); f1('uRecv', 1); v3('uSkin', s.skin); gl.uniform4fv(U('uB'), o.subarray(64, 352)); gl.drawElements(gl.TRIANGLES, A.batter[1], gl.UNSIGNED_SHORT, A.batter[0] * 2);
-      if (coach) { bind('uJersey', T.coach, 0); bind('uSkinT', T.skin1, 2); f1('uFlip', 1); f1('uRecv', 0); v3('uSkin', s.coachSkin); gl.uniform4fv(U('uB'), o.subarray(364, 652)); gl.drawElements(gl.TRIANGLES, A.pitcher[1], gl.UNSIGNED_SHORT, A.pitcher[0] * 2); }
-      bat(o, s, o.subarray(352, 364), o[63], 0);
+      var F = s.field, gone = F && F.gone; f1('uAway', 0);
+      if (!gone) { bind('uJersey', T.jersey, 0); bind('uSkinT', s.dark ? T.skin2 : T.skin1, 2); f1('uFlip', o[63]); f1('uRecv', 1); v3('uSkin', s.skin); gl.uniform4fv(U('uB'), o.subarray(64, 352)); gl.drawElements(gl.TRIANGLES, A.batter[1], gl.UNSIGNED_SHORT, A.batter[0] * 2); }
+      if (coach) { bind('uJersey', F ? T.foeP : T.coach, 0); bind('uSkinT', F && F.dark ? T.skin2 : T.skin1, 2); f1('uFlip', 1); f1('uRecv', 0); v3('uSkin', F ? F.skin : s.coachSkin); if (F) { bind('uLogo', T.them, 1); f1('uAway', 1); v3('uTeam', F.team); v3('uGold', F.gold); } gl.uniform4fv(U('uB'), o.subarray(364, 652)); gl.drawElements(gl.TRIANGLES, A.pitcher[1], gl.UNSIGNED_SHORT, A.pitcher[0] * 2); }
+      if (F && coach && geo.far) { gl.bindVertexArray(geo.far); F.men.forEach(function (m) { bind('uLogo', m.ours ? T.logo : T.them, 1); bind('uJersey', T[m.jersey], 0); bind('uSkinT', m.dark ? T.skin2 : T.skin1, 2); f1('uAway', m.ours ? 0 : 1); f1('uGear', m.gear ? 1 : 0); v3('uSkin', m.skin); v3('uTeam', m.ours ? s.team : F.team); v3('uGold', m.ours ? s.gold : F.gold); gl.uniform4fv(U('uB'), F.bones.subarray(m.at, m.at + 288)); gl.drawElements(gl.TRIANGLES, F.far[m.glove ? 1 : 0][1], gl.UNSIGNED_SHORT, F.far[m.glove ? 1 : 0][0] * 2); }); f1('uGear', 0); }
+      if (!gone) bat(o, s, o.subarray(352, 364), o[63], 0);
     }
+    /* the lighter bodies, for players far away */
+    self.farMesh = function (t) { if (!dead) geo.far = vao(function () { gl.bindBuffer(gl.ARRAY_BUFFER, vertB); at(0, 4, gl.SHORT, 24, 0); at(1, 4, gl.BYTE, 24, 8, true); at(2, 2, gl.SHORT, 24, 12); gl.enableVertexAttribArray(3); gl.vertexAttribIPointer(3, 4, gl.UNSIGNED_BYTE, 24, 16); at(4, 4, gl.UNSIGNED_BYTE, 24, 20, true); buf(t, gl.ELEMENT_ARRAY_BUFFER); }); };
     function bat(o, s, m, flip, ghost) { use('bat'); lit(o, s); bind('uEnv', env, 5, gl.TEXTURE_CUBE_MAP); f1('uFlip', flip); f1('uFire', s.fire); f1('uGhost', ghost); gl.uniform4fv(U('uB'), m); gl.bindVertexArray(geo.bat); gl.drawElements(gl.TRIANGLES, geo.batN, gl.UNSIGNED_SHORT, 0); }
     var nx = [0, 0, 0], turn = 0;
     /* o: the numbers Blood wrote this frame. s: how things look (colors, fire...) */
