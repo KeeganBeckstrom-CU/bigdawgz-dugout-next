@@ -98,7 +98,7 @@ pub fn s_frame(mut g: Game, dt: f32, aspect: f32, joints: [f32], roots: [f32], t
     let lying = g.slid != 0 && g.replay == 0
     for i in 0..MEN {
         let m = g.men[i]
-        let show = if i == ME { lying } else { m.on != 0 && in_view(g, aspect, m.at) }
+        let show = if i == ME { lying } else { m.on != 0 && in_view(g, aspect, m.at) && !in_his_face(g, m.at) }
         // the pitcher and catcher hold the ball, so their hands are needed even out of sight
         // the runner and the man holding him on are needed for the picture of his lead
         let need = show || i == ME && watching(g) || i == cover_behind(g.base) || i == PITCHER || i == CATCHER || g.rel_at > 0.0 && g.rel_from.to_u64() == i || g.holder.to_u64() == i || g.rel_to.to_u64() == i
@@ -139,6 +139,12 @@ fn fidget(mut g: Game, dt: f32) {
         else if n == BAT.to_f32() { strike(mut g.men[i], (BAT + 1).to_f32(), 1.3) }
         else if n == (BAT + 1).to_f32() { strike(mut g.men[i], BAT.to_f32(), 1.3) }
     }
+}
+
+/// With no lead, the man holding him on stands between him and the plate. A real runner looks around him.
+fn in_his_face(g: Game, at: V3) -> bool {
+    let d = less(at, g.eye)
+    watching(g) && d.x * d.x + d.z * d.z < 1.7
 }
 
 fn in_view(g: Game, aspect: f32, at: V3) -> bool {

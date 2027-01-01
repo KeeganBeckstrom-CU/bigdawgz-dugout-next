@@ -582,6 +582,9 @@ fn drop_scene(mut g: Game, mut r: u32, outs: u32) -> bool {
 /// Whether this rep belongs to the situation he misses: two in five, or three in five when that is what he came for.
 fn due_now(g: Game) -> bool { (g.seed + g.rep * 3) % 5 < (if g.press != 0 { 3 } else { 2 }) }
 
+/// A newcomer starts with a plain one. Not when he has something to work on, or it is the only play.
+fn first_easy(g: Game) -> bool { g.level == 0 && g.rep == 0 && g.reps > 1 && g.quick == 0 && g.focus == 0 }
+
 /// Everything a catcher has to do once the pitch is on its way.
 fn catch_ball(mut g: Game, mut r: u32) {
     let hat: [u32; 20] = [L_STEAL, L_WILD, L_CUT, L_BUNT, L_STRIKE3, L_COVER, L_STEAL, L_SLOW, L_CUT, L_CORNERS, L_WILD, L_STEAL, L_POP, L_COVER, L_STRIKE3, L_CUT, L_BUNT, L_STEAL, L_LAST, L_CORNERS]
@@ -983,7 +986,7 @@ fn glove_scene(mut g: Game, mut r: u32) {
     let at_ = (g.seed + g.rep * 7) % 20
     let lesson = hat[at_.to_u64()]
     if g.focus != 0 && due_now(g) { for k in 0..20 { if hat[k] == g.focus { lesson = g.focus } } }
-    if g.level == 0 && lesson == L_RANGE && g.rep < 3 { lesson = L_ROUTINE }
+    if g.level == 0 && lesson == L_RANGE && g.rep < 3 && g.press == 0 || first_easy(g) { lesson = L_ROUTINE }
     if g.quick != 0 && (lesson == L_COVER || lesson == L_POP || lesson == L_CUT || lesson == L_CORNERS || lesson == L_PICKLE || lesson == L_WILD || lesson == L_BACKUP || lesson == L_BUNT && (me == SECOND || me == SHORT)) { lesson = if at_ % 2 == 0 { L_TWO } else { L_IN } }
     if g.flow != 0 { lesson = pick_lesson(g, mut r, hat) }
     g.lesson = lesson
@@ -1153,6 +1156,8 @@ fn bases_scene(mut g: Game, mut r: u32) {
         else { [50, 41, 43, 31, 52, 44, 30, 50, 36, 35, 41, 51, 40, 52, 53, 22] }
     let lesson = hat[((g.seed + g.rep * 5) % 16).to_u64()]
     if g.focus != 0 && due_now(g) { for k in 0..16 { if hat[k] == g.focus { lesson = g.focus } } }
+    // the first one on Easy is a plain one
+    if first_easy(g) { lesson = if b == 1 { B_FORCE } else { B_SINGLE } }
     if g.quick != 0 && lesson == B_THROW { lesson = B_SINGLE }
     if g.quick != 0 && lesson == B_CORNERS { lesson = B_FRONT }
     if g.quick != 0 && lesson == B_PICKLE { lesson = if b == 1 { B_FORCE } else { B_BEHIND } }

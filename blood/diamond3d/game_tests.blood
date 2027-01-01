@@ -859,3 +859,20 @@ test "a session built on one play deals it about six times in ten" {
         }
     }
 }
+
+test "the first play on easy is a plain one" {
+    for seed in 1..30 {
+        for spot in 0..4 {
+            let g = blank()
+            g.their_spd = 70.0
+            g.their_arm = 70.0
+            start(mut g, BASES, 0, spot.to_u32(), 10, 0, seed.to_u32() * 977)
+            assert(g.lesson == B_SINGLE || g.lesson == B_FORCE)
+        }
+        let h = blank()
+        h.their_spd = 70.0
+        h.their_arm = 70.0
+        start(mut h, GLOVE, 0, SHORT.to_u32(), 10, 0, seed.to_u32() * 977)
+        assert(h.lesson == L_ROUTINE)
+    }
+}
