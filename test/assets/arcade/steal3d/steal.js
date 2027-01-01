@@ -6,9 +6,9 @@
   var HERE = (document.currentScript && document.currentScript.src || '').replace(/steal\.js.*$/, ''), B = window.BP3D, esc = B.esc;
   var TOUCH = ['', 'Cap', 'Nose', 'Ear', 'Chest', 'Belt', 'Arm', 'Leg', 'Clap'], BAG = ['', 'first', 'second', 'third', 'home'], MOST = 50;
   var store = function (v) { try { if (v) localStorage.setItem('bp-steal3d', JSON.stringify(v)); return JSON.parse(localStorage.getItem('bp-steal3d') || '{}'); } catch (e) { return v || {}; } };
-  var N = 3711, HUD = 3628;
+  var N = 3713, HUD = 3628;
   /* the numbers Blood writes for the screen, in order */
-  var K = {}; 'phase rep reps good base on x limit arm act plan lefty cStep cShuf cGo cBack cSlide why ok safe jump margin slide left touch si sn again lead dirt kick moved l0 l1 l2 l3 l4 l5 l6 l7 events t fx fy hx hy bx by shuf slid avg best plate quick jn v s0 s1 s2 s3 s4 s5 s6 snap style guess hand sure slick replay frozen canSlow tHome tPop tRun edge habit watching looks broke loose looseT hunt'.split(' ').forEach(function (k, i) { K[k] = i; });
+  var K = {}; 'phase rep reps good base on x limit arm act plan lefty cStep cShuf cGo cBack cSlide why ok safe jump margin slide left touch si sn again lead dirt kick moved l0 l1 l2 l3 l4 l5 l6 l7 events t fx fy hx hy bx by shuf slid avg best plate quick jn v s0 s1 s2 s3 s4 s5 s6 snap style guess hand sure slick replay frozen canSlow tHome tPop tRun edge habit watching looks broke loose looseT hunt sneak behind'.split(' ').forEach(function (k, i) { K[k] = i; });
   var STOLE = 1, CAUGHT = 2, PICKED = 3, BACKOK = 4, MISSED = 5, NOSIGN = 6, HELD = 7, TOOK = 8, OUTDIRT = 9, CAREFUL = 10, STAYED = 11, EARLY = 12, DREAM = 13, RIGHT = 14, WRONG = 15, SLOW = 16, TIPPED = 17, BADODDS = 18, HELDRIGHT = 19, PASSED = 20, WATCHED = 21, OUTLOOSE = 22, LEFTIT = 23, WATCH = 4;
 
   var JUMP = 0, STEP = 1, LIFT = 2, SNAP = 3, SPIN = 4, INSIDE = 5, GOOD = 6, LATE = 7; // how he throws over
@@ -115,7 +115,7 @@
     }
     function advance(dt) {
       var a = kit.a; E().s_frame(kit.game, dt, cv.clientWidth / Math.max(1, cv.clientHeight), a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], kit.out, N);
-      var o = new Float32Array(E().memory.buffer, kit.out, N); H = o.subarray(HUD, HUD + 83); state.flying = o[55] > 0 ? 1 : 0; state.flash *= Math.exp(-dt * 2.2); cast(o); words(); snd.crowd(playing ? .25 : .1); state.soft = H[K.phase] === 1 ? .0105 : .0042; draw.play(o, kit.none, state);
+      var o = new Float32Array(E().memory.buffer, kit.out, N); H = o.subarray(HUD, HUD + 85); state.flying = o[55] > 0 ? 1 : 0; state.flash *= Math.exp(-dt * 2.2); cast(o); words(); snd.crowd(playing ? .25 : .1); state.soft = H[K.phase] === 1 ? .0105 : .0042; draw.play(o, kit.none, state);
     }
 
     /* ---------- words and thumbs ---------- */
@@ -210,7 +210,9 @@
     function delay() { return H[K.on] === 2; } // shuffle, then go as the ball reaches the catcher
     function dirty() { return !!(mode && mode.dirt); } // every rep is about the pitch
     function away() { return !!H[K.dirt] && H[K.kick] > 13; }
+    function caughtNapping() { return H[K.sneak] === 1 && H[K.behind] === 2; } // the shortstop was at the bag before the throw
     function tip(ph, b, quick, act) {
+      if (H[K.sneak] && ph === 2 && !act && lv < 2) { if (H[K.behind] === 2 || H[K.behind] === 1 && lv === 0) return 'Coach: “He’s behind you!” <b>Step back.</b>'; if (H[K.behind] === 3) return 'He went back to his spot. <b>Lead off again.</b>'; }
       if (H[K.loose] && ph < 5) return lv > 1 || act === 1 || act === 3 ? '' : H[K.loose] === 2 ? 'It got away. <b>Go!</b>' : 'He’s right there with it. <b>Stay.</b>';
       if (scouting()) return H[K.watching] ? ph < 5 ? 'Just watch. Does he look over? How long does he hold it?' : '' : ph < 5 && act === 0 && (lv === 0 || H[K.rep] < WATCH + 2) ? USE[H[K.habit]] : '';
       if (dirty()) return lv < 2 && H[K.rep] < 4 && (ph === 2 || ph === 3) ? 'Watch the ball all the way in. Gets away: <b>Go</b>. Caught or blocked: <b>Back</b>.' : '';
@@ -231,21 +233,21 @@
       if (k === 14) { var m = mode; mode = null; playing = false; setTimeout(function () { if (!gone && !playing && m) m.done(H[K.good], H[K.jn] ? H[K.avg] : 0); }, 60); }
     }
     /* what this runner reads well and what fools him: right and total for each kind of move, older reps fading out */
-    var SKILLS = [['r1h', 'Righty goes home', 1, 0, 0, 0], ['r1p', 'Righty throws to first', 1, 0, 2, STEP], ['l1h', 'Lefty goes home', 1, 1, 0, GOOD], ['l1p', 'Lefty lifts and throws over', 1, 1, 2, LIFT], ['l1g', 'Lefty’s good move', 1, 1, 2, GOOD], ['l1s', 'Lefty’s snap throw', 1, 1, 2, SNAP], ['m2h', 'He goes home', 2, 0, 0, 0], ['m2s', 'Spin move to second', 2, 0, 2, SPIN], ['m2k', 'Leg lift, then to second', 2, 0, 2, LATE], ['m3p', 'Throws over to third', 3, 0, 2, LIFT], ['m3a', 'Ball gets away', 3], ['m3c', 'Catcher has it', 3], ['pa', 'Gets away', 4], ['pb', 'Blocked, stays close', 4], ['pc', 'Caught', 4]];
+    var SKILLS = [['r1h', 'Righty goes home', 1, 0, 0, 0], ['r1p', 'Righty throws to first', 1, 0, 2, STEP], ['l1h', 'Lefty goes home', 1, 1, 0, GOOD], ['l1p', 'Lefty lifts and throws over', 1, 1, 2, LIFT], ['l1g', 'Lefty’s good move', 1, 1, 2, GOOD], ['l1s', 'Lefty’s snap throw', 1, 1, 2, SNAP], ['m2h', 'He goes home', 2, 0, 0, 0], ['m2s', 'Spin move to second', 2, 0, 2, SPIN], ['m2k', 'Leg lift, then to second', 2, 0, 2, LATE], ['m2b', 'Shortstop behind you', 2], ['m3p', 'Throws over to third', 3, 0, 2, LIFT], ['m3a', 'Ball gets away', 3], ['m3c', 'Catcher has it', 3], ['pa', 'Gets away', 4], ['pb', 'Blocked, stays close', 4], ['pc', 'Caught', 4]];
     function skill() { // the kind of move he just saw, and whether he read it right; nothing if it wasn't a test
       var w = H[K.why], b = H[K.base], k = H[K.style], pick = H[K.arm] === 3, act = H[K.act], quick = H[K.quick]; if (w === EARLY || H[K.moved] < 0 || !quick && w === NOSIGN && !pick) return null;
-      if (dirty()) return [away() ? 'pa' : H[K.dirt] ? 'pb' : 'pc', !!H[K.ok]]; var id = b === 3 ? pick ? 'm3p' : H[K.dirt] && H[K.kick] > 13 ? 'm3a' : 'm3c' : b === 2 ? pick ? k === SPIN ? 'm2s' : 'm2k' : 'm2h' : !H[K.lefty] ? pick ? 'r1p' : 'r1h' : !pick ? 'l1h' : k === GOOD ? 'l1g' : k === SNAP ? 'l1s' : 'l1p';
+      if (dirty()) return [away() ? 'pa' : H[K.dirt] ? 'pb' : 'pc', !!H[K.ok]]; var id = b === 3 ? pick ? 'm3p' : H[K.dirt] && H[K.kick] > 13 ? 'm3a' : 'm3c' : b === 2 ? pick ? !quick && caughtNapping() ? 'm2b' : k === SPIN ? 'm2s' : 'm2k' : 'm2h' : !H[K.lefty] ? pick ? 'r1p' : 'r1h' : !pick ? 'l1h' : k === GOOD ? 'l1g' : k === SNAP ? 'l1s' : 'l1p';
       if (!quick && b < 3 && !pick && H[K.on] !== 1) return null; return [id, quick ? !!H[K.ok] : pick ? (!!H[K.loose] || !(act === 1 || act === 3)) && !(w === PICKED && !H[K.jump]) : b < 3 ? w !== MISSED : !!H[K.ok]];
     }
     function learn() { var s = skill(); if (!s) return; BPToday.hit(s[0], s[1]); me.sk = me.sk || {}; var a = me.sk[s[0]] = me.sk[s[0]] || [0, 0]; if (a[1] >= 24) { a[0] /= 2; a[1] /= 2; } a[1]++; if (s[1]) a[0]++; var w = SKILLS.filter(function (x) { var z = me.sk[x[0]]; return z && z[1] >= 4 && z[0] / z[1] < .8; }).sort(function (x, y) { return me.sk[x[0]][0] / me.sk[x[0]][1] - me.sk[y[0]][0] / me.sk[y[0]][1]; })[0]; me.weak = w ? [w[2] === 4 ? { pa: 'Pitches that get away', pb: 'Blocked pitches', pc: 'Caught pitches' }[w[0]] : w[1], Math.round(100 * me.sk[w[0]][0] / me.sk[w[0]][1])] : 0; }
     /* straight into the read that fools him most, from the Arcade */
     function workOn(w) { // from the drills page: one of the pitcher's moves, or a whole drill
       var D = { know: knowIt, light: yourCall, dirt: pitches, scout: scout, reps: function () { practice(false); } }[w], b0 = me.base, h0 = me.hand, s = SKILLS.filter(function (x) { return x[0] === w && x[2] < 4; })[0];
-      if (D) { me.base = w === 'know' || w === 'dirt' ? 0 : 1; me.hand = 0; D(); } else if (s) { BPToday.aim(s[0], s[1]); me.base = s[2]; me.hand = s[2] === 1 ? s[3] + 1 : 0; only = s; practice(true); only = null; } me.base = b0; me.hand = h0;
+      if (D) { me.base = w === 'know' || w === 'dirt' ? 0 : 1; me.hand = 0; D(); } else if (s) { BPToday.aim(s[0], s[1]); me.base = s[2]; me.hand = s[2] === 1 ? s[3] + 1 : 0; only = s; practice(s[0] !== 'm2b'); only = null; } me.base = b0; me.hand = h0;
     }
     function fixIt() {
       var s = SKILLS.filter(function (x) { return !!me.weak && (x[1] === me.weak[0] && x[2] < 4 || x[2] === 4 && { pa: 'Pitches that get away', pb: 'Blocked pitches', pc: 'Caught pitches' }[x[0]] === me.weak[0]); }).sort(function (x, y) { return rate(x) - rate(y); })[0], b0 = me.base, h0 = me.hand; if (!s) return;
-      BPToday.aim(s[0], me.weak[0]); me.base = s[2] === 4 ? 0 : s[2]; me.hand = s[2] === 1 ? s[3] + 1 : 0; only = s; if (s[2] === 4) pitches(); else practice(true); only = null; me.base = b0; me.hand = h0;
+      BPToday.aim(s[0], me.weak[0]); me.base = s[2] === 4 ? 0 : s[2]; me.hand = s[2] === 1 ? s[3] + 1 : 0; only = s; if (s[2] === 4) pitches(); else practice(s[0] !== 'm2b'); only = null; me.base = b0; me.hand = h0;
     }
     var only = null;
     function rate(x) { var a = (me.sk || {})[x[0]]; return a && a[1] >= 4 ? a[0] / a[1] : 2; }
@@ -319,10 +321,12 @@
       if (w === WRONG) return v('He was throwing over', tell(), (H[K.on] ? '' : 'There was no steal sign either. ') + 'You got away with it this time. When you see that, get back.', 'pick');
       if (w === PICKED) {
         if (act === 1 || act === 3) return v('Picked off', tell(), (H[K.on] ? 'You broke for ' + to + ' and he had the ball the whole time. ' : 'There was no steal sign, so your only job was getting back. ') + 'When you see that, dive back.', 'pick');
+        if (ld > lim + .5 && caughtNapping()) return v('Picked off', 'The shortstop was behind you before the pitcher turned.', 'Your lead was ' + ld + ' feet. With him there you can only get back from about ' + lim + '. When he sneaks in, step back until he leaves.', 'sneak');
         if (ld > lim + .5) return v('Picked off', tell(), 'Your lead was ' + ld + ' feet. The farthest you can dive back from is about ' + lim + '.', 'long');
         if (!j) return v('Picked off', tell(), 'You never started back. Move the second you see it.', 'pick');
         return v('Picked off', tell(), 'Right read, but you took ' + sec(j) + ' to start back and were ' + secs(m) + ' short. Dive on the first sign of it.', 'late');
       }
+      if (w === BACKOK && caughtNapping()) return v('Back safe', 'The shortstop was behind you before the pitcher turned.', 'Your lead was short enough to get back. Keep checking on him before every pitch.');
       if (w === BACKOK) return v('Back safe', tell(), ld < lim - 3 ? 'You got back easily from ' + ld + ' feet. You can lead off about ' + (lim - 1) + ' here.' : m < .15 ? 'That was close. Same lead, quicker first step.' : 'Good lead and a good read. Take the same lead again.', ld < lim - 3 && 'lead');
       if (w === HELD) return v('Good read', '', shuf ? 'No steal sign, a good shuffle, and right back when he caught it. That’s the job.' : 'Right back is correct. Next time shuffle toward ' + to + ' as he throws, so you’re ready if one gets away.', !shuf && 'shuf');
       if (w === STAYED) return v('Smart to stay', '', 'It hit the dirt but stopped ' + (kick < 2 ? 'right in front of' : kick + ' feet from') + ' the catcher. He would have thrown you out.');
@@ -331,7 +335,7 @@
       if (w === CAREFUL) return v('You could have gone', '', 'That ball got ' + kick + ' feet away. When you see a pitch heading for the dirt, be ready to run.', 'dirt');
       return v('Too slow getting back', '', 'Once the catcher has it, get right back. ' + (safe ? 'A good one throws behind you.' : 'He threw behind you.'), 'late');
     }
-    var HABIT = { loose: 'finding the ball when a throw gets away', sign: 'reading the coach’s sign', jump: 'going as soon as his foot tells you', lead: 'taking a bigger lead', long: 'keeping your lead short enough to dive back', late: 'getting back faster', pick: 'spotting the pickoff', home: 'spotting the pitch home', guess: 'waiting for his feet before you go', slide: 'sliding about 8 feet from the bag', shuf: 'shuffling on the pitch', delay: 'timing the delayed steal', dirt: 'judging a ball in the dirt', odds: 'adding up their times before you decide' }, habits = {};
+    var HABIT = { sneak: 'watching the shortstop behind you', loose: 'finding the ball when a throw gets away', sign: 'reading the coach’s sign', jump: 'going as soon as his foot tells you', lead: 'taking a bigger lead', long: 'keeping your lead short enough to dive back', late: 'getting back faster', pick: 'spotting the pickoff', home: 'spotting the pitch home', guess: 'waiting for his feet before you go', slide: 'sliding about 8 feet from the bag', shuf: 'shuffling on the pitch', delay: 'timing the delayed steal', dirt: 'judging a ball in the dirt', odds: 'adding up their times before you decide' }, habits = {};
     function habit() { var k = Object.keys(habits).sort(function (a, b) { return habits[b] - habits[a]; })[0]; return k && habits[k] > 1 ? '<p class="s3work"><b>Work on ' + HABIT[k] + '.</b> It came up ' + habits[k] + ' times.</p>' : ''; }
     function row(t, v, ok) { return '<div class="' + (ok === true ? 'y' : ok === false ? 'n' : '') + '"><dt>' + t + '</dt><dd>' + v + '</dd></div>'; }
     function debrief() {
@@ -351,7 +355,7 @@
     /* ---------- sessions ---------- */
     function club(id) { field9(id); battery(); }
     function begin(o) { // { base, n, quick, seed, title, each, done }
-      mode = o; habits = {}; menu.className = 'd3m off'; buildHud(o.title); E().s_book(kit.game, me.signs[0], me.signs[1], me.signs[2]); battery(); E().s_hand(kit.game, o.hand || 0); E().s_light(kit.game, o.light ? 1 : 0); E().s_drill(kit.game, o.dirt ? 1 : 0); E().s_scout(kit.game, o.scout ? 1 : 0); var f = o.solo && !o.dirt && !o.scout && (only && only[4] != null ? only : weakest(o.base, o.hand)); E().s_focus(kit.game, f ? f[2] : 0, f ? f[3] : 0, f ? f[4] : 0, f ? f[5] : 0, only ? { pa: 2, pb: 3, pc: 4, m3a: 2 }[only[0]] || 1 : 0); seen = H ? H[K.events] : 0; playing = true; E().s_start(kit.game, lv, o.base, o.n, o.quick ? 1 : 0, o.seed || 1 + Math.floor(Math.random() * 50000));
+      mode = o; habits = {}; menu.className = 'd3m off'; buildHud(o.title); E().s_book(kit.game, me.signs[0], me.signs[1], me.signs[2]); battery(); E().s_hand(kit.game, o.hand || 0); E().s_light(kit.game, o.light ? 1 : 0); E().s_drill(kit.game, o.dirt ? 1 : 0); E().s_scout(kit.game, o.scout ? 1 : 0); var f = o.solo && !o.dirt && !o.scout && (only && only[4] != null ? only : weakest(o.base, o.hand)); E().s_focus(kit.game, f ? f[2] : 0, f ? f[3] : 0, f ? f[4] : 0, f ? f[5] : 0, only ? { m2b: 4, pa: 2, pb: 3, pc: 4, m3a: 2 }[only[0]] || 1 : 0); seen = H ? H[K.events] : 0; playing = true; E().s_start(kit.game, lv, o.base, o.n, o.quick ? 1 : 0, o.seed || 1 + Math.floor(Math.random() * 50000));
     }
     function sheet(html) { playing = false; mode = null; hud.innerHTML = ''; E().s_menu(kit.game); menu.className = 'd3m low'; menu.innerHTML = '<div class="d3box">' + html + '</div>'; }
     function paid(raw, xp) { var g = api.tally(raw, xp); me.played = 1; store(me); return g; }

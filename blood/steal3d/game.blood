@@ -250,6 +250,11 @@ pub struct Game {
     pub habit: u32,
     /// How many times he looks over on this one, and whether it goes against his habit.
     pub looks: u32,
+    /// The shortstop sneaking in behind a runner at second: 1 and they throw, 2 and he only bluffs. `behind` is where he
+    /// has got to: 1 on his way, 2 there, 3 going back. `behind_at` is when he got there.
+    pub sneak: u32,
+    pub behind: u32,
+    pub behind_at: f32,
     pub broke: u32,
     /// How quick this pitcher is to the plate (1 is usual), and how much longer this catcher takes to throw.
     pub pace: f32,
@@ -342,6 +347,9 @@ pub fn begin(mut g: Game) {
     let left = roll(mut r) < l.lefties
     g.lefty = if g.hand == 2 || (g.hand == 0 && left) { 1 } else { 0 }
     // rolled on its own, so the rest of the rep stays what this seed always gave
+    g.sneak = 0
+    g.behind = 0
+    g.behind_at = 0.0
     let r2 = (s * 7 + 11) % 60_000 + 3
     let _warm2 = roll(mut r2)
     let good_ = roll(mut r2) < (if g.level == 0 { 0.20 } else { 0.25 + 0.08 * g.level.to_f32() })
@@ -415,6 +423,10 @@ pub fn begin(mut g: Game) {
     g.broke = 0
     g.habit = 0
     if g.scout != 0 && g.quick != 0 { his_habit(mut g, mut r3) }
+    // rolled on its own as well
+    let r5 = (s * 19 + 53) % 60_000 + 3
+    let _warm5 = roll(mut r5)
+    if g.base == 2 && g.quick == 0 && g.light == 0 && g.drill == 0 && g.scout == 0 && (!extra || f.press == 4) { maybe_sneak(mut g, mut r5) }
     g.cover_at = 0.0
     g.sign_i = 0
     g.again = 0
@@ -468,6 +480,50 @@ pub fn begin(mut g: Game) {
     }
     tell(mut g, E_REP)
 }
+
+/// Now and then the shortstop comes in behind the runner at second before the pitcher does anything. Half the time the throw
+/// follows. The other half he goes back to his spot, and the pitch goes home.
+fn maybe_sneak(mut g: Game, mut r: u32) {
+    let often: f32 = if g.focus.press == 4 { 0.75 } else { 0.24 + 0.05 * g.level.to_f32() }
+    if roll(mut r) >= often { return }
+    let throws = roll(mut r) < 0.5
+    let turn_ = roll(mut r)
+    let w = roll(mut r)
+    if throws {
+        g.sneak = 1
+        g.plans[0] = P_PICK
+        g.styles[0] = if turn_ < 0.6 { SPIN } else { INSIDE }
+        g.waits[0] = CREEP_AT + 2.7 + 0.9 * w
+    } else if g.plans[0] == P_KICK || g.plans[0] == P_QUICK {
+        g.sneak = 2
+        g.waits[0] = CREEP_AT + 4.3 + 0.9 * w
+    }
+}
+
+/// When he leaves his spot, how long a bluff lasts, and where he waits.
+const CREEP_AT: f32 = 0.6
+const BLUFF: f32 = 1.2
+fn lurk() -> V3 { add(bag(2), v3(-0.55, 0.0, -0.75)) }
+fn his_spot() -> V3 { v3(-1.9, 0.0, -34.0) }
+
+fn creep(mut g: Game) {
+    let at = g.men[SHORT].at
+    if g.behind == 0 && g.arm_t > CREEP_AT {
+        g.behind = 1
+        send(mut g.men[SHORT], lurk(), 2.9, F_CATCH, facing(lurk(), g.men[PITCHER].at))
+    } else if g.behind == 1 && size(less(at, lurk())) < 0.9 {
+        g.behind = 2
+        g.behind_at = g.arm_t
+    } else if g.behind == 2 && g.sneak == 2 && g.arm_t > g.behind_at + BLUFF {
+        g.behind = 3
+        send(mut g.men[SHORT], his_spot(), 3.6, F_READY, facing(his_spot(), v3(0.0, 0.0, 0.0)))
+    }
+}
+
+/// With a man already at the bag the pitcher turns quicker and throws right to it.
+fn waiting_there(g: Game) -> bool { g.base == 2 && g.behind == 2 }
+const TURN_QUICK: f32 = 1.22
+const THROW_HARD: f32 = 1.30
 
 /// Whether this one is only to watch.
 pub fn only_watching(g: Game) -> bool { g.habit != 0 && g.rep < WATCH }
@@ -940,8 +996,11 @@ fn pitcher_moves(mut g: Game) {
     } else if g.plan == P_PICK {
         g.arm = A_PICK
         let (clip_, n, rel) = his_clip(g)
-        act_out(mut g, clip_, n, l.hurry)
-        throw_from(mut g, PITCHER, cover_behind(g.base), rel / l.hurry, l.pick)
+        let there = waiting_there(g)
+        let fast = if there { l.hurry * TURN_QUICK } else { l.hurry }
+        g.tell_after = tell_time(g) / fast
+        act_out(mut g, clip_, n, fast)
+        throw_from(mut g, PITCHER, cover_behind(g.base), rel / fast, if there { l.pick * THROW_HARD } else { l.pick })
         if g.base == 2 {
             // the shortstop sneaks in behind the runner
             let s = add(bag(2), v3(-0.35, 0.0, 0.45))
@@ -1061,6 +1120,7 @@ fn run_pitcher(mut g: Game, dt: f32) {
     g.arm_t += dt
     if g.arm == A_SIGN && g.phase == SET && g.arm_t > 1.5 { set_up(mut g, 0.55) }
     else if g.arm == A_SET && g.phase == SET {
+        if g.sneak != 0 && g.cycle == 0 { creep(mut g) }
         let wait = g.waits[g.cycle.to_u64()]
         g.glance -= dt
         if g.habit != 0 {
@@ -1515,6 +1575,7 @@ fn bot(mut g: Game) {
         // no farther than he can dive back from
         want = std.f32.min(want, dive_limit(g) * FEET - 0.5)
         if g.x_to + 0.4 < want / FEET && (g.t * 60.0).to_u32() % 24 == 0 { lead_step(mut g, true) }
+        else if g.behind == 2 && g.x_to > want / FEET + 0.1 && (g.t * 60.0).to_u32() % 24 == 0 { lead_step(mut g, false) }
     }
     if g.phase == CALL && g.quick == 0 && g.t > g.called_at + 1.0 { return next(mut g) }
     if g.moved_at < 0.0 || g.phase == CALL { return }
@@ -1544,9 +1605,10 @@ fn bot(mut g: Game) {
 /// How far off he can be and still dive back in time, in meters, with an ordinary reaction.
 pub fn dive_limit(g: Game) -> f32 {
     let l = team(g)
-    let throw = 15.1 / l.pick
+    let there = waiting_there(g)
+    let throw = 15.1 / (if there { l.pick * THROW_HARD } else { l.pick })
     // from the moment you can tell to the moment he lets go, for his best move to this base
-    let release = (if g.base == 2 { M_INSIDE_REL - 0.46 } else if faces_him(g) { M_SNAP_REL } else { M_JUMP_REL }) / l.hurry
+    let release = (if g.base == 2 { M_INSIDE_REL - 0.46 } else if faces_him(g) { M_SNAP_REL } else { M_JUMP_REL }) / (if there { l.hurry * TURN_QUICK } else { l.hurry })
     HAND + 3.75 * (release + throw + TAG - 0.13 - 0.11 - 0.42)
 }
 
