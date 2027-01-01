@@ -1547,8 +1547,9 @@ fn bases_scene(mut g: Game, mut r: u32) {
     if g.focus != 0 && due_now(g) { for k in 0..16 { if hat[k] == g.focus { lesson = g.focus } } }
     // the first one on Easy is a plain one
     if first_easy(g) { lesson = if b == 1 { B_FORCE } else { B_SINGLE } }
-    if g.quick != 0 && (lesson == B_THROW || lesson == B_MOVING) { lesson = B_SINGLE }
-    if g.quick != 0 && lesson == B_CORNERS { lesson = B_FRONT }
+    // the plays too long for a quick read become ones that keep go and hold about even
+    if g.quick != 0 && (lesson == B_THROW || lesson == B_MOVING) { lesson = if b != 1 { B_SINGLE } else if roll(mut r) < 0.65 { B_LINER } else { B_FLY } }
+    if g.quick != 0 && lesson == B_CORNERS { lesson = B_BEHIND }
     if g.quick != 0 && lesson == B_PICKLE { lesson = if b == 1 { B_FORCE } else { B_BEHIND } }
     // one base or two: about as many of each, so neither answer is a safe bet
     if g.quick != 0 && b == 0 { lesson = if roll(mut r) < 0.52 { B_GAP } else if lesson == B_BOOT { B_BOOT } else { B_SINGLE } }
