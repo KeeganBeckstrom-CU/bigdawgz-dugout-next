@@ -208,7 +208,7 @@ pub struct Play {
     pub behind: u32,
     /// Run the Bases, a grounder and the throw to first: 1 it is caught, 2 it gets away from him, 3 it gets away but not far.
     pub wide: u32,
-    /// The runner tries for second no matter what. For checking that it would be wrong.
+    /// The runner tries for second no matter what (1), or the one on second for third, right away (2) or a little later (3). For checking that it would be wrong.
     pub dare: u32,
     /// A runner is stealing second, and this one covers it: second base with a right-handed batter up, short with a lefty. 0 when nobody has to ask.
     pub taker: u32,
@@ -946,6 +946,7 @@ fn check_outs(mut p: Play) {
     if p.state != B_HELD || p.holder == NOBODY { return }
     let at = p.men[p.holder.to_u64()].at
     let since = p.t - p.held_t
+    let crowd = crowding(p)
     for b_ in 1..5 {
         let b: u32 = b_.to_u32()
         if gap(at, bag(b)) > 1.25 { continue }
@@ -964,6 +965,11 @@ fn check_outs(mut p: Play) {
                 continue
             }
             if since < TAG { continue }
+            if crowd == i.to_u32() && crowd != 0 && r.base == b {
+                put_out(mut p, i, BY_TAG)
+                if p.holder != p.me_man || p.me_run != NOBODY { play(mut p.men[p.holder.to_u64()], F_TAG.to_f32() + 2.0, (F_TAG + 18).to_f32(), 48.0, 0.06) }
+                continue
+            }
             // coming in on him, or trying to get back
             let coming = (r.act == H_GO || r.act == H_SLIDE) && r.base + 1 == b && left > 0.0 && left < 2.3
             let going_back = r.act == H_BACK && r.base == b && r.s - r.base.to_f32() * PATH > 0.4 && r.s - r.base.to_f32() * PATH < 1.8
@@ -1131,6 +1137,14 @@ fn think_(mut p: Play) {
     if p.men[m].pace > 0.0 { p.think = 0.05; return }
     let ready = std.f32.max(p.t + 0.25, p.held_t + p.transfer)
     if m >= LEFT && p.throws == 0 && (p.aim_to != 0 || p.cut_man != NOBODY) { return throw_to(mut p, m, if p.aim_to != 0 { p.aim_to } else { p.cut_to }, ready - p.t) }
+    let crowd = crowding(p)
+    if crowd != 0 {
+        // two of them on one base: get it there and tag the one who came late
+        let at_ = p.run[crowd.to_u64()].base
+        if gap(p.men[m].at, bag(at_)) < 1.3 { return }
+        let c = cover_man(p, at_)
+        if c != NOBODY && c != m.to_u32() { return throw_to(mut p, m, at_, ready - p.t) }
+    }
     let w: [f32; 5] = [0.0; 5]
     worth(p, m, ready, mut w)
     let b = best_of(w)
@@ -1298,6 +1312,7 @@ pub fn run_smart(mut p: Play, h: Hit, i: u64) {
         if p.caught == 0 && p.state == B_BAT { if p.t > 0.12 { set_act(mut p, i, H_GO, r.start + 1) }; return }
         if p.caught != 0 && p.t < p.held_t + 0.32 { return }
     }
+    if p.dare >= 2 && i == 2 && r.base == r.start { if p.t > (if p.dare == 2 { 0.49 } else { 1.0 }) && r.act != H_GO { set_act(mut p, 2, H_GO, 3) }; return }
     if p.t < r.react { return }
     let two = p.outs + p.made >= 2
     if r.act == H_GO && p.moving == i.to_u32() && !two && r.base == r.start && p.state == B_BAT && p.chase_air != 0 && h.first > p.t && h.up > 0.10 {
@@ -1379,6 +1394,19 @@ pub fn clear_ahead(p: Play, i: u64, base: u32) -> bool {
     true
 }
 
+/// The runner who came into a base the man ahead of him never left, or 0. Rule 5.06(a)(2): it belongs to the man ahead, and this one is out once he is tagged.
+pub fn crowding(p: Play) -> u32 {
+    for i in 1..3 {
+        let r = p.run[i]
+        if r.on != 1 || r.base == r.start || r.act == H_GO { continue }
+        for k in (i + 1)..4 {
+            let a = p.run[k]
+            if a.on == 1 && a.base == r.base && a.act != H_GO && a.act != H_SLIDE { return i.to_u32() }
+        }
+    }
+    0
+}
+
 /// How everybody running looks.
 pub fn dress_runners(mut p: Play) {
     for i in 0..4 {
@@ -1441,6 +1469,7 @@ fn finished(p: Play) -> bool {
     if p.state != B_HELD || p.rel_t > 0.0 || p.t < p.held_t + 0.45 { return false }
     if p.holder.to_u64() >= LEFT { return false }
     if p.men[p.holder.to_u64()].pace > 0.0 { return false }
+    if crowding(p) != 0 { return false }
     for i in 0..4 {
         let r = p.run[i]
         if r.on == 1 && r.act != H_ON && !(r.act == H_HOLD && p.t > p.held_t + 1.0) { return false }

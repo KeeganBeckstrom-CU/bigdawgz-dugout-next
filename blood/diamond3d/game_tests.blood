@@ -1220,3 +1220,45 @@ test "on a bad throw first base stays when he can reach it and leaves the bag wh
         assert(got2 == 0)
     }
 }
+
+// how: 0 the coach's own thinking, 1 goes on every grounder, 2 never goes. What came up, what was right, and how he was put out.
+fn trails(level: u32, how: u32) -> [u32; 6] {
+    let g = blank()
+    let n: [u32; 6] = [0; 6]
+    for s in 1..500 {
+        if n[0] + n[1] >= 24 { break }
+        start(mut g, BASES, level, 2, 1, 0, (s * 131 + 7).to_u32())
+        if g.lesson != B_TRAIL { continue }
+        assert g.mask == 6
+        let w: u64 = if g.par_base == 3 { 0 } else { 1 }
+        n[w] += 1
+        if how == 0 { g.auto = 120 }
+        ready(mut g)
+        for _i in 0..2400 {
+            if g.phase == CALL { break }
+            if how == 1 && g.phase == LIVE && g.p.t > 0.5 && g.first_act == 0 { go(mut g, 0.0) }
+            step(mut g, 1.0 / 60.0)
+        }
+        assert g.phase == CALL
+        if g.ok != 0 { n[w + 2] += 1 }
+        if g.p.run[2].on == 2 { n[w + 4] += 1 }
+        g.auto = 0
+    }
+    n
+}
+
+test "from second with a man on third, he goes only when that man goes" {
+    for l in 0..4 {
+        let a = trails(l.to_u32(), 0)
+        assert(a[0] > 4 && a[1] > 4)
+        assert(a[2] + 1 >= a[0])
+        assert(a[3] == a[1])
+        let b = trails(l.to_u32(), 1)
+        assert(b[2] + 1 >= b[0])
+        assert(b[3] == 0)
+        assert(b[5] == b[1])
+        let c = trails(l.to_u32(), 2)
+        assert(c[2] == 0)
+        assert(c[3] == c[1])
+    }
+}
