@@ -169,3 +169,4 @@ a.d3go{display:flex;align-items:center;justify-content:center;text-decoration:no
 /* a baseball word you can tap */
 .bpw{padding:8px 2px;margin:0 -2px;text-decoration:underline dotted var(--ac);text-decoration-thickness:2px;text-underline-offset:4px;cursor:pointer}
 .d3 .bpwd{margin:8px 0 4px!important;padding:10px 12px;border-radius:8px;background:rgba(255,255,255,.1);color:#fff;font-size:17px!important;line-height:1.35;font-weight:500}.bpwd b{color:var(--ac)}
+.g3scene .g3back,.s3ask .g3back{margin:10px 0 0;color:#cdc7e2;font-size:16px;font-weight:600}.g3back+.g3ask{margin-top:4px!important}

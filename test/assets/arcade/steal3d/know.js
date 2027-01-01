@@ -65,7 +65,7 @@
     },
     squeeze: function (s) {
       if (s.base !== 3 || s.outs === 2) return;
-      return { q: 'You got the sign for a suicide squeeze. When do you break for home?', opts: [[0, 'When his knee comes up'], [1, 'When his front foot lands']], ok: [1], why: 'If you go too soon, he can throw a pitch the batter can’t reach. Once his foot lands, it’s too late to change it.' };
+      return { q: 'You got the sign for a squeeze. When do you break for home?', opts: [[0, 'When his knee comes up'], [1, 'When his front foot lands']], ok: [1], why: 'If you go too soon, he can throw a pitch the batter can’t reach. Once his foot lands, it’s too late to change it.' };
     },
     foulside: function (s, rnd) {
       if (s.base !== 3) return;

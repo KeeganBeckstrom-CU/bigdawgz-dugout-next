@@ -190,3 +190,18 @@
   BPToday.words = mark;
   var end = document.querySelector('.drn'); if (end) { var s = document.createElement('details'); s.className = 'bpwl'; s.innerHTML = '<summary>Baseball words</summary><dl>' + W.slice().sort(function (a, b) { return a[1] < b[1] ? -1 : 1; }).map(function (w) { return '<div><dt>' + w[1].charAt(0).toUpperCase() + w[1].slice(1) + '</dt><dd>' + w[2] + '</dd></div>'; }).join('') + '</dl>'; end.parentNode.insertBefore(s, end); }
 })();
+
+/* ---------- a question you missed comes back until you've had that kind right twice ---------- */
+(function () {
+  var KEY = 'bp-know'; function read() { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }
+  BPToday.again = {
+    want: function (g, lately) { // the kind to ask now, or '' for any; about every other question while some are left
+      var d = read()[g] || {}, L = Object.keys(d).filter(function (k) { return lately.indexOf(k) < 0; }); return L.length && Math.random() < .5 ? L[Math.floor(Math.random() * L.length)] : '';
+    },
+    rest: function (names, k) { return Object.keys(names).filter(function (x) { return x !== k; }); },
+    mark: function (g, k, ok) { // true when this right answer clears it
+      var s = read(), d = s[g] = s[g] || {}, was = d[k] || 0; if (!ok) d[k] = 2; else if (was > 1) d[k] = was - 1; else delete d[k];
+      try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} return ok && was === 1;
+    }
+  };
+})();
