@@ -137,3 +137,9 @@ Round 16
 - `props.py` takes the loose cap from the shipped kid.bin, so run brim.py first.
 - `iron.knees()`: in the kneeling drills listed in `KNEEL`, the body comes down until the knee touches the ground. The thigh keeps its angle, the shin settles back, hands stay put. Add a new kneeling drill to that list.
 - a1a and a1b are filmed from the side.
+
+Round 17
+- `lines` can take `over` (points on the body) and `fw` (which way is out): a band pulled tight then lies across the chest. `rest` is its loose length; it thins as it stretches.
+- stage.js: `shade` reads depth at pixel centers (reading between them drew stripes on walls); glow is softened with a smooth filter and turned down indoors.
+- clip.py `operator()`: marks down an angle where someone stands between the camera and player 0. `tools/block.js ids` lists the moments it still happens.
+- Tag in `rundown()`: back of the glove on the runner, fingers up, ball covered, arms out.
