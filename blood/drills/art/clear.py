@@ -69,3 +69,36 @@ def clear(a,gear=False,push=.11):
             M[i,BI('uarm'+s)]=Mi[BI('uarm'+s)];M[i,BI('farm'+s)]=R.from_rotvec(ax*tw*.22).as_matrix()@f;M[i,BI('twist'+s)]=R.from_rotvec(ax*tw*.62).as_matrix()@f
             if abs(B[i])>1e-3:mo.limb(Mi,H[i],'thigh'+s,'shin'+s,'foot'+s,F[i],K2[i]-H[i],None);M[i,BI('thigh'+s)]=Mi[BI('thigh'+s)];M[i,BI('shin'+s)]=Mi[BI('shin'+s)]
     b=mo.Act(R.from_matrix(M.reshape(-1,3,3)).as_quat().reshape(n,24,4),root,a.shape,a.bat,a.off);b.miss=a.miss;b.mt=a.mt;b.was=bad(P).max();b.now=bad(b.fk()[0]).max();b.gave=float(np.linalg.norm(b.fk()[0][:,[BI('handL'),BI('handR')]]-P[:,[BI('handL'),BI('handR')]],axis=2).max());return b
+SP=[('hips',.74,.87),('spine1',.85,.94),('spine2',.91,1.01),('chest',.98,1.24)]
+def belly(a,gear=False,most=.20):
+    """a forearm goes around the body, never through it: pushed out the front (or the back, when that is nearer) until it clears the shirt. Brushing along his side is fine"""
+    if a.bat is not None:return a
+    from scipy.ndimage import label
+    r=.034+(.02 if gear else 0);ax,bz,zc=.132+r,.100+r,.033;T=np.linspace(0,1.12,9);n=a.n;P,M=a.fk();P0=P.copy();M=M.copy();L1=np.linalg.norm(BH[BI('farmL')]-BH[BI('uarmL')]);L2=np.linalg.norm(BH[BI('handL')]-BH[BI('farmL')]);was=now=0.;moved=False
+    for s in 'LR':
+        S,E,W=P0[:,BI('uarm'+s)],P0[:,BI('farm'+s)].copy(),P0[:,BI('hand'+s)].copy();W0=W.copy();sign=None
+        def need(E,W):
+            X=E[:,None]+(W-E)[:,None]*T[None,:,None];F=np.zeros((n,len(T)));B=F.copy();U=np.zeros((n,len(T),3))
+            for b,lo,hi in SP:
+                l=np.einsum('nji,nkj->nki',M[:,BI(b)],X-P0[:,None,BI(b)])+BH[BI(b)];x,y,z=l[...,0],l[...,1],l[...,2]-zc;h=bz*np.sqrt(np.maximum(1-(x/ax)**2,0));on=np.clip(np.minimum(y-lo,hi-y)/.03,0,1);f=np.maximum(h-z,0)*(z>-h)*on;g=np.maximum(h+z,0)*(z<h)*on;k=np.clip((ax*np.sqrt(np.maximum(1-(z/bz)**2,0))-np.abs(x)-.012)/.02,0,1);f=f*k;g=g*k;w=np.minimum(f,g)>np.minimum(F,B);F[w]=f[w];B[w]=g[w];U[w]=np.broadcast_to(M[:,None,BI(b),:,2],U.shape)[w]
+            return F,B,U
+        for it in range(6):
+            F,B,U=need(E,W);dep=np.minimum(F,B).max(1)
+            if it==0:
+                was=max(was,dep.max())
+                if dep.max()<.022:break
+                lb,k=label(mf(dep,13)>.004);sign=np.ones(n)
+                for j in range(1,k+1):
+                    m=lb==j
+                    if B[m].max(1).sum()<F[m].max(1).sum():sign[m]=-1
+            D=np.where(sign[:,None]>0,F,B);D[dep<.002]=0;k=D.argmax(1);d=D[np.arange(n),k];u=U[np.arange(n),k]*sign[:,None]
+            if d.max()<.004:break
+            v=gf(mf(d,9)[:,None]*np.where(np.linalg.norm(u,axis=1)[:,None]>0,u,0),6,axis=0,mode='nearest') if (np.linalg.norm(u,axis=1)>0).all() else gf(d[:,None]*u,5,axis=0,mode='nearest')*1.3
+            W=W+v;t=W-W0;l=np.linalg.norm(t,axis=1);W=W0+t*np.minimum(1,most/np.maximum(l,1e-6))[:,None];E=E+v*.7
+            q=W-S;Dd=np.clip(np.linalg.norm(q,axis=1),.15,(L1+L2)*.9985);q=n1(q);W=S+q*Dd[:,None];kk=(L1*L1-L2*L2+Dd*Dd)/(2*Dd);h=np.sqrt(np.maximum(L1*L1-kk*kk,1e-6));e=E-S;e=n1(e-q*(e*q).sum(1)[:,None]);E=S+q*kk[:,None]+e*h[:,None]
+        F,B,_=need(E,W);now=max(now,np.minimum(F,B).max());loc=BH[BI('hand'+s)]-BH[BI('farm'+s)]
+        for i in np.nonzero(np.linalg.norm(W-W0,axis=1)>1e-4)[0]:
+            moved=True;m=list(M[i]);mo.limb(m,S[i],'uarm'+s,'farm'+s,'hand'+s,W[i],E[i]-S[i],None);f=m[BI('farm'+s)];H_=M[i,BI('hand'+s)];x=mo.nrm(f@loc);tw=mo.twist_of(R.from_matrix(H_@f.T),x);M[i,BI('uarm'+s)]=m[BI('uarm'+s)];M[i,BI('farm'+s)]=R.from_rotvec(x*tw*.22).as_matrix()@f;M[i,BI('twist'+s)]=R.from_rotvec(x*tw*.62).as_matrix()@f
+    if not moved:return a
+    from iron import like
+    b=like(a,R.from_matrix(M.reshape(-1,3,3)).as_quat().reshape(n,24,4));b.belly=(was,now,float(np.linalg.norm(b.fk()[0][:,[BI('handL'),BI('handR')]]-P0[:,[BI('handL'),BI('handR')]],axis=2).max()));return b

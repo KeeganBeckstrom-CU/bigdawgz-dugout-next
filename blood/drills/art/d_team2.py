@@ -34,7 +34,7 @@ def dartkeys(t,x,z,yaw=0,T=None,go=.9):
     b=lambda **k:P(BOX(pitch=12,bend=8,hip=(0,.72,.0),fL=(.10,0,.30),fR=(-.10,.02,-.30),pR=44,hL=(.26,.98,.26),sL='g_mid',eR=(-1,-.2,-.2)),x,z,yaw,**k);return [K(0,b(hR=(-.27,1.42,.02),oR=((.05,1,-.1),(.35,.1,1)),sR='ball',fL=(.10,.04,.05),fR=(-.10,0,-.10),pR=20)),K(t,b(hR=(-.16,1.40,.46),oR=((.05,.75,.7),(.1,-.5,1)),sR='ball')),K(t+.10,b(hR=(-.13,1.24,.58),oR=((.05,.05,1),(.1,-1,.1)),sR='open'))]
 def rundown(runner=True,after=True):
     """runs hard with the ball up, one short throw, tag"""
-    rel=2.13;A=runpath([(0,0),(0,2.6),(0,7.6),(.14,9.0),(.90,10.5),(1.30,12.0),(1.30,13.7)],[0,.95,1.98,2.29,2.72,3.42,4.35],still=P(READYG,0,0),end=P(STAND,sL='g_mid'),shape=('g_mid','ball'));A=ballup(A,.1,rel+.3)
+    rel=2.13;A=runpath([(0,0),(0,2.6),(0,7.6),(.16,9.0),(1.02,10.5),(1.38,12.0),(1.38,13.7)],[0,.95,1.98,2.29,2.72,3.42,4.35],still=P(READYG,0,0),end=P(STAND,sL='g_mid'),shape=('g_mid','ball'));A=ballup(A,.1,rel+.3)
     # he never stops to throw: the legs keep running and only the upper body makes the dart throw
     A=graft(A,keys(*dartkeys(.30,0,0),off=GO),rel,.30,rel-.30,rel+.34,ramp=(.24,.24));A.shape=np.hstack([A.shape[:,:3],shapes(A.n,[(0,'relax')],[(0,'ball'),(rel+.05,'open',.05),(rel+.4,'relax',.2)])[:,3:]]);zc=11.1;c=rel+.22
     r=runpath([(-.35,14.0),(-.35,13.2),(-.35,11.75)],[0,1.0,1.75],still=P(CATCH,0,0),v1=1.4,shape=('g_mid','relax')) if 0 else None
@@ -48,7 +48,7 @@ def rundown(runner=True,after=True):
     return A,F1,B,men,rel,c,n
 @clip('f11','Rundown Defense: One Throw for the Out')
 def f11():
-    A,F1,B,men,rel,c,n=rundown();bs=[at('base',.0,0,-.5),at('base',0,0,14.0)];return dict(men=men,things=[B]+bs,floor='dirt',shots=[S(.15,rel-.35,4.8,-62,'Run hard right at the runner with the ball up by your ear.',SLOW,el=8,who=[0],follow=(0,.05,.5),room=1.35),S(rel-.55,c+.12,5.0,-70,'Receiver steps in and calls “Now!” Give a short, firm throw.',SLOW,el=9,fit='body',hold=.3),S(c-.05,c+.95,4.0,-84,'Two hands, tag, done. One throw is the goal.',SLOW,el=8,fit='body'),S(rel-1.0,c+1.0,None,-28,'One throw for the out.',FULL,el=11,fit=[(-.6,0,6.4),(.6,1.6,6.4),(-.6,0,12.8),(.6,1.7,12.8)],pad=.92)])
+    A,F1,B,men,rel,c,n=rundown();bs=[at('base',.0,0,-.5),at('base',0,0,14.0)];return dict(men=men,things=[B]+bs,floor='dirt',shots=[S(.15,rel-.35,4.8,-62,'Run hard right at the runner with the ball up by your ear.',SLOW,el=8,who=[0],follow=(0,.05,.5),room=1.35),S(rel-.55,c+.12,5.0,-70,'Receiver steps in and calls “Now!” Give a short, firm throw.',SLOW,el=9,fit='body',hold=.3),S(c-.05,c+.95,4.0,-94,'Two hands, tag, done. One throw is the goal.',SLOW,el=8,at=(.43,.86,11.0),who=[1,2],fit='body'),S(rel-1.0,c+1.0,None,-28,'One throw for the out.',FULL,el=11,fit=[(-.6,0,6.4),(.6,1.6,6.4),(-.6,0,12.8),(.6,1.7,12.8)],pad=.92)])
 @clip('v44','Rundown Footwork (No Runner)')
 def v44():
     A,F1,B,men,rel,c,n=rundown(False);bs=[at('base',.0,0,-.5),at('base',0,0,14.0)];return dict(men=men,things=[B]+bs,floor='dirt',shots=[S(.15,rel-.3,5.0,-62,'Sprint at the other base with the ball up where everyone can see it.',SLOW,el=8,who=[0],follow=(0,.05,.5),room=1.35),S(rel-.5,rel+.25,4.6,-76,'When your partner calls “Ball!”, give a short wrist flick.',SLOW,el=8,who=[0],hold=.5,trail=dict(p=path(A),t=(rel-.14,rel+.1))),S(rel,c+1.3,3.8,-66,'Keep running, outside the lane, to the end of the line.',SLOW,el=14,fit='body'),S(rel-1.1,c+1.2,None,-158,'Next player goes the other way.',FULL,el=10,fit=[(-.6,0,6.0),(.8,1.6,6.0),(-.6,0,12.8),(1.0,1.7,12.8)],pad=.92)])

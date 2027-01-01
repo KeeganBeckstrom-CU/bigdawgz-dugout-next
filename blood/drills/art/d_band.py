@@ -73,7 +73,7 @@ def v1a():
 def v1b():
     def s(k):
         # leaning to one side, the OTHER arm goes up and over his head; the near hand slides down his thigh
-        o='R' if k>0 else 'L';n='L' if k>0 else 'R';return P(WIDE,hip=(-.05*k,.75,0),roll=-7*k,side=-34*k,**{'h'+o:('c',.04*k,.80,.05),'o'+o:((.45*k,1,0),(k,-.45,.1)),'e'+o:(-k,.5,-.1),'s'+o:'open','h'+n:(.27*k,.56,.10),'o'+n:((.1*k,-1,.2),(-k,0,0)),'s'+n:'relax'},look=(0,0,1))
+        o='R' if k>0 else 'L';n='L' if k>0 else 'R';return P(WIDE,hip=(-.05*k,.75,0),roll=-7*k,side=-34*k,**{'h'+o:('c',-.125*k,.86,.03),'o'+o:((.45*k,1,0),(k,-.45,.1)),'e'+o:(-k,.5,-.1),'s'+o:'open','h'+n:(.27*k,.56,.10),'o'+n:((.1*k,-1,.2),(-k,0,0)),'s'+n:'relax'},look=(0,0,1))
     a_,b_=s(1),s(-1);t=keys(*[K(0,WIDE),K(.7,WIDE)]+[K(.7+x,p) for x,p in((.01,WIDE),)][:0],off=None) if 0 else None;a=keys(*cyc([a_,a_,WIDE,b_,b_,WIDE],[1.3,.8,1.0,1.3,.8,1.0],2,first=P(WIDE,sL='relax',sR='relax')));m=a.tip if 0 else 0;return ex(a,bshots(a,('Feet wide. Reach one arm up and over to the side.','Feel the stretch down your ribs. Then the other way.','Don’t lean forward.'),az=(6,-26,172),el=(6,7,8)),man=dict(skin=1))
 @clip('v1c','Stir the Pot Circles','v1')
 def v1c():

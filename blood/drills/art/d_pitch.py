@@ -8,13 +8,13 @@ def ramp(*segs):
     """times of the recorded pitch: (from, to, seconds) ..."""
     return np.concatenate([np.linspace(a,b,max(1,int(s*FPS)),endpoint=False) for a,b,s in segs])
 def pa(*segs,ball=True):
-    ts=ramp(*segs);a=pw(ts);k=np.where(ts>=PREL)[0];a.rel=k[0]/FPS if len(k) else None;return a
+    ts=ramp(*segs);a=pw(ts);k=np.where(ts>=PREL)[0];r=k[0]/FPS if len(k) else None;from clear import belly;a=belly(a);a.rel=r;return a
 def floorline(z0=-.3,z1=1.6,x=0,w=1):return at('tapeline',x,0,(z0+z1)/2,90)
 def mitt_man(c,end,z,h=.62,x=0,seed=5,look=None):
     from d_catch import CR
     ks=[K(0,CR),K(max(.2,c-.5),CR,hL=(x*-1,h,.48)),K(c,CR,hL=(x*-1,h,.48)),K(c+.1,CR,hL=(x*-1,h-.01,.42)),K(max(end,c+.8),CR,hL=(x*-1,h-.01,.42))];return face(keys(*ks,off=MO_,seed=seed,look=look),z)
 def deliver(a,say,z=12.2,fl=.52,target=(0,.62),shots=None,skin=0,tags=(SLOW,SLOW,FULL),things=(),dry=False,az=(-76,-86),split=None,secs=(5.5,5.5),set='field',floor=None,man={},rubber=True,catch=True,**kw):
-    r=a.rel;c=r+fl
+    r=a.rel;c=r+fl;from clear import belly;a=belly(a);a.rel=r
     if not dry and catch and a.T<c+.5:a=join(a,hold(a,c+.5-a.T+.05),mix=.04);a.rel=r   # stay until it's caught
     T=min(a.T,r+1.0);th=list(things);men=[MAN(a,skin=skin,**man)]
     if rubber:th.append(at('rubber',-.02,-.012,.16) if 0 else at('rubber',0,-.014,-.02))
