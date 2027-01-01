@@ -48,7 +48,7 @@
           vec2 sl=vec2(ax,vR.y)-vec2(.186,1.44);float dn=dot(sl,normalize(vec2(.62,-.78)));c=mix(c,uGold*.95,arm*smoothstep(.108,.1095,dn));c=mix(c,vec3(.72),arm*smoothstep(.1125,.114,dn)*smoothstep(.1215,.120,dn));
           vec2 pq=vec2(-sign(vR.x)*(vR.z-.004)*uFlip,dn-.050)/.112;if(arm>.5&&dot(sl,vec2(.78,.62))>.0&&length(pq)<.5){float r=length(pq);c=mix(uGold*.95,vec3(.72),smoothstep(.45,.44,r));vec4 l=texture(uLogo,pq/.78+.5);if(r<.42)c=mix(c,l.rgb*l.rgb,l.a);}
           float pipe=step(.02,vR.z)*(smoothstep(.0045,.0035,abs(ax-.017)))*(ax<.215?1.-j.a:1.);c=mix(c,uGold*.95,pipe);
-          if(vR.z>.02){vec2 b=vec2(ax,fract((vR.y-1.03)/.082)-.5);b.y*=.082;float ba=fwidth(vR.x)+fwidth(vR.y),bt=smoothstep(.0062+ba*.5,.0052-min(ba*.5,.004),length(b));c=mix(c,vec3(.7,.68,.63),bt);}
+          if(vR.z>.02&&(vR.y<1.37||length(vec2(ax*.95,(vR.z-.015)*1.05))>.118)){vec2 b=vec2(ax,fract((vR.y-1.03)/.082)-.5);b.y*=.082;float ba=fwidth(vR.x)+fwidth(vR.y),bt=smoothstep(.0062+ba*.5,.0052-min(ba*.5,.004),length(b));c=mix(c,vec3(.7,.68,.63),bt);}
           float neck=length(vec2(ax*.95,(vR.z-.015)*(vR.z<.015?1.5:1.05)));c=mix(c,uGold*.95,smoothstep(.104,.101,neck)*smoothstep(.092,.095,neck)*step(1.44,vR.y));
           c*=1.+.05*sin(vR.x*2600.)*sin(vR.y*2600.)*clamp(2.5-D,0.,1.);rough=.86;f0=.035;wrap=.16;}
         else if(m==2){vec3 k=texture(uCloth,uv).rgb;n=mapped(n,(k.xy*2.-1.)*(.35+1.35*uPaint));vec2 q=vec2(vR.x*7.+vR.z*7.,vR.y*12.+vR.z*5.);n=bump(n,(ridge(q)*.0038*(.5+.5*smoothstep(.75,.5,vR.y))+ridge(q*2.1)*.0014)*far*uPaint);cav=mix(mix(.9,.65,uPaint),1.,k.b);
