@@ -95,19 +95,31 @@ def v19():
 def v20():
     a=pa((.45,2.33,1.88));r=a.rel;h=a.hand('R',FIST['R']);t=np.arange(a.n)/FPS;i=int((r+.055)*FPS);tip=h[i]+np.array([0,-.06,.40])
     # the towel trails the hand and whips through
-    v=np.gradient(gf(h,3,axis=0),1/FPS,axis=0);T=[];p=h[0]-[0,.4,0];vel=np.zeros(3)
+    N=6;L=.40/N;SUB=16;X_=h[0]+np.c_[np.zeros(N+1),-L*np.arange(N+1),np.zeros(N+1)];V_=X_.copy();dt=1/FPS/SUB;W_=[];pj=a.fk()[0];CAP=[(pj[:,BI(u)],pj[:,BI(v)],q) for u,v,q in(('hips','neck',.185),('thighL','shinL',.10),('thighR','shinR',.10),('shinL','footL',.07))]
     for j in range(a.n):
-        for _ in range(4):
-            vel+=(np.array([0,-9.8,0])-vel*3.0)/FPS/4;p=p+vel/FPS/4;d=p-h[j];L=np.linalg.norm(d)
-            if L>.40:q=h[j]+d/L*.40;vel+=(q-p)*FPS*4*.9;p=q
-        T.append(p.copy())
-    T=gf(np.array(T),1.2,axis=0);tw=Thing('towel',a.n);tw.p=h.copy();q=[]
-    for j in range(a.n):d=nrm(h[j]-T[j]);q.append(R.from_matrix(np.stack([nrm(np.cross(d,[.2,.1,1])),d,np.cross(nrm(np.cross(d,[.2,.1,1])),d)],1)).as_quat())
-    tw.q=np.array(q);tw.on[:]=1;hit=T[int((r+.09)*FPS)]
-    b=P(STAND,sL='relax',hip=(0,.66,0),bend=14,pitch=8,fL=(.2,0,.06),fR=(-.2,0,-.04),hR=(-.10,.92,.44),sR='grip',look=('w',0,.9,1));m=face(keys(K(0,b),K(r+.05,b),K(r+.16,b,hR=(-.10,.86,.42)),K(a.T,b),seed=2),hit[2]+.52,hit[0]-.10);G=Thing('gloveprop',2) if 0 else None
-    bt=Thing('shortbat',m.n);hh=m.hand('R',FIST['R']);bt.p=hh+[0.12,-.0,0];bt.q=np.tile(R.from_euler('z',90,degrees=True).as_quat(),(m.n,1));bt.on[:]=1
+        for k in range(SUB):
+            hp_=h[j-1]+(h[j]-h[j-1])*(k+1)/SUB if j else h[0];nx=X_+(X_-V_)*(1-3.2*dt)+np.array([0,-9.8,0])*dt*dt;V_=X_;X_=nx;X_[:,1]=np.maximum(X_[:,1],.02)
+            for _ in range(14):
+                X_[0]=hp_
+                for e in range(N):
+                    d=X_[e+1]-X_[e];l=np.linalg.norm(d)+1e-9;c=d*(1-L/l)*(1. if e==0 else .5);X_[e+1]-=c
+                    if e:X_[e]+=c
+                for A_,B_,q_ in CAP:   # it lies on him, never in him
+                    u=B_[j]-A_[j];w=np.clip((X_[1:]-A_[j])@u/(u@u),0,1);d=X_[1:]-A_[j]-w[:,None]*u;l=np.linalg.norm(d,axis=1)+1e-9;c=(d/l[:,None])*np.maximum(0,q_-l)[:,None];X_[1:]+=c;V_[1:]+=c
+                # cloth holds a soft curve: it never folds sharply back on itself
+                for e in range(N-1):
+                    d=X_[e+2]-X_[e];l=np.linalg.norm(d)+1e-9
+                    if l<1.5*L:X_[e+2]+=d/l*(1.5*L-l)*.3;V_[e+2]+=d/l*(1.5*L-l)*.3
+        W_.append(X_.copy())
+    W_=gf(np.array(W_),.8,axis=0);W_[:,0]=h;tw=[]
+    for e in range(N+1):
+        q=Thing('node',a.n);q.p=W_[:,e];q.on[:]=1;tw.append(q)
+    hit=W_[int((r+.09)*FPS),N]
+    hy=float(np.clip(hit[1]-.03,.55,1.0));print('hit',hit,hy)
+    b=P(STAND,sL='grip',hip=(0,.70,0),bend=16,pitch=6,fL=(.2,0,.06),fR=(-.2,0,-.10),hR=(-.10,hy,.42),hL=(-.085,hy+.01,.34),sR='grip',look=('w',0,.9,1));m=face(keys(K(0,b),K(r+.085,b),K(r+.17,b,hR=(-.10,hy-.07,.41),hL=(-.085,hy-.02,.34)),K(r+.5,b),K(a.T,b),seed=2),hit[2]+.47+.42,hit[0]-.10)
+    bt=Thing('shortbat',m.n);hh=m.hand('R',FIST['R']);hl=m.hand('L',FIST['L']);dr=nrm(gf(hh-hl,2,axis=0));bt.p=(hh+hl)/2-dr*.12;bt.q=np.array([R.align_vectors([e,[1,0,0]],[[0,1,0],[1,0,0]],weights=[1e3,1])[0].as_quat() for e in dr]);bt.on[:]=1
     a.shape[:,3:]=[X('fist'),X('fist'),0]
-    return dict(men=[MAN(a,skin=2),dict(a=m,**PT0)],things=[tw,bt],set='field',shots=[S(0,r-.7,3.6,-80,'Hold a hand towel like a ball. A helper holds a bat out in front.',SLOW,who=[0]),S(r-.7,r+.45,6,-86,'Do your delivery and snap the towel down onto the target.',SLOW,hold=.8),S(0,r+.55,None,-86,'Finish with your chest over your front knee.',FULL,hold=.8),S(0,r+.55,None,-40,'Hit it? Move the target back a little.',FULL,el=9,hold=.8)])
+    return dict(men=[MAN(a,skin=2),dict(a=m,**PT0)],things=[*tw,bt],lines=[dict(p=[on_thing(e,0,0,0) for e in range(7)],w=.085,h=.004,col='#f2f2f4',up=[1,0,0],cloth=1)],set='field',shots=[S(0,r-.7,3.6,-80,'Hold a hand towel like a ball. A helper holds a bat out in front.',SLOW,who=[0]),S(r-.7,r+.45,6,-86,'Do your delivery and snap the towel down onto the target.',SLOW,hold=.8),S(0,r+.55,None,-86,'Finish with your chest over your front knee.',FULL,hold=.8),S(0,r+.55,None,70,'Hit it? Move the target back a little.',FULL,el=9,hold=.8)])
 def split_hold(id,name,say,mk,skin=0,**kw):
     @clip(id,name)
     def f():

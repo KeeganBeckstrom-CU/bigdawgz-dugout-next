@@ -28,7 +28,7 @@ def v10():return cc('Slow, 10 times.')
 def a1a():
     sit=dict(pitch=-24,bend=12,eL=(1,-.2,-.6),eR=(-1,-.2,-.6),sL='open',sR='open',look=(0,-.1,1),lift=.2,pL=0,pR=0);back=dict(hL=W_(.25,.03,-.42),hR=W_(-.25,.03,-.42),oL=((.6,0,-.8),(0,-1,0)),oR=((-.6,0,-.8),(0,-1,0)))
     mid=BOX(hip=(0,.115,0),yaw=0,fL=(.34,0,.44),fR=(-.34,0,.44),tL=20,tR=-20,kL=(0,1,.1),kR=(0,1,.1),**sit)|back|dict(pitch=-30)
-    L=BOX(hip=(0,.115,0),yaw=22,fL=(.02,.03,.46),tL=-60,kL=(1,.12,.25),fR=(-.46,.03,-.16),tR=-120,kR=(-.6,.10,1),**{**sit,'pitch':-28,'look':(0,-.1,1)})|back;R_=BOX(hip=(0,.115,0),yaw=-22,fR=(-.02,.03,.46),tR=60,kR=(-1,.12,.25),fL=(.46,.03,-.16),tL=120,kL=(.6,.10,1),**{**sit,'pitch':-28,'look':(0,-.1,1)})|back
+    L=BOX(hip=(0,.115,0),yaw=22,fL=(.02,.0,.46),tL=-38,nL=72,kL=(1,.12,.25),fR=(-.46,.0,-.16),tR=-120,nR=-64,kR=(-.6,.10,1),**{**sit,'pitch':-28,'look':(0,-.1,1)})|back;R_=BOX(hip=(0,.115,0),yaw=-22,fR=(-.02,.0,.46),tR=38,nR=72,kR=(-1,.12,.25),fL=(.46,.0,-.16),tL=120,nL=-64,kL=(.6,.10,1),**{**sit,'pitch':-28,'look':(0,-.1,1)})|back
     a=keys(*cyc([mid,L,L,mid,R_,R_],[.75,.75,.6,.75,.75,.6],3,start=2.8,first=mid));return ex(a,sh((.3,2.8,16,14,'Sit with your knees bent and your hands behind you.','Slow'),(2.8,8.0,0,30,'Drop both knees to one side, then the other. Each leg makes an L.','Slow'),(8.0,a.T,-40,12,'Slow and smooth. 10 each way.','Slow')),things=[at('mat',0,0,0)])
 LG=BOX(hip=(0,.36,.0),pitch=6,bend=2,fL=(.10,0,.42),fR=(-.10,0,-.62),pL=0,pR=72,tL=4,tR=-2,kL=(.1,.2,1),kR=(-.05,-1,.5),sL='open',sR='open',look=(0,.0,1),lift=.4)
 @clip('a1b','Long Lunge Stretch','a1')
@@ -55,13 +55,13 @@ def a1f():
     p=P(PLK,fL=(.20,0,-1.23),fR=(-.20,0,-1.23),look=(0,-1,.6));l=P(p,hL=('c',-.13,.16,.10),oL=((-.8,.3,-.2),(-.2,-.3,-1)),eL=(.3,-1,.3),hip=(-.02,.43,-.42));r=P(p,hR=('c',.13,.16,.10),oR=((.8,.3,-.2),(.2,-.3,-1)),eR=(-.3,-1,.3),hip=(.02,.43,-.42));a=keys(*cyc([l,l,p,r,r,p],[.55,.2,.55,.55,.2,.55],4,first=p));return ex(a,sh((.4,3.6,58,7,'Push-up position, feet wide. Tap your opposite shoulder.','Slow'),(3.6,7.0,8,9,'Keep your hips still. Don’t let them rock.','Slow'),(7.0,a.T,90,5,'10 each.','Full speed')),things=[at('mat',0,0,-.45)])
 @clip('v11','Walk-Out to Overhead Reach')
 def v11():
-    pr=BOX(hip=(0,.115,-.30),pitch=88,bend=-4,fL=(.09,.0,-1.32),fR=(-.09,.0,-1.32),pL=88,pR=88,tL=0,tR=0,kL=(0,-1,.1),kR=(0,-1,.1),hL=W_(.26,.025,.20),hR=W_(-.26,.025,.20),oL=ho(-2),oR=ho(2),eL=(1,.5,-.6),eR=(-1,.5,-.6),sL='open',sR='open',look=(0,-.5,1),lift=.2);ks=[K(0,pr),K(.9,pr)];t=.9;z=[.20,.20]
+    pr=BOX(hip=(0,.115,-.30),pitch=88,bend=-4,fL=(.09,.0,-1.32),fR=(-.09,.0,-1.32),pL=88,pR=88,tL=0,tR=0,kL=(0,-1,.1),kR=(0,-1,.1),hL=W_(.29,.03,.36),hR=W_(-.29,.03,.36),oL=ho(-2),oR=ho(2),eL=(1,.5,-.6),eR=(-1,.5,-.6),sL='open',sR='open',look=(0,-.5,1),lift=.2);ks=[K(0,pr),K(.9,pr)];t=.9;z=[.36,.36]
     for rep in range(2):
-        for i,q in enumerate((.34,.46,.58,.66,.70)):
-            z[i%2]=q;t+=.50;ks.append(K(t,P(pr,hL=W_(.22 if z[0]<.5 else .16,.025,z[0]),hR=W_(-.22 if z[1]<.5 else -.16,.025,z[1]),bend=-6)))
+        for i,q in enumerate((.44,.52,.60,.67,.70)):
+            z[i%2]=q;t+=.50;ks.append(K(t,P(pr,hL=W_(.29-.13*(z[0]-.36)/.34,.03,z[0]),hR=W_(-.29+.13*(z[1]-.36)/.34,.03,z[1]),bend=-6)))
         z=[.70,.70];e=P(pr,hL=W_(.15,.025,.70),hR=W_(-.15,.025,.70),bend=-8,look=(0,-.2,1));ks+=[K(t+.4,e),K(t+1.7,e)];t+=1.7
-        for i,q in enumerate((.56,.44,.32,.20,.20)):
-            z[i%2]=q;t+=.36;ks.append(K(t,P(pr,hL=W_(.22,.025,z[0]),hR=W_(-.22,.025,z[1]))))
+        for i,q in enumerate((.60,.50,.42,.36,.36)):
+            z[i%2]=q;t+=.36;ks.append(K(t,P(pr,hL=W_(.29-.13*(z[0]-.36)/.34,.03,z[0]),hR=W_(-.29+.13*(z[1]-.36)/.34,.03,z[1]))))
         ks.append(K(t+.3,pr));t+=.3
     a=keys(*ks);return ex(a,sh((.3,3.8,78,7,'Lie face down. Walk your hands out as far as you can.','Slow'),(3.8,7.2,50,12,'Hold it long, then walk back in.','Slow'),(7.2,a.T,96,6,'5 reps.','Slow')),things=[at('mat',0,0,-.35)])
 @clip('v74','Wall Bridge Lifts')
