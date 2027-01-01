@@ -122,7 +122,7 @@
   function Noise(ctx) { var b = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = b.getChannelData(0), l = 0; for (var i = 0; i < d.length; i++) { var w = Math.random() * 2 - 1; l = l * .82 + w * .18; d[i] = w * .5 + l * 1.4; } return b; }
   function Audio(S) {
     var a = null, nz, bed, bedG, out, me = {};
-    function on() { var c = S.ctx(); if (!c) { if (bedG) bedG.gain.value = 0; return null; } if (!a) { a = c; nz = Noise(a); out = a.createDynamicsCompressor(); var m = a.createGain(); m.gain.value = .9; out.connect(m); m.connect(a.destination);
+    function on() { var c = S.ctx(); if (!c) { if (bedG) bedG.gain.value = 0; return null; } if (!a) { a = c; nz = Noise(a); out = a.createDynamicsCompressor(); var m = a.createGain(); m.gain.value = .84; out.connect(m); m.connect(a.destination);
       bed = a.createBufferSource(); bed.buffer = nz; bed.loop = true; bed.playbackRate.value = .55; var f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 620; f.Q.value = .5; bedG = a.createGain(); bedG.gain.value = 0; bed.connect(f); f.connect(bedG); bedG.connect(out); bed.start(); } return a; }
     function burst(t, dur, type, freq, q, vol, rate) { var s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = nz; s.loop = true; s.playbackRate.value = rate || 1; f.type = type; f.frequency.setValueAtTime(freq, t); f.Q.value = q; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0004, t + dur); s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random()); s.stop(t + dur + .02); return f; }
     function ring(t, f, dur, vol, type) { var o = a.createOscillator(), g = a.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0004, t + dur); o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + .02); return o; }
@@ -173,7 +173,35 @@
       var e = kit.e, a = kit.a; e.d_frame(kit.game, dt, cv.clientWidth / Math.max(1, cv.clientHeight), a.joints[0], a.joints[1], a.swingAt[0], a.swingAt[1], a.swingTurn[0], a.swingTurn[1], a.pitchAt[0], a.pitchAt[1], a.pitchTurn[0], a.pitchTurn[1], a.walkAt[0], a.walkAt[1], a.walkTurn[0], a.walkTurn[1], kit.sparks, kit.nSparks, kit.out, 920);
       var o = arr(Float32Array, [kit.out, 920]); H = o.subarray(844, 896); words();
       state.flying = H[0] === 4 ? 1 : 0; state.blur = playing && H[0] === 7 ? 1 : 0; state.ghost += ((playing && H[0] >= 1 && H[0] <= 3 && !H[43] ? .92 : 0) - state.ghost) * Math.min(1, dt * (H[43] ? 22 : 9)); var hot = H[16] >= 3; state.fire += ((hot && playing ? 1 : 0) - state.fire) * Math.min(1, dt * 4); state.hit *= Math.exp(-dt * 6); state.flash *= Math.exp(-dt * 2.2);
-      state.trail = H[0] !== 4 ? [.10, .10, .12] : hot ? [2.2, .7, .10] : H[17] ? [1.8, 1.0, .15] : H[3] > 95 ? [.95, .88, .62] : [.35, .35, .4]; state.fat = H[0] === 4 ? 1.5 : .8; snd.crowd(o[58]); draw.frame(o, arr(Float32Array, [kit.sparks, kit.nSparks]), state);
+      state.trail = H[0] !== 4 ? [.10, .10, .12] : hot ? [2.2, .7, .10] : H[17] ? [1.8, 1.0, .15] : H[3] > 95 ? [.95, .88, .62] : [.35, .35, .4]; state.fat = H[0] === 4 ? 1.5 : .8; snd.crowd(o[58]); cast(o, dt); draw.frame(o, arr(Float32Array, [kit.sparks, kit.nSparks]), state);
+    }
+
+    /* ---------- real at-bats: a rival club in the field behind a real pitcher, and your own teammates on base ---------- */
+    var nine = null, nineWait = null, prints = new Float32Array(36), crew = null, foes = null, clubId = '';
+    function callNine() { // the players' moves come from Gold Glove's engine, fetched the first time they are needed
+      if (nineWait) return nineWait; if (!window.S3Field) return nineWait = Promise.resolve();
+      return nineWait = Promise.all([get('../diamond3d/diamond.wasm').then(function (b) { return WebAssembly.instantiate(b, {}); }), get('../diamond3d/moves.bin'), get('../steal3d/moves.bin')]).then(function (r) {
+        if (gone || !draw) return; var e = r[0].instance.exports; if (e.__wasm_call_ctors) e.__wasm_call_ctors();
+        function room(n) { var p = e.blood_alloc(n, 16) >>> 0; if (!p) throw new Error('memory'); new Uint8Array(e.memory.buffer, p, n).fill(0); return p; }
+        function open(b) { var z = new Uint8Array(b), n = z.length, size = z[n - 4] | z[n - 3] << 8 | z[n - 2] << 16 | z[n - 1] << 24, zp = room(n), out = room(size); new Uint8Array(e.memory.buffer, zp, n).set(z); if (e.d_unpack(zp, n, out, size) >>> 0 !== size) throw new Error('poses'); e.blood_free(zp, n); return [out, size]; }
+        var s = open(r[2]), sh = new Uint32Array(e.memory.buffer, s[0], 8), la = sh[2], lb = sh[3]; draw.farMesh(new Uint16Array(e.memory.buffer.slice(s[0] + s[1] - (la + lb) * 2, s[0] + s[1]))); e.blood_free(s[0], s[1]);
+        var bin = open(r[1])[0], h = new Uint32Array(e.memory.buffer, bin, 8), F = h[1], nb = h[2], p = bin + 32, jp = room(300); new Float32Array(e.memory.buffer, jp, 75).set(new Float32Array(kit.e.memory.buffer, kit.a.joints[0], 75));
+        nine = { e: e, a: [jp, 75, p, F * 3, p + F * 12 + nb * 28, F * 96], st: room(8192), info: room(160), out: room(3508 * 4), from: kit.e.blood_alloc(160, 16) >>> 0, far: [[0, la], [la, lb]] };
+      }).catch(function () { nineWait = null; }); // without them the at-bat still works, against the pitcher alone
+    }
+    function club9(id) {
+      if (clubId === id || !draw) return; clubId = id; var RO = window.ROSTER, t = RO.team(id), L = RO.players.filter(function (p) { return p.team === id; }), k = { tp: t.tp, ta: t.ta, name: t.name, short: t.short };
+      crew = ['P', '1B', '2B', 'SS', '3B', 'LF', 'CF', 'RF'].map(function (pos, i) { return L.filter(function (p) { return p.pos === pos; })[0] || L[i % L.length]; }); foes = { team: rgb(t.tp), gold: rgb(t.ta) };
+      draw.picture('foeP', jersey(k, crew[0].num, crew[0].last, RO.badge(id))); for (var i = 0; i < 5; i++) draw.picture('foe' + i, jersey(k, crew[i + 1].num, crew[i + 1].last, RO.badge(id))); draw.picture('them', RO.badge(id)); draw.picture('mate', jersey(look, 12, look.short || look.name.slice(0, 12), capLogo));
+    }
+    function field9(V) { callNine(); club9(V && V.p ? V.p.team : Math.random() < .5 ? 'rac' : 'gee'); }
+    function cast(o, dt) {
+      if (!(ab || eye || kn) || !nine || !crew) { state.field = null; return; } var e = nine.e, a = nine.a, i, n = 0, men = [], J = ab && JOBS[H[46] - 1], on = kn ? kn.q ? kn.q.mask : 0 : J ? J[2] : 0;
+      kit.e.d_play(kit.game, nine.from, 40); var P = new Float32Array(kit.e.memory.buffer, nine.from, 40); new Float32Array(e.memory.buffer, nine.info, 40).set(P); var fast = H[0] === 4 ? H[39] - (nine.t || 0) : dt; if (fast < 0 || H[0] !== nine.ph) fast = dt; nine.t = H[39]; nine.ph = H[0];
+      e.n_frame(nine.st, nine.info, 40, on, Math.min(fast, .3), o[16], o[18], a[0], a[1], a[2], a[3], a[4], a[5], nine.out, 3508); var b = new Float32Array(e.memory.buffer, nine.out, 3508), I = b.subarray(3456);
+      for (i = 0; i < 12; i++) { if (!I[i * 4] || I[i * 4 + 3] < 1.6) continue; var q = i > 10 ? crew[5] : crew[i + 1], ours = i > 6 && i < 11; men.push({ at: i * 288, ours: ours, glove: !ours, gear: i === 11, jersey: ours ? i === 10 ? 'jersey' : 'mate' : 'foe' + Math.min(i, 4), skin: i === 10 ? state.skin : TINT[ours ? i - 6 : q.skin], dark: i === 10 ? state.dark : !ours && q.skin > 2 }); prints[n * 3] = I[i * 4 + 1]; prints[n * 3 + 1] = I[i * 4 + 2]; prints[n * 3 + 2] = 1; n++; }
+      state.held = P[8]; if (I[48]) { o[52] = I[49]; o[53] = I[50]; o[54] = I[51]; }
+      var ran = I[40] > 0 && (H[0] === 4 || H[0] === 5 || H[0] === 8); state.feet = prints; state.feetN = n; state.field = { men: men, bones: b, far: nine.far, team: foes.team, gold: foes.gold, skin: TINT[crew[0].skin], dark: crew[0].skin > 2, gone: ran };
     }
 
     /* ---------- broadcast words and the aiming circle ---------- */
@@ -225,7 +253,7 @@
       // the closing ring (Easy and Medium) and the mark where the ball will cross (Easy)
       var k = H[15]; if (ui.sw._b !== bunting()) { ui.sw._b = bunting(); ui.sw.textContent = ui.sw._b ? 'Pull back' : 'Swing'; } ui.ring.style.opacity = !ui.sw._b && lv < 2 && k > -.25 && ph === 3 ? 1 : 0; ui.ring.setAttribute('r', 21 + Math.max(0, k) * 78); ui.ring.classList.toggle('now', k < .13);
       ui.spot.style.opacity = eye ? ph === 5 ? 1 : 0 : ph === 3 && lv === 0 && k > -.3 ? .95 : ph === 3 && lv === 1 && k < .6 && k > -.3 ? .8 : 0; ui.spot.style.transform = 'translate(' + H[13] * w + 'px,' + H[14] * h + 'px)';
-      var fly = ph === 4 && H[5] > 250 && !(H[25] && H[39] < .3); ui.live.style.opacity = ph === 4 && H[18] > 60 ? 1 : 0; if (fly || ph === 4) ui.live.firstChild.textContent = Math.round(Math.min(H[18], H[5]));
+      var fly = ph === 4 && H[5] > 250 && !(H[25] && H[39] < .3); ui.live.style.opacity = ph === 4 && H[18] > 60 && !(ab && (H[4] < 18 || state.held)) ? 1 : 0; if (fly || ph === 4) ui.live.firstChild.textContent = Math.round(Math.min(H[18], H[5]));
       ui.hint.innerHTML = eye ? hintLeft > 0 && ph >= 1 && ph <= 3 ? '<b>Strike?</b> Tap to swing.<br><b>Ball?</b> Do nothing.' : '' : bunting() ? ph >= 1 && ph <= 3 && !H[43] ? 'Slide the <b>bat</b> to the top of the ball.<br>A ball? <b>Tap</b> to pull back.' : '' : hintLeft > 0 && ph >= 1 && ph <= 3 ? (matchMedia('(hover:hover)').matches ? 'The mouse moves the <b>bat</b>. Click to <b>swing</b>.' : 'Slide anywhere to move the <b>bat</b>.<br>Tap when the <b>ring</b> closes.'.replace('ring', lv < 2 ? 'ring' : 'ball').replace('closes', lv < 2 ? 'closes' : 'gets there')) : '';
     }
 
@@ -303,7 +331,7 @@
       me.abN = me.abN || 5; sheet('<header class="lbh"><button type="button" class="lbx" data-d="home" aria-label="Back">' + BACK + '</button><div><h2>Real at-bats</h2><p>Hit like it’s a game.</p></div></header><ol class="d3how"><li>Every at-bat has a <b>job</b>, like moving a runner to third.</li><li>Swing at <b>strikes</b>. Let <b>balls</b> go by. The box is the strike zone.</li><li>Watch for the <b>changeup</b>. It looks the same and gets there later.</li></ol><div class="d3row"><span>How many at-bats</span><div class="d3num"><button data-d="abn:-1" aria-label="Fewer at-bats">−</button><b>' + me.abN + '</b><button data-d="abn:1" aria-label="More at-bats">+</button></div></div><p class="d3wh">What to work on</p><div class="d3seg d3wk">' + WHICH.map(function (w) { return '<button data-d="abt:' + w[0] + '" aria-pressed="' + ((me.abT || 0) === w[0]) + '">' + w[1] + '</button>'; }).join('') + '</div>' + (me.rb && me.rb.n ? '<p class="rva">' + plural(me.rb.n, 'at-bat') + ' so far. You swing at ' + pct(me.rb.ss, me.rb.s) + ' of strikes and ' + pct(me.rb.bs, me.rb.b) + ' of balls.</p>' : '') + '<button class="d3go" data-d="real">Step in</button>');
     }
     function playReal(V, all) {
-      var n = V ? V.n : me.abN || 5; only = V || all ? 0 : me.abT || 0; begin(n, Math.floor(Math.random() * 50000) + 1, '', 1); vs = V || null; ab = { n: n, cur: [], all: [], why: {}, good: 0 }; hud.classList.add('real'); hud.querySelector('.d3hr small').textContent = 'good';
+      var n = V ? V.n : me.abN || 5; only = V || all ? 0 : me.abT || 0; field9(V); begin(n, Math.floor(Math.random() * 50000) + 1, '', 1); vs = V || null; ab = { n: n, cur: [], all: [], why: {}, good: 0 }; hud.classList.add('real'); hud.querySelector('.d3hr small').textContent = 'good';
       onOver = function () {
         var A = ab, good = A.good, s = A.all.filter(function (p) { return p.zone; }), b = A.all.filter(function (p) { return !p.zone && !p.keep && !p.run; }), ss = s.filter(function (p) { return p.swung; }).length, bs = b.filter(function (p) { return p.swung; }).length, on = A.all.filter(function (p) { return p.hit && p.zone && !p.bunt; }), avg = on.length ? on.reduce(function (m, p) { return m + p.late; }, 0) / on.length / 1000 : 0, top = Object.keys(A.why).sort(function (x, y) { return A.why[y] - A.why[x]; })[0];
         var R0 = me.rb = me.rb || { n: 0, good: 0, s: 0, ss: 0, b: 0, bs: 0 }; R0.n += n; R0.good += good; counted(s.length, ss, b.length, bs); ab = null; kit.e.d_real(kit.game, 0); if (V) return faced(V, good, top && A.why[top] > 1 ? 'Work on ' + WORK[top] + '.' : ''); var g = paid(Math.round(good * 10 / Math.max(10, n)), Math.min(10, n) + good * 3), k = good / n; snd.organ(k >= .5); var GD = BPToday.over(good, n); if (GD) return sheet(GD);
@@ -315,7 +343,7 @@
     var kn = null, KQ = window.HitKnow;
     function mix(s) { return function () { s = s + 0x6D2B79F5 | 0; var t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
     function know(o) { // { n, seed, title, each, done }
-      begin(1, o.seed % 50000 + 1, o.title, 1); advance(0); playing = false; hud.classList.add('know'); hud.querySelector('.d3hr small').textContent = 'right';
+      field9(); begin(1, o.seed % 50000 + 1, o.title, 1); advance(0); playing = false; hud.classList.add('know'); hud.querySelector('.d3hr small').textContent = 'right';
       kn = { n: o.n, i: 0, good: 0, row: 0, top: 0, rnd: mix(o.seed), lately: [], miss: [], o: o, q: null }; ui.ask = document.createElement('div'); ui.ask.className = 's3ask'; hud.appendChild(ui.ask); askNext();
     }
     function askNext() {
@@ -361,7 +389,7 @@
       for (var i = 0; i < b; i++) BPToday.hit('ball', i >= bs); for (i = 0; i < s; i++) BPToday.hit('strike', i < ss);
     }
     function playEye(V) {
-      var n = V ? V.n : me.eyN || 20; begin(n, V && V.seed || Math.floor(Math.random() * 50000) + 1, '', 2); vs = V || null; eye = { n: n, all: [], row: 0, top: 0 }; hintLeft = 3; hud.classList.add('eye'); hud.querySelector('.d3hr small').textContent = 'right';
+      var n = V ? V.n : me.eyN || 20; field9(V); begin(n, V && V.seed || Math.floor(Math.random() * 50000) + 1, '', 2); vs = V || null; eye = { n: n, all: [], row: 0, top: 0 }; hintLeft = 3; hud.classList.add('eye'); hud.querySelector('.d3hr small').textContent = 'right';
       onOver = function () {
         var A = eye.all, good = A.filter(function (p) { return p.swung === p.zone; }).length, top = eye.top, k = good / n, s = A.filter(function (p) { return p.zone; }), b = A.filter(function (p) { return !p.zone; }), bad = b.filter(function (p) { return p.swung; }), took = s.filter(function (p) { return !p.swung; }), by = {}; eye = null; kit.e.d_real(kit.game, 0); hud.classList.remove('eye'); if (V && V.done) { vs = null; return V.done(good, top); } if (V) return faced(V, good, fixEye(A));
         var fix = fixEye(A);
@@ -517,7 +545,7 @@
     }
 
     function setup() { BPToday.leave();
-      playing = false; duel = null; ab = eye = vs = null; onOver = null; hud.classList.remove('eye'); kit.e.d_menu(kit.game); hud.innerHTML = ''; menu.className = 'd3m start'; var beat = RO.players.filter(function (x) { return RO.rec('derby3', x.id).w; }).length;
+      playing = false; duel = null; ab = eye = vs = kn = null; onOver = null; hud.classList.remove('eye'); kit.e.d_menu(kit.game); hud.innerHTML = ''; menu.className = 'd3m start'; var beat = RO.players.filter(function (x) { return RO.rec('derby3', x.id).w; }).length;
       menu.innerHTML = '<button class="d3x d3back" data-d="quit" aria-label="Back to levels">' + BACK + '</button><h1><small>Under the lights</small>Home Run Derby</h1><div class="d3box d3home"><button class="d3go" data-d="quick">Quick match<small>Homers, eye or at-bats against a rival</small></button><div class="d3two"><button data-d="eyepage"><b>Ball or strike</b><small>Quick reads</small></button><button data-d="realpage"><b>Real at-bats</b><small>Situations</small></button></div><div class="d3two"><button data-d="knowit"><b>Know it first</b><small>What would you do?</small></button><button data-d="lobby"><b>Team Lobby</b><small>Play for prizes</small></button></div><div class="d3two"><button data-d="league"><b>Rivals</b><small>' + beat + ' of 18 beaten</small></button><button data-d="play"><b>Full derby</b><small>3 rounds, 8 hitters</small></button></div><button class="d3me" data-d="look">' + esc(last) + ', number ' + me.no + ', bats ' + (me.lefty ? 'left' : 'right') + ' <u>Change</u></button></div>';
     }
     function dressing() {
@@ -539,8 +567,8 @@
       var loaded = loader(menu, look, src), mb = document.querySelector('meta[name="bp-build"]'), art = ['skin1', 'skin2', 'cloth', 'bits', 'grass', 'fans'];
       Promise.all([load(), picture(src), fonts].concat(art.map(function (n) { return picture(HERE + n + '.webp?b=' + (mb ? mb.content : '')); }))).then(function (r) {
         if (gone || !api.alive(tok)) return leave(); logo = r[1]; var pic = {}; art.forEach(function (n, i) { if (!r[3 + i]) throw new Error(n); pic[n] = r[3 + i]; }); var lc = canvas(256, 256); if (logo) { var k = 246 / Math.max(logo.width, logo.height); lc.getContext('2d').drawImage(logo, 128 - logo.width * k / 2, 128 - logo.height * k / 2, logo.width * k, logo.height * k); }
-        capLogo = lc; if (draw) return; draw = new window.Derby3DDraw(cv, { assets: kit.mesh, keep: !!window.__keep, pics: { logo: lc, jersey: jersey(look, me.no, last, lc), coach: jersey(look, 42, 'Coach', lc), fans: crowd(look, pic.fans), skin1: pic.skin1, skin2: pic.skin2, cloth: pic.cloth, bits: pic.bits, grass: pic.grass, wall: wall(look, logo), led: ribbon(look), sign: sign(look, logo), screen: board(look, logo, { big: 'HOME RUN DERBY', sub: look.name.toUpperCase() }) } });
-        size(); loaded(function () { if (gone || !draw) return; setup(); var T = BPToday.day('derby3'), n0 = me.eyN; if (T) { if (T.drill === 'game') { var a0 = me.abN; me.abN = T.n; playReal(null, 1); me.abN = a0; } else if (T.drill === 'real') playReal(null, 1); else if (T.drill === 'knowit') { var q0 = me.knN; me.knN = T.n; knowIt(); me.knN = q0; } else { if (T.drill === 'fix') { var wk = BPToday.weak(), take = !wk || wk[0] !== 'derby3' || /go by/.test(wk[1]); BPToday.aim(take ? 'ball' : 'strike', take ? 'Letting balls go by' : 'Swinging at strikes'); } me.eyN = T.drill === 'fix' ? 20 : T.n; playEye(); me.eyN = n0; } } prev = performance.now(); raf = requestAnimationFrame(tick);
+        capLogo = lc; if (draw) return; draw = new window.Derby3DDraw(cv, { assets: kit.mesh, field: window.S3Field, keep: !!window.__keep, pics: { logo: lc, them: lc, foeP: canvas(4, 4), foe0: canvas(4, 4), foe1: canvas(4, 4), foe2: canvas(4, 4), foe3: canvas(4, 4), foe4: canvas(4, 4), mate: canvas(4, 4), jersey: jersey(look, me.no, last, lc), coach: jersey(look, 42, 'Coach', lc), fans: crowd(look, pic.fans), skin1: pic.skin1, skin2: pic.skin2, cloth: pic.cloth, bits: pic.bits, grass: pic.grass, wall: wall(look, logo), led: ribbon(look), sign: sign(look, logo), screen: board(look, logo, { big: 'HOME RUN DERBY', sub: look.name.toUpperCase() }) } });
+        size(); loaded(function () { if (gone || !draw) return; setup(); callNine(); var T = BPToday.day('derby3'), n0 = me.eyN; if (T) { if (T.drill === 'game') { var a0 = me.abN; me.abN = T.n; playReal(null, 1); me.abN = a0; } else if (T.drill === 'real') playReal(null, 1); else if (T.drill === 'knowit') { var q0 = me.knN; me.knN = T.n; knowIt(); me.knN = q0; } else { if (T.drill === 'fix') { var wk = BPToday.weak(), take = !wk || wk[0] !== 'derby3' || /go by/.test(wk[1]); BPToday.aim(take ? 'ball' : 'strike', take ? 'Letting balls go by' : 'Swinging at strikes'); } me.eyN = T.drill === 'fix' ? 20 : T.n; playEye(); me.eyN = n0; } } prev = performance.now(); raf = requestAnimationFrame(tick);
         window.__d3 = { kit: kit, state: state, draw: draw, advance: advance, start: playRound, hold: function () { cancelAnimationFrame(raf); el.dataset.fixed = 1; }, real: playReal, eye: playEye, auto: function (v) { kit.e.d_auto(kit.game, v); }, card: function () { return mine || makeCard(); }, get H() { return H; }, over: roundOver, R: R, meet: function (id) { meet(RO.get(id)); } }; });
       }).catch(sorry);
     }

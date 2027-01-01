@@ -127,6 +127,17 @@ pub struct Game {
     /// Bunting: 1 once he pulls the bat back, and how far he has squared around, 0 to 1.
     pub pulled: u32,
     pub square: f32,
+    /// Real at-bats, once it is hit: 1 somebody catches it, 2 somebody fields it, 3 it is through and he chases it.
+    pub plan: u32,
+    /// Who, as a place in `fielder`, and where and when he gets there.
+    pub who: u32,
+    pub at: V3,
+    pub when: f32,
+    /// 1 once he has the ball, and for how long.
+    pub caught: u32,
+    pub held_for: f32,
+    /// Where the throw goes: 0 nowhere, 1 first, 4 home.
+    pub throw_: u32,
 }
 
 /// What each level throws and forgives.
@@ -194,6 +205,8 @@ fn ready(mut g: Game) {
     g.clear = 0.0
     g.trail_n = 0
     g.slow = 0.0
+    g.plan = 0
+    g.caught = 0
     g.gold = if g.swings == 1 && g.plain == 0 && g.real == 0 { 1 } else { 0 }
     if g.bat_f > 100.0 {
         g.old_f = g.bat_f
@@ -379,6 +392,7 @@ fn connect(mut g: Game) {
     g.trail_n = 0
     g.shake = h.ev / 110.0
     if h.aim * h.timing > 0.8 { g.slow = 0.42 }
+    if g.real == 1 && g.fair == 1 { send_fielder(mut g) }
     tell(mut g, E_CONTACT)
 }
 
@@ -386,7 +400,15 @@ fn fly_ball(mut g: Game, dt: f32) {
     let n: u64 = (dt / 0.004).to_u64() + 1
     let h = dt / n.to_f32()
     for _i in 0..n {
-        if g.landed == 1 { return }
+        if g.landed == 1 || g.caught == 1 { return }
+        if g.gone == 0 && g.plan != 0 && g.t - dt + h * (_i + 1).to_f32() >= g.when {
+            g.caught = 1
+            g.held_for = 0.0
+            g.trail_n = 0
+            g.ball = g.at
+            g.vel = v3(0.0, 0.0, 0.0)
+            return
+        }
         fly(mut g.ball, mut g.vel, g.spin, h)
         let deg = bearing(g.ball)
         let r = std.f32.sqrt(g.ball.x * g.ball.x + g.ball.z * g.ball.z)
@@ -430,8 +452,10 @@ fn fly_ball(mut g: Game, dt: f32) {
                 g.feet = std.f32.min(g.feet, r * FEET)
             }
             g.bounced = 1
-            g.ball = v3(g.ball.x, 0.04, g.ball.z)
-            g.vel = v3(g.vel.x * 0.72, 0.0 - g.vel.y * 0.42, g.vel.z * 0.72)
+            if g.plan != 0 { hop(mut g.ball, mut g.vel, h) } else {
+                g.ball = v3(g.ball.x, 0.04, g.ball.z)
+                g.vel = v3(g.vel.x * 0.72, 0.0 - g.vel.y * 0.42, g.vel.z * 0.72)
+            }
             g.spin = v3(0.0, 0.0, 0.0)
         }
     }
@@ -520,8 +544,10 @@ pub fn step(mut g: Game, real: f32) {
             follow_through(mut g, dt)
             fly_ball(mut g, dt)
             if g.since > 0.0 { g.since += dt }
-            let enough: f32 = if g.gone == 1 { 1.0 } else { 0.9 }
-            if g.since > enough || g.t > 8.0 || (g.fair == 0 && g.t > 2.0) {
+            if g.caught == 1 { relay(mut g, dt) }
+            let enough: f32 = if g.gone == 1 { 1.0 } else if g.plan == 3 { 3.0 } else { 0.9 }
+            let over_ = if g.caught == 1 { g.held_for > (if g.plan == 3 { 0.5 } else { 0.9 }) + throw_time(g) } else { (g.plan == 0 || g.plan == 3) && g.since > enough }
+            if over_ || g.gone == 1 && g.since > enough || g.t > 8.0 || (g.fair == 0 && g.t > 2.0) {
                 if g.gone == 0 {
                     g.streak = 0
                     tell(mut g, if g.fair == 1 { E_OUT } else { E_FOUL })
@@ -543,7 +569,7 @@ pub fn step(mut g: Game, real: f32) {
             if g.auto != 0 && (g.phase == REPORT || g.phase == BRIEF) && g.t > 0.4 { go_on(mut g) }
         }
     }
-    if g.phase == PITCH || g.phase == FLIGHT { leave_trail(mut g) }
+    if g.phase == PITCH || g.phase == FLIGHT && g.caught == 0 { leave_trail(mut g) }
 }
 
 /// Ball or strike: right is swinging at a strike or letting a ball go, on time or not.
@@ -641,6 +667,8 @@ fn step_in(mut g: Game) {
     g.gone = 0
     g.landed = 0
     g.trail_n = 0
+    g.plan = 0
+    g.caught = 0
     g.ball = v3(0.0, -5.0, -15.0)
     tell(mut g, E_BRIEF)
 }
@@ -790,4 +818,160 @@ pub fn rival(level: u32, swings: u32, power: f32, seed: u32) -> u32 {
         tries += 1
     }
     n
+}
+
+/// Where the seven men behind the pitcher stand: first, second, short, third, left, center, right.
+/// The angles are the ones `outcome` counts on; the infield is a 12U one, with bases 70 feet apart.
+pub fn fielder(i: u64, job: u32) -> V3 {
+    let deg: [f32; 7] = [33.0, 13.0, -13.0, -33.0, -27.0, 0.0, 27.0]
+    let deep: [f32; 7] = [23.6, 28.2, 28.2, 24.0, 78.0, 84.0, 78.0]
+    let j = i % 7
+    // a run on third that has to be stopped brings the infield in, and a bunt brings in the corners
+    let r = if job == J_IN && j < 4 { deep[j] - 7.5 } else if job == J_BUNT && (j == 0 || j == 3) { deep[j] - 7.0 } else { deep[j] }
+    let a = deg[j] * std.f32.PI / 180.0
+    v3(std.f32.sin(a) * r, 0.0, 0.0 - std.f32.cos(a) * r)
+}
+
+/// A ball meeting the grass: real hops slow it, and once it only rolls it keeps most of its speed.
+fn hop(mut p: V3, mut v: V3, dt: f32) {
+    let up = 0.0 - v.y * 0.42
+    let keep: f32 = if up > 0.5 { 0.84 } else { std.f32.exp(0.0 - dt * 0.55) }
+    p = v3(p.x, 0.04, p.z)
+    v = v3(v.x * keep, if up > 0.5 { up } else { 0.0 }, v.z * keep)
+}
+
+/// Lines up whoever gets to this ball, and when.
+fn send_fielder(mut g: Game) {
+    g.caught = 0
+    g.held_for = 0.0
+    g.throw_ = 0
+    let what = outcome(g.hit, g.feet, false)
+    let deg = g.hit.spray
+    let low = what == R_LINER && !(g.hit.la > 17.0 && g.hit.ev >= 66.0)
+    // a liner right at an infielder is hit at him, not over his head
+    let la = g.hit.la
+    let (v, s) = launch(g.hit)
+    if low || what == R_GROUND {
+        let best: f32 = 99.0
+        for i in 0..4 {
+            let f = fielder(i, g.job)
+            let off = std.f32.abs(bearing(f) - deg)
+            if off < best {
+                best = off
+                g.who = i.to_u32()
+            }
+        }
+    }
+    let home = fielder(g.who.to_u64(), g.job)
+    if low {
+        for _i in 0..30 {
+            let (p, _t) = along(g.ball, v, s, size(home))
+            if p.y < 2.1 || la < -3.0 { break }
+            la -= 0.8
+            let (a, b) = launch(Contact { la, ..g.hit })
+            v = a
+            s = b
+        }
+        g.vel = v
+        g.spin = s
+        let (p, t) = along(g.ball, v, s, size(home))
+        g.plan = 1
+        g.at = v3(p.x, std.f32.max(p.y, 0.3), p.z)
+        g.when = t
+        return
+    }
+    let p = g.ball
+    let t: f32 = 0.0
+    if what == R_GROUND {
+        g.plan = 2
+        g.throw_ = if g.job == J_IN { 4 } else if g.who == 0 { 0 } else { 1 }
+        let hard: f32 = 999.0
+        while t < 5.0 {
+            fly(mut p, mut v, s, 0.004)
+            if p.y < 0.04 && v.y < 0.0 {
+                hop(mut p, mut v, 0.004)
+                s = v3(0.0, 0.0, 0.0)
+            }
+            t += 0.004
+            // the first place he can be in front of it, or else the one he has to run least hard for
+            let r = size(v3(p.x, 0.0, p.z))
+            if r < 9.0 || t < 0.4 { continue }
+            if r > size(home) + 9.0 { break }
+            let pace = (size(less(v3(p.x, 0.0, p.z), home)) - 0.4) / (t - 0.25)
+            if pace < hard {
+                hard = pace
+                g.at = p
+                g.when = t
+            }
+            if pace < 4.6 { break }
+        }
+        if hard > 900.0 {
+            // it died in front of everybody
+            g.at = p
+            g.when = t
+        }
+        return
+    }
+    // in the air: where it comes down to a glove
+    while t < 9.0 && !(p.y < 1.75 && v.y < 0.0) {
+        fly(mut p, mut v, s, 0.004)
+        t += 0.004
+        if std.f32.sqrt(p.x * p.x + p.z * p.z) > fence(bearing(p)) - 0.7 && p.y < WALL_H { break }
+    }
+    let best: f32 = 999.0
+    for i in 0..7 {
+        // an infielder going back has the harder catch, so the outfielder takes it when it is close
+        let far = size(less(fielder(i, g.job), v3(p.x, 0.0, p.z))) + if i < 4 && g.feet > 125.0 { 6.0 } else { 0.0 }
+        if (what != R_HIT || i > 3) && far < best {
+            best = far
+            g.who = i.to_u32()
+        }
+    }
+    g.plan = if what == R_HIT { 3 } else { 1 }
+    g.at = p
+    g.when = t
+    if what != R_HIT { return }
+    // it drops in: he cuts it off on a hop, or chases it
+    let from = fielder(g.who.to_u64(), g.job)
+    while t < 9.0 {
+        fly(mut p, mut v, s, 0.004)
+        if p.y < 0.04 && v.y < 0.0 {
+            hop(mut p, mut v, 0.004)
+            s = v3(0.0, 0.0, 0.0)
+        }
+        t += 0.004
+        g.at = p
+        g.when = t
+        let r = size(v3(p.x, 0.0, p.z))
+        if s.x == 0.0 && p.y < 0.5 && size(less(v3(p.x, 0.0, p.z), from)) < 0.4 + 6.2 * std.f32.max(t - 0.4, 0.0) || r > fence(bearing(p)) - 1.0 { return }
+    }
+}
+
+/// The ball's place and time once it is `r` from home.
+fn along(from: V3, v0: V3, spin: V3, r: f32) -> (V3, f32) {
+    let p = from
+    let v = v0
+    let t: f32 = 0.0
+    while t < 3.0 && size(v3(p.x, 0.0, p.z)) < r && p.y > 0.05 {
+        fly(mut p, mut v, spin, 0.004)
+        t += 0.004
+    }
+    (p, t)
+}
+
+fn throw_to_bag(g: Game) -> V3 { if g.throw_ == 4 { v3(0.2, 0.6, -0.5) } else { v3(14.7, 1.3, -15.1) } }
+
+/// How long the throw takes to cross, 0 when there isn't one.
+pub fn throw_time(g: Game) -> f32 { if g.throw_ == 0 { 0.0 } else { size(less(throw_to_bag(g), g.at)) / 25.0 } }
+
+/// Seconds from the ball in his glove to the ball leaving his hand.
+pub const TO_THROW: f32 = 0.62
+
+/// He has it. On the ground he comes up throwing.
+fn relay(mut g: Game, dt: f32) {
+    g.held_for += dt
+    if g.throw_ == 0 || g.held_for < TO_THROW { return }
+    let k = clamp((g.held_for - TO_THROW) / throw_time(g), 0.0, 1.0)
+    let from = v3(g.at.x, 1.45, g.at.z)
+    g.ball = add(mix(from, throw_to_bag(g), k), v3(0.0, 4.0 * k * (1.0 - k) * 1.1 * throw_time(g), 0.0))
 }

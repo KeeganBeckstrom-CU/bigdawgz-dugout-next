@@ -36,13 +36,33 @@ pub fn aim_camera(mut g: Game, real: f32, aspect: f32) {
         g.fov = 0.70 + 0.20 * tall
         return
     }
+    // deep ones are followed through the air first, as far as the man under it
+    let deep = size(v3(g.at.x, 0.0, g.at.z))
+    let in_air = g.phase == FLIGHT && g.plan != 0 && deep > 45.0 && g.caught == 0
+    if g.plan != 0 && !in_air && g.gone == 0 && g.swung != 0 && (g.phase == FLIGHT && g.t > 0.10 || g.phase == AFTER || g.phase == REPORT) {
+        // a play on it: up high and short of the man who gets it, then turn to follow the throw
+        let r = size(v3(g.at.x, 0.0, g.at.z))
+        let flat = unit(v3(g.at.x, 0.0, g.at.z))
+        let back: f32 = if r > 45.0 { 24.0 } else { 19.0 }
+        let spot = if g.throw_ == 4 { v3(3.4, 3.6, 7.5) } else { add(times(flat, std.f32.max(r - back, -5.0)), v3(0.0, if r > 45.0 { 5.5 } else { 4.2 }, 0.0)) }
+        let k = ease(0.05, 1.3, if g.phase == FLIGHT { g.t } else { 9.0 })
+        let quick: f32 = if g.fast != 0 { 6.0 } else { 1.0 }
+        toward(mut g.eye, mix(e0, spot, k), 1.0 - std.f32.exp(0.0 - real * 6.0 * quick))
+        let see = if g.caught == 1 { add(if g.held_for > TO_THROW { g.ball } else { g.at }, v3(0.0, 0.3, 0.0)) } else if g.plan == 3 { g.ball } else { mix(g.ball, g.at, 0.35 * ease(0.3, g.when, g.t)) }
+        // the card covers the bottom half, so he moves to the top one
+        if g.phase == REPORT { see.y -= 0.24 * size(less(see, g.eye)) }
+        toward(mut g.look, see, 1.0 - std.f32.exp(0.0 - real * (if g.caught == 1 { 7.0 } else { 12.0 }) * quick))
+        let tight: f32 = if r > 45.0 { 0.78 } else { 0.92 }
+        g.fov += ((1.1 + (tight - 1.1) * k) * wide - g.fov) * (1.0 - std.f32.exp(0.0 - real * 3.0 * quick))
+        return
+    }
     if g.phase == FLIGHT && g.t > 0.10 && !bunting(g) {
         let flat = unit(v3(g.ball.x, 0.0, g.ball.z))
         let k = ease(0.05, 1.7, g.t)
-        let gap = 30.0 - 12.0 * ease(1.0, 4.0, g.t)
+        let gap = if in_air { 26.0 } else { 30.0 - 12.0 * ease(1.0, 4.0, g.t) }
         let chase = add(less(g.ball, times(flat, gap)), v3(0.0, 2.0 - 1.0 * k, 0.0))
         // stay over the field, above the grass
-        let reach = std.f32.min(size(v3(chase.x, 0.0, chase.z)), 92.0)
+        let reach = std.f32.min(size(v3(chase.x, 0.0, chase.z)), if in_air { deep - 24.0 } else { 92.0 })
         let ahead: f32 = if dot(v3(chase.x, 0.0, chase.z), flat) > 0.0 { 1.0 } else { -1.0 }
         let spot = add(times(flat, reach * ahead), v3(0.0, clamp(chase.y, 3.0, 30.0), 0.0))
         let want = mix(e0, spot, k)
