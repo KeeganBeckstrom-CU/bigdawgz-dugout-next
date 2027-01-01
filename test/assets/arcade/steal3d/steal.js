@@ -304,7 +304,7 @@
       }
       if (w === STOLE || w === CAUGHT) {
         c = cost(); if (w === CAUGHT) return v('Caught stealing', tell(), c ? c[2] : 'Good lead, good jump, good slide. That throw just beat you.', c && c[1]);
-        if (pick) return v('Stole ' + to + ' on a pickoff', tell(), 'You left on his first move and beat the throw. A quick infielder gets you there, so read the foot first.', 'guess');
+        if (pick) return v('Safe, but he was throwing over', tell(), (ld > lim + 2 ? 'At ' + ld + ' feet he can’t miss you, so of course he threw. ' : '') + 'You were lucky. They were slow getting the ball to ' + to + '. Most of the time that’s an out, so read the foot before you go.', 'pick');
         if (H[K.guess]) return v('Stole ' + to, tell(), 'You left before he had to go home, so that was a guess. Wait for it and you’ll know.', 'guess');
         return v('Stole ' + to, tell(), c && c[0] > .07 ? c[2] : 'Great lead and a great jump. Do that every time.', c && c[0] > .12 && c[1]);
       }
