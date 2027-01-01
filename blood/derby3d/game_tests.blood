@@ -59,7 +59,7 @@ fn blank() -> Game {
         hand: v3(0.0, 0.0, 0.0),
         trail: [v3(0.0, 0.0, 0.0); 48],
         trail_n: 0,
-        real: 0, balls: 0, strikes: 0, job: 0, change: 0, zone: 0, result: 0, good: 0,
+        real: 0, balls: 0, strikes: 0, job: 0, change: 0, zone: 0, result: 0, good: 0, pulled: 0, square: 0.0,
     }
 }
 
@@ -345,6 +345,8 @@ test "taking every pitch strikes out more than it walks" {
     let was: u32 = 0
     for _i in 0..90000 {
         if g.phase == OVER { break }
+        // squared to bunt, letting it go means pulling the bat back
+        if g.phase == PITCH && bunting(g) { g.pulled = 1 }
         step(mut g, 1.0 / 60.0)
         if g.phase == REPORT && was != REPORT { assert g.result == R_LOOK || g.result == R_WALK || g.result == R_HUNG; if g.result == R_LOOK { looks += 1 }; if g.result == R_WALK { walks += 1 } }
         was = g.phase
@@ -420,5 +422,88 @@ test "the first at-bat on easy is the plain one" {
     for s in 1..40 {
         start(mut g, 0, 0, 5, s.to_u32() * 991)
         assert g.job == J_HARD && g.balls == 0 && g.strikes == 0
+    }
+}
+
+/// One pitch to a hitter told to bunt. `over` is how far the bat is held above the ball.
+fn bunt_one(seed: u32, over: f32, pull: bool, strikes: u32, strike: bool) -> Game {
+    let g = blank()
+    g.hand = v3(-0.5, 1.8, -14.2)
+    g.real = 1
+    start(mut g, 2, 0, 3, seed)
+    g.job = J_BUNT
+    g.balls = 0
+    g.strikes = strikes
+    go_on(mut g)
+    for _i in 0..3000 {
+        if g.phase == PITCH {
+            if strike && g.zone == 0 || !strike && g.zone != 0 { return g }
+            g.aim_y = if strike { g.to.y + over } else { 0.78 }
+            if pull { swing(mut g) }
+        }
+        if g.phase == REPORT || g.balls + g.strikes > strikes { return g }
+        step(mut g, 1.0 / 60.0)
+    }
+    g
+}
+
+test "a bunt over the ball stays down, under it pops up" {
+    let down: u32 = 0
+    let up: u32 = 0
+    let n: u32 = 0
+    for seed in 1..60 {
+        let a = bunt_one(seed.to_u32() * 37, 0.03, false, 0, true)
+        if a.zone == 0 { continue }
+        n += 1
+        if a.result == R_BUNT { down += 1 }
+        let b = bunt_one(seed.to_u32() * 37, -0.07, false, 0, true)
+        if b.result == R_BUNT_UP { up += 1 }
+    }
+    assert(n > 15)
+    assert(down * 10 > n * 8)
+    assert(up * 10 > n * 8)
+}
+
+test "pulling back on a ball is a ball, and a missed bunt at a strike is a strike" {
+    for seed in 1..40 {
+        let a = bunt_one(seed.to_u32() * 91, 0.0, true, 0, false)
+        if a.zone == 0 { assert(a.balls == 1 && a.strikes == 0) }
+        let b = bunt_one(seed.to_u32() * 91, 0.3, false, 0, true)
+        if b.zone != 0 { assert(b.strikes == 1 && b.result == 0) }
+        let c = bunt_one(seed.to_u32() * 91, 0.0, true, 0, true)
+        if c.zone != 0 { assert(c.strikes == 1) }
+    }
+}
+
+test "a foul bunt with two strikes is an out" {
+    let seen: u32 = 0
+    for seed in 1..400 {
+        let a = bunt_one(seed.to_u32() * 53, 0.09, false, 2, true)
+        if a.zone != 0 && a.swung != 0 && a.hit.ev > 0.0 && a.fair == 0 {
+            seen += 1
+            assert(a.result == R_BUNT_FOUL && a.good == 0)
+        }
+    }
+    assert(seen > 0)
+}
+
+test "the camera holds still on a bunt" {
+    let g = blank()
+    g.hand = v3(-0.5, 1.8, -14.2)
+    g.real = 1
+    start(mut g, 1, 0, 3, 77)
+    g.job = J_BUNT
+    g.auto = 1
+    go_on(mut g)
+    for _i in 0..60 {
+        step(mut g, 1.0 / 60.0)
+        aim_camera(mut g, 1.0 / 60.0, 0.6)
+    }
+    let at = g.eye
+    for _i in 0..400 {
+        if g.phase == REPORT { return }
+        step(mut g, 1.0 / 60.0)
+        aim_camera(mut g, 1.0 / 60.0, 0.6)
+        assert(size(less(g.eye, at)) < 0.02)
     }
 }
