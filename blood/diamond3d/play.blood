@@ -202,6 +202,9 @@ pub struct Play {
     pub jump: f32,
     /// The runner who was stealing when the batter hit it. 0 for none.
     pub moving: u32,
+    /// The base an outfielder runs in to back up, and when the throw got there. Both 0 when nobody has to.
+    pub behind: u32,
+    pub past_t: f32,
     /// How far in front of second the man who can cut it stands.
     pub cut_far: f32,
     /// When the throw got to him.
@@ -453,7 +456,39 @@ pub fn give_jobs(mut p: Play, h: Hit) {
         if c == CATCHER { p.job[PITCHER] = 4 }
         if p.run[2].on != 1 { p.job[THIRD] = 3 }
     }
+    if p.behind != 0 && c < LEFT { p.job[backer(p)] = J_BACKUP }
     p.job[c] = J_BALL
+}
+
+/// Right field has first, center has second, left has third.
+pub fn backer(p: Play) -> u64 { (9 - p.behind).to_u64() }
+
+/// How far past the base an outfielder meets a throw that got away.
+fn how_deep(base: u32) -> f32 { if base == 1 { 11.0 } else if base == 2 { 13.0 } else { 18.0 } }
+
+/// How far to either side the wall in foul ground is, that far up the field.
+pub fn wall_at(z: f32) -> f32 { 11.8 + (11.8 - z) * 0.716 }
+
+/// The same, but never up against the wall.
+fn deep_for(p: Play) -> f32 {
+    let b = bag(p.behind)
+    let d = unit(flat(less(b, p.chase_p)))
+    let far = how_deep(p.behind)
+    for _k in 0..14 {
+        let at = add(b, times(d, far))
+        if wall_at(at.z) - std.f32.abs(at.x) > 4.0 { break }
+        far -= 0.5
+    }
+    far
+}
+
+/// How long it takes to roll that far.
+pub fn rolls_for(p: Play) -> f32 { deep_for(p) / 6.0 }
+
+/// Where he goes: on the line of the throw, past the base.
+pub fn behind_spot(p: Play) -> V3 {
+    let b = bag(p.behind)
+    flat(add(b, times(unit(flat(less(b, p.chase_p))), deep_for(p))))
 }
 
 /// How far in the corners are by the time he bunts it.
@@ -495,6 +530,7 @@ fn job_spot(p: Play, i: u64) -> V3 {
         return flat(add(p.chase_p, times(unit(flat(d)), far)))
     }
     if j == J_BACKUP {
+        if p.behind != 0 && i == backer(p) { return behind_spot(p) }
         if i >= LEFT { return mix(p.men[i].at, flat(add(p.chase_p, times(unit(flat(p.chase_p)), 7.0))), 0.6) }
         if i == PITCHER && p.cut_to != 0 { return backup_spot(p) }
         if i == PITCHER { return if p.chaser.to_u64() >= LEFT { v3(-2.0, 0.0, 5.0) } else { p.men[i].at } }
@@ -574,6 +610,7 @@ pub fn off_the_pitch(mut p: Play) {
     p.job[THIRD] = 3
     p.job[SECOND] = J_CUT
     p.job[CENTER] = J_BACKUP
+    if p.behind == 3 { p.job[LEFT] = J_BACKUP }
     p.cut_man = SECOND.to_u32()
     p.transfer = POP
     if p.steal > 3 { p.job[SECOND] = J_BACKUP; p.cut_man = NOBODY }
@@ -588,7 +625,7 @@ pub fn off_the_pitch(mut p: Play) {
     }
     for i in 0..9 {
         if i.to_u32() == p.me_man || i == CATCHER || i == PITCHER { continue }
-        let s = if i == CENTER { v3(0.0, 0.0, -44.0) } else if p.job[i] == J_NONE { p.men[i].at } else { job_spot(p, i) }
+        let s = if i == CENTER && p.behind != 2 { v3(0.0, 0.0, -44.0) } else if p.job[i] == J_NONE { p.men[i].at } else { job_spot(p, i) }
         let far_ = gap(s, p.men[i].at)
         if far_ > 0.3 { send_after(mut p.men[i], s, clamp(far_ / 1.25, 3.2, 5.6), if p.job[i] <= 4 || i == SECOND { F_CATCH } else { F_READY }, facing(s, p.chase_p), 0.10) }
     }
@@ -951,6 +988,14 @@ fn run_ball(mut p: Play, h: Hit) {
         let k = clamp((p.t - p.t0) / std.f32.max(p.t1 - p.t0, 0.01), 0.0, 1.0)
         p.ball = mix(p.ta, p.tb, 1.0 - (1.0 - k) * (1.0 - k))
         p.ball.y += 0.5 * k * (1.0 - k)
+        if p.behind != 0 && p.chaser == p.me_man && p.t > p.t1 + 2.6 {
+            // he never came, so somebody in the infield has to go get it
+            let near: f32 = 99.0
+            for i in 0..LEFT { if i != PITCHER && i != CATCHER && gap(p.men[i].at, p.tb) < near { near = gap(p.men[i].at, p.tb); p.chaser = i.to_u32() } }
+            p.chase_t = p.t + 0.3 + near / 5.0
+            let m = p.chaser.to_u64()
+            send_after(mut p.men[m], flat(p.tb), 5.0, G_LOW, facing(p.men[m].at, p.tb), 0.2)
+        }
         if p.chaser != p.me_man && p.t >= p.chase_t { takes_it(mut p, p.chaser.to_u64(), 0.62) }
         return
     }
@@ -967,14 +1012,16 @@ fn run_ball(mut p: Play, h: Hit) {
     if p.t < p.t1 { return }
     let c = p.rel_to
     let ready = c != NOBODY && gap(p.men[c.to_u64()].at, bag(p.to_base)) < 1.75
-    if !ready || p.away != 0 && p.throws == 1 && p.to_base == p.cut_to {
+    let backs = p.behind != 0 && p.throws == 1 && p.to_base == p.behind
+    if backs { p.past_t = p.t }
+    if !ready || p.away != 0 && p.throws == 1 && (p.to_base == p.cut_to || backs) {
         // nobody there: it sails by
         let d = unit(flat(less(p.tb, p.ta)))
         p.state = B_LOOSE
         p.ta = p.ball
-        p.tb = add(flat(p.tb), add(times(d, 7.0), v3(0.0, 0.037, 0.0)))
+        p.tb = add(flat(p.tb), add(times(d, if backs { deep_for(p) + 1.0 } else { 7.0 }), v3(0.0, 0.037, 0.0)))
         p.t0 = p.t
-        p.t1 = p.t + 1.1
+        p.t1 = p.t + (if backs { rolls_for(p) } else { 1.1 })
         let who: u32 = 0
         let best: f32 = 99.0
         for i in 0..9 {
@@ -983,6 +1030,7 @@ fn run_ball(mut p: Play, h: Hit) {
             if i.to_u32() == p.me_man && !(p.job[i] == J_BACKUP && g_ < 4.2) { continue }
             if g_ < best { best = g_; who = i.to_u32() }
         }
+        if backs { who = backer(p).to_u32(); best = gap(p.men[backer(p)].at, p.tb) }
         p.chaser = who
         p.chase_t = p.t + 0.5 + best / 5.0
         let y = facing(p.men[who.to_u64()].at, p.tb)
