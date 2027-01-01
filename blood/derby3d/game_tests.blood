@@ -660,3 +660,45 @@ test "working on the changeup mixes it about evenly with the fastball, and the f
         assert(gap_ > level_of(level.to_u32()).bat.window)
     }
 }
+
+/// Good at-bats out of 80 for a hitter who is always on time. `all` swings at everything; otherwise only at strikes.
+fn on_time(level: u32, only: u32, all: bool) -> u32 {
+    let g = blank()
+    g.hand = v3(-0.5, 1.8, -14.2)
+    g.real = 1
+    g.only = only
+    start(mut g, level, 0, 80, 4242)
+    for _i in 0..200000 {
+        if g.phase == OVER { break }
+        if (all || g.zone != 0) && g.phase == PITCH && g.t > g.due - SWING_TIME { swing(mut g) }
+        step(mut g, 1.0 / 60.0)
+        if g.phase == REPORT || g.phase == BRIEF { go_on(mut g) }
+    }
+    g.good
+}
+
+test "laying off the balls beats swinging at everything" {
+    let all: u32 = 0
+    let strikes: u32 = 0
+    for level in 0..2 {
+        for only in 4..6 {
+            all += on_time(level.to_u32(), only.to_u32(), true)
+            strikes += on_time(level.to_u32(), only.to_u32(), false)
+        }
+    }
+    assert(all + 50 < strikes)
+}
+
+test "a bunter who never moves the bat does not get the job done most of the time" {
+    let g = blank()
+    g.hand = v3(-0.5, 1.8, -14.2)
+    g.real = 1
+    g.only = 1
+    start(mut g, 0, 0, 80, 99)
+    for _i in 0..200000 {
+        if g.phase == OVER { break }
+        step(mut g, 1.0 / 60.0)
+        if g.phase == REPORT || g.phase == BRIEF { go_on(mut g) }
+    }
+    assert(g.good < 48)
+}
