@@ -42,6 +42,14 @@ pub fn d_skip(mut g: Game) { shown(mut g) }
 /// 1 before `d_start` makes every play pick up where the last one ended. `reps` is then how many innings, or trips around the bases.
 @export("d_flow")
 pub fn d_flow(mut g: Game, on: u32) { g.flow = on }
+/// Every play with the same runners and outs, picked by the player or his coach. `spot` is where he is on the bases, 0 at the plate. Call after `d_flow(0)`, before `d_start`.
+@export("d_fix")
+pub fn d_fix(mut g: Game, mask: u32, outs: u32, spot: u32) {
+    g.flow = 2
+    g.f_mask = mask % 8
+    g.f_outs = outs % 3
+    g.f_spot = spot % 4
+}
 /// The situation to deal more often, from the ones he misses. Set it before `d_start`.
 @export("d_focus")
 pub fn d_focus(mut g: Game, lesson: u32, press: u32) {
@@ -194,7 +202,7 @@ fn write_hud(g: Game, mut out: [f32]) {
         p.thrown[0].to_f32(), p.thrown[1].to_f32(), p.held_t, flag(up_there), g.dive_t, p.ball.x, p.ball.z, p.ball.y, p.caught.to_f32(), g.answer.to_f32(), flag(wants_go(g)), g.h.up,
         p.third.to_f32(), p.over.to_f32(), p.chase_t, g.t, size(flat(p.chase_p)) * FEET, g.show.to_f32(), p.call_who.to_f32(), p.call_at.to_f32(), p.cut_to.to_f32(), (if g.mode == BASES { p.high } else { g.cut_best }).to_f32(), p.cut_done.to_f32(), p.cut_off * FEET, g.lift, g.spot_x, g.spot_z, g.rule.to_f32(),
         p.pickle.to_f32(), p.pk_gap * FEET, p.pk_right * FEET, flag(p.pickle != 0 && p.pk_dir > 0.0), p.infly.to_f32(), p.k3.to_f32(),
-        g.flow.to_f32(), g.frame.to_f32(), g.f_runs.to_f32(), g.f_total.to_f32(), g.f_clean.to_f32(), g.n_mask.to_f32(), g.n_outs.to_f32(), g.n_spot.to_f32(), g.n_runs.to_f32(), g.n_end.to_f32(),
+        (g.flow % 2).to_f32(), g.frame.to_f32(), g.f_runs.to_f32(), g.f_total.to_f32(), g.f_clean.to_f32(), g.n_mask.to_f32(), g.n_outs.to_f32(), g.n_spot.to_f32(), g.n_runs.to_f32(), g.n_end.to_f32(),
     ]
     for i in 0..134 { out[O_HUD + i] = hud[i] }
 }
