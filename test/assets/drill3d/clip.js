@@ -2,7 +2,16 @@
    window.DrillClip(element, { clip: 'v7', look: {...} }) */
 (function () {
   var me = document.currentScript && document.currentScript.src || '', HERE = me.replace(/clip\.js.*$/, ''), TAG = (me.match(/\?.*$/) || [''])[0];
-  var SKIN = [[1.10, 1.07, 1.03, 0], [1.02, .88, .74, 0], [.70, .50, .33, 0], [2.05, 2.1, 1.7, 1], [.95, .92, .85, 1]], HAIR = [[.055, .030, .016], [.018, .012, .009], [.012, .009, .008], [.16, .085, .035], [.008, .007, .007]];
+  var SKIN = [[1.10, 1.07, 1.03, 0], [1.02, .88, .74, 0], [.70, .50, .33, 0], [2.05, 2.1, 1.7, 1], [1.45, 1.42, 1.28, 1]], HAIR = [[.105, .058, .030], [.018, .012, .009], [.012, .009, .008], [.30, .175, .075], [.008, .007, .007]];
+  /* the team: number, skin, hair. The same drill always gets the same player, a partner is somebody else, and a mirror shows the player himself */
+  var TEAM = [[7, 1, 1], [3, 0, 0], [24, 2, 2], [11, 0, 3], [5, 4, 4], [18, 1, 0], [21, 0, 1], [9, 3, 4], [14, 2, 1], [2, 0, 0], [27, 1, 1], [16, 4, 2]];
+  function cast(men, id) {
+    var h = 7; String(id).replace(/[a-e]$/, '').split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) % 9973; }); var me = TEAM[h % TEAM.length], n = h % TEAM.length, used = [me[0]];
+    men.forEach(function (q, j) {
+      if (q.look) return; if (!j || q.flip) { q.look = me; return; }
+      do { n = (n + 5) % TEAM.length; } while (used.indexOf(TEAM[n][0]) >= 0 && used.length < TEAM.length); used.push(TEAM[n][0]); q.look = TEAM[n];
+    });
+  }
   var LOOK = { name: 'Big Dawgz', short: 'Dawgz', tp: '#4b1f8c', ta: '#f2b01e', logo: null };
   function rgb(h) { return [1, 3, 5].map(function (i) { return Math.pow(parseInt(h.substr(i, 2), 16) / 255, 2.2); }); }
   function get(f, k) { return fetch(HERE + f + TAG).then(function (r) { if (!r.ok) throw new Error(f + ' ' + r.status); if (BIG[f]) return count(f, r); return k === 'json' ? r.json() : r.arrayBuffer(); }); }
@@ -97,7 +106,7 @@
       if (!C || dead) return; var e = K.e, i = C.info, w = cv.clientWidth || 360, h = cv.clientHeight || 360; stage.size(w * scale, h * scale);
       e.c_frame(C.p, C.n, K.j[0], K.j[1], K.s[0], K.s[1], t, w / h, lefty ? -yaw : yaw, up, near, out, 4400); var o = floats(out, 4400), s = C.set, half = i.wide || 3.2, m = i.mid || [o[56], .7, o[58]]; if (!i.mid) m = [o[56], .7, o[58]]; if (lefty) m = [-m[0], m[1], m[2]];
       e.c_light(m[0], m[1], m[2], s.sun[0], s.sun[1], s.sun[2], half, out + 80, 16); o = floats(out, 4400);
-      var men = i.men.map(function (q, j) { var k = SKIN[q.skin || 0]; return { at: 384 + j * 648, flip: !q.flip === !lefty ? 1 : -1, parts: q.p || (q.p = parts(q)), jersey: shirt(q.no || 7), team: rgb(q.team || look.tp), gold: rgb(look.ta), skin: k.slice(0, 3), dark: k[3], hair: HAIR[q.hair == null ? q.skin || 0 : q.hair], hide: q.hide || [.42, .17, .05], away: q.away, hat: q.hat !== 'none', gear: q.gear && q.gear.indexOf('shins') >= 0, cloth: cloth(j) }; }); o = floats(out, 4400); men.forEach(function (q, j) { q.gaze = gaze(o, q.at, j, i.things); });
+      cast(i.men, i.id || self.want); var men = i.men.map(function (q, j) { var who = q.look, k = SKIN[who[1]]; return { at: 384 + j * 648, flip: !q.flip === !lefty ? 1 : -1, parts: q.p || (q.p = parts(q)), jersey: shirt(who[0]), team: rgb(q.team || look.tp), gold: rgb(look.ta), skin: k.slice(0, 3), dark: k[3], hair: HAIR[who[2]], hide: q.hide || [.42, .17, .05], away: q.away, hat: q.hat !== 'none', gear: q.gear && q.gear.indexOf('shins') >= 0, cloth: cloth(j) }; }); o = floats(out, 4400); men.forEach(function (q, j) { q.gaze = gaze(o, q.at, j, i.things); });
       var th = i.things.map(function (n, j) { return { at: 64 + j * 12, mesh: K.things[n], n: n }; }).filter(function (t) { return t.n !== 'node'; }), bl = [], ln = [], tr = [], mk = [], mc = [];
       men.forEach(function (q) { [15 + 0, 18, 22, 0, 10, 15].forEach(function (b, z) { if (!z) return; var B = K.rig.joints, a = q.at + b * 12, x = B[b * 3], y = B[b * 3 + 1], c = B[b * 3 + 2]; bl.push((o[a] * x + o[a + 1] * y + o[a + 2] * c + o[a + 3]) * q.flip, o[a + 8] * x + o[a + 9] * y + o[a + 10] * c + o[a + 11], Math.max(0, o[a + 4] * x + o[a + 5] * y + o[a + 6] * c + o[a + 7] - (z < 3 ? .06 : .05)), z === 3 ? 1 : z < 3 ? .9 : .45); }); });
       th.forEach(function (q) { if (/ball|tennis|sock|wiffle/.test(q.n) && o[q.at] && bl.length < 92) bl.push(o[q.at + 3], o[q.at + 11], Math.max(0, o[q.at + 7] - .035), .35); });
