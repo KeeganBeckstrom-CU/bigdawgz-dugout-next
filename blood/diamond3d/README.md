@@ -64,3 +64,11 @@ Baserunning and fielding rules follow common youth coaching: go on the ground wh
 `B_SIDE` (39) sends the runner home from second on a single or from third on a fly ball, with a throw that pulls the catcher to one side of the plate (`Play.side`, as the runner sees it: 1 left, 2 right). The throw is timed to get there just ahead of him. He picks a side (`slide_side`) and gets down by himself about nine feet out. Sliding away from the catcher makes the tag take `ACROSS` longer, which is enough to be safe; sliding into him or running in standing up is out.
 - Holding a runner on second (`hold_scene` with `mask` 2): about one in three, he takes a long lead and the shortstop breaks for the bag at `sneak`. Throw while he is there (`sneaking`). Any other throw goes into center field, and a pitch while he is away from short is marked wrong.
 - Up the line (`L_UP_LINE`, catcher only, nobody on): he follows the batter in foul ground and gets behind first. Same rules as the outfield backups, with `up_line` making him the man the throw gets away to.
+
+## Looking, catching and holding your spot
+
+- Gold Glove: `d_look(g, down)` turns the view to the lead runner for as long as the button is held, before the pitch or with the ball in hand. It always comes back in time for the pitch, and a look with the ball leaves time for the out.
+- Gold Glove: a throw to the player at a bag is caught only if `d_catch` put his glove up in time (`mitt_time`, by level). Otherwise it goes by him (`F_NO_CATCH`).
+- Gold Glove: `E_YELL` fires as the pitcher's foot comes up when a runner is going. Backups wait until the ball is off the bat.
+- Run the Bases: the runner watches the ball first, then picks up his coach. `d_seek(g, 1 or 2, down)` looks at the ball or the coach while held.
+- Rundowns are not dealt in either game. The engine code stays for a game of their own.
