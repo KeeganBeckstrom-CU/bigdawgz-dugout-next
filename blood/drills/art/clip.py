@@ -66,6 +66,7 @@ def make(id,name,men,shots,things=(),set='field',floor=None,dirt=(),chalk=(),lin
             for q in things:
                 if q.n>2 and (s.balls is True or q.kind in s.balls):o=q.on[fr]>0;P.append(q.p[fr][o])
         P=np.vstack(P) if P else np.zeros((1,3));P=P if s.fit is None or isinstance(s.fit,str) else np.array(s.fit,float)
+        if not(s.fit is None or isinstance(s.fit,str)) and len(P)==2:P=np.array([[x,y,z] for x in P[:,0] for y in P[:,1] for z in P[:,2]])   # two corners stand for the whole box between them
         mid=(P.min(0)+P.max(0))/2;mid=mid if s.at is None else np.array([mid[i] if v is None else v for i,v in enumerate(s.at)],float);az,el=np.radians(s.az),np.radians(s.el);d=np.array([np.sin(az)*np.cos(el),np.sin(el),np.cos(az)*np.cos(el)]);r=nrm(np.cross([0,1,0],d));up=np.cross(d,r);tn=np.tan(np.radians(s.fov)/2)*.86/s.pad
         for _ in range(3 if s.at is None else 1):
             q=P-mid;X,Y,Z=q@r,q@up,q@d;D=np.max(np.maximum(np.abs(X),np.abs(Y))/tn+Z);D=s.dist or max(D,1.0)

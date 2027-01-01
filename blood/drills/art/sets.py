@@ -188,8 +188,8 @@ def room():
     lp=lampmat(1.6);
     for x in(-1.7,1.7):
         for y in(-2.8,.6):box('L',(x,y,H-.01),(1.3,.9,.02),lp)
-    gl=mat('yard',(.09,.15,.03),.9);mesh('yd',[(-60,-60,-.5),(-4,-60,-.5),(-4,60,-.5),(-60,60,-.5)],[(0,1,2,3)],gl);lf=mat('lf',(.05,.09,.02),.6);bk=mat('bk',(.08,.055,.04),.9)
-    for i in range(16):t=tree(i%4,lf,bk);t.location=(random.uniform(-30,-14),-16+i*2.1,-.6)
+    gl=mat('yard',(.20,.31,.08),.9);mesh('yd',[(-60,-60,-.5),(-4,-60,-.5),(-4,60,-.5),(-60,60,-.5)],[(0,1,2,3)],gl);lf=leafmat('lf',(.17,.29,.06));bk=mat('bk',(.08,.055,.04),.9)
+    for i in range(16):t=tree(i%4,lf,bk);t.location=(random.uniform(-44,-24),-30+i*3.6,-1.2)
     # light coming through the window, helped along
     l=bpy.data.lights.new('wn','AREA');l.energy=95;l.size=3.2;l.size_y=1.5;l.shape='RECTANGLE';l.color=(.93,.97,1);o=bpy.data.objects.new('wn',l);o.location=(-X-.3,-1,1.5);o.rotation_euler=(math.radians(90),0,math.radians(-90));sc.collection.objects.link(o)
     # a low shelf with a few things on it, a door, a rug-free floor

@@ -4,14 +4,14 @@ from d_floor import sh,cyc,W_,FLAT
 GRN='#0f8a3c'
 def band(*p,**k):return dict(p=list(p),w=.0022,h=.020,col=GRN,up=[0,1,0],**k)
 UP=BOX(hip=(0,.80,0),bend=2,fL=(.14,0,0),fR=(-.14,0,0),hL=(.23,.80,.06),hR=(-.23,.80,.06),sL='fist',sR='fist',eL=(1,-.5,-.6),eR=(-1,-.5,-.6),look=(0,0,1))
-HANGR=dict(hR=(-.22,.79,.06),sR='relax');HANGL=dict(hL=(.22,.79,.06),sL='relax')
+HANGR=dict(hR=(-.235,.64,.05),sR='relax');HANGL=dict(hL=(.235,.64,.05),sL='relax')
 def k3(a,b,n=4,go=1.1,hold_=.5,back=1.4,rest=.2,start=1.0,pre=None):return keys(*cyc([b,b,a,a],[go,hold_,back,rest],n,start=start,first=a),off=FIST)
 def bshots(a,say,az=(22,60,158),el=(6,7,8),fit=None,tag='Slow'):
     T=a.T;f={'fit':fit} if fit else {};return sh((.3,.3+(T-.3)*.34,az[0],el[0],say[0],tag,f),(.3+(T-.3)*.34,.3+(T-.3)*.70,az[1],el[1],say[1],tag,f),(.3+(T-.3)*.70,T,az[2],el[2],say[2],tag,f))
 UPF=[(-.62,.68,-.2),(.62,.68,-.2),(-.62,2.02,.3),(.62,2.02,.3)]
 @clip('v5','Band Pull-Apart Y')
 def v5():
-    o=dict(oL=((.25,1,.1),(0,-.1,1)),oR=((-.25,1,.1),(0,-.1,1)),eL=(1,-.2,-.5),eR=(-1,-.2,-.5));A=P(UP,hL=('c',.27,.66,.14),hR=('c',-.27,.66,.14),**o);Z=P(UP,hL=('c',.50,.56,.05),hR=('c',-.50,.56,.05),bend=-3,**o);a=k3(A,Z);return ex(a,bshots(a,('Arms up in a Y with a light band in your hands.','Pull it apart, then come back slowly.','Squeeze your shoulder blades. 2 sets of 10.'),fit=[(-.6,.7,0),(.6,.7,0),(-.6,2.12,0),(.6,2.12,0)]),lines=[band(hp('L'),hp('R'))],man=dict(skin=1))
+    o=dict(oL=((.25,1,.1),(0,-.1,1)),oR=((-.25,1,.1),(0,-.1,1)),eL=(1,-.2,-.5),eR=(-1,-.2,-.5));A=P(UP,hL=('c',.36,.78,.12),hR=('c',-.36,.78,.12),**o);Z=P(UP,hL=('c',.60,.62,.02),hR=('c',-.60,.62,.02),bend=-3,**o);a=k3(A,Z);return ex(a,bshots(a,('Arms up in a Y with a light band in your hands.','Pull it apart, then come back slowly.','Squeeze your shoulder blades. 2 sets of 10.'),fit=[(-.75,.7,0),(.75,.7,0),(-.7,2.2,0),(.7,2.2,0)]),lines=[band(hp('L'),hp('R'))],man=dict(skin=1))
 @clip('v6','Band No-Money')
 def v6():
     e=dict(eL=(.25,-1,-.5),eR=(-.25,-1,-.5));A=P(UP,hL=(.17,1.05,.33),hR=(-.17,1.05,.33),oL=((0,.0,1),(0,1,0)),oR=((0,.0,1),(0,1,0)),**e);Z=P(UP,hL=(.44,1.06,.19),hR=(-.44,1.06,.19),oL=((.85,0,.5),(0,1,0)),oR=((-.85,0,.5),(0,1,0)),bend=0,**e);a=k3(A,Z);return ex(a,bshots(a,('Elbows bent and tucked in, palms up, band in both hands.','Turn your hands out to the sides.','Elbows stay glued to your ribs. 2 sets of 10.'),az=(16,52,-36),el=(8,12,20),fit=UPF),lines=[band(hp('L'),hp('R'))],man=dict(skin=0))
@@ -56,10 +56,10 @@ def a11b():
     a=keys(*cyc([B_,BD,BD,LD,L,L],[1.1,.8,.2,1.1,.8,.2],3,first=L));return ex(a,bshots(a,('Arm out in front. Bend your elbow.','Turn your palm away, straighten, then turn it back up.','Slow. Your elbow stays in one spot. 10 reps.'),az=(-50,-82,20),el=(7,6,8),fit=[(-.45,.95,0),(.2,.95,.1),(-.3,1.88,0),(-.2,1.4,.62)]),man=dict(skin=0))
 @clip('a11c','Shoulder Blade Circles','a11')
 def a11c():
-    b=P(UP,**HANGL,**HANGR);u=P(b,shrug=20,hL=(.23,.85,.08),hR=(-.23,.85,.08));bk=P(b,shrug=8,bend=-5,hL=(.25,.82,-.09),hR=(-.25,.82,-.09));d=P(b,shrug=-9,bend=-2,hL=(.23,.765,-.02),hR=(-.23,.765,-.02));f=P(b,shrug=2,bend=10,hL=(.18,.79,.20),hR=(-.18,.79,.20));a=keys(*cyc([u,bk,d,f],[.95,.95,.95,.95],4,first=b));return ex(a,bshots(a,('Shrug your shoulders up to your ears.','Roll them back, down, then forward.','Arms hang loose. 10 slow circles.'),az=(20,88,156),el=(6,6,9),fit=[(-.38,.72,0),(.38,.72,0),(-.3,1.88,0),(.3,1.88,0)]),man=dict(skin=1))
+    b=P(UP,**HANGL,**HANGR);u=P(b,shrug=20,hL=(.24,.69,.06),hR=(-.24,.69,.06));bk=P(b,shrug=8,bend=-5,hL=(.26,.67,-.06),hR=(-.26,.67,-.06));d=P(b,shrug=-9,bend=-2,hL=(.24,.62,0),hR=(-.24,.62,0));f=P(b,shrug=2,bend=10,hL=(.21,.63,.15),hR=(-.21,.63,.15));a=keys(*cyc([u,bk,d,f],[.95,.95,.95,.95],4,first=b));return ex(a,bshots(a,('Shrug your shoulders up to your ears.','Roll them back, down, then forward.','Arms hang loose. 10 slow circles.'),az=(20,88,156),el=(6,6,9),fit=[(-.38,.72,0),(.38,.72,0),(-.3,1.88,0),(.3,1.88,0)]),man=dict(skin=1))
 @clip('a11d','Upper Back Stretch Over a Chair','a11')
 def a11d():
-    b=BOX(hip=(0,.52,.03),pitch=0,bend=6,fL=(.14,0,.46),fR=(-.14,0,.46),kL=(.1,1,.4),kR=(-.1,1,.4),hL=('c',.13,.38,-.03),hR=('c',-.13,.38,-.03),oL=((-.8,.3,-.4),(.0,-.4,1)),oR=((.8,.3,-.4),(.0,-.4,1)),eL=(1,.4,.2),eR=(-1,.4,.2),sL='relax',sR='relax',look=('c',0,.1,1) if 0 else (0,.0,1),lift=0);z=P(b,bend=-30,pitch=-5,look=(0,1.1,1));f=P(b,bend=12);a=keys(*cyc([z,z,f],[1.5,.9,1.5],4,first=b));return ex(a,bshots(a,('Sit tall with your hands behind your head.','Lean your upper back over the top of the chair and look up.','Breathe out as you go back. 10 slow.'),az=(84,56,24),el=(6,8,8)),things=[at('chair',0,0,0)],man=dict(skin=2))
+    b=BOX(hip=(0,.52,.03),pitch=0,bend=6,fL=(.14,0,.46),fR=(-.14,0,.46),kL=(.1,1,.4),kR=(-.1,1,.4),hL=('c',.07,.37,-.105),hR=('c',-.07,.37,-.105),oL=((-.9,.35,-.1),(.1,-.1,1)),oR=((.9,.35,-.1),(-.1,-.1,1)),eL=(1,.25,-.1),eR=(-1,.25,-.1),sL='relax',sR='relax',look=('c',0,.1,1) if 0 else (0,.0,1),lift=0);z=P(b,bend=-30,pitch=-5,look=(0,1.1,1));f=P(b,bend=12);a=keys(*cyc([z,z,f],[1.5,.9,1.5],4,first=b));return ex(a,bshots(a,('Sit tall with your hands behind your head.','Lean your upper back over the top of the chair and look up.','Breathe out as you go back. 10 slow.'),az=(84,56,24),el=(6,8,8)),things=[at('chair',0,0,0)],man=dict(skin=2))
 # ---------- standing stretches ----------
 WIDE=P(UP,hip=(0,.76,0),fL=(.34,0,0),fR=(-.34,0,0),tL=14,tR=-14)
 @clip('v1a','Standing Twists','v1')
@@ -69,11 +69,11 @@ def v1a():
 @clip('v1b','Side Reaches','v1')
 def v1b():
     def s(k):
-        o='L' if k>0 else 'R';n='R' if k>0 else 'L';return P(WIDE,hip=(.05*k,.75,0),roll=-7*k,side=-34*k,**{'h'+o:('c',-.12*k,.60,.05),'o'+o:((-.45*k,1,0),(-.8*k,-.4,.2)),'e'+o:(k,.4,-.1),'s'+o:'open','h'+n:(-.20*k,.62,.12),'o'+n:((0,-1,.2),(k,0,0)),'s'+n:'relax'},look=(0,0,1))
+        o='L' if k>0 else 'R';n='R' if k>0 else 'L';return P(WIDE,hip=(.05*k,.75,0),roll=-7*k,side=-34*k,**{'h'+o:('c',-.04*k,.86,.04),'o'+o:((-.25*k,1,0),(-1*k,-.25,.1)),'e'+o:(k,.5,-.1),'s'+o:'open','h'+n:(-.20*k,.62,.12),'o'+n:((0,-1,.2),(k,0,0)),'s'+n:'relax'},look=(0,0,1))
     a_,b_=s(1),s(-1);t=keys(*[K(0,WIDE),K(.7,WIDE)]+[K(.7+x,p) for x,p in((.01,WIDE),)][:0],off=None) if 0 else None;a=keys(*cyc([a_,a_,WIDE,b_,b_,WIDE],[1.3,.8,1.0,1.3,.8,1.0],2,first=P(WIDE,sL='relax',sR='relax')));m=a.tip if 0 else 0;return ex(a,bshots(a,('Feet wide. Reach one arm up and over to the side.','Feel the stretch down your ribs. Then the other way.','Don’t lean forward.'),az=(6,-26,172),el=(6,7,8)),man=dict(skin=1))
 @clip('v1c','Stir the Pot Circles','v1')
 def v1c():
-    hh=dict(hL=(.14,.80,.36),hR=(-.14,.80,.36),oL=((-.8,-.3,.4),(-.2,-1,0)),oR=((.8,-.3,.4),(.2,-1,0)),sL='relax',sR='relax');ks=[];n=10;t0=.8;q=lambda u:P(WIDE,hip=(-.07*np.sin(u),.72,-.09*np.cos(u)),pitch=24+20*np.cos(u),bend=20+10*np.cos(u),side=-26*np.sin(u),twist=10*np.sin(u),hL=(.10+.26*np.sin(u),.72-.10*np.cos(u),.32+.18*np.cos(u)),hR=(-.10+.26*np.sin(u),.72-.10*np.cos(u),.32+.18*np.cos(u)),sL='relax',sR='relax',look=(.4*np.sin(u),-1,.8))
+    hh=dict(hL=(.14,.80,.36),hR=(-.14,.80,.36),oL=((-.8,-.3,.4),(-.2,-1,0)),oR=((.8,-.3,.4),(.2,-1,0)),sL='relax',sR='relax');ks=[];n=10;t0=.8;q=lambda u:P(WIDE,hip=(-.07*np.sin(u),.72,-.09*np.cos(u)),pitch=50+14*np.cos(u),bend=34+8*np.cos(u),side=-26*np.sin(u),twist=10*np.sin(u),hL=(.13+.24*np.sin(u),.33-.05*np.cos(u),.44+.13*np.cos(u)),hR=(-.13+.24*np.sin(u),.33-.05*np.cos(u),.44+.13*np.cos(u)),sL='relax',sR='relax',look=(.4*np.sin(u),-1,.8))
     ks=[K(0,q(0)),K(t0,q(0))];t=t0
     for i in range(1,2*n+1):t+=2.6/n;ks.append(K(t,q(2*np.pi*i/n)))
     t+=.5;ks.append(K(t,q(0)))

@@ -3,7 +3,7 @@
 (function () {
   var V = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2DShadow;\n';
   var LIGHT = `
-    uniform highp sampler2DShadow uS;uniform mat4 uL;uniform float uTexel,uSoft;uniform vec3 uSun,uSunC,uSH[9];uniform sampler2D uPano;uniform float uSpan;uniform vec4 uBlob[24];uniform int uBlobN;
+    uniform highp sampler2DShadow uS;uniform mat4 uL;uniform float uTexel,uSoft,uFill;uniform vec3 uSun,uSunC,uSH[9];uniform sampler2D uPano;uniform float uSpan;uniform vec4 uBlob[24];uniform int uBlobN;
     const float PI=3.14159265;
     float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
     float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
@@ -15,7 +15,7 @@
     vec3 open_(vec3 c){c=pow(c,vec3(2.2))*uSpan;return c*(1.+3.*smoothstep(.93,1.,max(c.r,max(c.g,c.b))/uSpan));}
     vec3 sky(vec3 d,float lod){return open_(textureLod(uPano,around(d),lod).rgb);}
     float ggx(vec3 n,vec3 e,vec3 l,float r,float f0){vec3 h=normalize(e+l);float nl=max(dot(n,l),0.),nv=max(dot(n,e),.02),nh=max(dot(n,h),0.),vh=max(dot(e,h),0.),a=r*r,a2=a*a,d=nh*nh*(a2-1.)+1.,k=(r+1.)*(r+1.)*.125;return min(a2/(PI*d*d)*(f0+(1.-f0)*pow(1.-vh,5.))*nl/((nl*(1.-k)+k)*(nv*(1.-k)+k)*4.),14.);}
-    vec3 lit(vec3 c,vec3 n,vec3 e,vec3 w,float rough,float f0,float wrap0,float ao,float env,vec3 sss){vec3 wrap=wrap0>.5?vec3(.34,.18,.12):vec3(wrap0);float s=shadow(w,n),k=dot(n,uSun);vec3 ss=wrap0>.5?pow(vec3(s),vec3(.80,1.,1.05)):vec3(s);vec3 d=uSunC*ss*max((k+wrap)/((1.+wrap)*(1.+wrap)),vec3(0.)),amb=sh(n);
+    vec3 lit(vec3 c,vec3 n,vec3 e,vec3 w,float rough,float f0,float wrap0,float ao,float env,vec3 sss){vec3 wrap=wrap0>.5?vec3(.34,.18,.12):vec3(wrap0);float s=shadow(w,n),k=dot(n,uSun);vec3 ss=wrap0>.5?pow(vec3(s),vec3(.80,1.,1.05)):vec3(s);vec3 d=uSunC*ss*max((k+wrap)/((1.+wrap)*(1.+wrap)),vec3(0.)),amb=sh(n)+uFill*vec3(1.,.97,.92)*(.3+.7*max(dot(n,e),0.))*(1.-.6*s*clamp(k,0.,1.));
       float low=clamp(w.y*1.6+.45,.45,1.);amb*=mix(1.,low,clamp(.5-n.y*.5,0.,1.)*.6);float nv=max(dot(n,e),0.),fr=f0+(max(1.-rough,f0)-f0)*pow(1.-nv,5.);vec3 r=reflect(-e,n);
       vec3 refl=sky(r,2.5+rough*6.)*fr*ao*env;return c*(d*mix(.7,1.,ao)+amb*ao)+sss*(d+amb*ao)+uSunC*s*ggx(n,e,uSun,rough,f0)*ao*env+refl;}
   `;
@@ -49,7 +49,7 @@
           c=mix(vec3(.66,.66,.655),vec3(.34,.35,.365),uAway);float sw=abs(vR.z-.012+(.5-vR.y)*.028),sd=smoothstep(.0155,.0135,sw)*step(.09,ax);c=mix(c,uGold*.95,smoothstep(.0225,.0210,sw)*step(.09,ax));c=mix(c,uTeam,sd);
           c*=1.+.04*sin(vR.y*2400.)*sin((vR.x+vR.z)*2400.)*clamp(2.5-D,0.,1.);rough=.84;f0=.035;wrap=.16;}
         else if(m==13){c=vec3(.028);rough=.38;f0=.05;n=bump(n,noise(vec2(vT.x*900.,vT.y*90.))*.0006*far);if(vR.z>.05&&ax<.026){float r=max(ax-.020,abs(vR.y-1.012)-.013);if(r<0.){c=r>-.0045?vec3(.62,.60,.56):vec3(.03);f0=r>-.0045?.75:.05;rough=.25;}}if(ax>.055&&ax<.062||ax>.12&&ax<.127)c=vec3(.6);}
-        else if(m==4){vec3 k=texture(uBits,uv).rgb;float l=dot(k*k,vec3(.4,.4,.2));c=mix(vec3(.018),vec3(.80),smoothstep(.05,.62,l));c=mix(c,uTeam*.8,smoothstep(.02,.07,l)*smoothstep(.22,.10,l)*.55);rough=.46;f0=.05;if(vR.y<.012)c*=.5;}
+        else if(m==4){vec3 k=texture(uBits,uv).rgb;float l=dot(k*k,vec3(.4,.4,.2));c=mix(vec3(.018),vec3(.80),smoothstep(.05,.62,l));c=mix(c,uTeam*.8,smoothstep(.02,.07,l)*smoothstep(.22,.10,l)*.55);float gr=noise(vR.xz*420.+vR.y*300.),mesh_=smoothstep(.10,.13,vR.z)*smoothstep(.030,.036,vR.y);vec2 mq=fract(vec2(vR.x+vR.y*.5,vR.z-vR.y*.5)*260.)-.5;c*=mix(1.,.72+.5*smoothstep(.12,.30,length(mq)),mesh_*clamp(2.2-D*.5,0.,1.));n=bump(n,(gr*.0005-mesh_*smoothstep(.30,.10,length(mq))*.0006)*far);rough=.66+.12*gr;f0=.04;env=.45;float so=smoothstep(.026,.024,vR.y);c=mix(c,vec3(.60,.60,.58)*(.92+.08*sin(vR.z*420.)),so*smoothstep(.007,.009,vR.y));if(vR.y<.008)c=vec3(.02);}
         else if(m==6||m==7){bool cap=m==7;c=uTeam*(cap?.95:.85);rough=cap?.9:.20;f0=cap?.03:.05;if(vT.y>-5.){vec2 q=vec2((vT.x-.5)*uFlip*5.6,vT.y),k=vec2(q.x/.52+.5,1.-(q.y-(cap?.36:.34))/.50);if(abs(k.x-.5)<.5&&abs(k.y-.5)<.5){vec4 l=texture(uLogo,k);c=mix(c,l.rgb*l.rgb,l.a);}}
           if(!cap){float ear=length(vec2(vR.y-1.700,vR.z-.040)*vec2(1.,1.1));if(ax>.07&&ear<.019){c=vec3(.01);env=.1;rough=.9;}rough+=.10*fbm(vR.xy*60.);if(gl_FrontFacing!=(uFlip>0.))c*=.12;}
           else {float g=fract(vT.x*6.);if(vT.y>-5.)c*=.76+.24*smoothstep(.0,.012,abs(g-.5));c*=1.+.10*sin(vR.x*1900.)*sin(vR.y*1900.+vR.z*1900.)*clamp(2.5-D,0.,1.);}}
@@ -160,8 +160,8 @@
       o[0] = (a[5] * b[11] - a[6] * b[10] + a[7] * b[9]) * d; o[1] = (a[2] * b[10] - a[1] * b[11] - a[3] * b[9]) * d; o[2] = (a[13] * b[5] - a[14] * b[4] + a[15] * b[3]) * d; o[3] = (a[10] * b[4] - a[9] * b[5] - a[11] * b[3]) * d; o[4] = (a[6] * b[8] - a[4] * b[11] - a[7] * b[7]) * d; o[5] = (a[0] * b[11] - a[2] * b[8] + a[3] * b[7]) * d; o[6] = (a[14] * b[2] - a[12] * b[5] - a[15] * b[1]) * d; o[7] = (a[8] * b[5] - a[10] * b[2] + a[11] * b[1]) * d; o[8] = (a[4] * b[10] - a[5] * b[8] + a[7] * b[6]) * d; o[9] = (a[1] * b[8] - a[0] * b[10] - a[3] * b[6]) * d; o[10] = (a[12] * b[4] - a[13] * b[2] + a[15] * b[0]) * d; o[11] = (a[9] * b[2] - a[8] * b[4] - a[11] * b[0]) * d; o[12] = (a[5] * b[7] - a[4] * b[9] - a[6] * b[6]) * d; o[13] = (a[0] * b[9] - a[1] * b[7] + a[2] * b[6]) * d; o[14] = (a[13] * b[1] - a[12] * b[3] - a[14] * b[0]) * d; o[15] = (a[8] * b[3] - a[9] * b[1] + a[10] * b[0]) * d; return o; }
     /* s: { set, men: [{ at, flip, parts, jersey, team, gold, skin, dark, hair, hide, away }], things: [{ at, mesh }], lines, trails, blobs, dirt, chalk, marks } ; o: what Blood wrote */
     self.frame = function (o, s) {
-      if (dead || gl.isContextLost() || !W) return; var set = s.set, vp = o.subarray(0, 16), eye = o.subarray(16, 19), sun = o.subarray(20, 36);
-      function light() { m4('uL', sun); f1('uTexel', 1 / SM); f1('uSoft', set.soft); v3('uSun', set.sun); v3('uSunC', set.sunC); gl.uniform3fv(U('uSH'), set.sh); f1('uSpan', set.span); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, shT); i1('uS', 7); bind('uPano', T['pano_' + set.id], 6); v3('uEye', eye); }
+      if (dead || gl.isContextLost() || !W) return; var set = s.set, vp = o.subarray(0, 16), eye = o.subarray(16, 19), sun = o.subarray(20, 36), fill = set.inside ? .03 : .05 + .17 * Math.max(0, Math.min(1, (vp[3] * set.sun[0] + vp[11] * set.sun[2]) / Math.hypot(vp[3], vp[11], 1e-3) / Math.hypot(set.sun[0], set.sun[2]) * .75 + .35)); /* a soft fill, stronger when the sun is behind the player */
+      function light() { m4('uL', sun); f1('uTexel', 1 / SM); f1('uSoft', set.soft); f1('uFill', fill); v3('uSun', set.sun); v3('uSunC', set.sunC); gl.uniform3fv(U('uSH'), set.sh); f1('uSpan', set.span); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, shT); i1('uS', 7); bind('uPano', T['pano_' + set.id], 6); v3('uEye', eye); }
       gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.depthFunc(gl.LEQUAL);
       gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, null); gl.bindFramebuffer(gl.FRAMEBUFFER, shF); gl.viewport(0, 0, SM, SM); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3);
       s.men.forEach(function (m, j) { if (m.cloth) fold(j, m.cloth); });
