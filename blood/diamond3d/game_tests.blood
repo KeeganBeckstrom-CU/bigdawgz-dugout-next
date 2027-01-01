@@ -718,3 +718,25 @@ test "on a throw home, the runner behind goes when it's over the cutoff man and 
         assert good2 <= high2 + 1
     }
 }
+
+test "with two outs a grounder goes where the out is a force, not a tag" {
+    let n: u32 = 0
+    for s in 0..6 {
+        if s == CATCHER { continue }
+        let g = blank()
+        g.their_spd = 60.0
+        g.their_arm = 60.0
+        g.focus = L_LAST
+        start(mut g, GLOVE, 1, s.to_u32(), 24, 0, 300 + s.to_u32())
+        for _r in 0..24 {
+            if g.lesson == L_LAST && g.par_throw != 0 {
+                n += 1
+                let b = g.par_throw
+                assert(b == 1 || b == 2 && has(g.mask, 1) || b == 3 && has(g.mask, 1) && has(g.mask, 2) || b == 4 && g.mask == 7)
+            }
+            g.phase = CALL
+            next(mut g)
+        }
+    }
+    assert(n >= 30)
+}

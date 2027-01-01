@@ -695,7 +695,13 @@ pub fn plays(p: Play, man: u64, ready: f32, mut out: [f32; 5]) {
 
 pub fn chance(m: f32) -> f32 { clamp((m + 0.06) / 0.30, 0.0, 1.0) }
 
-/// What each throw is worth. Two outs: the surest out. Before that: stop the run, turn two, get the lead runner, then the sure one.
+/// Whether somebody has to run to `b`, so touching the base is enough.
+fn force_at(p: Play, b: u32) -> bool {
+    for i in 0..4 { if p.run[i].on == 1 && p.run[i].base + 1 == b && forced(p, i) { return true } }
+    false
+}
+
+/// What each throw is worth. Two outs: the surest out, and a base to touch is surer than a runner to tag. Before that: stop the run, turn two, get the lead runner, then the sure one.
 pub fn worth(p: Play, man: u64, ready: f32, mut out: [f32; 5]) {
     let m: [f32; 5] = [0.0; 5]
     plays(p, man, ready, mut m)
@@ -707,7 +713,7 @@ pub fn worth(p: Play, man: u64, ready: f32, mut out: [f32; 5]) {
         let c = chance(if p.bunt != 0 && (b == 2 || b == 3) { m[b] - 0.40 } else { m[b] })
         let far = gap(p.men[man].at, bag(b.to_u32()))
         if two {
-            out[b] = c * (3.0 - far * 0.008)
+            out[b] = c * (3.0 - far * 0.008) * (if force_at(p, b.to_u32()) { 1.0 } else { 0.76 })
             continue
         }
         // playing back means trading a run for an out, unless he is out by a mile

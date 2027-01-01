@@ -25,3 +25,6 @@ One engine, two games. Written in Blood, built to `test/assets/arcade/diamond3d/
     blood build diamond3d.root --target wasm32-unknown-unknown --emit cdylib -o ../../test/assets/arcade/diamond3d/diamond.wasm
 
 Baserunning and fielding rules follow common youth coaching: go on the ground when forced, freeze on a line drive, halfway or tag on a fly, hold on a ball in front of you at second, go on one behind you, see it through with the infield in, run on contact with two outs.
+
+## Know it first
+`test/assets/arcade/diamond3d/know.js` asks one question before the pitch: where's your play, which base is yours, tag or touch, do you have to run. It is page-side only. The engine deals the scene (`d_start`) and the questions read `mask`, `outs`, `spot` and `inn`. Its grounder answers must match the engine's `parThrow`. With two outs the engine rates a force above a tag (`force_at` in play.blood).
