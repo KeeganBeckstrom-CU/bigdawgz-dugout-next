@@ -1,0 +1,6 @@
+.back{display:inline-flex;align-items:center;min-height:44px;font-weight:650}
+#pick{display:flex;gap:6px;padding:0 16px 10px;overflow-x:auto;scrollbar-width:none}#pick::-webkit-scrollbar{display:none}
+#pick button{flex:none;font-weight:600}#pick button[aria-pressed=true]{background:#fff;color:var(--on)}
+#new,#was{position:absolute;inset:0}.nl .info p{margin-top:8px;color:var(--soft);max-width:60ch}
+@media(min-width:900px){body.nl .top,body.nl main{max-width:min(1100px,calc(100vh - 20px))}body.nl main{grid-template-columns:minmax(0,1fr)}#pick{flex-wrap:wrap}}
+.nl .seg button{min-height:44px}

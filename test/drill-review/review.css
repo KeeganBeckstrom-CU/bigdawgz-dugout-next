@@ -32,3 +32,4 @@ dialog{width:min(560px,calc(100vw - 32px));padding:20px;border:0;border-radius:2
 
 #done{margin-top:8px;color:var(--ok)}#done:empty{display:none}#keys{display:none;margin-top:8px;color:var(--soft);font-size:15px}@media(hover:hover) and (min-width:900px){#keys{display:block}}
 .top .gold{flex:none}@media(max-width:899px){.vote{position:fixed;z-index:5;left:0;right:0;bottom:0;margin:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}.stage{scroll-margin-top:0}}
+.newlook{padding:0 16px 12px;font-weight:650}.newlook a{display:inline-flex;align-items:center;min-height:44px}@media(min-width:900px){.newlook{max-width:1360px;margin:0 auto;padding:0 28px 8px}}

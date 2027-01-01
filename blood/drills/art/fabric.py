@@ -25,6 +25,7 @@ reach=np.where(J,.060,.045);reach=np.where(J&(y<.93),.012+.5*(y-.85),reach).clip
 # the seam over the shoulder sits on the shoulder: slack gathers at the sleeve end and the waist, not in a ruffle on top of the joint
 seam=np.zeros(len(V));seam[J]=(np.clip((x[J]-.085)/.03,0,1)*np.clip((.235-x[J])/.05,0,1)*np.clip((y[J]-1.10)/.06,0,1))
 soft=np.maximum(soft,.14*seam);reach=reach*(1-seam)+.010*seam
+if 'pin' in D:pin,soft,reach,loose=[D[q].astype('f8') for q in('pin','soft','reach','loose')]      # the second wardrobe brings its own (tailor.py)
 gap=D['gap'];thick=np.clip(gap*.9,.0015,.0045)
 L0=np.linalg.norm(V[E[:,0]]-V[E[:,1]],axis=1);LB=np.linalg.norm(V[BD[:,0]]-V[BD[:,1]],axis=1)
 pe=np.maximum(pin[E[:,0]],pin[E[:,1]]);LR=L0*(1+(loose[E[:,0]]-1)*(1-.75*pe));LBR=LB*(1+(loose[BD[:,0]]-1)*.9)
