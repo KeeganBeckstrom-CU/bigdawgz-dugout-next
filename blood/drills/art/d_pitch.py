@@ -107,7 +107,7 @@ def v20():
     b=P(STAND,sL='relax',hip=(0,.66,0),bend=14,pitch=8,fL=(.2,0,.06),fR=(-.2,0,-.04),hR=(-.10,.92,.44),sR='grip',look=('w',0,.9,1));m=face(keys(K(0,b),K(r+.05,b),K(r+.16,b,hR=(-.10,.86,.42)),K(a.T,b),seed=2),hit[2]+.52,hit[0]-.10);G=Thing('gloveprop',2) if 0 else None
     bt=Thing('shortbat',m.n);hh=m.hand('R',FIST['R']);bt.p=hh+[0.12,-.0,0];bt.q=np.tile(R.from_euler('z',90,degrees=True).as_quat(),(m.n,1));bt.on[:]=1
     a.shape[:,3:]=[X('fist'),X('fist'),0]
-    return dict(men=[MAN(a,skin=2),dict(a=m,**PT0)],things=[tw,bt],set='field',shots=[S(0,r-.7,3.6,-80,'Hold a hand towel like a ball. A helper holds a bat out in front.',SLOW,who=[0]),S(r-.7,r+.45,6,-86,'Do your delivery and snap the towel down onto the target.',SLOW,hold=.8),S(0,r+.55,None,-86,'Finish with your chest over your front knee.',FULL),S(0,r+.55,None,-40,'Hit it? Move the target back a little.',FULL,el=9)])
+    return dict(men=[MAN(a,skin=2),dict(a=m,**PT0)],things=[tw,bt],set='field',shots=[S(0,r-.7,3.6,-80,'Hold a hand towel like a ball. A helper holds a bat out in front.',SLOW,who=[0]),S(r-.7,r+.45,6,-86,'Do your delivery and snap the towel down onto the target.',SLOW,hold=.8),S(0,r+.55,None,-86,'Finish with your chest over your front knee.',FULL,hold=.8),S(0,r+.55,None,-40,'Hit it? Move the target back a little.',FULL,el=9,hold=.8)])
 def split_hold(id,name,say,mk,skin=0,**kw):
     @clip(id,name)
     def f():

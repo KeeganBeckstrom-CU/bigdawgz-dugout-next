@@ -46,8 +46,8 @@ def a9e():
 # ---------- throwing at things ----------
 @clip('t12','One-Hop Throws Into a Bucket')
 def t12():
-    rel=1.15;a=thrower(rel,3.2);z=10.5;c1=rel+.60;c2=c1+.24;n=a.n;B=Thing('ball',n);B.held(0,rel-.012,a);B.fly(rel-.012,c1,(0,.037,z-2.2),rps=14,spin=(-1,0,0));B.fly(c1,c2,(0,.15,z-.30),rps=10);B.fly(c2,c2+.05,(0,.09,z-.06),rps=2);B.rest(c2+.05);k=Thing('bucket',2).at((0,.15,z-.36),q=R.from_euler('x',90,degrees=True).as_quat());N=[at('ball',x,.037,zz) for x,zz in((.42,-.34),(.55,-.22),(.37,-.16),(.60,-.40))]
-    return dict(men=[MAN(a,skin=2)],things=[B,k,*N],set='field',floor='grass',shots=[S(.2,rel+.5,5.4,-76,'Bucket on its side, 30 to 40 feet away. Pick a small spot in front of it.',SLOW,el=8,who=[0],trail=arc_(a,rel-.26,rel+.22)),S(c1-.25,c2+.55,5.2,-32,'One hop, right in.',SLOW,el=13,fit=[(-.35,0,z-1.3),(.35,.7,z-1.3),(.35,0,z+.45)],hold=.4),S(.2,3.1,None,-166,'10 throws. Keep your high score on the bucket.',FULL,el=9,fit=[(-.5,0,0),(.5,1.9,0),(.5,.0,z)]),S(.2,3.1,None,-60,'10 throws. Keep your high score on the bucket.',FULL,el=9,who=[0])])
+    rel=1.15;a=thrower(rel,3.2);z=10.5;c1=rel+.60;c2=c1+.24;n=a.n;B=Thing('ball',n);B.held(0,rel-.012,a);B.fly(rel-.012,c1,(0,.037,z-2.2),rps=14,spin=(-1,0,0));B.fly(c1,c2,(0,.15,z-.30),rps=10);B.fly(c2,c2+.05,(0,.09,z-.06),rps=2);B.rest(c2+.05);k=Thing('bucket',2).at((0,.15,z),q=R.from_euler('x',-90,degrees=True).as_quat());N=[at('ball',x,.037,zz) for x,zz in((.42,-.34),(.55,-.22),(.37,-.16),(.60,-.40))]
+    return dict(men=[MAN(a,skin=2)],things=[B,k,*N],set='field',floor='grass',shots=[S(.2,rel+.5,5.4,-76,'Bucket on its side, 30 to 40 feet away. Pick a small spot in front of it.',SLOW,el=8,who=[0],trail=arc_(a,rel-.26,rel+.22)),S(c1-.25,c2+.55,5.2,-128,'One hop, right in.',SLOW,el=13,fit=[(-.35,0,z-1.3),(.35,.7,z-1.3),(.35,0,z+.95)],hold=.4),S(.2,3.1,None,-166,'10 throws. Keep your high score on the bucket.',FULL,el=9,fit=[(-.5,0,0),(.5,1.9,0),(.5,.0,z)]),S(.2,3.1,None,-60,'10 throws. Keep your high score on the bucket.',FULL,el=9,who=[0])])
 @clip('p6','Hit 3 Spots: 9-Pitch Strike Test')
 def p6():
     from d_pitch import pa,mitt_man,GEAR,PT0
@@ -57,7 +57,7 @@ def p6():
     A,H,st=stack(parts);T=st[1];f=[(-.45,0,-.2),(.5,1.75,.4),(-.45,.2,z),(.5,1.2,z)];g=[(-.55,.15,z-.4),(.55,1.15,z-.4)];q=[]
     for i,(w,tg) in enumerate((('Three pitches to your glove side. Eyes on the mitt.','Glove side'),('Three down the middle. Same delivery.','Middle'),('Three to your arm side. Same delivery again.','Arm side'))):
         s=st[i];q+=[S(s+.25,s+r+.42,2.6,176-6*i,w,tg,el=9,fit=f),S(s+r+.05,s+r+.95,2.2,180,w,tg,el=6,fit=g,hold=.5)]
-    q.append(S(st[2]+.2,st[2]+r+.8,None,-86,'Count your strikes out of 9. Seven is an ace.',FULL,who=[0]))
+    q.append(S(st[2]+.2,st[2]+r+.8,None,-86,'Count your strikes out of 9. Seven is an ace.',FULL,who=[0],hold=.8))
     return dict(men=[MAN(A[0],skin=1),dict(a=A[1],hand='mitt',hat='none',gear=GEAR,**PT0)],things=[H[0],at('rubber',0,-.014,-.02),at('plate',0,0,z-.85)],set='field',floor=None,dirt=[[0,.35,1.6,-99],[0,z,1.7,-99]],shots=q)
 # ---------- hitting ----------
 def choke(a,d=.075):
@@ -73,7 +73,7 @@ def h10():
     s=[S(.02,cs[0]-.25,4.4,-90,'Two strikes: choke up on the bat and widen your feet.','Set up',el=6,who=[0],hold0=.4)]
     for i,(w,tg,sec) in enumerate((('Low one near the zone? Fight it off. Foul ball, you’re alive.','Foul: alive',3.8),('High one? Get a piece of it. Still alive.','Foul: alive',3.6),('Here’s your pitch. Put it in play.','In play',3.6))):
         t=st[i]+cs[i];s.append(S(t-.42,t+.42,sec,(-62,-118,-70)[i],w,tg,el=8,fit=F,trail=dict(p=b,t=(t-.2,t+.1),w=.05)))
-    t=st[2]+cs[2];s.append(S(t-1.0,t+.9,None,-160,'Miss and you’re out. How many pitches can you last?',FULL,el=11,balls=True))
+    t=st[2]+cs[2];s.append(S(t-1.0,t+.9,None,-160,'Miss and you’re out. How many pitches can you last?',FULL,el=11,balls=True,hold=.9))
     return dict(men=[HM(A[0],skin=1),dict(a=A[1],no=12,skin=0)],things=[*H,at('lscreen',-.45,0,4.35,0),at('plate',-.62,0,.35)],set='field',floor='dirt',fps=60,shots=s)
 @clip('h11','Call the Number: See the Ball Early')
 def h11():

@@ -25,7 +25,7 @@ def h3():
     a=sw(.2,height=TEE['tee_mid'],out=-.05,depth=.20);b=sw(.2,height=TEE['tee_low']+.0,out=.14,depth=-.26);c=two(a,b);k=c.con;k2=c.con2;B1=Thing('ball',c.n).at(a.tip,t1=k);drive(B1,k,a.tip,(3.8,1.4,12));B2=Thing('ball',c.n).at(b.tip,t1=k2);drive(B2,k2,b.tip,(-4.5,1.3,11));q=barrel(c)
     return dict(men=[HM(c,skin=1)],things=[held_bat(c),at('tee_mid',a.tip[0],0,a.tip[2]),at('tee_low',b.tip[0],0,b.tip[2]),B1,B2],set='cage',fps=60,shots=[
       S(k-.95,k,4.6,-90,'“In!” Hit the inside ball out in front and pull it.',SLOW,hold=1.0,trail=dict(p=q,t=(k-.22,k),w=.05)),S(k-.1,k+.55,None,-140,'“In!” Hit the inside ball out in front and pull it.',FULL,el=14,speed=.5) if 0 else Shot(k-.6,k+.6,.6,az=-150,el=16,say='Pull side.',tag=SLOW),
-      S(k2-.95,k2,4.6,-90,'“Out!” Let the outside ball travel deeper, by your back leg.',SLOW,hold=1.0,trail=dict(p=q,t=(k2-.22,k2),w=.05)),Shot(k2-.6,k2+.6,.6,az=-150,el=16,say='Drive it the other way.',tag=SLOW),Shot(k2-.8,k2+.9,1,az=-40,el=10,say='A helper calls it as you start your swing.',tag=FULL)])
+      S(k2-.95,k2,4.6,-90,'“Out!” Let the outside ball travel deeper, by your back leg.',SLOW,hold=1.0,trail=dict(p=q,t=(k2-.22,k2),w=.05)),Shot(k2-.6,k2+.6,.6,az=-150,el=16,say='Drive it the other way.',tag=SLOW),Shot(k2-.8,k2+.9,1,az=-40,el=10,say='A helper calls it as you start your swing.',tag=FULL,hold=.8)])
 def onehand(id,name,h,say,drill=None,bat='shortbat',tee=True,skin=0,**kw):
     @clip(id,name,drill)
     def f():
@@ -48,7 +48,7 @@ def reflect_bat(a,xm,kind='bat'):
 @clip('h1','Mirror Swings (No Ball)')
 def h1():
     a=sw(.3);x=-1.75;c=a.con;m=HM(a,skin=1);b=barrel(a);F=[(-2.6,.0,-.9),(.7,1.9,1.0),(.5,0,.9),(-2.4,1.9,-.6)]
-    return dict(men=[m,reflect(m,x)],things=[held_bat(a),reflect_bat(a,x),at('mirror',x,0,.2,90)],set='cage',fps=60,shots=[S(c-.9,c,5.5,118,'Stand where you can see yourself. Swing in slow motion.',SLOW,el=7,hold=1.4),S(c,c+.8,4,118,'Head still, and finish balanced every time.',SLOW,el=7),S(c-.9,c+1.0,None,72,'Then 10 at game speed.',FULL,el=8),S(c-.9,c,4,128,'Freeze at contact. Is your back knee pointing at the pitcher?','Check it',hold=1.6,el=6)])
+    return dict(men=[m,reflect(m,x)],things=[held_bat(a),reflect_bat(a,x),at('mirror',x,0,.2,90)],set='cage',fps=60,shots=[S(c-.9,c,5.5,118,'Stand where you can see yourself. Swing in slow motion.',SLOW,el=7,hold=1.4),S(c,c+.8,4,118,'Head still, and finish balanced every time.',SLOW,el=7),S(c-.9,c+1.0,None,72,'Then 10 at game speed.',FULL,el=8,hold=.7),S(c-.9,c,4,128,'Freeze at contact. Is your back knee pointing at the pitcher?','Check it',hold=1.6,el=6)])
 BST=dict(hip=(0,.70,0),yaw=-90,pitch=6,bend=12,twist=-8,fL=(.02,0,.30),fR=(0,0,-.28),tL=-72,tR=-92,eL=(.5,-.7,.2),eR=(-.3,-.35,-1),sL='grip',sR='grip',look=('w',-.1,1.1,9),bp=(-.13,1.09,.27),bd=(-.38,.90,-.22))
 def BS(**k):return BOX(**{**BST,**k})
 @clip('h5','Stride and Freeze (Load Check)')
@@ -74,7 +74,7 @@ tossed_swing('h7','Front Toss Behind a Screen',('Helper tosses firm underhand fr
 @clip('h8','Stride, Pause, Swing (Stops Lunging)')
 def h8():
     a=swing(height=TEE['tee_mid']);t=a.tip;p=.965
-    ts=np.concatenate([np.linspace(.2,p,int((p-.2)*FPS)),np.full(int(1.1*FPS),p),np.linspace(p,a.T,int((a.T-p)*FPS))]);b=warp(a,ts);b.tip=t;b.con=SCON-.2+1.1;c=b.con;q=barrel(b);L=p-.2
+    ts=np.concatenate([np.linspace(.2,p,int((p-.2)*FPS)),np.full(int(1.1*FPS),p),np.linspace(p,a.T,int((a.T-p)*FPS))]);b=warp(a,ts);b.tip=t;b.con=SCON-.2+1.1-1/FPS;c=b.con;q=barrel(b);L=p-.2
     return dict(men=[HM(b)],things=[held_bat(b)]+tee_ball(b),set='cage',fps=60,shots=[S(.1,L,3.4,-90,'Stride and land.',SLOW),S(L,L+1.1,2.6,-90,'Pause for a full second. Head stays between your feet.','Pause'),S(L+1.1,c,3.4,-90,'Then swing from there. No lunging.',SLOW,hold=.8,trail=dict(p=q,t=(c-.2,c),w=.05)),S(0,c+.8,None,-40,'Stride, pause, swing.',FULL),S(0,c+.8,None,-150,'Stride, pause, swing.',FULL)])
 # ---------- bunts ----------
 BUNT=BOX(hip=(0,.60,.02),yaw=-32,pitch=12,bend=16,twist=26,fL=(.10,0,.22),fR=(-.02,0,-.22),tL=-30,tR=-52,pR=12,eL=(.8,-.7,-.1),eR=(-.8,-.7,-.2),sL='grip',sR='pinch',look='ball',bp=('w',.06,.86,.46),bd=('w',-1,.30,.06),aL=.0,aR=.36)
@@ -107,7 +107,7 @@ def h13():
 def v32():
     b=BS(bp=('c',-.12,.14,.20),bd=('c',-.35,.90,-.25),fL=(.02,0,.44),fR=(0,0,-.32),hip=(0,.67,.0),twist=-6);H=dict(yaw=-38,twist=-42,hip=(0,.665,.06),pR=22,tR=-58,tL=-46)
     s=swing();c0=SCON;q=keys(K(0,b),K(.8,b),K(2.0,b,**H),K(3.0,b,**H),bat='LR',off=FIST);u=cut(s,.99,s.T);u.root=u.root+(q.root[-1]-u.root[0])*[1,0,1];d=(q.root[-1]-s.root[int(.99*FPS)])*[1,0,1];u.bat=(u.bat[0]+d,u.bat[1]);a=join(q,u,mix=.12);c=a.T-(s.T-SCON);br=barrel(a)
-    return dict(men=[HM(a,skin=1)],things=[held_bat(a)],set='cage',fps=60,shots=[S(.2,.8,2.4,-90,'Get to your launch position, stride foot down.',SETUP),S(.8,2.6,5.5,-90,'Start turning your hips. Your chest stays where it is.',SLOW,hold=.8),S(2.8,c+.5,4.6,-90,'Then let the rest go: knee, hip, chest.',SLOW,trail=dict(p=br,t=(c-.2,c+.25),w=.05)),S(.8,c+.9,None,-35,'10 reps.',FULL)])
+    return dict(men=[HM(a,skin=1)],things=[held_bat(a)],set='cage',fps=60,shots=[S(.2,.8,3.2,-90,'Get to your launch position, stride foot down.',SETUP),S(.8,2.6,5.5,-90,'Start turning your hips. Your chest stays where it is.',SLOW,hold=.8),S(2.8,c+.5,4.6,-90,'Then let the rest go: knee, hip, chest.',SLOW,trail=dict(p=br,t=(c-.2,c+.25),w=.05)),S(.8,c+.9,None,-35,'10 reps.',FULL)])
 @clip('h14','Hit a Sock Ball With Your Hand')
 def h14():
     c=1.55;r=.85;b=P(STAND,yaw=-70,fL=(.25,0,.04),fR=(-.25,0,.0),tL=20,tR=-8,hip=(0,.72,0),sL='pinch',sR='open',look='ball',hL=(.05,.86,.32),oL=((0,0,1),(0,1,0)))
