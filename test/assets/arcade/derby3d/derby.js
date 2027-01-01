@@ -17,7 +17,27 @@
 
   /* ---------- the Blood module: load once, keep ---------- */
   var kit = null, loading = null;
-  function get(f) { var m = document.querySelector('meta[name="bp-build"]'); return fetch(HERE + f + '?b=' + (m ? m.content : '')).then(function (r) { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); }); }
+  /* the big files hardly ever change, so each has its own tag (the start of its sha1) and a phone keeps it when the site updates.
+     When one of these files changes, change its tag here. Everything else goes by the build. */
+  var KEEP = { 'derby3d/players.bin': '30cc63d0', 'derby3d/skin1.webp': '0ac6bb08', 'derby3d/skin2.webp': 'eb697621', 'derby3d/cloth.webp': '166a3cc1', 'derby3d/bits.webp': '9bfae5f8', 'derby3d/grass.webp': '7b309cc4', 'derby3d/fans.webp': '989be534', 'steal3d/moves.bin': 'fc6bd7c3', 'diamond3d/moves.bin': '2bef20a6' };
+  function tag(dir, f) { var m = document.querySelector('meta[name="bp-build"]'), k = KEEP[(dir + '/' + f).replace(/^[^/]+\/\.\.\//, '')]; return k ? '?v=' + k : '?b=' + (m ? m.content : ''); }
+  /* the host only lets a browser keep a file for ten minutes, so the big ones go in the phone's own storage. Without it, or if it's slow or full, they just come from the site */
+  var asked = {};
+  function keep(url) {
+    url = new URL(url, location.href).href; if (asked[url]) return asked[url];
+    function shelf() { return new Promise(function (ok) { if (!window.caches) return ok(null); setTimeout(function () { ok(null); }, 1500); window.caches.open('bp-3d-files').then(function (c) { return c.match(url).then(function (m) { ok({ c: c, m: m }); }); }).catch(function () { ok(null); }); }); }
+    var p = asked[url] = shelf().then(function (s) {
+      if (s && s.m) return s.m;
+      return fetch(url).then(function (r) {
+        if (!r.ok) throw new Error(url + ' ' + r.status);
+        if (s) s.c.put(url, r.clone()).then(function () { return s.c.keys(); }).then(function (K) { K.forEach(function (k) { if (k.url !== url && k.url.split('?')[0] === url.split('?')[0]) s.c.delete(k); }); }).catch(function () {});
+        return r;
+      });
+    }).then(function (r) { return r.blob(); });
+    p.catch(function () { delete asked[url]; }); return p;
+  }
+  function grab(url) { return /\?v=/.test(url) ? keep(url).then(function (b) { return new Response(b).arrayBuffer(); }) : fetch(url).then(function (r) { if (!r.ok) throw new Error(url + ' ' + r.status); return r.arrayBuffer(); }); }
+  function get(f) { return grab(HERE + f + tag('derby3d', f)); }
   function load() {
     if (loading) return loading;
     loading = Promise.all([get('derby.wasm').then(function (b) { return WebAssembly.instantiate(b, {}); }), get('players.bin')]).then(function (r) {
@@ -45,11 +65,14 @@
   }
   function picture(src) { return new Promise(function (ok) { var i = new Image(); setTimeout(function () { ok(null); }, 20000); i.onload = function () { ok(i); }; i.onerror = function () { ok(null); }; i.src = src; }); }
   /* While the player is still choosing a level: fetch the game and its pictures, so there's less to wait for after the tap. Anything that fails here is simply asked for again later. */
-  var ART = ['skin1', 'skin2', 'cloth', 'bits', 'grass', 'fans'], early = [];
-  function artUrl(n) { var m = document.querySelector('meta[name="bp-build"]'); return HERE + n + '.webp?b=' + (m ? m.content : ''); }
+  var ART = ['skin1', 'skin2', 'cloth', 'bits', 'grass', 'fans'];
+  function artUrl(n) { return HERE + n + '.webp' + tag('derby3d', n + '.webp'); }
+  function art3(n) { // one of those pictures, or nothing if it takes too long
+    return Promise.race([new Promise(function (ok) { setTimeout(function () { ok(null); }, 20000); }), keep(artUrl(n)).then(function (b) { var u = URL.createObjectURL(b); return picture(u).then(function (i) { URL.revokeObjectURL(u); return i; }); }).catch(function () { return picture(artUrl(n)); })]);
+  }
   function warm(load) {
     load().catch(function () {}); var n = navigator.connection; if (n && n.saveData) return;
-    function go() { early = ART.map(function (a) { var i = new Image(); i.src = artUrl(a); return i; }); }
+    function go() { ART.forEach(function (a) { keep(artUrl(a)).catch(function () {}); }); }
     if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
   }
 
@@ -635,8 +658,8 @@
     function go() {
       var fonts = document.fonts ? Promise.race([Promise.all(['800 40px "Barlow Condensed"', 'italic 800 40px "Barlow Condensed"', '700 40px "Barlow Condensed"', '40px Lobster'].map(function (f) { return document.fonts.load(f); })).catch(function () {}), new Promise(function (r) { setTimeout(r, 2500); })]) : 0;
       var src = !Z.logo || Z.logo === 'TEAMLOGO' ? api.IMG + 'team-logo.png' : Z.logo;
-      var loaded = loader(menu, look, src), mb = document.querySelector('meta[name="bp-build"]'), art = ['skin1', 'skin2', 'cloth', 'bits', 'grass', 'fans'];
-      Promise.all([load(), picture(src), fonts].concat(art.map(function (n) { return picture(HERE + n + '.webp?b=' + (mb ? mb.content : '')); }))).then(function (r) {
+      var loaded = loader(menu, look, src), art = ['skin1', 'skin2', 'cloth', 'bits', 'grass', 'fans'];
+      Promise.all([load(), picture(src), fonts].concat(art.map(function (n) { return art3(n); }))).then(function (r) {
         if (gone || !api.alive(tok)) return leave(); logo = r[1]; var pic = {}; art.forEach(function (n, i) { if (!r[3 + i]) throw new Error(n); pic[n] = r[3 + i]; }); var lc = canvas(256, 256); if (logo) { var k = 246 / Math.max(logo.width, logo.height); lc.getContext('2d').drawImage(logo, 128 - logo.width * k / 2, 128 - logo.height * k / 2, logo.width * k, logo.height * k); }
         capLogo = lc; if (draw) return; draw = stage.draw({ assets: kit.mesh, field: window.S3Field, keep: !!window.__keep, pics: { logo: lc, them: lc, foeP: canvas(4, 4), foe0: canvas(4, 4), foe1: canvas(4, 4), foe2: canvas(4, 4), foe3: canvas(4, 4), foe4: canvas(4, 4), mate: canvas(4, 4), jersey: jersey(look, me.no, last, lc), coach: jersey(look, 42, 'Coach', lc), fans: crowd(look, pic.fans), skin1: pic.skin1, skin2: pic.skin2, cloth: pic.cloth, bits: pic.bits, grass: pic.grass, wall: wall(look, logo), led: ribbon(look), sign: sign(look, logo), screen: board(look, logo, { big: 'HOME RUN DERBY', sub: look.name.toUpperCase() }) } });
         size(); loaded(function () { if (gone || !draw) return; setup(); callNine(); var T = BPToday.day('derby3'), n0 = me.eyN; if (T) { if (T.drill === 'work') workOn(T.w); else if (T.drill === 'game') { var a0 = me.abN; me.abN = T.n; playReal(null, 1); me.abN = a0; } else if (T.drill === 'real') playReal(null, 1); else if (T.drill === 'knowit') { var q0 = me.knN; me.knN = T.n; knowIt(); me.knN = q0; } else { if (T.drill === 'fix') { var wk = BPToday.weak(), take = !wk || wk[0] !== 'derby3' || /go by/.test(wk[1]); BPToday.aim(take ? 'ball' : 'strike', take ? 'Letting balls go by' : 'Swinging at strikes'); } me.eyN = T.drill === 'fix' ? 20 : T.n; playEye(); me.eyN = n0; } } else fromLink(); prev = performance.now(); raf = requestAnimationFrame(tick);
@@ -705,7 +728,7 @@
     }
     return me;
   }
-  window.BP3D = { Self: Self, Pace: Pace, Stage: Stage, wontLoad: wontLoad, own: own, loader: loader, ink: ink, paint: paint, load: load, warm: warm, get: function (f) { return get(f); }, here: HERE, picture: picture, canvas: canvas, jersey: jersey, crowd: crowd, wall: wall, ribbon: ribbon, sign: sign, board: board, Audio: Audio, fit: fit, face: FACE, rgb: rgb, shade: shade, esc: esc, skin: SKIN, tint: TINT };
+  window.BP3D = { Self: Self, Pace: Pace, Stage: Stage, wontLoad: wontLoad, own: own, loader: loader, ink: ink, paint: paint, load: load, warm: warm, tag: tag, grab: grab, art: art3, get: function (f) { return get(f); }, here: HERE, picture: picture, canvas: canvas, jersey: jersey, crowd: crowd, wall: wall, ribbon: ribbon, sign: sign, board: board, Audio: Audio, fit: fit, face: FACE, rgb: rgb, shade: shade, esc: esc, skin: SKIN, tint: TINT };
   window.FX_EXTRA = window.FX_EXTRA || {};
   window.FX_EXTRA.derby3 = { def: def, run: visit };
   if (/[?&]g=derby2\b/.test(location.search)) location.replace(location.search.replace('g=derby2', 'g=derby3'));
