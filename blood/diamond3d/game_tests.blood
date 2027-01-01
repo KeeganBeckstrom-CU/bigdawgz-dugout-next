@@ -1357,3 +1357,38 @@ test "in quick reads neither go nor hold is a safe bet from any base" {
         }
     }
 }
+
+fn forced_out_after(level: u32, late: u32) -> bool {
+    let g = blank()
+    let ok = true
+    for seed in 1..13 {
+        start(mut g, BASES, level, 1, 2, 0, seed.to_u32() * 137 + 1011)
+        if g.lesson == B_FORCE {
+            g.auto = late
+            ready(mut g)
+            let i: u32 = 0
+            while i < 1600 && g.phase < CALL {
+                i += 1
+                step(mut g, 1.0 / 60.0)
+            }
+            if g.ok == 0 { ok = false }
+        }
+    }
+    ok
+}
+
+test "a slow first step is forgiven on Easy and not on Expert" {
+    assert(forced_out_after(0, 900))
+    assert(!forced_out_after(3, 900))
+    assert(forced_out_after(3, 400))
+}
+
+test "a quick read never says go on a ball hit in front of you" {
+    for level in 0..4 {
+        for seed in 1..161 {
+            let g = blank()
+            start(mut g, BASES, level.to_u32(), 2, 2, 1, seed.to_u32() * 137 + 11)
+            if g.lesson == B_FRONT { assert(!wants_go(g)) }
+        }
+    }
+}

@@ -566,12 +566,18 @@ fn foresee(mut g: Game, me: u32) -> bool {
 }
 
 /// Whether a runner a step slower would end up at the same base. If not, it is a coin flip, and no way to teach.
+/// How much slower than quick a runner can be and still have the same right answer.
+fn slack(level: u32) -> f32 { if level == 0 { 0.55 } else if level == 1 { 0.40 } else if level == 2 { 0.28 } else { 0.18 } }
+
+/// On a force he's out either way, so what counts is that he broke right away.
+pub fn prompt(level: u32) -> f32 { if level == 0 { 1.45 } else if level == 1 { 1.15 } else if level == 2 { 0.95 } else { 0.80 } }
+
 fn clear_cut(mut g: Game, b: u32) -> bool {
     let i = b.to_u64()
     let was = g.p.run[i].react
     let base = g.par_base
     let caught = g.par_caught
-    g.p.run[i].react = was + 0.28
+    g.p.run[i].react = was + slack(g.level)
     let _slow = foresee(mut g, b)
     let same = g.par_base == base
     g.p.run[i].react = was
@@ -1634,7 +1640,7 @@ fn bases_scene(mut g: Game, mut r: u32) {
     let drops = lesson == B_INFLY && roll(mut r) < 0.45
     if lesson == B_INFLY { g.p.infly = 1 }
     let try_: u32 = 0
-    while try_ < 24 {
+    while try_ < 36 {
         try_ += 1
         let luck = roll(mut r)
         let c = roll(mut r)
@@ -1675,8 +1681,8 @@ fn bases_scene(mut g: Game, mut r: u32) {
             else if lesson == B_INFLY { g.par_caught == (if drops { 0 } else { 1 }) && g.par_base == b }
             else if lesson == B_TAG { g.par_caught == 1 && g.par_base > b }
             else if lesson == B_SHALLOW { g.par_caught == 1 && g.par_base == b && (b != 2 || g.par_runs == 0) }
-            else if lesson == B_FRONT { g.par_caught == 0 && (g.par_base == b || g.par_base > b && g.par_t > 1.9) }
-            else if lesson == B_INFIELD_IN { g.par_caught == 0 && (g.par_base == b || g.par_base > b && g.par_t > 1.9) }
+            else if lesson == B_FRONT { g.par_caught == 0 && (g.par_base == b || g.par_base > b && g.par_t > ON_THROW) }
+            else if lesson == B_INFIELD_IN { g.par_caught == 0 && (g.par_base == b || g.par_base > b && g.par_t > ON_THROW) }
             else if lesson == B_BEHIND { g.par_caught == 0 && g.par_base > b }
             else if lesson == B_BOOT { g.par_base > b }
             else { g.par_caught == 0 }
@@ -2371,12 +2377,16 @@ fn answer(mut g: Game, what: u32) {
 }
 
 /// Whether the read off the bat is go.
+/// Nobody has thrown it before this on a ball in front of the runner.
+const ON_THROW: f32 = 1.5
+
 pub fn wants_go(g: Game) -> bool {
     // from home the question is second base
     if g.spot == 0 { return g.par_base >= 2 }
     if g.p.outs == 2 { return true }
     if g.par_caught != 0 { return false }
-    g.par_go != 0 && g.par_t < 1.9
+    // on a ball in front of him he waits for the throw, so going then is still a stay at first
+    g.par_go != 0 && g.par_t < (if g.lesson == B_FRONT || g.lesson == B_INFIELD_IN { ON_THROW } else { 1.9 })
 }
 
 // ---------- the coaches ----------
@@ -2623,7 +2633,7 @@ fn judge_bases(mut g: Game) {
         if r.how == BY_DOUBLED { return verdict(mut g, R_DOUBLED, false) }
         if r.how == BY_FLY { return verdict(mut g, R_RIGHT, true) }
         // running hard into a play you have to make is good baserunning
-        if g.par_base == 0 && (r.how == BY_FORCE || g.par_go != 0) || g.spot == 0 && r.how == BY_FORCE { return verdict(mut g, R_FORCED, g.first_act == 1 && g.go_t < 0.95 || g.spot == 0) }
+        if g.par_base == 0 && (r.how == BY_FORCE || g.par_go != 0) || g.spot == 0 && r.how == BY_FORCE { return verdict(mut g, R_FORCED, g.first_act == 1 && g.go_t < prompt(g.level) || g.spot == 0) }
         return verdict(mut g, R_RAN_INTO, false)
     }
     let settled = r.on == 3 && p.t > r.touch + 0.6 || p.over != 0 && p.over_t > 0.5 || r.act == H_ON && r.over <= 0.0 && p.t > r.touch + 1.4 && p.state == B_HELD && p.holder.to_u64() < LEFT && p.rel_t <= 0.0

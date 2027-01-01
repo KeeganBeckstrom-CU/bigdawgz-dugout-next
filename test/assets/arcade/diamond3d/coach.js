@@ -7,6 +7,7 @@
   var OUT = 1, DP = 2, HELD = 3, WRONG = 4, LATE = 5, BOBBLE = 6, THROUGH = 7, NOTHROW = 8, COVERED = 9, NOCOVER = 10, CAUGHT = 11, DROPPED = 12, ONE = 13, CUT = 14, LETGO = 15, OFFLINE = 16, NOCUT = 17, SHOULDGO = 18, KEPT = 19, GOTHIM = 31, ESCAPED = 32, GOTBACK = 33, BACKED = 41, NOBACK = 42;
   // Run the Bases' situations and results
   var RUNOUT = 21, SINGLE = 22, GAP = 23, BOOT = 24, FORCE = 30, BLINER = 31, FLY = 32, TWOOUT = 35, BBUNT = 36, FRONT = 40, BEHIND = 41, TAG = 43, SHALLOW = 44, INFIN = 50, BPOP = 51, BCORNERS = 52, BPICKLE = 53, INFLY = 54, STRIKE3 = 25, THROWN = 33, MOVING = 34, WIDE = 37, TRAIL = 38;
+  var PROMPT = [1.45, 1.15, .95, .8]; // how soon is a quick start, by level; same as prompt() in the engine
   var RIGHT = 21, FORCED = 22, RANINTO = 23, SHORT = 24, DOUBLED = 25, STAYED = 26, TAGGED = 27, BOLD = 28, SLOW = 29, BADREAD = 30, LOOSE = 35, CAUGHTUP = 36, STOOD = 37, NOUSE = 38, KNEW = 39;
   var ROLL = 1, SHORTHOP = 2, LONGHOP = 3, BETWEEN = 4, AIR = 5;
 
@@ -452,7 +453,7 @@
         return v(h('ok') ? 'Out, but right to run' : 'Out at first', '', g > .8 ? 'Running was right, but you took ' + sec(g) + ' to start. Know before the pitch whether you can.' : 'You made the catcher pick it up and make a good throw. A lot of the time he won’t.', g > .8 && 'k3');
       }
       if (h('quick')) return v('', '', '', { 31: 'liner', 32: 'fly', 43: 'fly', 44: 'fly', 51: 'fly', 54: 'fly', 36: 'bunt', 40: 'front', 50: 'front' }[L] || (w === SLOW ? 'slow' : 'go'));
-      function late() { return g > .95 && b && L !== MOVING && L !== BCORNERS ? ' You took ' + sec(g) + ' to start. Trust your first read.' : ''; }
+      function late() { return g > PROMPT[lv] && b && L !== MOVING && L !== BCORNERS ? ' You took ' + sec(g) + ' to start. Trust your first read.' : ''; }
       if (L === TRAIL && w === SHORT) return v('You could have had third', 'The runner on third went home, and you stayed on second.', 'See the ball is on the ground, then look at him. When he goes, go right behind him.', 'ahead');
       if (L === TRAIL && w === RANINTO && h('parBase') <= b) return got > b ? v('Two runners on third', 'He never left, so the base was still his. They tagged you.', 'Look at the runner ahead of you before you go. When he stays, you stay.', 'ahead') : v('Out ' + (first === 2 || h('act') === 2 ? 'going back' : 'at third'), 'The runner on third stayed, so you had nowhere to go.', 'Look at him before you go. When he stays, you stay.', 'ahead');
       if (L === WIDE && w === SHORT) return v('You could have had second', 'The throw got past first base and rolled away.', 'After you touch the bag, look over your right shoulder right away. If the ball is rolling, go.', 'through');
@@ -502,7 +503,7 @@
         if (h('job') !== 5 && h('thereT') > 0) L.push(['On the bag in', sec(h('thereT')), true]);
         return L;
       }
-      if (h('goT') > 0 && h('spot') && h('lesson') !== BCORNERS) L.push([h('first') === 1 ? 'Broke in' : 'Decided in', sec(h('goT')), h('goT') < .95]);
+      if (h('goT') > 0 && h('spot') && h('lesson') !== BCORNERS) L.push([h('first') === 1 ? 'Broke in' : 'Decided in', sec(h('goT')), h('goT') < PROMPT[lv]]);
       if (h('slidFrom') > 0 && lv) L.push(['Slide', Math.round(h('slidFrom')) + ' ft out', h('slidFrom') > 6 && h('slidFrom') < 11.6]);
       var m = h('margin'); if (m && !(m > 0 && [FORCED, RANINTO, DOUBLED].indexOf(w) >= 0) && !(h('lesson') === WIDE && w !== FORCED && w !== RANINTO) && [RIGHT, FORCED, RANINTO, TAGGED, BOLD, DOUBLED].indexOf(w) >= 0) L.push([m > 0 ? 'Beat the throw by' : 'Out by', Math.abs(m) > 1 ? 'Over 1 s' : sec(Math.abs(m)), m > 0 ? true : h('ok') ? null : false]);
       return L;
