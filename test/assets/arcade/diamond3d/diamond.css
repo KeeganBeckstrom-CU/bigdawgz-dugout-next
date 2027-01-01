@@ -77,3 +77,9 @@
 
 /* which side of the plate to slide to: left thumb, right thumb */
 .g3 .g3run .sl1,.g3 .g3run .sl2{position:absolute;bottom:0}.g3 .g3run .sl1{left:0}.g3 .g3run .sl2{right:0}.g3 .g3run .sl1.now,.g3 .g3run .sl2.now{box-shadow:0 0 0 7px #5dff9b}
+
+/* covering a bag: the throw is on its way, so get the glove up */
+.g3 .s3b.g3catch{width:172px;height:76px;border-radius:12px;background:var(--ac);color:var(--on)!important;font-size:27px!important}.g3 .s3b.g3catch.now{box-shadow:0 0 0 6px #5dff9b}
+/* on the bases: a look at the ball or at the coach, as long as the thumb is down */
+.g3eyes{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 150px);display:none;justify-content:space-between;max-width:560px;margin:0 auto;pointer-events:none}.g3eyes.on{display:flex}
+.g3 .g3eyes .s3b{position:static;opacity:1;pointer-events:auto;width:132px;height:52px;min-height:0;border-radius:8px;background:rgba(18,16,23,.86);color:#fff!important;font-size:17px!important;line-height:1.1;padding:0 8px;touch-action:none}.g3 .g3eyes .s3b:active{background:#fff;color:#1c1030!important}

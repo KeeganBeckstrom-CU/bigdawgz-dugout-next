@@ -68,7 +68,9 @@
     function hush() { if (!document.hidden) return; snd.hush(); if (playing && draw && !el.dataset.fixed) stage.pause(); }
     document.addEventListener('visibilitychange', hush);
     function leave() { if (gone) return; gone = true; document.removeEventListener('visibilitychange', hush); window.removeEventListener('keydown', keys); window.removeEventListener('resize', size); cancelAnimationFrame(raf); if (lob) lob.close(); snd.stop(); if (draw) draw.end(); el.remove(); document.body.classList.remove('d3on'); window.__s3 = null; }
-    function quit() { leave(); api.levels(); }
+    function quit() { leave(); location.href = './'; }
+    var lvMine = lv; // a team game can be on another level; his own comes back after it
+    function level(n) { lvMine = n; BPToday.level('steal3', n); api.S.ctx(); setup(); }
     function sorry(e) { if (window.console) console.error(e); menu.className = 'd3m'; menu.innerHTML = B.wontLoad(e); }
     function E() { return kit.e; }
 
@@ -376,9 +378,10 @@
     /* ---------- sessions ---------- */
     function club(id) { field9(id); battery(); }
     function begin(o) { // { base, n, quick, seed, title, each, done }
+      B.idle('steal3');
       mode = o; habits = {}; menu.className = 'd3m off'; buildHud(o.title); E().s_book(kit.game, me.signs[0], me.signs[1], me.signs[2]); battery(); E().s_hand(kit.game, o.hand || 0); E().s_light(kit.game, o.light ? 1 : 0); E().s_drill(kit.game, o.lob ? 2 : o.dirt ? 1 : 0); E().s_scout(kit.game, o.scout ? 1 : 0); var f = o.solo && !o.dirt && !o.lob && !o.scout && (only && only[4] != null ? only : weakest(o.base, o.hand)); E().s_focus(kit.game, f ? f[2] : 0, f ? f[3] : 0, f ? f[4] : 0, f ? f[5] : 0, only ? { m2b: 4, pa: 2, pb: 3, pc: 4, m3a: 2 }[only[0]] || 1 : 0); seen = H ? H[K.events] : 0; playing = true; E().s_start(kit.game, lv, o.base, o.n, o.quick ? 1 : 0, o.seed || 1 + Math.floor(Math.random() * 50000));
     }
-    function sheet(html) { playing = false; mode = null; hud.innerHTML = ''; E().s_menu(kit.game); menu.className = 'd3m low'; menu.innerHTML = '<div class="d3box">' + html + '</div>'; }
+    function sheet(html) { B.idle('steal3'); playing = false; mode = null; hud.innerHTML = ''; E().s_menu(kit.game); menu.className = 'd3m low'; menu.innerHTML = '<div class="d3box">' + html + '</div>'; }
     function paid(raw, xp) { var g = api.tally(raw, xp); me.played = 1; store(me); return g; }
     function grade(k) { return k >= .9 ? 'Green light' : k >= .7 ? 'Good baserunning' : k >= .5 ? 'Getting there' : 'Keep reading'; }
     /* the coach leaves it up to you: their times against yours */
@@ -490,9 +493,9 @@
 
     /* ---------- the front page and the team's signs ---------- */
     function seg(k, opts, on) { return '<div class="d3seg s3seg">' + opts.map(function (x) { return '<button type="button" data-d="' + k + ':' + x[0] + '" aria-pressed="' + (x[0] === on) + '">' + x[1] + '</button>'; }).join('') + '</div>'; }
-    function setup() { BPToday.leave();
+    function setup() { BPToday.leave(); B.idle('steal3', true); lv = api.G.lv = lvMine;
       kn = null; hud.classList.remove('know'); playing = false; mode = null; E().s_menu(kit.game); hud.innerHTML = ''; menu.className = 'd3m start';
-      menu.innerHTML = '<button class="d3x d3back" data-d="quit" aria-label="Back to levels">' + BACK + '</button><h1>Steal or Stay</h1><div class="d3box d3home"><p class="s3q">You’re on</p>' + seg('base', [[1, 'First'], [2, 'Second'], [3, 'Third'], [0, 'Mix']], me.base) + '<p class="s3q">Pitcher</p>' + seg('hand', [[1, 'Righty'], [2, 'Lefty'], [0, 'Mix']], me.hand) +
+      menu.innerHTML = '<button class="d3x d3back" data-d="quit" aria-label="Back to the arcade">' + BACK + '</button><h1>Steal or Stay</h1><div class="d3box d3home"><p class="s3q">You’re on</p>' + seg('base', [[1, 'First'], [2, 'Second'], [3, 'Third'], [0, 'Mix']], me.base) + '<p class="s3q">Pitcher</p>' + seg('hand', [[1, 'Righty'], [2, 'Lefty'], [0, 'Mix']], me.hand) + B.levels(def, lv) +
         '<div class="s3row s3n"><span>How many reps</span><div><button type="button" data-d="less" aria-label="Fewer reps">–</button><b aria-live="polite"></b><button type="button" data-d="more" aria-label="More reps">+</button></div></div>' +
         '<button class="d3go" data-d="reps">Full reps<small>' + (me.base === 3 ? 'Lead, read the pitch, break for home' : 'Sign, lead, read, jump, slide') + '</small></button><div class="d3two s3pair"><button data-d="knowit"><b>Know it first</b><small>Before the pitch</small></button><button data-d="reads"><b>Quick reads</b><small></small></button><button data-d="light"><b>Green light</b><small>' + (me.base === 3 ? 'From first and second' : 'Their times, your call') + '</small></button><button data-d="dirt"><b>In the dirt</b><small>Gets away or blocked?</small></button><button data-d="lob"><b>Lob or look</b><small>The delayed steal</small></button><button data-d="scout"><b>Scout the pitcher</b><small>Find his habit, then use it</small></button></div><div class="d3two"><button data-d="quick"><b>Race a rival</b><small>' + beaten() + ' of 18 beaten</small></button><button data-d="lobby"><b>Team Lobby</b><small>Play for prizes</small></button></div><button class="d3me" data-d="signs">Steal sign: ' + TOUCH[me.signs[0]] + ', then ' + TOUCH[me.signs[1]] + ' <u>Change</u></button><div class="g3me"><button class="d3me" data-d="mine">Number ' + self.no + ' <u>Change</u></button><button class="d3me" data-d="drill">Coaches: <u>send a drill</u></button></div>' + (me.reps ? '<button class="d3me s3life" data-d="reads2">' + lifetime() + ' <u>Your reads</u></button>' : '') + '</div>'; amount(0);
     }
@@ -524,7 +527,7 @@
       sheet('<header class="lbh"><button type="button" class="lbx" data-d="home" aria-label="Back">' + BACK + '</button><div><h2>Your signs</h2><p>Match them to your team’s real ones.</p></div></header>' + pickRow(0, 'Indicator', 'The next touch counts') + pickRow(1, 'Steal', 'Right after the indicator') + pickRow(2, 'Wipe-off', 'Cancels it, on Hard and Expert') + '<button class="d3go" data-d="home">Done</button><button class="d3me" data-d="ssend">' + (sentS || 'Coaches: <u>send these signs to your players</u>') + '</button><p class="rva">Anyone with that link can see your signs, so send it only to your team.</p>'); sentS = '';
     }
     el.addEventListener('click', function (ev) {
-      var b = ev.target.closest('[data-d]'); if (!b || !draw && b.dataset.d !== 'quit' && b.dataset.d !== 'retry') return; var d = b.dataset.d.split(':'), v = +d[1]; api.S.ctx(); if (playing && !kn) b.blur(); // or the space bar would press it again
+      var l = ev.target.closest('[data-a^="lv:"]'); if (l && draw) return level(+l.dataset.a.slice(3)); var b = ev.target.closest('[data-d]'); if (!b || !draw && b.dataset.d !== 'quit' && b.dataset.d !== 'retry') return; var d = b.dataset.d.split(':'), v = +d[1]; api.S.ctx(); if (playing && !kn) b.blur(); // or the space bar would press it again
       var does = { quit: quit, retry: go, stop: function () { if (lob) { lob.close(); lob = null; } setup(); }, mute: function () { api.S.setMuted(!api.S.muted); mute(); }, again: function () { E().s_again(kit.game); }, ready: function () { E().s_ready(kit.game); }, nextrep: nextRep, slow: slow, reads2: reads2,
         reps: function () { practice(false); }, reads: function () { practice(true); }, light: yourCall, dirt: pitches, lob: lobs, scout: scout, spot: function () { spot(v); }, useit: useIt, knowit: knowIt, know: function () { answer(v); }, asknext: onAsk, quick: function () { meet(RO.random({ not: foe && foe.id, by: 'spd' })); }, face: function () { meet(RO.get(d[1])); }, match: playMatch, league: league, lobby: lobby, home: setup, signs: signs, base: function () { me.base = v; store(me); setup(); }, hand: function () { me.hand = v; store(me); setup(); }, each: function () { me.m = v; store(me); meet(foe); }, more: function () { amount(5); }, less: function () { amount(-5); },
         mine: dressing, myno: function () { self.number(v); repaint(); }, myskin: function () { self.tone(v); repaint(); },
@@ -554,7 +557,7 @@
   var def = { name: 'Steal or Stay', icon: 'steal', blurb: 'You’re the runner. Get the sign, take your lead, read the pitcher, and go.', unit: 'good reps',
     lv: ['Slow pitcher. A ring marks the foot to watch, and you slide by yourself.', 'He looks you over and steps off. You time the slide.', 'Lefties, slide steps and wipe-off signs.', 'Quick to the plate, quick to first, and no help.'] };
   window.FX_EXTRA = window.FX_EXTRA || {};
-  window.FX_EXTRA.steal3 = { def: def, run: visit };
+  window.FX_EXTRA.steal3 = { def: def, run: visit, menu: true };
   if (/[?&]g=steal2\b/.test(location.search)) location.replace(location.search.replace('g=steal2', 'g=steal3'));
   if (/[?&]g=steal3\b/.test(location.search)) B.warm(load);
 })();
