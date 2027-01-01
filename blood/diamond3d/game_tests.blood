@@ -7,7 +7,7 @@ fn blank() -> Game {
         reach_n: 0.0, want: 0, threw: 0, threw_t: 0.0, best: 0, worths: [0.0; 5], spare: [0.0; 5], threw2: 0, best2: 0, hop: 0, how: 0, off: 0.0, had: 0, bobbled: 0, 
         missed: 0, my_job: 0, there_t: 0.0, moved_t: 0.0, spot_x: 0.0, spot_z: 0.0, spot_on: 0, go_t: 0.0, first_act: 0, early: 0, slid_from: 0.0, coach: 0, sign_t: 0.0, 
         why: 0, ok: 0, answer: 0, called_t: 0.0, auto: 0, streak: 0, best_streak: 0, sum_t: 0.0, sum_n: 0, their_spd: 0.0, their_arm: 0.0, eye: V3 { x: 0.0, y: 0.0, 
-        z: 0.0 }, look: V3 { x: 0.0, y: 0.0, z: 0.0 }, fov: 0.0, cut: 0, hand_x: 0.0, show: 0, focus: 0, press: 0, throws_left: 0, cut_best: 0, par_deep: 0.0, par_spare: 0.0, par_past: 0.0, par_back: V3 { x: 0.0, y: 0.0, z: 0.0 }, par_sum: 0.0, par_at: 0, vals: [0.0; 5], rule: 0, mid: V3 { x: 0.0, y: 0.0, z: 0.0 }, tilt: 0.0, lift: 0.0, flow: 0, frame: 0, f_mask: 0, f_outs: 0, f_spot: 0, f_runs: 0, f_total: 0, f_clean: 0, n_mask: 0, n_outs: 0, n_spot: 0, n_runs: 0, n_end: 0, f_last: 0, duo: 0, duo_mine: 0, said: 0, said_t: 0.0, heard: 0, bump: 0, duo_set: 0, h: Hit { first: 0.0, stop: 0.0, speed: 0.0, up: 0.0, az: 0.0, bad_at: 0.0, 
+        z: 0.0 }, look: V3 { x: 0.0, y: 0.0, z: 0.0 }, fov: 0.0, cut: 0, hand_x: 0.0, show: 0, focus: 0, press: 0, throws_left: 0, cut_best: 0, par_deep: 0.0, par_spare: 0.0, par_past: 0.0, par_back: V3 { x: 0.0, y: 0.0, z: 0.0 }, par_sum: 0.0, par_at: 0, vals: [0.0; 5], rule: 0, mid: V3 { x: 0.0, y: 0.0, z: 0.0 }, tilt: 0.0, lift: 0.0, flow: 0, frame: 0, f_mask: 0, f_outs: 0, f_spot: 0, f_runs: 0, f_total: 0, f_clean: 0, n_mask: 0, n_outs: 0, n_spot: 0, n_runs: 0, n_end: 0, f_last: 0, dirt: 0, block: 0, block_t: 0.0, blocked: 0, duo: 0, duo_mine: 0, said: 0, said_t: 0.0, heard: 0, bump: 0, duo_set: 0, h: Hit { first: 0.0, stop: 0.0, speed: 0.0, up: 0.0, az: 0.0, bad_at: 0.0, 
         path: [V3 { x: 0.0, y: 0.0, z: 0.0 }; 600] }, p: Play { t: 0.0, outs: 0, made: 0, runs: 0, third: 0, infield_in: 0, run: [Runner { on: 0, start: 0, base: 0, 
         goal: 0, act: 0, slid: 0, must_tag: 0, how: 0, s: 0.0, v: 0.0, lead: 0.0, act_t: 0.0, touch: 0.0, over: 0.0, swing: 0.0, top: 0.0, react: 0.0, out_t: 0.0, slide_from: 0.0, 
         slide_v: 0.0, margin: 0.0 }; 4], job: [0; 9], me_man: 0, mind: 0, me_run: 0, state: 0, ball: V3 { x: 0.0, y: 0.0, z: 0.0 }, holder: 0, held_t: 0.0, chaser: 0, 
@@ -1548,4 +1548,47 @@ test "shown done right, the runner is looked back and the batter is out" {
         assert(g.p.made == 1 && g.p.runs == 0)
     }
     assert(n > 8)
+}
+
+/// One pitch with the player catching. `how` is where he goes, or 9 for the right place.
+fn pitch_to(seed: u32, how: u32, late: f32) -> Game {
+    let g = blank()
+    g.focus = L_BLOCK
+    g.press = 1
+    start(mut g, GLOVE, seed % 4, CATCHER.to_u32(), 2, 0, seed)
+    if g.lesson != L_BLOCK { return g }
+    ready(mut g)
+    let when = PITCH_AT + M_HOME_REL + late
+    for _i in 0..400 {
+        if g.phase == CALL { break }
+        let to = if how == 9 { g.dirt } else { how }
+        if to != 0 && g.block == 0 && g.t > when { block_it(mut g, to) }
+        step(mut g, 1.0 / 60.0)
+    }
+    g
+}
+
+test "a pitch in the dirt is blocked only by getting in front of it in time" {
+    let n: u32 = 0
+    let strikes: u32 = 0
+    for seed in 1..240 {
+        let s = seed.to_u32() * 137 + seed.to_u32() % 4
+        let g = pitch_to(s, 9, 0.45)
+        if g.lesson != L_BLOCK { continue }
+        n += 1
+        assert(g.phase == CALL && g.ok == 1 && g.mask != 0)
+        assert(g.why == (if g.dirt == 0 { F_TOOK } else { F_SMOTHER }))
+        if g.dirt == 0 {
+            strikes += 1
+            assert(pitch_to(s, 2, 0.3).why == F_DOWN)
+            continue
+        }
+        assert(size(flat(g.p.ball)) < 1.2)
+        let wrong = pitch_to(s, g.dirt % 3 + 1, 0.3)
+        assert(wrong.why == F_PAST && wrong.ok == 0 && wrong.p.ball.z > 4.0)
+        assert(pitch_to(s, 9, 1.0).why == F_PAST)
+        // and the runners go only when it gets away
+        for b in 1..4 { if g.p.run[b].on == 1 { assert(wrong.p.run[b].s > g.p.run[b].s + 2.0) } }
+    }
+    assert(n > 60 && strikes * 5 > n && strikes * 2 < n)
 }
