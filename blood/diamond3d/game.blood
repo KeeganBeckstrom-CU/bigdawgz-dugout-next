@@ -1621,7 +1621,7 @@ fn bases_scene(mut g: Game, mut r: u32) {
             else if lesson == B_FLY { g.par_caught == 1 && g.par_base == b }
             else if lesson == B_INFLY { g.par_caught == (if drops { 0 } else { 1 }) && g.par_base == b }
             else if lesson == B_TAG { g.par_caught == 1 && g.par_base > b }
-            else if lesson == B_SHALLOW { g.par_caught == 1 && g.par_base == b }
+            else if lesson == B_SHALLOW { g.par_caught == 1 && g.par_base == b && (b != 2 || g.par_runs == 0) }
             else if lesson == B_FRONT { g.par_caught == 0 && (g.par_base == b || g.par_base > b && g.par_t > 1.9) }
             else if lesson == B_INFIELD_IN { g.par_caught == 0 && (g.par_base == b || g.par_base > b && g.par_t > 1.9) }
             else if lesson == B_BEHIND { g.par_caught == 0 && g.par_base > b }
