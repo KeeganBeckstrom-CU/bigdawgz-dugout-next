@@ -212,6 +212,10 @@ pub struct Play {
     pub dare: u32,
     /// A runner is stealing second, and this one covers it: second base with a right-handed batter up, short with a lefty. 0 when nobody has to ask.
     pub taker: u32,
+    /// The throw to first when the player is the first baseman: 1 right at him, 2 wide but he can reach it from the bag, 3 too wide for that.
+    pub stray: u32,
+    /// How far off it is, toward the outfield when positive and toward home when not.
+    pub stray_by: f32,
     pub past_t: f32,
     /// How far in front of second the man who can cut it stands.
     pub cut_far: f32,
@@ -476,6 +480,9 @@ pub fn give_jobs(mut p: Play, h: Hit) {
 
 /// Right field has first, center has second, left has third.
 pub fn backer(p: Play) -> u64 { if p.taker != 0 { mate_of(p.taker).to_u64() } else { (9 - p.behind).to_u64() } }
+
+/// How far a first baseman can reach from where he stands.
+pub const REACH: f32 = 1.45
 
 /// The other man in the middle. He is the one who runs in behind the bag.
 pub fn mate_of(i: u32) -> u32 { if i == SHORT.to_u32() { SECOND.to_u32() } else { SHORT.to_u32() } }
@@ -872,6 +879,18 @@ fn let_go(mut p: Play) {
     let d = bag(p.rel_base)
     let s = cover_spot(p.rel_base, p.men[m].at)
     p.tb = v3(s.x * 0.7 + d.x * 0.3, if p.rel_base == 1 { 1.05 } else { 0.85 }, s.z * 0.7 + d.z * 0.3)
+    if p.stray != 0 && p.rel_base == 1 && p.throws == 0 {
+        let along = unit(flat(less(d, p.men[m].at)))
+        let out_ = if along.z * 1.0 > 0.0 { v3(along.z, 0.0, 0.0 - along.x) } else { v3(0.0 - along.z, 0.0, along.x) }
+        // square to the throw, and out_ points away from home
+        let away_ = if out_.z > 0.0 { times(out_, -1.0) } else { out_ }
+        p.tb = add(p.tb, times(away_, p.stray_by))
+        if p.stray == 3 && p.rel_to != NOBODY && p.rel_to != p.me_man {
+            let w = p.rel_to.to_u64()
+            let to = flat(p.tb)
+            send_after(mut p.men[w], to, 4.6, F_CATCH, facing(to, p.men[m].at), 0.22)
+        }
+    }
     p.t0 = p.t
     p.t1 = p.t + std.f32.max(far / v, 0.08)
     p.to_base = p.rel_base
@@ -1031,9 +1050,16 @@ fn run_ball(mut p: Play, h: Hit) {
     p.ball = mix(p.ta, p.tb, k)
     p.ball.y += gap(p.ta, p.tb) * p.loft * 4.0 * k * (1.0 - k)
     if p.cut_man != NOBODY && p.throws == 1 && p.cut_done == 0 && meets_cut(mut p) { return }
-    if p.t < p.t1 { return }
     let c = p.rel_to
-    let ready = c != NOBODY && gap(p.men[c.to_u64()].at, bag(p.to_base)) < 1.75
+    let wild_ = p.stray != 0 && p.throws == 1 && p.to_base == 1
+    if wild_ && c == p.me_man && p.t > p.t1 - 0.26 && p.t - 1.0 / 60.0 <= p.t1 - 0.26 {
+        // reaching for it with a foot on the bag
+        let m = c.to_u64()
+        let off_ = gap(p.men[m].at, p.tb)
+        if off_ > 0.55 && off_ < REACH && gap(p.men[m].at, bag(1)) < 1.2 { strike(mut p.men[m], G_STRETCH.to_f32(), 0.2) }
+    }
+    if p.t < p.t1 { return }
+    let ready = c != NOBODY && (if wild_ { gap(p.men[c.to_u64()].at, p.tb) < REACH } else { gap(p.men[c.to_u64()].at, bag(p.to_base)) < 1.75 })
     let backs = p.behind != 0 && p.throws == 1 && p.to_base == p.behind
     if backs { p.past_t = p.t }
     if !ready || p.away != 0 && p.throws == 1 && (p.to_base == p.cut_to || backs) {
