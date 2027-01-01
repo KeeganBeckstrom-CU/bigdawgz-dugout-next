@@ -1343,3 +1343,17 @@ test "a rep turns out the same whatever was played before it" {
         }
     }
 }
+
+test "in quick reads neither go nor hold is a safe bet from any base" {
+    for level in 0..4 {
+        for from in 1..4 {
+            let go_: u32 = 0
+            for seed in 1..161 {
+                let g = blank()
+                start(mut g, BASES, level.to_u32(), from.to_u32(), 2, 1, seed.to_u32() * 137 + 11)
+                if wants_go(g) { go_ += 1 }
+            }
+            assert(go_ > 64 && go_ < 96)
+        }
+    }
+}
