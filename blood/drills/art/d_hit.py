@@ -22,7 +22,7 @@ def two(a,b,gap=.35):
     n=a.n;c=join(a,b,mix=.5);c.con=a.con;c.con2=c.T-(b.T-b.con);c.tip,c.tip2=a.tip,b.tip;return c
 @clip('h3','Tee Work: Inside and Outside Pitches')
 def h3():
-    a=sw(.2,height=TEE['tee_mid'],out=-.12,depth=.20);b=sw(.2,height=TEE['tee_low']+.0,out=.14,depth=-.26);c=two(a,b);k=c.con;k2=c.con2;B1=Thing('ball',c.n).at(a.tip,t1=k);drive(B1,k,a.tip,(3.8,1.4,12));B2=Thing('ball',c.n).at(b.tip,t1=k2);drive(B2,k2,b.tip,(-4.5,1.3,11));q=barrel(c)
+    a=sw(.2,height=TEE['tee_mid'],out=-.05,depth=.20);b=sw(.2,height=TEE['tee_low']+.0,out=.14,depth=-.26);c=two(a,b);k=c.con;k2=c.con2;B1=Thing('ball',c.n).at(a.tip,t1=k);drive(B1,k,a.tip,(3.8,1.4,12));B2=Thing('ball',c.n).at(b.tip,t1=k2);drive(B2,k2,b.tip,(-4.5,1.3,11));q=barrel(c)
     return dict(men=[HM(c,skin=1)],things=[held_bat(c),at('tee_mid',a.tip[0],0,a.tip[2]),at('tee_low',b.tip[0],0,b.tip[2]),B1,B2],set='cage',fps=60,shots=[
       S(k-.95,k,4.6,-90,'“In!” Hit the inside ball out in front and pull it.',SLOW,hold=1.0,trail=dict(p=q,t=(k-.22,k),w=.05)),S(k-.1,k+.55,None,-140,'“In!” Hit the inside ball out in front and pull it.',FULL,el=14,speed=.5) if 0 else Shot(k-.6,k+.6,.6,az=-150,el=16,say='Pull side.',tag=SLOW),
       S(k2-.95,k2,4.6,-90,'“Out!” Let the outside ball travel deeper, by your back leg.',SLOW,hold=1.0,trail=dict(p=q,t=(k2-.22,k2),w=.05)),Shot(k2-.6,k2+.6,.6,az=-150,el=16,say='Drive it the other way.',tag=SLOW),Shot(k2-.8,k2+.9,1,az=-40,el=10,say='A helper calls it as you start your swing.',tag=FULL)])
