@@ -245,22 +245,23 @@
       kn = { n: o.n, i: 0, good: 0, row: 0, top: 0, rnd: mix(o.seed), lately: [], miss: [], o: o, q: null }; begin({ pick: o.pick, n: 1, seed: 1, title: o.title }); mode = null; hud.classList.add('know'); askNext();
     }
     function askNext() {
-      for (var t = 0; t < 60; t++) { // find a situation with something new to ask
+      var A = BPToday.again, want = kn.o.mine ? A.want(key, kn.lately) : '', rest = want && A.rest(Q.names, want);
+      for (var t = 0; t < 90; t++) { // find a situation with something new to ask; a kind he missed gets the first 30 tries
         E().d_start(kit.game, G.mode, lv, kn.o.pick, 1, 0, 1 + Math.floor(kn.rnd() * 50000)); advance(0); if (ODD.indexOf(H[K.lesson]) >= 0) continue;
-        var s = { mask: H[K.mask], outs: H[K.outs], spot: H[K.spot], inn: !!H[K.inn], lefty: !!H[K.lefty] }, q = Q.ask(s, kn.rnd, kn.lately); if (q) { kn.q = q; break; }
+        var s = { mask: H[K.mask], outs: H[K.outs], spot: H[K.spot], inn: !!H[K.inn], lefty: !!H[K.lefty] }, old = want && t < 30, q = Q.ask(s, kn.rnd, old ? rest : kn.lately); if (q && (!old || q.topic === want)) { if (old) q.back = 1; kn.q = q; break; }
       }
       kn.lately.unshift(kn.q.topic); kn.lately.length = Math.min(kn.lately.length, 3); kn.got = null;
-      set(ui.sc, W.scene(true, 99).replace(/<p>[^]*$/, '') + '<p class="g3ask">' + kn.q.q + '</p><div class="g3ans n' + kn.q.opts.length + '">' + kn.q.opts.map(function (x) { return '<button type="button" data-d="know:' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><div class="g3why" aria-live="polite"></div>');
+      set(ui.sc, W.scene(true, 99).replace(/<p>[^]*$/, '') + (kn.q.back ? '<p class="g3back">You missed one like this before.</p>' : '') + '<p class="g3ask">' + kn.q.q + '</p><div class="g3ans n' + kn.q.opts.length + '">' + kn.q.opts.map(function (x) { return '<button type="button" data-d="know:' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><div class="g3why" aria-live="polite"></div>');
     }
     function answer(v) {
-      if (!kn || kn.got !== null) return; var q = kn.q, ok = q.ok.indexOf(v) >= 0; kn.got = v; kn.i++; if (ok) kn.good++; kn.row = ok ? kn.row + 1 : 0; kn.top = Math.max(kn.top, kn.row); if (!ok) kn.miss.push(q); BPToday.tally(key, 'know', ok); BPToday.add(key);
+      if (!kn || kn.got !== null) return; var q = kn.q, ok = q.ok.indexOf(v) >= 0; kn.got = v; kn.i++; if (ok) kn.good++; kn.row = ok ? kn.row + 1 : 0; kn.top = Math.max(kn.top, kn.row); if (!ok) kn.miss.push(q); var learnt = BPToday.again.mark(key, q.topic, ok); BPToday.tally(key, 'know', ok); BPToday.add(key);
       ui.sc.querySelectorAll('.g3ans button').forEach(function (b) { var w = +b.dataset.d.split(':')[1]; b.disabled = true; b.className = q.ok.indexOf(w) >= 0 && (w === v || !ok) ? 'y' : w === v ? 'n' : 'x'; });
-      ui.sc.querySelector('.g3why').innerHTML = '<p><b>' + (ok ? kn.row > 2 ? kn.row + ' in a row. ' : 'Right. ' : 'Not that one. ') + '</b>' + q.why + '</p><button type="button" class="d3go" data-d="asknext">' + (kn.i >= kn.n ? 'See how you did' : 'Next') + '</button>'; BPToday.words(ui.sc.querySelector('.g3why'));
+      ui.sc.querySelector('.g3why').innerHTML = '<p><b>' + (ok ? kn.row > 2 ? kn.row + ' in a row. ' : 'Right. ' : 'Not that one. ') + '</b>' + (learnt ? '<b>You’ve got this one now.</b> ' : '') + q.why + '</p><button type="button" class="d3go" data-d="asknext">' + (kn.i >= kn.n ? 'See how you did' : 'Next') + '</button>'; BPToday.words(ui.sc.querySelector('.g3why'));
       if (ok) snd.step(1); else snd.groan(); if (navigator.vibrate) try { navigator.vibrate(ok ? 12 : [20, 50, 20]); } catch (x) {} if (kn.o.each && kn.i < kn.n) kn.o.each();
     }
     function onAsk() { if (!kn || kn.got === null) return; if (kn.i < kn.n) return askNext(); var k = kn; kn = null; playing = false; hud.classList.remove('know'); k.o.done(k); }
     function knowIt() {
-      club(Math.random() < .5 ? 'rac' : 'gee'); know({ n: me.n, pick: me.pick, seed: 1 + Math.floor(Math.random() * 1e6), title: 'Know it first', done: function (k) {
+      club(Math.random() < .5 ? 'rac' : 'gee'); know({ mine: 1, n: me.n, pick: me.pick, seed: 1 + Math.floor(Math.random() * 1e6), title: 'Know it first', done: function (k) {
         var g = paid(Math.round(k.good * 10 / Math.max(10, k.n)), Math.min(5, k.n) + k.good), by = {}, seen_ = {}, top; snd.organ(k.good / k.n >= .7); k.miss.forEach(function (q) { by[q.topic] = (by[q.topic] || 0) + 1; }); top = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; })[0];
         var L = k.miss.filter(function (q) { if (seen_[q.why]) return false; return seen_[q.why] = 1; }).slice(0, 3);
         sheet('<p class="d3k">Know it first</p><h2>' + W.grade(k.good / k.n) + '</h2><div class="d3vs"><span class="w"><small>Right</small><b>' + k.good + '</b><small>of ' + k.n + '</small></span><span><small>Longest streak</small><b>' + k.top + '</b><small>in a row</small></span></div>' + (by[top] > 1 ? '<p class="s3work"><b>Work on ' + Q.names[top] + '.</b> It came up ' + by[top] + ' times.</p>' : '') + (L.length ? '<h3 class="g3rem">Remember</h3><ul class="g3miss">' + L.map(function (q) { var t = Q.names[q.topic]; return '<li><b>' + t.charAt(0).toUpperCase() + t.slice(1) + ':</b> ' + q.why + '</li>'; }).join('') + '</ul>' : '<p>You didn’t miss one. Now do it with the ball coming at you.</p>') + '<p class="rva">+' + g.xp + ' XP.' + (g.up ? ' Level up: ' + esc(g.up) + '!' : '') + '</p>' + BPToday.line(key) + '<button class="d3go" data-d="knowit">Go again</button><div class="d3two"><button data-d="reps">' + G.repsT + '</button><button data-d="home">Done</button></div>');
