@@ -259,7 +259,7 @@
       sheet('<header class="lbh"><button type="button" class="lbx" data-d="home" aria-label="Back">' + BACK + '</button><div><h2>Your reads</h2><p>How often you read each move right lately.</p></div></header>' + (w ? '<p class="s3work"><b>' + w[1] + '</b> fools you most, so you’ll see more of it when you practice.</p>' : '') + h + '<button class="d3go" data-d="reads">Practice quick reads</button>');
     }
     function sec(ms) { return (ms / 1000).toFixed(2) + ' s'; }
-    function count(ok) { learn(); if (scouting()) BPToday.tally('steal3', 'scout', ok); else if (light()) BPToday.tally('steal3', 'light', ok); BPToday.add('steal3'); me.reps++; var b = me.by[H[K.base]] = me.by[H[K.base]] || [0, 0]; b[1]++; if (ok) b[0]++; if (ok && H[K.jump] > 0 && !delay() && !dirty() && !(scouting() && H[K.jump] < 11) && [STOLE, BACKOK, RIGHT].indexOf(H[K.why]) >= 0) { me.js = (me.js || 0) + H[K.jump]; me.jn = (me.jn || 0) + 1; me.best = me.best ? Math.min(me.best, H[K.jump]) : H[K.jump]; } store(me); }
+    function count(ok) { learn(); if (scouting()) BPToday.tally('steal3', 'scout', ok); else if (light()) BPToday.tally('steal3', 'light', ok); else if (dirty()) BPToday.tally('steal3', 'dirt', ok); BPToday.add('steal3'); me.reps++; var b = me.by[H[K.base]] = me.by[H[K.base]] || [0, 0]; b[1]++; if (ok) b[0]++; if (ok && H[K.jump] > 0 && !delay() && !dirty() && !(scouting() && H[K.jump] < 11) && [STOLE, BACKOK, RIGHT].indexOf(H[K.why]) >= 0) { me.js = (me.js || 0) + H[K.jump]; me.jn = (me.jn || 0) + 1; me.best = me.best ? Math.min(me.best, H[K.jump]) : H[K.jump]; } store(me); }
 
     /* ---------- what a good first-base coach would tell you ---------- */
     function tell() { // what the pitcher showed
