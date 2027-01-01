@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../assets/test-mode.js"></script><meta name="robots" content="noindex"><meta name="bp-build" content="20270101104016">
+<head><script src="../assets/test-mode.js"></script><meta name="robots" content="noindex"><meta name="bp-build" content="20270101104915">
 <meta charset="utf-8">
 <script src="../assets/peek.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -25,6 +25,7 @@
     <span class="coins" aria-label="Your XP"><img src="../assets/img/coin.png" alt=""><b id="xp">0</b></span>
   </header>
   <div class="drt"><h1>Drills</h1><p>Pick what you want to get better at.</p></div>
+  <div class="drc"><button type="button" aria-pressed="false">Coaches: send a drill</button><p role="status" hidden></p></div>
   <nav class="drj" aria-label="Jump to"><a href="#d0">Infield</a><a href="#d1">Pitch and catch</a><a href="#d2">Outfield</a><a href="#d3">Bases</a><a href="#d4">Steals</a><a href="#d5">Hitting</a><a href="#d6">Rules</a></nav>
   <section class="drs" id="d0"><h2>On the infield</h2><div><a href="fx.html?g=glove3&amp;work=2.4"><b>Double plays</b><small>Get two when you can</small></a><a href="fx.html?g=glove3&amp;work=3.4"><b>Two outs</b><small>Take the easiest one</small></a><a href="fx.html?g=glove3&amp;work=4.4"><b>Infield in</b><small>Stop the run at home</small></a><a href="fx.html?g=glove3&amp;work=7.5"><b>Slow rollers</b><small>Charge it and throw</small></a><a href="fx.html?g=glove3&amp;work=65.5"><b>When to hold it</b><small>Sometimes don’t throw</small></a><a href="fx.html?g=glove3&amp;work=13.5"><b>Bunts</b><small>Who fields, who covers</small></a><a href="fx.html?g=glove3&amp;work=9.4"><b>Pop-ups</b><small>Get under it</small></a><a href="fx.html?g=glove3&amp;work=26.4"><b>Calling for it</b><small>“I got it!”</small></a><a href="fx.html?g=glove3&amp;work=10.5"><b>Line drives</b><small>Catch it, then double him off</small></a><a href="fx.html?g=glove3&amp;work=11.3"><b>Covering your bag</b><small>When it’s not hit to you</small></a><a href="fx.html?g=glove3&amp;work=12.4"><b>Cutoffs and relays</b><small>Cut it or let it go</small></a><a href="fx.html?g=glove3&amp;work=14.4"><b>First and third</b><small>He runs. Now what?</small></a><a href="fx.html?g=glove3&amp;work=63.3"><b>Steals of second</b><small>Who covers the bag</small></a><a href="fx.html?g=glove3&amp;work=64.2"><b>Bad throws to first</b><small>Stretch or leave the bag</small></a><a href="fx.html?g=glove3&amp;work=19.4"><b>Rundowns</b><small>Run him back and tag him</small></a></div></section>
   <section class="drs" id="d1"><h2>Pitcher and catcher</h2><div><a href="fx.html?g=glove3&amp;work=11.0"><b>Covering first</b><small>Grounders to the right side</small></a><a href="fx.html?g=glove3&amp;work=29.0"><b>Backing up bases</b><small>Be behind the throw</small></a><a href="fx.html?g=glove3&amp;work=61.1"><b>Throwing out runners</b><small>Catcher, on a steal</small></a><a href="fx.html?g=glove3&amp;work=20.1"><b>Wild pitches</b><small>Find it, get it, throw</small></a><a href="fx.html?g=glove3&amp;work=62.1"><b>Dropped third strike</b><small>Tag him or throw</small></a></div></section>
@@ -38,6 +39,8 @@
 <script src="../assets/sound.js"></script>
 <script src="../assets/profile.js"></script><script src="../assets/rules.js"></script><script src="../assets/team-sync.js"></script>
 <script>document.getElementById('xp').textContent = Profile.data.xp.toLocaleString();</script>
+<script src="../assets/arcade/today.js"></script>
+<script>BPToday.drills(document.querySelector('.drc'));</script>
 <script src="../assets/auto-update.js"></script>
 </body>
 </html>
