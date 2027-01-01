@@ -36,7 +36,7 @@ pub fn aim_camera(mut g: Game, real: f32, aspect: f32) {
         g.fov = 0.70 + 0.20 * tall
         return
     }
-    if g.phase == FLIGHT && g.t > 0.10 {
+    if g.phase == FLIGHT && g.t > 0.10 && !bunting(g) {
         let flat = unit(v3(g.ball.x, 0.0, g.ball.z))
         let k = ease(0.05, 1.7, g.t)
         let gap = 30.0 - 12.0 * ease(1.0, 4.0, g.t)
