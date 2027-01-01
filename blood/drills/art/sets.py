@@ -69,7 +69,7 @@ def grassmat(n,c1,c2):
     return mat(n,c1,.55,f,**{'Transmission Weight':0.0,'Subsurface Weight':0.0})
 def pano(sc,out,h=1.35,spp=40,w=5120,exr=True):
     c=bpy.data.cameras.new('p');c.type='PANO';c.panorama_type='EQUIRECTANGULAR';o=bpy.data.objects.new('p',c);o.location=(0,0,h);o.rotation_euler=(math.pi/2,0,0);sc.collection.objects.link(o);sc.camera=o;w=w//4 if Q else w;sc.render.resolution_x=w;sc.render.resolution_y=w//2;sc.cycles.samples=spp;sc.render.image_settings.file_format='OPEN_EXR';sc.render.image_settings.color_depth='16';sc.render.filepath=out
-    if 'band' in sys.argv:r=sc.render;r.use_border=True;r.use_crop_to_border=False;r.border_min_x,r.border_max_x,r.border_min_y,r.border_max_y=0,1,.455,.66;sc.cycles.use_auto_tile=False;r.filepath=out.replace('.exr','_band.exr')   # only from the far grass to the treetops; join with band.py
+    if 'band' in sys.argv:r=sc.render;r.use_border=True;r.use_crop_to_border=False;r.border_min_x,r.border_max_x,r.border_min_y,r.border_max_y=(.136,.290,.425,.605) if 'room' in sys.argv else (0,1,.455,.66);sc.cycles.use_auto_tile=False;r.filepath=out.replace('.exr','_band.exr')   # only from the far grass to the treetops; join with band.py
     bpy.ops.render.render(write_still=True)
 def top(sc,out,size=8,spp=24,px=1536):
     c=bpy.data.cameras.new('t');c.type='ORTHO';c.ortho_scale=size;o=bpy.data.objects.new('t',c);o.location=(0,0,2.3);sc.collection.objects.link(o);sc.camera=o;px=px//4 if Q else px;sc.render.resolution_x=sc.render.resolution_y=px;sc.cycles.samples=16 if Q else spp;sc.render.image_settings.file_format='OPEN_EXR';sc.render.image_settings.color_depth='16';sc.render.filepath=out;bpy.ops.render.render(write_still=True)
@@ -212,13 +212,22 @@ def room():
     # left wall with a wide window
     y0,y1,z0,z1=-2.6,.6,.75,2.25
     for c,s in(((-X-.06,(a+y0)/2,H/2),(.12,y0-a,H)),((-X-.06,(b+y1)/2,H/2),(.12,b-y1,H)),((-X-.06,(y0+y1)/2,z0/2),(.12,y1-y0,z0)),((-X-.06,(y0+y1)/2,(z1+H)/2),(.12,y1-y0,H-z1))):box('lw',c,s,wl)
-    for c,s in(((-X,(y0+y1)/2,z0-.03),(.16,y1-y0+.16,.06)),((-X,(y0+y1)/2,z1+.04),(.05,y1-y0+.16,.09)),((-X,y0-.04,1.5),(.05,.09,1.6)),((-X,y1+.04,1.5),(.05,.09,1.6)),((-X,(y0+y1)/2,1.5),(.05,.06,1.5)),((-X,(y0+y1)/2,1.5),(.04,y1-y0,.04))):box('wf',c,s,tr)
+    for c,s in(((-X,(y0+y1)/2,z0-.03),(.16,y1-y0+.16,.06)),((-X,(y0+y1)/2,z1+.04),(.05,y1-y0+.16,.09)),((-X,y0-.04,1.49),(.05,.09,1.51)),((-X,y1+.04,1.49),(.05,.09,1.51)),((-X,(y0+y1)/2,1.5),(.05,.06,1.5)),((-X,(y0+y1)/2,1.5),(.04,y1-y0,.04))):box('wf',c,s,tr)
     for c,s in(((0,b-.01,.06),(7.2,.025,.12)),((0,a+.01,.06),(7.2,.025,.12)),((X-.01,-.95,.06),(.025,7.1,.12)),((-X+.01,-.95,.06),(.025,7.1,.12))):box('bb',c,s,tr)
     lp=lampmat(1.6);
     for x in(-1.7,1.7):
         for y in(-2.8,.6):box('L',(x,y,H-.01),(1.3,.9,.02),lp)
-    gl=mat('yard',(.20,.31,.08),.9);mesh('yd',[(-60,-60,-.5),(-4,-60,-.5),(-4,60,-.5),(-60,60,-.5)],[(0,1,2,3)],gl);lf=leafmat('lf',(.17,.29,.06));bk=mat('bk',(.08,.055,.04),.9)
-    for i in range(16):t=tree(i%4,lf,bk);t.location=(random.uniform(-44,-24),-30+i*3.6,-1.2)
+    # the back yard: mown grass, a board fence, shrubs in front of it and the neighbors' trees behind
+    gl=mat('yard',(.20,.31,.08),.9,noisy((.10,.185,.035),(.17,.27,.055),1.3));mesh('yd',[(-90,-90,-.5),(-4,-90,-.5),(-4,90,-.5),(-90,90,-.5)],[(0,1,2,3)],gl)
+    lf=[leafmat('lf%d'%i,c) for i,c in enumerate(((.13,.24,.045),(.17,.27,.05),(.10,.21,.05)))];bk=mat('bk',(.12,.09,.065),.9);T=[grow(i,lf[i%3],bk) for i in range(5)];bd=[mat('bd%d'%i,c,.85) for i,c in enumerate(((.34,.24,.15),(.30,.21,.135),(.38,.27,.17)))]
+    for o in T:o.location=(0,0,-60)
+    for i in range(330):box('pl',(-24+random.uniform(-.01,.01),-26+i*.155,.42),(.025,.145,1.84+random.uniform(-.015,.015)),bd[random.randrange(3)])
+    for i in range(38):o=T[i%5];s=random.uniform(.10,.15);inst(o,(-23.1+random.uniform(-.3,.4),-25+i*1.35+random.uniform(-.5,.5),-.5-3.6*s),random.uniform(0,6.28),(s*1.5,s*1.5,s*1.1))
+    for i in range(34):
+        o=T[i%5];s=random.uniform(.6,1.0);c=inst(o,(random.uniform(-62,-28),random.uniform(-46,42),-.6),random.uniform(0,6.28),s)
+        for ch in o.children:k=inst(ch,(0,0,0));k.parent=c
+    o=T[1];c=inst(o,(-15.5,-6.4,-.55),1.0,.62)   # one shade tree of their own
+    for ch in o.children:k=inst(ch,(0,0,0));k.parent=c
     # light coming through the window, helped along
     l=bpy.data.lights.new('wn','AREA');l.energy=95;l.size=3.2;l.size_y=1.5;l.shape='RECTANGLE';l.color=(.93,.97,1);o=bpy.data.objects.new('wn',l);o.location=(-X-.3,-1,1.5);o.rotation_euler=(math.radians(90),0,math.radians(-90));sc.collection.objects.link(o)
     # a low shelf with a few things on it, a door, a rug-free floor
@@ -227,6 +236,7 @@ def room():
     bm=mat('ball',(.8,.78,.74),.5)
     bpy.ops.mesh.primitive_uv_sphere_add(radius=.12,location=(2.65,b-.18,1.01),segments=32,ring_count=16);bpy.context.object.data.materials.append(mat('bb',(.5,.2,.06),.6));bpy.ops.object.shade_smooth()
     dr=mat('door',(.78,.78,.77),.45);box('dr',(-2.35,b-.012,1.03),(.86,.04,2.06),dr);box('d1',(-2.35,b-.035,1.5),(.6,.02,.8),tr);box('d2',(-2.35,b-.035,.5),(.6,.02,.65),tr);box('kn',(-2.02,b-.06,1.0),(.05,.06,.05),mat('k',(.6,.5,.3),.3,**{'Metallic':1.0}))
-    pano(sc,'/home/user/w/set/room.exr',spp=56);top(sc,'/home/user/w/set/wood.exr',5,40)
+    pano(sc,'/home/user/w/set/room%s.exr'%('_q' if Q else ''),spp=56 if 'band' not in sys.argv else 160)
+    if 'nograss' not in sys.argv:top(sc,'/home/user/w/set/wood.exr',5,40)
 for k in sys.argv[1:]:
     if k in globals() and k!='quick':globals()[k]()
