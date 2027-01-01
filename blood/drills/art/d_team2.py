@@ -106,6 +106,6 @@ def v52():
             for u in(slice(int((c+.45)*FPS),int(e*FPS)),):a.shape[u,3:]=[X('ball'),X('ball'),0]
         else:b=still_ball(s[0],s[1]+.42)
         B.append(b)
-    cone=[(.42,-.55),(1.05,1.15),(.45,2.85),(-.5,1.0)];return dict(men=[MAN(a,skin=2)],things=B+[at('cone',u,0,v) for u,v in cone],floor='dirt',shots=[S(.2,cs[0]+.3,4.8,44,'Come around the cone. Right foot, left foot, pick it up.',SLOW,el=14,who=[0],hold=.3),S(cs[0]+.2,cs[0]+1.45,4.4,-50,'Get to your throwing position. Then drop it.',SLOW,el=10,who=[0],hold=.3),S(0,T-.2,None,150,'Go around the next cone and do it again.',FULL,el=22,balls=True),S(0,T-.2,None,24,'Go around the next cone and do it again.',FULL,el=22,who=[0])])
+    cone=[(.42,-.55),(.72,1.20),(.45,2.85),(-.5,1.0)];return dict(men=[MAN(a,skin=2)],things=B+[at('cone',u,0,v) for u,v in cone],floor='dirt',shots=[S(.2,cs[0]+.3,4.8,44,'Come around the cone. Right foot, left foot, pick it up.',SLOW,el=14,who=[0],hold=.3),S(cs[0]+.2,cs[0]+1.45,4.4,-50,'Get to your throwing position. Then drop it.',SLOW,el=10,who=[0],hold=.3),S(0,T-.2,None,150,'Go around the next cone and do it again.',FULL,el=22,balls=True),S(0,T-.2,None,24,'Go around the next cone and do it again.',FULL,el=22,who=[0])])
 if __name__=='__main__':
     import sys;build(sys.argv[1:])

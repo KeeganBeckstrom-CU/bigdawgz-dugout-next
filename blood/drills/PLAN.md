@@ -191,3 +191,4 @@ Round 30: `ease()` in `art/drape.py` smooths kinked pants near a knee bent past 
 - A thin dotted line on something shiny is usually a light reflected on a tight curve, not a crack. `lit` in stage.js blurs reflections by how fast they change per pixel.
 - `tools/motion/prop.py` lists bats, sticks and balls that pass through a player (round 32). Balls held against the body show up too and are hidden by the hands, so look before fixing.
 - The end of a swing is `BATEND` in lib.py, kept apart from `BATK` so changing it can't alter the timing of the swing. Indoors, the room's own wall is at z = 4.5: put targets there. `caged` in clip.py is the cage net.
+- `tools/motion/kick.py` and `catch.py` (round 33): bodies against cones, tees and walls, and balls that turn in mid-air. What they still list is real contact: bounces, walls, nets, bats, hands on a wall, a bucket being carried.
