@@ -9,7 +9,7 @@
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
   function count() { var ok = 0, fx = 0; D.clips.forEach(function (c) { var s = st(c); if (s === 'ok') ok++; else if (s === 'fix') fx++; }); $('count').textContent = ok + ' of ' + D.clips.length + ' approved' + (fx ? ', ' + fx + ' need changes' : ''); }
   function word(c) { var s = st(c); return stale(c) ? 'Updated since your review' : s === 'ok' ? 'Approved' : s === 'fix' ? 'Needs changes' : Math.round(c.l) + ' seconds'; }
-  var shown = [];
+  var shown = [], left = false; try { left = localStorage.getItem('bp-drill-hand') === 'L'; } catch (e) {}
   function list() {
     var q = $('q').value.trim().toLowerCase(), f = $('show').value, g = $('grid'), last = ''; g.textContent = ''; shown = [];
     D.clips.forEach(function (c) {
@@ -24,24 +24,27 @@
   function marks() { var s = st(cur); $('ok').setAttribute('aria-pressed', s === 'ok'); $('fix').setAttribute('aria-pressed', s === 'fix'); $('ok').textContent = s === 'ok' ? 'Approved' : 'Approve'; $('notebox').hidden = s !== 'fix'; $('note').value = (R[cur.id] || {}).n || ''; }
   function open(c, go) {
     cur = c; var d = D.drills[c.d]; $('crumb').textContent = D.cat[c.c] + (d.n !== c.n ? ' · from “' + d.n + '”' : ''); $('name').textContent = c.n; $('flag').hidden = !c.note; $('flag').textContent = c.note || '';
-    var o = $('steps'); o.textContent = ''; (c.steps || d.steps).forEach(function (x) { o.appendChild(el('li', '', x)); }); $('cues').textContent = d.cues.length ? 'Cues: ' + d.cues.join('. ') + '.' : '';
+    var o = $('steps'); o.textContent = ''; (c.steps || d.steps).forEach(function (x) { o.appendChild(el('li', '', c.steps && left && !c.r ? window.DrillClip.words(x, true) : x)); }); $('cues').textContent = d.cues.length ? 'Cues: ' + d.cues.join('. ') + '.' : '';
     $('old').textContent = ''; if (d.v) { var a = el('a', '', 'See the old video'); a.href = d.v; a.target = '_blank'; a.rel = 'noopener'; $('old').appendChild(a); } else $('old').textContent = 'New: this drill never had a video.';
     marks(); document.querySelectorAll('.c').forEach(function (b) { b.classList.toggle('on', b.dataset.id === c.id); });
     history.replaceState(null, '', '#' + c.id); if (go) $('stage').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
-    if (!P) return; $('load').hidden = false; $('load').textContent = 'Loading…'; $('cam').hidden = true; $('hint').hidden = false;
+    hands(); if (!P) return; $('load').hidden = false; $('load').textContent = 'Loading…'; $('cam').hidden = true; $('hint').hidden = false;
     P.load(c.id).then(function () { if (cur !== c) return; $('load').hidden = true; ticks(); P.play(); }).catch(function () { $('load').textContent = 'This clip didn’t load. Check your connection and tap it again.'; });
   }
   function ticks() { var t = $('ticks'); t.textContent = ''; t.appendChild(el('em')); P.info.steps.forEach(function (s) { if (s[0] > .1) { var i = el('i'); i.style.left = s[0] / P.info.len * 100 + '%'; t.appendChild(i); } }); lastSay = -1; time(P.time()); }
   var lastSay = -1;
   function time(t) {
     var I = P.info; if (!I) return; $('seek').value = t / I.len * 1000; $('ticks').firstChild.style.width = t / I.len * 100 + '%'; $('time').textContent = '0:' + ('0' + Math.floor(t)).slice(-2);
-    var k = 0; I.steps.forEach(function (s, i) { if (t >= s[0]) k = i; }); if (k !== lastSay && I.steps[k]) { lastSay = k; $('say').firstChild.textContent = I.steps[k][3]; $('say').lastChild.textContent = I.steps[k][2]; }
+    var k = 0; I.steps.forEach(function (s, i) { if (t >= s[0]) k = i; }); if (k !== lastSay && I.steps[k]) { lastSay = k; $('say').firstChild.textContent = I.steps[k][3]; $('say').lastChild.textContent = window.DrillClip.words(I.steps[k][2], P.lefty()); }
   }
   var PL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>', PA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5h4.2v15H6zM13.8 4.5H18v15h-4.2z"/></svg>';
   function btn(on) { $('play').innerHTML = on ? PA : PL; $('play').setAttribute('aria-label', on ? 'Pause' : 'Play'); }
   btn(false); $('play').onclick = function () { if (P && P.info) P.playing() ? P.pause() : P.play(); };
   $('seek').oninput = function () { if (P && P.info) { P.pause(); P.time(this.value / 1000 * P.info.len); } };
   document.querySelectorAll('[data-r]').forEach(function (b) { b.onclick = function () { document.querySelectorAll('[data-r]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); if (P) P.rate(+b.dataset.r); }; });
+  /* left-handed: the same clip in a mirror. Plays tied to the bases stay right-handed */
+  function hands() { var on = left && !(cur && cur.r); if (P) P.lefty(on); $('hand').hidden = !!(cur && cur.r); document.querySelectorAll('[data-h]').forEach(function (b) { b.setAttribute('aria-pressed', (b.dataset.h === '1') === on); }); }
+  document.querySelectorAll('[data-h]').forEach(function (b) { b.onclick = function () { left = b.dataset.h === '1'; try { localStorage.setItem('bp-drill-hand', left ? 'L' : 'R'); } catch (e) {} hands(); var o = $('steps'); if (cur.steps) cur.steps.forEach(function (x, i) { o.children[i].textContent = window.DrillClip.words(x, left); }); lastSay = -1; if (P && P.info) time(P.time()); }; });
   var SND = window.DrillSound, loud = true; try { loud = localStorage.getItem('bp-drill-sound') !== 'off'; } catch (e) {}
   function snd() { SND.on(loud); $('snd').textContent = loud ? 'Sound on' : 'Sound off'; $('snd').setAttribute('aria-pressed', loud); } if (SND) { snd(); $('snd').onclick = function () { loud = !loud; try { localStorage.setItem('bp-drill-sound', loud ? 'on' : 'off'); } catch (e) {} snd(); }; } else $('snd').hidden = true;
   $('cam').onclick = function () { P.turn(0, 0); this.hidden = true; $('hint').hidden = false; };

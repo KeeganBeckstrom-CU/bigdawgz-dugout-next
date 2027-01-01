@@ -76,3 +76,11 @@ Clips
 - `rundown()`: the runner keeps running through the throw; only the upper body throws.
 - `slide()`: the drop takes .3 s and keeps the running speed.
 - Check motion with `tools/motion/met.py` on `/tmp/fk` files. Goal: nothing above about 1,000 m/s2 except real throws.
+
+Also in round 7
+- `clip.py netted()`: the net gives when the ball hits, then it drops and rolls. `aim()` and `inway()` turn the camera up to 50 degrees when a teammate blocks the view. No grass blades when the camera is above 6 m.
+
+## Round 8
+- `cups.py`: slimmer knee cups with molded detail (painted in material 20), and the parts that stuck out are folded away (flap above the cup, tongue over the laces, shoulder caps, strap behind the knee). Order after `build.py`: `touch.py`, `knees.py`, `cups.py kid.bin props`.
+- Pants (material 2): stitched back pockets, fly, fine knit; nothing is drawn above the belt.
+- Left-handed view: `P.lefty(true)` in `clip.js` mirrors the whole scene while drawing. Shirts still read correctly. `DrillClip.words()` swaps left and right in the captions. Clips marked `r` in `clips.js` (running, catching, plays tied to a base) stay right-handed; the list is `RIGHTY` in `tools/index.py`.
