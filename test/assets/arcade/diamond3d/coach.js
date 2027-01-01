@@ -236,13 +236,18 @@
       return h('inn') ? 'Infield’s in. Make sure a grounder gets through before you go.' : on(1) ? 'On a fly, get back and tag. If your teammate steals, watch the throw.' : 'You don’t have to go. On a fly, get back and tag.';
     }
     /* ---------- while it happens ---------- */
-    function tip(reps) {
-      if (h('phase') === 2) return ''; if (reps > 20 || lv > 1) return ''; var q = h('quick');
+    var went = '';
+    function hitTo(x, z) { // where a base hit sends an outfielder; decided once, as it comes off the bat
+      if (!went && h('inAir')) { var r = Math.hypot(x, z) || 1, dx = h('landX') - x, dz = h('landZ') - z, deep = (dx * x + dz * z) / r, side = (dx * z - dz * x) / r; went = Math.abs(side) > 5 && Math.abs(side) > Math.abs(deep) ? 'Cut it off to your ' + (side > 0 ? 'right' : 'left') + '.' : deep > 3 ? 'Get back and cut it off.' : 'Charge it.'; }
+      return went || 'Go get it.';
+    }
+    function tip(reps, x, z) {
+      if (h('phase') === 2) return went = ''; if (reps > 20 || lv > 1) return ''; var q = h('quick');
       if (h('pickle')) { if (h('over')) return ''; var me = h('holder') === h('spot'); if (!glove()) return h('bstate') === 1 ? 'He threw it. <b>Turn around!</b>' : h('bstate') === 3 ? 'Bad throw. <b>Run!</b>' : ''; return me ? h('best') ? '<b>Throw it!</b>' : 'Run right at him. Not yet.' : h('bstate') === 1 && !h('threw2') ? 'Here it comes. <b>Catch it and tag him.</b>' : 'Stay in front of the bag, glove up.'; }
       if (glove()) {
         if (q) return h('had') ? 'Tap the base.' : '';
         if (behind()) return catchTip();
-        if (out() && !h('canThrow')) return h('had') || h('missed') ? '' : h('bobbled') ? 'Pick it up.' : h('inAir') && h('up') > .3 ? 'Fly ball. <b>Run to the green circle on the map.</b>' : h('job') === 5 ? 'Base hit. <b>Charge it.</b>' : '';
+        if (out() && !h('canThrow')) return h('had') || h('missed') ? '' : h('bobbled') ? 'Pick it up.' : h('inAir') && h('up') > .3 ? 'Fly ball. <b>Run to the green circle on the map.</b>' : h('job') === 5 ? 'Base hit. <b>' + hitTo(x, z) + '</b>' : '';
         if (h('canThrow')) return h('threw') ? '' : 'Tap a base to throw.';
         if (mound() && h('job') !== 5) return moundTip(h('job'));
         if (h('had') || h('missed')) return '';
@@ -255,10 +260,10 @@
       if (h('mustTag')) return 'It was caught. Get back!'; if (h('infly') === 2 && !h('caught')) return a === 1 ? '' : lv ? 'Infield fly. Do you have to run?' : 'Infield fly. The batter’s out, so <b>you don’t have to run.</b>'; if (h('lesson') === THROWN && (h('base') > s || a === 1) && h('goal') < s + 2 && (h('throws') || h('holder') > 5 && h('bstate') === 2)) return !h('throws') ? 'They’ll throw home. <b>Watch how high it is.</b>' : h('throws') > 1 || h('cutDone') ? '' : lv ? 'Over the cutoff man, or right at him?' : h('cutBest') ? 'It’s over his head. <b>Go!</b>' : 'He can cut that one. <b>Stay.</b>'; if (h('lesson') === BCORNERS) return a !== 0 ? '' : h('cutDone') === 1 ? 'It’s through. <b>Go!</b>' : h('cutDone') === 2 ? 'He cut it. <b>Stay.</b>' : h('throws') ? 'Is he cutting it?' : 'Your teammate’s stealing. Watch the throw.'; if (a === 0 && s) return h('lesson') === BBUNT ? h('inAir') ? 'Popped up. <b>Wait.</b>' : 'Bunt’s down. Go or stay?' : h('inAir') ? h('up') < .3 ? 'Line drive. Freeze until it’s through.' : 'Up in the air. Is it deep enough?' : 'Read it. Go or stay?'; if (a === 3) return 'If it drops, go. If it’s caught, back.';
       return '';
     }
-    function watch() { // what to look at while the right play runs
+    function watch(x, z) { // what to look at while the right play runs
       if (glove()) {
-        var j = h('job'); if (h('phase') === 2) return 'Watch your spot.'; if (calls() && !h('made')) return h('cutDone') === 2 ? 'Cut. <b>' + bagName(h('cutBest')) + '.</b>' : h('cutDone') ? 'Let it come. <b>Tag him.</b>' : 'Get to the plate and <b>look at the runners.</b>'; if (j === 7 && h('cutTo')) return 'Get behind <b>' + BAG[h('cutTo')] + '</b>, in line with the throw.'; if (h('lesson') === WILD && !h('throws')) return 'It got by him. <b>Go cover home.</b>'; if (j === 6 && !h('made')) return h('cutDone') === 2 ? '<b>Cut it</b>, then ' + BAG[h('cutBest')] + '.' : h('cutDone') ? 'Let it go through.' : h('throws') ? 'In line, hands up.' : 'Get between the ball and ' + BAG[h('cutTo')] + '.'; if (h('throws')) return h('made') ? '' : 'Throw’s on its way to ' + BAG[h('th' + Math.min(1, h('throws') - 1))] + '.';
-        if (out()) return h('throws') || h('holder') === h('spot') ? h('lesson') === OFLY ? 'Got it.' : 'Has it. <b>' + bagName(h('parThrow')) + '.</b>' : h('inAir') && h('up') > .3 ? 'Run to the spot, then wait for it.' : 'Charge it, and stay in front of it.';
+        var j = h('job'); if (h('phase') === 2) { went = ''; return 'Watch your spot.'; } if (calls() && !h('made')) return h('cutDone') === 2 ? 'Cut. <b>' + bagName(h('cutBest')) + '.</b>' : h('cutDone') ? 'Let it come. <b>Tag him.</b>' : 'Get to the plate and <b>look at the runners.</b>'; if (j === 7 && h('cutTo')) return 'Get behind <b>' + BAG[h('cutTo')] + '</b>, in line with the throw.'; if (h('lesson') === WILD && !h('throws')) return 'It got by him. <b>Go cover home.</b>'; if (j === 6 && !h('made')) return h('cutDone') === 2 ? '<b>Cut it</b>, then ' + BAG[h('cutBest')] + '.' : h('cutDone') ? 'Let it go through.' : h('throws') ? 'In line, hands up.' : 'Get between the ball and ' + BAG[h('cutTo')] + '.'; if (h('throws')) return h('made') ? '' : 'Throw’s on its way to ' + BAG[h('th' + Math.min(1, h('throws') - 1))] + '.';
+        if (out()) return h('throws') || h('holder') === h('spot') ? h('lesson') === OFLY ? 'Got it.' : 'Has it. <b>' + bagName(h('parThrow')) + '.</b>' : h('inAir') && h('up') > .3 ? 'Run to the spot, then wait for it.' : hitTo(x, z).replace('Charge it.', 'Charge it, and stay in front of it.');
         if (j === 5) return h('had') ? h('parThrow') ? 'Has it. <b>' + bagName(h('parThrow')) + '.</b>' : 'Has it. <b>Hold it.</b>' : h('inAir') && h('up') > .3 ? 'Get under it early.' : 'Come get it on a good hop.';
         return j >= 1 && j <= 4 ? 'Not your ball. <b>Go cover ' + BAG[j] + '.</b>' : '';
       }

@@ -31,6 +31,9 @@
 .g3 .s3b.g3dive{position:absolute;right:6px;bottom:196px;width:84px;height:52px;border-radius:8px;background:rgba(18,16,23,.86);font-size:18px!important}.g3pad.on .g3dive.on{opacity:1;pointer-events:auto}
 .g3pad.quick{right:50%;transform:translateX(50%) scale(1.3);transform-origin:50% 100%}
 .gl .s3tip{bottom:auto;top:calc(env(safe-area-inset-top) + var(--dn,0px) + 74px)}
+/* beside the outfield map, on its own dark plate; over the scoreboard too */
+.gl .s3tip:not(:empty){left:50%;right:auto;width:max-content;max-width:calc(100% - 32px);transform:translateX(-50%);padding:7px 13px;border-radius:6px;background:rgba(18,16,23,.82);text-shadow:none}
+.gl .s3tip.bymap:not(:empty){left:12px;max-width:calc(100% - 168px);transform:none;text-align:left;top:calc(env(safe-area-inset-top) + var(--dn,0px) + 68px)}
 /* on the bases */
 .g3map{position:absolute;right:10px;top:calc(env(safe-area-inset-top) + var(--dn,0px) + 66px);width:132px;height:132px;visibility:hidden}.g3map.on{visibility:visible}
 .g3coach{position:absolute;left:12px;top:calc(env(safe-area-inset-top) + var(--dn,0px) + 68px);padding:9px 13px;border-radius:6px;background:rgba(18,16,23,.9);font-size:18px;font-weight:720;visibility:hidden}.g3coach.on{visibility:visible}.g3coach.y{color:#5dff9b}.g3coach.n{color:#ff9b85}
@@ -38,7 +41,8 @@
 .g3 .g3run .s3b.go,.g3 .g3run .s3b.back{line-height:1.05;padding:0 12px;white-space:normal}
 .g3how{margin:14px 0 4px;padding:0 0 0 24px;display:grid;gap:11px;font-size:19px;line-height:1.28}.g3how b{color:var(--ac)}
 @media (orientation:landscape) and (max-height:560px){
-  .g3map{right:auto;left:12px;top:64px}.g3coach{left:156px;top:66px}
+  .g3map{right:auto;left:12px;top:64px}.g3coach{left:156px;top:calc(var(--dn,0px) + 62px)}
+  .gl .s3tip.bymap:not(:empty){left:156px;max-width:min(420px,calc(100% - 260px));top:calc(var(--dn,0px) + 62px)}
   .g3scene{left:auto;right:0;width:390px;margin:0;border-top:0;border-left:4px solid var(--ac);padding-top:16px}.g3 .s3b.g3dive{right:196px;bottom:10px}.g3pad.quick{transform:translateX(50%);}
 }
 @media (max-width:360px){.g3sit{padding:0 8px}.g3 .d3hr small{display:none}.g3pad{right:2px}}

@@ -155,7 +155,7 @@
         show(ui.map, (help || watch) && rolling && !quick); if (ui.map._on) map(ui.map.getContext('2d'), 280, 280, 74, 3.05, 1);
         var c = rolling && !quick ? H[K.coach] : 0; set(ui.coach, !c || lv > 1 ? '' : c === 1 ? 'Coach: keep going!' : c === 2 ? run && H[K.goal] > H[K.base] + 1 ? 'Coach: stop!' : 'Coach: hold there' : c === 3 ? 'Coach: get down!' : 'Coach: get back!'); ui.coach.className = 'g3coach' + (c && lv < 2 ? ' on' : '') + (c === 1 ? ' y' : c === 4 || c === 2 ? ' n' : '');
       }
-      set(ui.tip, quick && ph === 4 ? '<b>' + W.brief() + '</b>' : glove && ui.coach._h ? '' : rolling || ph === 2 ? watch ? W.watch() : W.tip(me.reps) : '');
+      set(ui.tip, quick && ph === 4 ? '<b>' + W.brief() + '</b>' : glove && ui.coach._h ? '' : rolling || ph === 2 ? watch ? W.watch(O[INFO + H[K.spot] * 8 + 3], O[INFO + H[K.spot] * 8 + 4]) : W.tip(me.reps, O[INFO + H[K.spot] * 8 + 3], O[INFO + H[K.spot] * 8 + 4]) : ''); ui.tip.classList.toggle('bymap', glove && ui.map._on);
     }
     /* the throwing pad is a map too: the way you face, home is up (down for the catcher, who looks out), and the runners move on it */
     function dia() { ui.dia.classList.toggle('out', H[K.spot] === 1); map(ui.dots.getContext('2d'), 380, 380, 23, 7.4, 0); }
@@ -183,7 +183,7 @@
       if (k === 5) { var m = H[K.made]; if (H[K.quick]) return; var who = H[K.callWho], at = H[K.callAt], own = !glove && who === H[K.spot]; if (!glove && !own) { call(at ? 'Teammate out at ' + BAG[at] : 'Batter’s out', 'low'); return; } call(m > 2 ? 'Triple play' : m > 1 && glove ? 'Double play' : at ? 'Out at ' + BAG[at] : 'Caught', glove ? 'pp' : 'bad'); if (glove) { snd.roar(m > 1 ? 1 : .5); state.flash = m > 1 ? .7 : .3; } else snd.groan(); }
       if (k === 6 && !H[K.quick]) { if (!glove && H[K.callWho] !== H[K.spot]) return; call('Safe at ' + BAG[H[K.callAt]], glove ? 'bad' : 'pp'); if (glove) snd.groan(); else snd.roar(.5); }
       if (k === 20) return seenIt(); if (k === 13 || k === 14) { var ok = k === 13; if (H[K.show]) { if (ok) snd.roar(.4); else snd.groan(); return debrief(); } if (H[K.quick]) { if (!ok) note(W.verdict().why); call(ok ? time() ? sec(time()) : 'Right' : W.shout(), ok ? 'pp' : 'bad'); if (ok) snd.step(1); else snd.groan(); } count(ok); if (mode && mode.each) mode.each(ok); if (!H[K.quick]) debrief(); }
-      if (k === 15) { var d = mode; mode = null; playing = false; setTimeout(function () { if (!gone && d) d.done(H[K.good], H[K.avgN] ? H[K.avgT] : 0); }, 60); }
+      if (k === 15) { var d = mode; mode = null; playing = false; setTimeout(function () { if (!gone && !playing && d) d.done(H[K.good], H[K.avgN] ? H[K.avgT] : 0); }, 60); }
     }
     function time() { return glove ? H[K.threw] ? H[K.threwT] : 0 : H[K.spot] ? H[K.goT] : 0; }
     function sec(t) { return t.toFixed(2) + ' s'; }
