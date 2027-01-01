@@ -232,7 +232,10 @@ def make(id,name,men,shots,things=(),set='field',floor=None,dirt=(),chalk=(),lin
         op=operator(s,men,things,x,fps,n,tn,(mid,D)) if not box and s.at is None and s.dist is None and s.follow is None and (s.fit is None or s.fit=='body' or isinstance(s.fit,list) and s.tag in(None,'Full speed') and s.speed>.7) else None
         if op:az,go_,D_=op
         for i in range(k):
-            a=az+np.radians(s.drift)*(i/max(k-1,1)-.5);D=D_[i] if op else D;dd=np.array([np.sin(a)*np.cos(el),np.sin(el),np.cos(a)*np.cos(el)]);mid=mid if go_ is None else go_[i];e=mid+dd*D;e[1]=max(e[1],.18);e=e if not box or go_ is None else np.array([np.clip(e[0],box[0]+.1,box[1]-.1),e[1],np.clip(e[2],box[2]+.1,box[3]-.1)]);cam.append([*(e*1000),*(mid*1000),np.radians(fov)*10000])
+            a=az+np.radians(s.drift)*(i/max(k-1,1)-.5);D=D_[i] if op else D;dd=np.array([np.sin(a)*np.cos(el),np.sin(el),np.cos(a)*np.cos(el)]);mid=mid if go_ is None else go_[i];e=mid+dd*D;e[1]=max(e[1],.18);e=e if not box or go_ is None else np.array([np.clip(e[0],box[0]+.1,box[1]-.1),e[1],np.clip(e[2],box[2]+.1,box[3]-.1)]);fv=fov
+            if box and go_ is not None:   # the wall stopped the camera: widen the lens as it gets closer
+                w_=np.linalg.norm(e-mid);fv=np.degrees(2*np.arctan(np.tan(np.radians(fov)/2)*max(1,D/max(w_,.5))))
+            cam.append([*(e*1000),*(mid*1000),np.radians(fv)*10000])
         a,b=f0/fps,len(ts)/fps
         if s.say or s.tag:
             if steps and s.say==steps[-1][2] and s.tag==steps[-1][3] :steps[-1][1]=b

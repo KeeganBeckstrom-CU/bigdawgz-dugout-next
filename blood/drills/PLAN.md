@@ -125,3 +125,8 @@ Round 14
 - `lit()` widens the shine where bumps are finer than a pixel, so skin and leather don't sparkle.
 - Captions with "eyes closed" close the first player's eyes (`gaze()` in clip.js).
 - g3 (Pepper): the bat stops just past the ball, then he resets.
+
+Round 15
+- `tools/rows.js NAME ids...` makes one row of ten full-speed frames per clip; `tools/crop.js ids...` lists when the first player's head leaves the picture (close-ups of hands, feet and targets are meant to). Both need the page server on 8765.
+- A camera that follows a player indoors widens its lens when a wall stops it (clip.py), so he isn't cut off.
+- Dust: overlapping puffs share their strength, and each stays small, so there's no glow around a sliding player.
