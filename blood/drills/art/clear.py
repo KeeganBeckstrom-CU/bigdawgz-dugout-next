@@ -72,12 +72,12 @@ def clear(a,gear=False,push=.11):
             if abs(B[i])>1e-3:mo.limb(Mi,H[i],'thigh'+s,'shin'+s,'foot'+s,F[i],K2[i]-H[i],None);M[i,BI('thigh'+s)]=Mi[BI('thigh'+s)];M[i,BI('shin'+s)]=Mi[BI('shin'+s)]
     b=mo.Act(R.from_matrix(M.reshape(-1,3,3)).as_quat().reshape(n,24,4),root,a.shape,a.bat,a.off);b.miss=a.miss;b.mt=a.mt;b.was=bad(P).max();b.now=bad(b.fk()[0]).max();b.gave=float(np.linalg.norm(b.fk()[0][:,[BI('handL'),BI('handR')]]-P[:,[BI('handL'),BI('handR')]],axis=2).max());return b
 SP=[('hips',.74,.87),('spine1',.85,.94),('spine2',.91,1.01),('chest',.98,1.24)]
-def belly(a,gear=False,most=.20):
+def belly(a,gear=False,most=.20,pad=0,front=False,arms='LR'):
     """a forearm goes around the body, never through it: pushed out the front (or the back, when that is nearer) until it clears the shirt. Brushing along his side is fine"""
     if a.bat is not None:return a
     from scipy.ndimage import label
-    r=.034+(.02 if gear else 0);ax,bz,zc=.132+r,.100+r,.033;T=np.linspace(0,1.12,9);n=a.n;P,M=a.fk();P0=P.copy();M=M.copy();L1=np.linalg.norm(BH[BI('farmL')]-BH[BI('uarmL')]);L2=np.linalg.norm(BH[BI('handL')]-BH[BI('farmL')]);was=now=0.;moved=False
-    for s in 'LR':
+    r=.034+(.02 if gear else 0)+pad;ax,bz,zc=.132+r,.100+r,.033;T=np.linspace(0,1.12+(.18 if pad else 0),9);n=a.n;P,M=a.fk();P0=P.copy();M=M.copy();L1=np.linalg.norm(BH[BI('farmL')]-BH[BI('uarmL')]);L2=np.linalg.norm(BH[BI('handL')]-BH[BI('farmL')]);was=now=0.;moved=False
+    for s in arms:
         S,E,W=P0[:,BI('uarm'+s)],P0[:,BI('farm'+s)].copy(),P0[:,BI('hand'+s)].copy();W0=W.copy();sign=None
         def need(E,W):
             X=E[:,None]+(W-E)[:,None]*T[None,:,None];F=np.zeros((n,len(T)));B=F.copy();U=np.zeros((n,len(T),3))
@@ -92,7 +92,7 @@ def belly(a,gear=False,most=.20):
                 lb,k=label(mf(dep,13)>.004);sign=np.ones(n)
                 for j in range(1,k+1):
                     m=lb==j
-                    if B[m].max(1).sum()<F[m].max(1).sum():sign[m]=-1
+                    if not front and B[m].max(1).sum()<F[m].max(1).sum():sign[m]=-1
             D=np.where(sign[:,None]>0,F,B);D[dep<.002]=0;k=D.argmax(1);d=D[np.arange(n),k];u=U[np.arange(n),k]*sign[:,None]
             if d.max()<.004:break
             v=gf(mf(d,9)[:,None]*np.where(np.linalg.norm(u,axis=1)[:,None]>0,u,0),6,axis=0,mode='nearest') if (np.linalg.norm(u,axis=1)>0).all() else gf(d[:,None]*u,5,axis=0,mode='nearest')*1.3
