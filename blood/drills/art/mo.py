@@ -55,10 +55,10 @@ def hoff(s,a,f,p):h=HF[s];return a*h[1]+f*h[2]+p*h[3]
 PALM={s:hoff(s,.0,.070,.022) for s in 'LR'};POCKET=hoff('L',.045,.145,.040);MPOCKET=hoff('L',.024,.125,.045)
 FBALL={s:hoff(s,.006,.112,.047) for s in 'LR'};FIST={s:hoff(s,0,.072,.026) for s in 'LR'}
 def place(R_,P,s,off):return P+R_@off
-D0=dict(hip=(0,.80,0),yaw=0,pitch=0,roll=0,bend=3,twist=0,side=0,fL=(.13,0,0),fR=(-.13,0,0),tL=8,tR=-8,pL=0,pR=0,kL=None,kR=None,
+D0=dict(hip=(0,.80,0),yaw=0,pitch=0,roll=0,bend=3,twist=0,side=0,fL=(.13,0,0),fR=(-.13,0,0),tL=8,tR=-8,pL=0,pR=0,nL=0,nR=0,kL=None,kR=None,
  hL=(.27,.80,.08),hR=(-.27,.80,.08),oL=None,oR=None,eL=(.5,-.3,-.8),eR=(-.5,-.3,-.8),look=(0,-.05,1),sL='relax',sR='relax',shrug=0,
  bp=None,bd=None,aL=-.045,aR=.045,lift=1,first=None)
-NUM=['yaw','pitch','roll','bend','twist','side','tL','tR','pL','pR','shrug','aL','aR']
+NUM=['yaw','pitch','roll','bend','twist','side','tL','tR','pL','pR','nL','nR','shrug','aL','aR']
 class Act:
     """what a player does: turns (n,24,4), hips (n,3), hand shapes, and maybe the bat he holds"""
     def __init__(s,Q,root,shape,bat=None,off=None,wild=False):s.Q,s.root,s.shape,s.bat=Q,root,shape,bat;s.off=off or {'L':PALM['L'],'R':PALM['R']};s.miss=0;s.mt=''
@@ -147,8 +147,11 @@ def feet(T,ks,s,t):
     v=np.clip((u-a0[i])/(a1[i]-a0[i]),0,1);e=ss(v)[:,None]*.6+(3*v*v-2*v**3)[:,None]*.4;b=V[i]*(1-e)+V[i+1]*e;lift=np.minimum(.03+.16*d,.13)*lf[i+1]*np.maximum(np.sin(np.pi*v),0)**1.8;b[:,1]+=lift
     a=np.where(flat[:,None],b,a);pt=pt+np.where(flat,np.minimum(d*70,26)*lf[i+1]*(np.maximum(np.sin(np.pi*np.clip(v/.55,0,1)),0)**1.5-.45*np.sin(np.pi*np.clip((v-.6)/.4,0,1))),0)
     return a,yw,pt
-def foot(p,t,h,s):
-    """ankle spot and the two foot bones for a foot at p (ankle's shadow on the ground), toes turned t, heel up h (or toes up when negative)"""
+def foot(p,t,h,s,n=0):
+    """ankle spot and the two foot bones for a foot at p (ankle's shadow on the ground), toes turned t, heel up h (or toes up when negative), n: laid over on its outside edge (negative: inside edge)"""
+    if abs(n)>.5:
+        u=min(1,abs(n)/90);N=R.from_euler('Z',(-1 if s=='L' else 1)*n,degrees=True).as_matrix();b=ry((1 if s=='L' else -1)*5.3)
+        a0=foot(p,t,h,s)[0];return a0*(1-u)+np.array([p[0],p[1]+.050,p[2]])*u,eul(t,h)@N@b.T,eul(t,h*.5)@N@b.T
     Y=ry(t);F=eul(t,h);piv=np.array([0,-.0631,.121 if h>0 else -.045]);G=np.array([p[0],p[1],p[2]])+Y@np.array([0,0,piv[2]]);an=G-F@piv
     tp=np.interp(h,[0,55,85,180],[0,0,85,180]) if h>0 else h
     b=ry((1 if s=='L' else -1)*5.3);return an,F@b.T,eul(t,tp)@b.T
@@ -292,7 +295,7 @@ def keys(*ks,life=1.,off=None,seed=0,bat=None,look=None,ball=None,smooth=0,tune=
         H=eul(o['yaw'][i],o['pitch'][i],o['roll'][i]);M=[np.eye(3)]*24;M[0]=H
         for j,k in((1,.3),(2,.65),(3,1.)):M[j]=H@eul(o['twist'][i]*k,o['bend'][i]*k,o['side'][i]*k)
         BM.append(M)
-    an={s:[foot(F[s][0][i],F[s][1][i],F[s][2][i],s) for i in range(n)] for s in 'LR'};drop=np.zeros(n)
+    an={s:[foot(F[s][0][i],F[s][1][i],F[s][2][i],s,o['n'+s][i]) for i in range(n)] for s in 'LR'};drop=np.zeros(n)
     for i in range(n):
         for s in 'LR':
             j=hips[i]+BM[i][0]@(BH[BI('thigh'+s)]-BH[0]);a=an[s][i][0];L=sum(LEN[s])*.996;hz=np.hypot(j[0]-a[0],j[2]-a[2]);yy=np.sqrt(max(L*L-hz*hz,0));drop[i]=max(drop[i],(j[1]-(a[1]+yy))*np.clip((.045-F[s][0][i][1])/.03,0,1))   # a foot that only hovers doesn't pull him down

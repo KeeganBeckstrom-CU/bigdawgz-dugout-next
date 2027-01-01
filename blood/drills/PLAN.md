@@ -108,3 +108,13 @@ Also in round 7
 - Bucket Ball and One-Hop Throws: the bucket faced away from the thrower. It now faces them and the camera looks in from the front.
 - h8 struck the ball one frame late. r3's dive reaches the bag. v1b lifts the arm on the far side.
 - `NOCLOTH=1` keeps the old cloth, which is stored per frame of the finished clip. If a shot gets longer or shorter the cloth must be rebuilt too, or the picture breaks.
+
+## Round 13
+- Dust is drawn after the players and fades where it meets a body, so it no longer makes a shoe look see-through.
+- `iron.toes()` runs on every clip: the ball of the foot stays as high as when he stands flat, the shoe bends at the ball (48 degrees at the most), and past that the foot comes up. Recorded toes that stayed curled on a flat foot are straightened first. Before, tips dipped 4 to 5 cm into the ground when kneeling, blocking or pushing off. The ground has no depth in the picture, so anything below it still shows. `tools/motion/sink.py [ids]` lists what is below the ground (ignore "hips": those are spare glove points).
+- New pose values `nL` / `nR`: a foot laid over on its edge (slides, 90/90, side plank).
+- v20 Towel Drill: the towel is a chain of seven `node` things worked out in d_pitch.py and drawn as a `cloth` line. The helper holds a bat out and the towel lands on it.
+- v11: hands start beside the face, not under the shoulders, where the arm could not reach the floor cleanly.
+- Pants under a shin guard are kept inside it (`uGuard` in stage.js).
+- A failed clip still ends with code 0. Look for FAILED in the log.
+- Cloth normals that point into the body (bunched armholes) are turned back to the surface, which removed black patches behind the shoulder. The chest protector is drawn 3 cm nearer so the shirt can't cut through it. The catcher's helmet has the team letter and vents.
