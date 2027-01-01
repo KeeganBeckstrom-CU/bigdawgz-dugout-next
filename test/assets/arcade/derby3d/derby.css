@@ -158,3 +158,6 @@ a.d3go{display:flex;align-items:center;justify-content:center;text-decoration:no
 /* know it first: the questions share their looks with the other three games, in steal.css and diamond.css */
 .d3:not(.s3) .s3ask{--ink:#121017}.d3:not(.s3) .s3sit svg{width:76px;height:56px}.d3h.know .d3aim,.d3h.know .d3zone,.d3h.know .d3spot,.d3h.know .d3sw,.d3h.know .d3ff,.d3h.know .d3hint,.d3h.know .d3pips,.d3h.know .d3rep{display:none}
 .d3box p.d3tip{margin:12px 0;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.07);font-size:15px;line-height:1.35;color:#e9e5dc}.d3tip b{color:#fff}
+/* tablets: the first screen sits in the middle and is big enough to read from arm's length; sideways, the name goes beside it */
+@media (min-width:700px) and (min-height:900px){.d3.d3 .d3m.start{justify-content:center;gap:30px}.d3.d3 .d3m.start h1{margin:0;padding:0}.d3.d3 .d3m.start .d3box{margin:0}.d3 .d3m .d3box,.d3 .d3pz .d3box{zoom:1.3}.d3 .d3h .d3rep,.d3 .d3h .g3scene{zoom:1.15}}
+@media (orientation:landscape) and (min-width:900px) and (min-height:561px){.d3.d3 .d3m.start{flex-direction:row;justify-content:center;align-items:center;gap:6vw}.d3.d3 .d3m.start h1{margin:0;padding:0;max-width:5em;text-align:left;font-size:clamp(72px,9vw,120px)}.d3.d3 .d3m.start .d3box{margin:0;flex:none;width:420px}}
