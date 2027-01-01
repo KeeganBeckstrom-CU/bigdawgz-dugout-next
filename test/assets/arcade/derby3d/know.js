@@ -89,7 +89,8 @@
       if (rnd() < .5) return { q: 'You hit a grounder and it’s going to be close at first. What’s the fastest way there?', opts: [[1, 'Run through the bag'], [0, 'Slide into it']], ok: [1], why: 'You can run past first and not be tagged, so go full speed through the front of the bag. Sliding slows you down.' };
       return { q: 'You beat the throw and run past first. Then you start toward second and change your mind. Can they tag you?', opts: YES, ok: [1], why: 'You can run through first for free, but once you make a move toward second, you’re a runner like anyone else. Get back.' };
     },
-    change: function (s) {
+    change: function (s, rnd) {
+      if (rnd() < .5) return { q: 'This pitcher throws a fastball and a changeup, and they look the same coming out of his hand. Which one should you be ready for?', opts: [[1, 'The fastball'], [0, 'The changeup']], ok: [1], why: 'If you’re ready for the fast one, you can still wait on the slow one. If you’re waiting for the slow one, the fastball is by you.' };
       if (s.balls < 2 && s.strikes < 2) return;
       return { q: 'You keep swinging too early on his changeup. What should you do?', opts: [[1, 'Keep your hands back'], [0, 'Start sooner']], ok: [1], why: 'Take your stride, but leave your hands back until you see the ball. He wants you to swing before it gets there.' };
     },
