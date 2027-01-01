@@ -67,6 +67,9 @@ pub fn d_plain(mut g: Game, on: u32) { g.plain = on }
 /// Real at-bats with a count and a job, instead of a derby. Set it before `d_start`, and turn it off after.
 @export("d_real")
 pub fn d_real(mut g: Game, on: u32) { g.real = on }
+/// Which at-bats come up: 0 all, 1 bunts, 2 runners to move or score, 3 two strikes. Set it before `d_start`.
+@export("d_only")
+pub fn d_only(mut g: Game, only: u32) { g.only = only }
 /// On from the situation, or from how the at-bat went.
 @export("d_go")
 pub fn d_go(mut g: Game) { go_on(mut g) }
