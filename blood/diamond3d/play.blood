@@ -136,6 +136,8 @@ pub struct Play {
     pub chase_t: f32,
     pub chase_p: V3,
     pub chase_air: u32,
+    /// Whose fly ball it is when two men could catch it: his number plus 1. 0 when nobody has to say.
+    pub due: u32,
     pub caught: u32,
     pub posed: u32,
     /// A throw on its way out of a hand.
@@ -353,7 +355,7 @@ pub fn since_bounce(h: Hit, t: f32) -> f32 {
 
 pub fn infielder(i: u64) -> bool { i < LEFT }
 pub fn quickness(i: u64) -> f32 { if i == CATCHER { 4.4 } else if i < LEFT { 5.0 } else { 5.7 } }
-fn reaction(i: u64) -> f32 { if i == PITCHER { 0.50 } else if i == CATCHER { 0.45 } else if i < LEFT { 0.28 } else { 0.40 } }
+pub fn reaction(i: u64) -> f32 { if i == PITCHER { 0.50 } else if i == CATCHER { 0.45 } else if i < LEFT { 0.28 } else { 0.40 } }
 
 /// The first moment fielder `i` can get to the ball, from `from` on.
 pub fn meet(p: Play, h: Hit, i: u64, from: f32) -> (f32, V3, bool) {
@@ -382,6 +384,10 @@ pub fn gather(p: Play, h: Hit, from: f32, skip: u32) -> (u32, f32, V3, bool) {
     let when: f32 = 99.0
     let spot_ = v3(0.0, 0.0, 0.0)
     let air = false
+    if p.due != 0 && p.due - 1 != skip {
+        let (t, b, a) = meet(p, h, (p.due - 1).to_u64(), from)
+        if a { return (p.due - 1, t, b, a) }
+    }
     for i in 0..9 {
         if i.to_u32() == skip { continue }
         let (t, b, a) = meet(p, h, i, from)

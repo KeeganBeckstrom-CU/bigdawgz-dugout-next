@@ -46,14 +46,15 @@ fn shoulder(mut g: Game, dt: f32) {
     if g.cut != 0 { g.mid = spot_; g.lift = 0.0; g.tilt = LEVEL }
     let c = mix(g.mid, spot_, 1.0 - std.f32.exp(0.0 - dt * 16.0))
     g.mid = c
-    // a fly ball in the outfield: down low behind him and looking up with him, so he and the ball are both in the picture
-    let up_there = (g.spot.to_u64() >= LEFT || catching(g) && g.h.up > 1.0) && g.phase == LIVE && g.p.state == B_BAT && g.h.first > g.p.t && g.h.up > 0.3
+    // a fly ball: down low behind him and looking up with him, so he and the ball are both in the picture
+    let up_there = (g.spot.to_u64() >= LEFT || g.h.up > 1.0) && g.phase == LIVE && g.p.state == B_BAT && g.h.first > g.p.t && g.h.up > 0.3
     g.lift += ((if up_there { 1.0 } else { 0.0 }) - g.lift) * (1.0 - std.f32.exp(0.0 - dt * 3.6))
     let back_ = 3.5 + 0.9 * g.lift
     let high = 2.25 - 1.05 * g.lift
     g.eye = add(add(less(flat(c), times(d, back_)), times(right, 0.50)), v3(0.0, high, 0.0))
     let climb_ = std.f32.atan2(g.p.ball.y - high, std.f32.max(gap(g.p.ball, g.eye), 0.5))
-    let want_tilt = if up_there { clamp(climb_ - g.fov * 0.5 * 0.74, LEVEL * (1.0 - 0.75 * g.lift), 0.66) } else { LEVEL }
+    // never so far up that he loses sight of himself
+    let want_tilt = if up_there { clamp(climb_ - g.fov * 0.5 * 0.74, LEVEL * (1.0 - 0.75 * g.lift), if g.fov < 0.9 || g.spot.to_u64() < LEFT { g.fov * 0.28 } else { 0.66 }) } else { LEVEL }
     g.tilt += (want_tilt - g.tilt) * (1.0 - std.f32.exp(0.0 - dt * 9.0))
     // straight ahead of the camera, so he stays left of the thumb pad and clear of it
     g.look = add(g.eye, add(times(d, 12.5), v3(0.0, 12.5 * std.f32.sin(g.tilt) / std.f32.cos(g.tilt), 0.0)))
