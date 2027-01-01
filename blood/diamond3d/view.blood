@@ -77,7 +77,8 @@ fn eyes_on(g: Game) -> V3 {
     // coming around the bag he finds the ball, because the throw decides what he does next
     if g.p.trail != 0 && r.act != H_SLIDE && r.goal < g.spot + 2 && g.p.t > g.p.chase_t - 0.2 && (r.base > g.spot || (g.spot + 1).to_f32() * PATH - r.s < 9.0) { return b }
     if r.act == H_GO || r.act == H_SLIDE {
-        if g.p.t < 0.55 && g.spot != 0 { return b }
+        // stealing, he keeps his eyes on it until he knows what it is
+        if g.p.t < (if g.p.moving == g.spot { 1.0 } else { 0.55 }) && g.spot != 0 { return b }
         let next = (r.base + 1).to_f32() * PATH - r.s
         // rounding one, he looks to the next, and to the coach beyond it
         let to = if r.goal > r.base + 1 && next < 4.0 { r.base + 2 } else { r.base + 1 }
