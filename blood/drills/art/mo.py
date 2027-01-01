@@ -178,7 +178,8 @@ def arm(M,P3,s,tgt,off,ori,pole,batdir=None,st=None):
     d=C.T@(np.asarray(tgt)-sh0);r=np.linalg.norm(d);d=d/max(r,1e-6);k=np.clip(r/.5,0,1);up=np.clip(d[1]+.25,0,1.25)*k*21;fw=np.clip(d[2],-.7,1)*k*13
     cl=C@R.from_euler('ZY',[sg*up,-sg*fw],degrees=True).as_matrix();M[BI('clav'+s)]=cl;sh=c0+cl@(BH[BI('uarm'+s)]-BH[BI('clav'+s)])
     H=ori;loc=BH[BI('hand'+s)]-BH[BI('farm'+s)];w=np.asarray(tgt)-(H@off if H is not None else nrm(np.asarray(tgt)-sh)*np.linalg.norm(off)*.9)
-    out=lambda w:w if np.linalg.norm(w-sh)>=.19 else w+C[:,2]*(np.sqrt(max(.19**2-np.linalg.norm((w-sh)-C[:,2]*((w-sh)@C[:,2]))**2,0))-(w-sh)@C[:,2])
+    lo=.19 if batdir is None else .15   # hands on a bat sit closer to the back shoulder
+    out=lambda w:w if np.linalg.norm(w-sh)>=lo else w+C[:,2]*(np.sqrt(max(lo**2-np.linalg.norm((w-sh)-C[:,2]*((w-sh)@C[:,2]))**2,0))-(w-sh)@C[:,2])
     for _ in range(4 if (H is None or batdir is not None) else 1):
         wr,miss=limb(M,sh,'uarm'+s,'farm'+s,'hand'+s,out(w),calm(st,s,C,out(w)-sh,pole),C)
         if batdir is not None:fa=M[BI('farm'+s)]@loc;H=frame(batdir,fa)@HB[s].T;w=np.asarray(tgt)-H@off

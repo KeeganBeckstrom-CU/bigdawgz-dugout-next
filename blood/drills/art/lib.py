@@ -97,6 +97,13 @@ def swing(height=.70,out=0.0,depth=0.0,hands='LR',barrel=None,sweet=.60,face=Non
     al=None
     if hands=='L':al={'L':-.045}
     if hands=='R':al={'R':-.02}
+    # where a hand can't get to the handle without folding up against his shoulder, the whole bat rides a little farther out
+    for _ in range(5 if len(hands)==2 else 0):
+        o=refit(a,bat=(g,bd,hands));e=np.zeros((n,3))
+        for s in hands:
+            h=o.hand(s,FIST[s])-g;e+=h-bd*(h*bd).sum(1)[:,None]
+        if np.linalg.norm(e,axis=1).max()<.008:break
+        e=gf(e*1.15,3.5,axis=0);g=g+e-w[:,None]*e[CT]
     o=refit(a,bat=(g,bd,hands)+((al,) if al else ()),look=lk);o.tip=tip;o.con=SCON;o.shape=shapes(n,[(0,'grip')],[(0,'grip')]);return o
 # ---------- small moves ----------
 def toss_keys(t0,rel,base,side='R',reach=(-.10,.92,.46),back=(-.26,.72,-.10),after=(-.10,1.15,.50)):

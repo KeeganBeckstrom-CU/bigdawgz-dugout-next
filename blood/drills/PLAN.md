@@ -37,3 +37,10 @@ Clips
 - 179 clips for drills that had a video: every `d_*.py` except the four below.
 - Drills that never had a video: `d_new.py` (running), `d_warm.py` (warm-ups, strength, p10), `d_solo.py`, `d_games.py`.
 - No clip: q1-q8, v75, v76. The plank step of x5 is covered by x9b.
+
+## Round 3
+- Fill light (`uFill`) lifts the shaded side when the sun is behind the player. Edges are smoothed in the post shader.
+- Dust: `tools/dust.py [ids]` writes `puffs` into a clip's JSON; feet and slides on dirt kick it up.
+- Hands on a bat: wrists may come within .15 m of the shoulder, and `swing()` moves the bat out until both hands hold it.
+- `chop=` in `runpath` shortens the steps near a turn. A two-point `fit` in `S()` stands for the whole box.
+- Never rebuild a clip while another job is writing it: one file came out damaged that way. After a full build, unpack every `.bin` and check its length.

@@ -19,7 +19,7 @@ E1=lead(-1.68,-2.34,0)
 def back_(t,fr=E1):
     """crosses over and steps back to the back corner, from a lead at t"""
     return [K(t,fr,hip=(fr['hip'][0]-.01,.61,-.06)),
-     K(t+.12,lead(-1.68,fr['fR'][0],0,yaw=34,tL=30,hip=(-1.88,.60,-.05),pitch=30,look=('w',1,.4,0))),
+     K(t+.12,lead(-1.68,max(fr['fR'][0],-2.34),0,yaw=34,tL=30,hip=(-1.90 if fr['fR'][0]>-2.4 else -1.98,.60,-.05),pitch=30,look=('w',1,.4,0))),
      K(t+.42,lead(-1.68,-1.10,0,yaw=74,tL=64,tR=80,pL=34,hip=(-1.42,.70,-.03),pitch=26,hL=(.24,.80,-.12),hR=(-.20,.98,.30),look=('w',1,.3,0))),
      K(t+.70,lead(-.50,-1.10,-.06,yaw=88,tL=88,tR=80,pR=36,hip=(-.82,.71,-.05),pitch=20,hL=(.20,.98,.30),hR=(-.24,.80,-.12),look=('w',1,.2,0))),
      K(t+.98,lead(-.50,.13,-.09,fR=(.13,.075,-.17),yaw=116,tL=96,tR=128,pL=26,hip=(-.20,.725,-.15),pitch=14,hL=(.26,.86,.16),hR=(-.26,.86,.1),look=('w',2,.8,-2))),
@@ -56,7 +56,7 @@ def r4():
     a=watch(a,B,0,2.35,ramp=.25);TT=a.T
     # the second one: caught clean, so back he goes
     from d_solo import stack;from d_catch import recv,catchk,CR,LOWK,LOWS
-    c2=1.75;A2,H2,B2=recv(catchk(c2,CR,LOWK,LOWS,3.9),c2,rel=1.05,z=7);r=sh[:-1]+[K(1.98,lead(-1.68,-2.58,0,hip=(-2.16,.60,-.05)))]+back_(2.06,lead(-1.68,-2.58,0,hip=(-2.16,.60,-.05)));r.append(K(3.9,r[-1][1]));r=keys(*r);A2=mv(A2);H2=mv(H2);B2.p=ro.apply(B2.p)+[xc,0,zc];B2.q=(ro*R.from_quat(B2.q)).as_quat();r=watch(r,B2,0,1.95,ramp=.25)
+    c2=1.75;A2,H2,B2=recv(catchk(c2,CR,LOWK,LOWS,3.9),c2,rel=1.05,z=7);r=sh[:-1]+[K(2.0,lead(-1.68,-2.50,0,hip=(-2.12,.60,-.05)))]+back_(2.12,lead(-1.68,-2.50,0,hip=(-2.12,.60,-.05)));r.append(K(3.9,r[-1][1]));r=keys(*r);A2=mv(A2);H2=mv(H2);B2.p=ro.apply(B2.p)+[xc,0,zc];B2.q=(ro*R.from_quat(B2.q)).as_quat();r=watch(r,B2,0,1.95,ramp=.25)
     (a,A,H),(B,),st=stack([([a,A,H],[B]),([r,A2,H2],[B2])]);s=st[1]
     return dict(men=[dict(a=a,skin=2,**HEL),CM(A,skin=0),dict(a=H,no=12,skin=1)],things=[at('base',.24,0,0),B],set='field',floor='dirt',chalk=[[.44,-1,.44,12]],shots=[S(.5,1.9,4.8,24,'Shuffle, shuffle as the ball goes home. Watch it all the way.',FULL,el=8,who=[0]),S(1.05,2.35,4.6,-140,'It’s going to bounce. Read it early.',SLOW,el=16,who=[0,1],balls=True),S(1.8,3.2,4.6,-30,'Go on the bounce. Cross over and sprint.',SLOW,el=8,who=[0],follow=(-.4,0,0),room=1.2),S(s+1.2,s+3.5,5.4,-26,'Caught clean? Cross over and hustle back.',SLOW,el=14,fit=[(.2,0,-.3),(-2.6,0,0),(-2.6,1.4,0),(.2,1.4,0)])])
 @clip('r5','Tag Up and Score on a Fly Ball')

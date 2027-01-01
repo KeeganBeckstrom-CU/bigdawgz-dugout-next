@@ -48,7 +48,7 @@ def reflect_bat(a,xm,kind='bat'):
 def h1():
     a=sw(.3);x=-1.75;c=a.con;m=HM(a,skin=1);b=barrel(a);F=[(-2.6,.0,-.9),(.7,1.9,1.0),(.5,0,.9),(-2.4,1.9,-.6)]
     return dict(men=[m,reflect(m,x)],things=[held_bat(a),reflect_bat(a,x),at('mirror',x,0,.2,90)],set='cage',fps=60,shots=[S(c-.9,c,5.5,118,'Stand where you can see yourself. Swing in slow motion.',SLOW,el=7,hold=1.4),S(c,c+.8,4,118,'Head still, and finish balanced every time.',SLOW,el=7),S(c-.9,c+1.0,None,72,'Then 10 at game speed.',FULL,el=8),S(c-.9,c,4,128,'Freeze at contact. Is your back knee pointing at the pitcher?','Check it',hold=1.6,el=6)])
-BST=dict(hip=(0,.70,0),yaw=-90,pitch=6,bend=12,twist=-8,fL=(.02,0,.30),fR=(0,0,-.28),tL=-72,tR=-92,eL=(.5,-.7,.2),eR=(-.3,-.35,-1),sL='grip',sR='grip',look=('w',-.1,1.1,9),bp=(-.10,1.10,.17),bd=(-.38,.90,-.22))
+BST=dict(hip=(0,.70,0),yaw=-90,pitch=6,bend=12,twist=-8,fL=(.02,0,.30),fR=(0,0,-.28),tL=-72,tR=-92,eL=(.5,-.7,.2),eR=(-.3,-.35,-1),sL='grip',sR='grip',look=('w',-.1,1.1,9),bp=(-.13,1.09,.27),bd=(-.38,.90,-.22))
 def BS(**k):return BOX(**{**BST,**k})
 @clip('h5','Stride and Freeze (Load Check)')
 def h5():
