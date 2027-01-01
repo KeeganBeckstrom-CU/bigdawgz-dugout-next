@@ -1533,6 +1533,8 @@ fn bases_scene(mut g: Game, mut r: u32) {
     }
     let u = roll(mut r)
     g.mask = if b == 0 { 0 } else if b == 1 { if u < 0.75 { 1 } else { 5 } } else if b == 2 { if lesson == B_FORCE { if u < 0.75 { 3 } else { 7 } } else if lesson == B_BEHIND || lesson == B_FRONT || u < 0.65 { 2 } else { 3 } } else if lesson == B_FORCE { 7 } else { if u < 0.7 || lesson == B_INFIELD_IN || lesson == B_FRONT { 4 } else { 5 } }
+    // from second on a fly ball, half the time there's a man on third to tag ahead of him
+    if b == 2 && (lesson == B_TAG || lesson == B_SHALLOW) && roll(mut r) < 0.5 { g.mask = 6 }
     if g.flow != 0 { g.mask = g.f_mask }
     if lesson == B_CORNERS {
         set_corners(mut g, outs)
