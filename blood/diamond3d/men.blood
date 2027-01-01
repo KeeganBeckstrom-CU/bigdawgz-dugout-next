@@ -52,6 +52,10 @@ pub struct Man {
     /// How far his head is turned away from where the pose looks.
     pub head: f32,
     pub head_to: f32,
+    /// Left over from a change of place that nobody should see as a hop: drawn this far off `at`, less and less.
+    pub slip: V3,
+    pub slip_k: f32,
+    pub slip_time: f32,
     pub hand: V3,
     pub glove: V3,
     pub eyes: V3,
@@ -61,7 +65,7 @@ pub fn stand(at: V3, yaw: f32, pose: u64) -> Man {
     let f = pose.to_f32()
     Man {
         on: 1, lefty: 0, at, yaw, yaw_to: yaw, spin: 9.0, big: KID, now: f, was: f, fade: 1.0, fade_time: 0.2, rate: 0.0, stop: f,
-        to: at, pace: 0.0, wait: 0.0, then: f, then_yaw: yaw, head: 0.0, head_to: 0.0, hand: at, glove: at, eyes: at,
+        to: at, pace: 0.0, wait: 0.0, then: f, then_yaw: yaw, head: 0.0, head_to: 0.0, slip: v3(0.0, 0.0, 0.0), slip_k: 1.0, slip_time: 0.2, hand: at, glove: at, eyes: at,
     }
 }
 
@@ -80,6 +84,21 @@ pub fn strike(mut m: Man, pose: f32, time: f32) {
     m.fade = 0.0
     m.fade_time = std.f32.max(time, 0.01)
     m.rate = 0.0
+}
+
+/// How far from `at` he is drawn.
+pub fn slipped(m: Man) -> V3 { times(m.slip, 1.0 - ease(0.0, 1.0, m.slip_k)) }
+
+/// Puts him somewhere new. A gap too long for one step is carried along and eased away.
+pub fn shift(mut m: Man, to: V3, time: f32) {
+    let gone = less(m.at, to)
+    let far = size(gone)
+    if far > 0.19 && far < 2.5 {
+        m.slip = add(slipped(m), gone)
+        m.slip_k = 0.0
+        m.slip_time = time
+    }
+    m.at = to
 }
 
 /// Plays a recording from `start` to `stop`, easing into its first frames.
@@ -108,7 +127,7 @@ pub fn send(mut m: Man, to: V3, pace: f32, then: u64, yaw: f32) {
     strike(mut m, RUN.to_f32(), 0.18)
 }
 
-fn near_turn(from: f32, to: f32) -> f32 {
+pub fn near_turn(from: f32, to: f32) -> f32 {
     let d = to - from
     let whole = std.f32.PI * 2.0
     d - whole * std.f32.floor(d / whole + 0.5)
@@ -116,6 +135,7 @@ fn near_turn(from: f32, to: f32) -> f32 {
 
 pub fn move_man(mut m: Man, dt: f32) {
     m.fade = std.f32.min(1.0, m.fade + dt / m.fade_time)
+    m.slip_k = std.f32.min(1.0, m.slip_k + dt / m.slip_time)
     if m.rate > 0.0 { m.now = std.f32.min(m.stop, m.now + m.rate * dt) }
     let d = near_turn(m.yaw, m.yaw_to)
     let most = m.spin * dt
@@ -183,7 +203,8 @@ pub fn write_man(mut m: Man, joints: [f32], roots: [f32], turns: [i16], mut out:
     let face = about_y(m.yaw * side)
     let t = ease(0.0, 1.0, m.fade)
     let root = mix(root_at(roots, m.was), root_at(roots, m.now), t)
-    let base = v3(m.at.x * side, m.at.y, m.at.z)
+    let here = add(m.at, slipped(m))
+    let base = v3(here.x * side, here.y, here.z)
     let whole: Vec<Q4> = []
     let spots: Vec<V3> = []
     for b in 0..BONES {

@@ -7,15 +7,15 @@ fn blank() -> Game {
         reach_n: 0.0, want: 0, threw: 0, threw_t: 0.0, best: 0, worths: [0.0; 5], spare: [0.0; 5], threw2: 0, best2: 0, hop: 0, how: 0, off: 0.0, had: 0, bobbled: 0, 
         missed: 0, my_job: 0, there_t: 0.0, moved_t: 0.0, spot_x: 0.0, spot_z: 0.0, spot_on: 0, go_t: 0.0, first_act: 0, early: 0, slid_from: 0.0, coach: 0, sign_t: 0.0, 
         why: 0, ok: 0, answer: 0, called_t: 0.0, auto: 0, streak: 0, best_streak: 0, sum_t: 0.0, sum_n: 0, their_spd: 0.0, their_arm: 0.0, eye: V3 { x: 0.0, y: 0.0, 
-        z: 0.0 }, look: V3 { x: 0.0, y: 0.0, z: 0.0 }, fov: 0.0, cut: 0, hand_x: 0.0, show: 0, focus: 0, press: 0, throws_left: 0, cut_best: 0, par_deep: 0.0, par_spare: 0.0, par_past: 0.0, par_back: V3 { x: 0.0, y: 0.0, z: 0.0 }, par_sum: 0.0, par_at: 0, vals: [0.0; 5], rule: 0, mid: V3 { x: 0.0, y: 0.0, z: 0.0 }, tilt: 0.0, lift: 0.0, flow: 0, frame: 0, f_mask: 0, f_outs: 0, f_spot: 0, f_runs: 0, f_total: 0, f_clean: 0, n_mask: 0, n_outs: 0, n_spot: 0, n_runs: 0, n_end: 0, f_last: 0, duo: 0, duo_mine: 0, said: 0, said_t: 0.0, heard: 0, bump: 0, duo_set: 0, h: Hit { first: 0.0, stop: 0.0, speed: 0.0, up: 0.0, az: 0.0, bad_at: 0.0, 
+        z: 0.0 }, look: V3 { x: 0.0, y: 0.0, z: 0.0 }, fov: 0.0, cut: 0, hand_x: 0.0, show: 0, focus: 0, press: 0, throws_left: 0, cut_best: 0, par_deep: 0.0, par_spare: 0.0, par_past: 0.0, par_back: V3 { x: 0.0, y: 0.0, z: 0.0 }, par_sum: 0.0, par_at: 0, vals: [0.0; 5], rule: 0, mid: V3 { x: 0.0, y: 0.0, z: 0.0 }, tilt: 0.0, lift: 0.0, flow: 0, frame: 0, f_mask: 0, f_outs: 0, f_spot: 0, f_runs: 0, f_total: 0, f_clean: 0, n_mask: 0, n_outs: 0, n_spot: 0, n_runs: 0, n_end: 0, f_last: 0, dirt: 0, block: 0, block_t: 0.0, blocked: 0, broke: 0, keep: 0, sneak: 0.0, empty: 0, kept: 0, kept_t: 0.0, far_off: 0.0, halts: 0.0, back_at: 0.0, tag_at: 0.0, duo: 0, duo_mine: 0, said: 0, said_t: 0.0, heard: 0, bump: 0, duo_set: 0, h: Hit { first: 0.0, stop: 0.0, speed: 0.0, up: 0.0, az: 0.0, bad_at: 0.0, 
         path: [V3 { x: 0.0, y: 0.0, z: 0.0 }; 600] }, p: Play { t: 0.0, outs: 0, made: 0, runs: 0, third: 0, infield_in: 0, run: [Runner { on: 0, start: 0, base: 0, 
         goal: 0, act: 0, slid: 0, must_tag: 0, how: 0, s: 0.0, v: 0.0, lead: 0.0, act_t: 0.0, touch: 0.0, over: 0.0, swing: 0.0, top: 0.0, react: 0.0, out_t: 0.0, slide_from: 0.0, 
         slide_v: 0.0, margin: 0.0 }; 4], job: [0; 9], me_man: 0, mind: 0, me_run: 0, state: 0, ball: V3 { x: 0.0, y: 0.0, z: 0.0 }, holder: 0, held_t: 0.0, chaser: 0, 
         chase_t: 0.0, chase_p: V3 { x: 0.0, y: 0.0, z: 0.0 }, chase_air: 0, due: 0, caught: 0, posed: 0, rel_t: 0.0, rel_base: 0, rel_to: 0, rel_v: 0.0, ta: V3 { x: 0.0, 
         y: 0.0, z: 0.0 }, tb: V3 { x: 0.0, y: 0.0, z: 0.0 }, t0: 0.0, t1: 0.0, to_base: 0, boot: 0, infly: 0, k3: 0, wild: 0, away: 0, arm: 0.0, think: 0.0, transfer: 0.0, over: 0, over_t: 0.0, thrown: [0; 4], 
-        throws: 0, cut_to: 0, relay: 0, cut_man: 0, cut_plan: 0, cut_done: 0, cut_off: 0.0, loft: 0.0, trail: 0, trail_i: 0, high: 0, nerve: 0.0, aim_to: 0, bold: 0, hasty: 0, call_who: 0, call_at: 0, bunt: 0, steal: 0, jump: 0.0, moving: 0, behind: 0, wide: 0, dare: 0, taker: 0, stray: 0, stray_by: 0.0, past_t: 0.0, wander: 0, looked: 0, cut_far: 0.0, cut_t: 0.0, pickle: 0, pk_men: [0; 2], pk_early: 0.0, pk_dir: 0.0, pk_seen: 0.0, pk_gap: 0.0, pk_right: 0.0, pk_drop: 0.0, pk_luck: 0, events: 0, log: [0; 8], quiet: 0, men: [Man { on: 0, lefty: 0, at: V3 { x: 0.0, y: 0.0, z: 0.0 }, yaw: 0.0, yaw_to: 0.0, spin: 0.0, big: 0.0, 
+        throws: 0, cut_to: 0, relay: 0, cut_man: 0, cut_plan: 0, cut_done: 0, cut_off: 0.0, loft: 0.0, trail: 0, trail_i: 0, high: 0, nerve: 0.0, aim_to: 0, bold: 0, hasty: 0, call_who: 0, call_at: 0, bunt: 0, steal: 0, jump: 0.0, moving: 0, behind: 0, wide: 0, dare: 0, taker: 0, up_line: 0, stray: 0, stray_by: 0.0, past_t: 0.0, wander: 0, side: 0, side_i: 0, veer: 0.0, looked: 0, cut_far: 0.0, cut_t: 0.0, pickle: 0, pk_men: [0; 2], pk_early: 0.0, pk_dir: 0.0, pk_seen: 0.0, pk_gap: 0.0, pk_right: 0.0, pk_drop: 0.0, pk_luck: 0, events: 0, log: [0; 8], quiet: 0, men: [Man { on: 0, lefty: 0, at: V3 { x: 0.0, y: 0.0, z: 0.0 }, yaw: 0.0, yaw_to: 0.0, spin: 0.0, big: 0.0, 
         now: 0.0, was: 0.0, fade: 0.0, fade_time: 0.0, rate: 0.0, stop: 0.0, to: V3 { x: 0.0, y: 0.0, z: 0.0 }, pace: 0.0, wait: 0.0, then: 0.0, then_yaw: 0.0, 
-        head: 0.0, head_to: 0.0, hand: V3 { x: 0.0, y: 0.0, z: 0.0 }, glove: V3 { x: 0.0, y: 0.0, z: 0.0 }, eyes: V3 { x: 0.0, y: 0.0, z: 0.0 } }; 15] } }
+        head: 0.0, head_to: 0.0, slip: V3 { x: 0.0, y: 0.0, z: 0.0 }, slip_k: 1.0, slip_time: 0.2, hand: V3 { x: 0.0, y: 0.0, z: 0.0 }, glove: V3 { x: 0.0, y: 0.0, z: 0.0 }, eyes: V3 { x: 0.0, y: 0.0, z: 0.0 } }; 15] } }
 }
 
 /// A session of `reps` with the built-in player `slow` thousandths behind a perfect one. Returns how many he got right.
@@ -646,7 +646,7 @@ test "the catcher throws out runners, fields his spot, chases the wild one and c
             if g.phase == LIVE && g.rep != seen {
                 seen = g.rep
                 n[g.lesson.to_u64()] += 1
-                if g.lesson == L_COVER || g.lesson == L_CUT { assert g.my_job == 4 } else { assert g.my_job == J_BALL }
+                if g.lesson == L_COVER || g.lesson == L_CUT { assert g.my_job == 4 } else if g.lesson == L_UP_LINE { assert g.my_job == J_BACKUP } else { assert g.my_job == J_BALL }
             }
         }
         assert g.phase == OVER
@@ -1079,6 +1079,41 @@ test "outfielders who run in behind the base get there, at every spot" {
             assert(had > 2)
         }
     }
+}
+
+/// A catcher with nobody on: whether he gets behind first when he runs, and when he stays home.
+fn up_the_line(seed: u32, level: u32, awake: bool) -> Game {
+    let g = blank()
+    start(mut g, GLOVE, level, CATCHER.to_u32(), 2, 0, seed)
+    g.focus = L_UP_LINE
+    g.press = 1
+    begin(mut g)
+    if g.lesson != L_UP_LINE { return g }
+    if awake { g.auto = 300 }
+    ready(mut g)
+    for _i in 0..1500 {
+        if g.phase == CALL { break }
+        step(mut g, 1.0 / 60.0)
+    }
+    g
+}
+
+test "a catcher with nobody on follows the batter and gets behind first" {
+    let (n, good, had): (u32, u32, u32) = (0, 0, 0)
+    for seed in 1..90 {
+        let lv = seed.to_u32() % 4
+        let g = up_the_line(seed.to_u32() * 97, lv, true)
+        if g.lesson != L_UP_LINE { continue }
+        n += 1
+        assert(g.phase == CALL && g.mask == 0 && g.my_job == J_BACKUP)
+        good += g.ok
+        if g.had != 0 { had += 1 }
+        let idle = up_the_line(seed.to_u32() * 97, lv, false)
+        assert(idle.phase == CALL && idle.ok == 0 && idle.why == F_NOBACK)
+    }
+    assert n > 30
+    assert good * 10 >= n * 9
+    assert had > 12
 }
 
 test "an outfielder who stands and watches never backs anybody up" {
@@ -1548,4 +1583,232 @@ test "shown done right, the runner is looked back and the batter is out" {
         assert(g.p.made == 1 && g.p.runs == 0)
     }
     assert(n > 8)
+}
+
+/// One pitch with the player catching. `how` is where he goes, or 9 for the right place.
+fn pitch_to(seed: u32, how: u32, late: f32) -> Game {
+    let g = blank()
+    g.focus = L_BLOCK
+    g.press = 1
+    start(mut g, GLOVE, seed % 4, CATCHER.to_u32(), 2, 0, seed)
+    if g.lesson != L_BLOCK { return g }
+    ready(mut g)
+    let when = PITCH_AT + M_HOME_REL + late
+    for _i in 0..800 {
+        if g.phase == CALL { break }
+        if g.broke == 3 && g.p.t > 0.3 && g.threw == 0 { throw_it(mut g, g.mask + 1) }
+        let to = if how == 9 { g.dirt } else { how }
+        if to != 0 && g.block == 0 && g.t > when { block_it(mut g, to) }
+        step(mut g, 1.0 / 60.0)
+    }
+    g
+}
+
+test "a pitch in the dirt is blocked only by getting in front of it in time" {
+    let n: u32 = 0
+    let strikes: u32 = 0
+    let bold: u32 = 0
+    for seed in 1..240 {
+        let s = seed.to_u32() * 137 + seed.to_u32() % 4
+        let g = pitch_to(s, 9, 0.45)
+        if g.lesson != L_BLOCK { continue }
+        n += 1
+        assert(g.phase == CALL && g.ok == 1 && g.mask != 0)
+        if g.broke != 0 && g.dirt != 0 {
+            // he tried it, and a good throw gets him
+            bold += 1
+            assert(g.broke == 3 && g.p.made == 1)
+            assert(pitch_to(s, g.dirt % 3 + 1, 0.3).why == F_PAST)
+            continue
+        }
+        assert(g.why == (if g.dirt == 0 { F_TOOK } else { F_SMOTHER }))
+        if g.dirt == 0 {
+            strikes += 1
+            assert(pitch_to(s, 2, 0.3).why == F_DOWN)
+            continue
+        }
+        assert(size(flat(g.p.ball)) < 1.2)
+        let wrong = pitch_to(s, g.dirt % 3 + 1, 0.3)
+        assert(wrong.why == F_PAST && wrong.ok == 0 && wrong.p.ball.z > 4.0)
+        assert(pitch_to(s, 9, 1.0).why == F_PAST)
+        // and the runners go only when it gets away
+        for b in 1..4 { if g.p.run[b].on == 1 { assert(wrong.p.run[b].s > g.p.run[b].s + 2.0) } }
+    }
+    assert(n > 60 && strikes * 5 > n && strikes * 2 < n)
+    assert(bold > 8)
+}
+
+/// The player pitching with a runner on first. `what` is 1 to pitch, 2 to throw over, 9 for the right one, `late` after he could know.
+fn held_on(seed: u32, level: u32, what: u32, late: f32, lefty: u32) -> Game {
+    let g = blank()
+    g.throws_left = lefty
+    g.focus = L_HOLD
+    g.press = 1
+    start(mut g, GLOVE, level, PITCHER.to_u32(), 2, 0, seed)
+    if g.lesson != L_HOLD { return g }
+    ready(mut g)
+    for _i in 0..900 {
+        if g.phase == CALL { break }
+        let when = if what == 9 && g.keep == 3 { g.halts } else if what == 9 && g.sneak > 0.0 { g.sneak } else { 1.2 }
+        if what != 0 && g.kept == 0 && g.t > when + late { hold_it(mut g, if what != 9 { what } else if g.keep == 2 { 2 } else { 1 }) }
+        step(mut g, 1.0 / 60.0)
+    }
+    g
+}
+
+test "a runner on first is held on by reading his lead" {
+    let seen: [u32; 4] = [0; 4]
+    let picked: u32 = 0
+    for seed in 1..120 {
+        let s = seed.to_u32() * 137
+        let lv = seed.to_u32() % 4
+        let g = held_on(s, lv, 9, 0.3, seed.to_u32() % 2)
+        if g.lesson != L_HOLD { continue }
+        seen[g.keep.to_u64()] += 1
+        assert(g.phase == CALL && g.ok == 1)
+        if g.mask == 2 { continue }
+        if g.why == F_PICKED { picked += 1 }
+        // doing nothing, the other thing, and going before he is set
+        assert(held_on(s, lv, 0, 0.0, 0).why == F_STALLED)
+        if g.keep == 1 { assert(g.why == F_ON_TIME && held_on(s, lv, 2, 0.3, 0).why == F_WASTED) }
+        if g.keep == 2 { assert(held_on(s, lv, 1, 0.3, 0).why == F_JUMPED) }
+        if g.keep == 3 { assert(held_on(s, lv, 1, 0.0, 0).why == F_JUMPED && held_on(s, lv, 2, 0.0, 0).ok == 1) }
+        let early = held_on(s, lv, 1, -0.7, 0)
+        assert(if lv > 1 { early.why == F_BALKED } else { early.kept == 1 })
+    }
+    assert(seen[1] > 8 && seen[2] > 8 && seen[3] > 8 && picked > 3 && picked < seen[2])
+}
+
+test "a runner on second is picked off when the shortstop breaks for the bag" {
+    let seen: [u32; 4] = [0; 4]
+    let picked: u32 = 0
+    for seed in 1..160 {
+        let s = seed.to_u32() * 211
+        let lv = seed.to_u32() % 4
+        let g = held_on(s, lv, 9, 0.35, seed.to_u32() % 2)
+        if g.lesson != L_HOLD || g.mask != 2 { continue }
+        seen[g.keep.to_u64()] += 1
+        assert(g.phase == CALL && g.ok == 1)
+        // with nobody at the bag the throw goes into center field
+        assert(held_on(s, lv, 0, 0.0, 0).why == F_STALLED)
+        let early = held_on(s, lv, 2, 0.1, 0)
+        assert(early.why == F_EMPTY && early.ok == 0 && early.p.run[2].s > 2.0 * PATH + 5.5)
+        if g.keep == 1 { assert(g.why == F_ON_TIME) }
+        if g.keep == 3 { assert(g.why == F_ON_TIME && held_on(s, lv, 1, 0.0, 0).why == F_JUMPED) }
+        if g.keep == 2 {
+            if g.why == F_PICKED { picked += 1 }
+            // a slow throw still sends him back; a pitch before the shortstop goes is a head start
+            let q = held_on(s, lv, 9, 1.2, 0)
+            if q.why != F_CHASED { assert q.why == 999; assert q.kept_t == 999.0 }
+            assert(held_on(s, lv, 1, 0.1, 0).why == F_JUMPED)
+        }
+    }
+    assert(seen[1] > 8 && seen[2] > 8 && seen[3] > 8 && picked * 2 > seen[2])
+}
+
+/// Coming home with the throw off line. `how` is 0 to run in standing up, 1 to slide away from the catcher, 2 to slide into him.
+fn sent_home(seed: u32, level: u32, spot: u32, how: u32, late: f32) -> Game {
+    let g = blank()
+    start(mut g, BASES, level, spot, 3, 0, seed)
+    g.focus = B_SIDE
+    begin(mut g)
+    ready(mut g)
+    for _i in 0..1500 {
+        if g.phase == CALL { break }
+        let r = g.p.run[spot.to_u64()]
+        if g.phase == LIVE {
+            let sent = if spot == 3 { g.p.caught != 0 && g.p.t > g.p.held_t + 0.15 + late } else { g.p.t > 0.35 + late }
+            if sent && (r.act != H_GO && r.act != H_SLIDE || r.goal < 4) { go(mut g, 0.0) }
+            if spot == 3 && g.p.caught == 0 && r.act != H_BACK && r.act != H_ON && g.p.t > 0.4 { back(mut g, 0.0) }
+            if how != 0 && r.goal == 4 && 4.0 * PATH - r.s < 3.0 { slide_side(mut g, if (g.p.side == 1) == (how == 1) { 2 } else { 1 }) }
+        }
+        step(mut g, 1.0 / 60.0)
+    }
+    g
+}
+
+test "sent home with the throw off line, he is safe only on the side the catcher isn't" {
+    let n: u32 = 0
+    let around: u32 = 0
+    let late: u32 = 0
+    for seed in 1..70 {
+        let s = seed.to_u32() * 307
+        let lv = seed.to_u32() % 4
+        let spot = 2 + seed.to_u32() % 2
+        let g = sent_home(s, lv, spot, 1, 0.0)
+        if g.lesson != B_SIDE { continue }
+        n += 1
+        if g.why == R_AROUND && g.ok == 1 { around += 1 }
+        assert sent_home(s, lv, spot, 2, 0.0).why == R_INTO;
+        assert sent_home(s, lv, spot, 0, 0.0).why == R_UPRIGHT;
+        if sent_home(s, lv, spot, 1, 0.3).ok == 1 { late += 1 }
+    }
+    assert n > 18;
+    assert around == n;
+    assert late * 10 > n * 8;
+}
+
+test "the batter runs out a fly ball instead of watching it from the plate" {
+    for seed in 1..13 {
+        let g = blank()
+        start(mut g, BASES, seed.to_u32() % 4, 3, 3, 0, seed.to_u32() * 307)
+        g.focus = B_TAG
+        begin(mut g)
+        ready(mut g)
+        for _i in 0..900 {
+            if g.p.caught != 0 { break }
+            step(mut g, 1.0 / 60.0)
+        }
+        if g.lesson == B_TAG { assert g.p.run[0].s > PATH * 0.4; }
+    }
+}
+
+test "a runner always sees it from where he is, and his eyes never hop" {
+    for l in 1..4 {
+        for b in 1..4 {
+            let g = blank()
+            g.their_spd = 70.0
+            g.their_arm = 70.0
+            g.auto = 200
+            start(mut g, BASES, l.to_u32(), b.to_u32(), 20, 0, (l * 77 + b * 13).to_u32())
+            let was = g.eye
+            let live = false
+            for _i in 0..30_000 {
+                if g.phase == OVER { break }
+                step(mut g, 1.0 / 60.0)
+                aim_eyes(mut g, 1.0 / 60.0, 0.5)
+                if g.phase == LIVE {
+                    let him = g.p.run[g.spot.to_u64()]
+                    // in a slide he sees from his body, and nobody is drawn here
+                    if him.on == 1 && him.slid == 0 {
+                        assert gap(g.eye, on_line(him)) < 4.5
+                        if live { assert gap(g.eye, was) < 0.45 }
+                        // never down at his own feet
+                        assert unit(less(g.look, g.eye)).y > -0.62
+                    }
+                }
+                live = g.phase == LIVE && g.p.run[g.spot.to_u64()].slid == 0
+                was = g.eye
+            }
+            assert g.phase == OVER
+        }
+    }
+}
+
+test "nobody is drawn away from where he is for long" {
+    for m in [GLOVE, BASES] {
+        for b in 2..4 {
+            let g = blank()
+            g.their_spd = 70.0
+            g.their_arm = 70.0
+            g.auto = 200
+            start(mut g, m, 1, b.to_u32(), 25, 0, (b * 29).to_u32())
+            for _i in 0..40_000 {
+                if g.phase == OVER { break }
+                step(mut g, 1.0 / 60.0)
+                for k in 0..4 { assert size(slipped(g.p.men[HITTER + k])) < 2.6 }
+            }
+            assert g.phase == OVER
+        }
+    }
 }

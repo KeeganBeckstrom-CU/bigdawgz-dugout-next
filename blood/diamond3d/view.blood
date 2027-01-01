@@ -17,7 +17,15 @@ fn heading(g: Game) -> V3 {
         let to = if gap(him, at) > 2.5 { mix(end, him, 0.5) } else { end }
         return if gap(to, at) > 1.0 { unit(flat(less(to, at))) } else { home }
     }
+    if g.lesson == L_HOLD && g.phase != MENU {
+        // at the runner, until he goes home with it
+        if g.kept == 1 && g.back_at <= 0.0 { return home }
+        let him = g.p.men[HITTER + g.mask.to_u64()].at
+        return unit(flat(less(if g.kept == 1 { him } else { mix(bag(g.mask), him, if g.mask == 2 { 0.5 } else { 0.6 }) }, at)))
+    }
     if g.phase != LIVE && g.phase != CALL { return home }
+    // up the line behind the batter: first base, until he has the ball
+    if g.p.up_line != 0 && g.phase == LIVE && g.had == 0 && g.my_job == J_BACKUP { return home }
     let near = gap(g.p.ball, at)
     // while it is coming at him, and once he has it, his body stays square
     if g.p.state == B_BAT && g.p.chaser == g.spot {
@@ -75,7 +83,8 @@ fn eyes_on(g: Game) -> V3 {
     }
     if g.phase == SCENE || g.phase == WIND || g.phase == MENU { return if g.spot == 0 { v3(0.0, 1.0, RUBBER) } else if g.spot == 3 { mix(plate, v3(0.0, 1.0, RUBBER), 0.10) } else { mix(plate, v3(0.0, 1.0, RUBBER), 0.08) } }
     // he follows it with his eyes, not by staring straight up
-    let b = v3(g.p.ball.x, std.f32.min(g.p.ball.y, 1.3 + gap(g.p.ball, g.eye) * 0.30), g.p.ball.z)
+    // and not by staring at his own feet when it is right beside him
+    let b = v3(g.p.ball.x, std.f32.max(1.25 - gap(g.p.ball, g.eye) * 0.30, std.f32.min(g.p.ball.y, 1.3 + gap(g.p.ball, g.eye) * 0.30)), g.p.ball.z)
     if r.on != 1 { return if r.on == 3 { v3(0.0, 1.0, RUBBER) } else { b } }
     // coming around the bag he finds the ball, because the throw decides what he does next
     if g.p.trail != 0 && r.act != H_SLIDE && r.goal < g.spot + 2 && g.p.t > g.p.chase_t - 0.2 && (r.base > g.spot || (g.spot + 1).to_f32() * PATH - r.s < 9.0) { return b }
@@ -101,7 +110,14 @@ fn own_eyes(mut g: Game, dt: f32) {
     let r = g.p.run[i]
     let at = if g.spot == 0 && r.s < 0.2 { v3(BOX_X * KID, 0.0, BOX_Z * KID) } else { on_line(r) }
     // on the bag, with room for whoever is covering it
-    if r.act == H_ON && r.over <= 0.0 && r.base > 0 && r.base < 4 { at = way(r.s - 1.5 * ease(0.0, 0.6, r.act_t)) }
+    if r.act == H_ON && r.over <= 0.0 && r.base > 0 && r.base < 4 { at = less(at, times(way(r.s - 0.1), 1.5 * ease(0.0, 0.6, r.act_t))) }
+    // getting on or off a bag he moves there, he doesn't hop: what is left of a sudden change is carried and eased away
+    if g.cut != 0 { g.mid = v3(0.0, 0.0, 0.0) } else if r.slid == 0 {
+        let gone = less(less(flat(g.eye), g.mid), at)
+        if size(gone) > 0.19 && size(gone) < 3.0 { g.mid = add(g.mid, gone) }
+    }
+    g.mid = times(g.mid, std.f32.exp(0.0 - dt * 7.0))
+    at = add(at, g.mid)
     let bob = clamp(std.f32.abs(r.v) / 6.0, 0.0, 1.0)
     let step_ = g.clock * (6.0 + 13.0 * bob)
     let eye = v3(at.x, (if r.act == H_GO || r.act == H_ON || g.spot == 0 { 1.40 } else { 1.24 }) + std.f32.abs(std.f32.sin(step_)) * 0.055 * bob, at.z)
@@ -111,7 +127,13 @@ fn own_eyes(mut g: Game, dt: f32) {
         // turn the head, rather than slide the point he is looking at through himself
         let a = unit(less(g.look, g.eye))
         let b = unit(less(want, eye))
-        let d = unit(mix(a, b, 1.0 - std.f32.exp(0.0 - dt * 8.0)))
+        // across and up or down on their own, or a turn all the way around would go by way of his feet
+        let k = 1.0 - std.f32.exp(0.0 - dt * 8.0)
+        let across = std.f32.atan2(a.x, a.z)
+        across += near_turn(across, std.f32.atan2(b.x, b.z)) * k
+        let high = a.y + (b.y - a.y) * k
+        let flat_ = std.f32.sqrt(std.f32.max(0.0, 1.0 - high * high))
+        let d = v3(std.f32.sin(across) * flat_, high, std.f32.cos(across) * flat_)
         g.look = add(eye, times(d, std.f32.max(size(less(want, eye)), 1.0)))
     }
     g.eye = eye

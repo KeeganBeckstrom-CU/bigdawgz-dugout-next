@@ -88,3 +88,8 @@ subjects 9 and 124, free to use. The data was obtained from mocap.cs.cmu.edu. Th
 Breaking on the pitcher's first move while he throws over is never scored as a good read, even when the runner is safe. `relay` sets how fast the man at the bag throws on to the next base; one time in five he is slow to see it. `notices` has the pitcher throw over when the lead is two and a half feet or more past `dive_limit`, so a giant lead can't be used to outrun the read.
 
 `BLOOD_CPU=generic` keeps SIMD out, so the game also runs on iOS 15 (iPhone 7, 6s and the first SE). Without it, it needs iOS 16.4.
+
+## The shuffle
+
+- On a pitch with no steal he shuffles once (`shuffle`), 7.5 feet in about 0.92 s. The page times it against the ball reaching the plate: within 0.2 s is on time (0.28 on Easy). Coaches teach landing as the ball gets to the hitter: mbaseballacademy.com/secondary-lead-baseball-youth-runners, baseballbytheyard.com/a-tip-for-secondary-leads.
+- The button is there on a pickoff too, until he lets go of the ball (`can_shuffle`), so it can't give him away. Shuffling then usually gets him picked off.
