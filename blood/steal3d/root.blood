@@ -36,6 +36,10 @@ pub fn s_light(mut g: Game, on: u32) { g.light = on }
 @export("s_drill")
 pub fn s_drill(mut g: Game, on: u32) { g.drill = on }
 
+/// 1 turns quick reads into scouting one pitcher: watch him, name his habit, use it. Set it before `s_start`.
+@export("s_scout")
+pub fn s_scout(mut g: Game, on: u32) { g.scout = on }
+
 @export("s_menu")
 pub fn s_menu(mut g: Game) {
     g.phase = MENU
@@ -85,7 +89,7 @@ pub const O_MEN: u64 = 64
 pub const O_INFO: u64 = 3520
 pub const O_BAT: u64 = 3616
 pub const O_HUD: u64 = 3628
-pub const O_END: u64 = 3704
+pub const O_END: u64 = 3708
 
 /// Moves the game on and writes everything the page needs to draw it.
 @export("s_frame")
@@ -190,7 +194,7 @@ fn write_hud(g: Game, mut out: [f32], joints: [f32]) {
     let (hx, hy) = on_screen(out, joint_at(g, out, joints, 22))
     let (bx, by) = on_screen(out, g.ball)
     let touch = if g.phase == SIGN && g.sign_i > 0 && g.sign_i <= g.sign_n { g.signs[(g.sign_i - 1).to_u64()] } else { 0 }
-    let hud: [f32; 76] = [
+    let hud: [f32; 80] = [
         g.phase.to_f32(), g.rep.to_f32(), g.reps.to_f32(), g.good.to_f32(), g.base.to_f32(), g.steal_on.to_f32(), g.x * FEET, dive_limit(g) * FEET,
         g.arm.to_f32(), g.act.to_f32(), g.plan.to_f32(), g.lefty.to_f32(), flag(can_step(g)), flag(can_shuffle(g)), flag(can_go(g)), flag(can_back(g)),
         flag(can_slide(g)), g.why.to_f32(), g.ok.to_f32(), g.safe.to_f32(), g.jump * 1000.0, g.margin, g.slide_from * FEET, (PATH - g.x) * FEET,
@@ -200,9 +204,9 @@ fn write_hud(g: Game, mut out: [f32], joints: [f32]) {
         g.shuffled.to_f32(), g.slid.to_f32(), if g.jump_n > 0 { g.jump_sum / g.jump_n.to_f32() * 1000.0 } else { 0.0 }, g.best_jump * 1000.0, g.plate_at, g.quick.to_f32(), g.jump_n.to_f32(), g.v * FEET,
         g.signs[0].to_f32(), g.signs[1].to_f32(), g.signs[2].to_f32(), g.signs[3].to_f32(), g.signs[4].to_f32(), g.signs[5].to_f32(), g.signs[6].to_f32(), g.snap.to_f32(),
         g.style.to_f32(), g.guess.to_f32(), g.hand.to_f32(), g.tell_after * 1000.0, g.slick.to_f32(), g.replay.to_f32(), g.frozen.to_f32(), flag(can_replay(g)),
-        g.t_home, g.t_pop, g.t_run, g.edge,
+        g.t_home, g.t_pop, g.t_run, g.edge, g.habit.to_f32(), flag(only_watching(g)), g.looks.to_f32(), g.broke.to_f32(),
     ]
-    for i in 0..76 { out[O_HUD + i] = hud[i] }
+    for i in 0..80 { out[O_HUD + i] = hud[i] }
 }
 
 /// Keeps every export in the build.

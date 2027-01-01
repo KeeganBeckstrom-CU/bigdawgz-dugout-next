@@ -73,6 +73,17 @@ pub const TIPPED: u32 = 17
 pub const BAD_ODDS: u32 = 18
 pub const HELD_RIGHT: u32 = 19
 pub const PASSED_UP: u32 = 20
+/// Scouting him: this one was only to watch.
+pub const WATCHED: u32 = 21
+/// How many of his moves a runner watches before he says what the habit is.
+pub const WATCH: u32 = 4
+/// A pitcher's habit: how many times he looks over before he goes home, or how long he holds it.
+pub const ONE_LOOK: u32 = 1
+pub const TWO_LOOKS: u32 = 2
+pub const SHORT_HOLD: u32 = 3
+pub const LONG_HOLD: u32 = 4
+/// How long before his first move a runner who knows the habit may already be going.
+const FREE: f32 = 0.45
 
 /// `steal_on` when the coach leaves it up to him: he gets the pitcher's and catcher's times and decides.
 pub const GREEN: u32 = 3
@@ -221,6 +232,12 @@ pub struct Game {
     pub light: u32,
     /// 1 makes quick reads all about the pitch: caught, blocked, or away from the catcher.
     pub drill: u32,
+    /// 1 gives the same pitcher for the whole set, with a habit to find: the first few are only to watch.
+    pub scout: u32,
+    pub habit: u32,
+    /// How many times he looks over on this one, and whether it goes against his habit.
+    pub looks: u32,
+    pub broke: u32,
     /// How quick this pitcher is to the plate (1 is usual), and how much longer this catcher takes to throw.
     pub pace: f32,
     pub pop: f32,
@@ -372,6 +389,10 @@ pub fn begin(mut g: Game) {
         g.signs = [0; 10]
     }
     if g.drill != 0 && g.quick != 0 { in_the_dirt(mut g, mut r3) }
+    g.looks = 0
+    g.broke = 0
+    g.habit = 0
+    if g.scout != 0 && g.quick != 0 { his_habit(mut g, mut r3) }
     g.cover_at = 0.0
     g.sign_i = 0
     g.again = 0
@@ -424,6 +445,52 @@ pub fn begin(mut g: Game) {
         g.arm_t = 0.0
     }
     tell(mut g, E_REP)
+}
+
+/// Whether this one is only to watch.
+pub fn only_watching(g: Game) -> bool { g.habit != 0 && g.rep < WATCH }
+
+/// One pitcher, one habit, all set long. Two or three of the ones he watches go home and the rest are throws over, so the
+/// habit can always be told from them. On Hard and Expert he breaks it once, because real ones do.
+fn his_habit(mut g: Game, mut r: u32) {
+    let s = (g.seed * 31 + 17) % 60_000 + 3
+    let _warm = roll(mut s)
+    g.habit = 1 + std.num.min((roll(mut s) * 4.0).to_u32(), 3)
+    g.base = if g.pick_base == 1 || g.pick_base == 2 { g.pick_base } else if roll(mut s) < 0.6 { 1 } else { 2 }
+    let left = roll(mut s) < 0.35
+    g.lefty = if g.hand == 2 || (g.hand == 0 && left) { 1 } else { 0 }
+    g.slick = 0
+    g.steal_on = 1
+    g.dirt = 0
+    g.snap = 0
+    let way = std.num.min((roll(mut s) * 4.0).to_u32(), 3)
+    let odd = WATCH + 3 + std.num.min((roll(mut s) * 3.0).to_u32(), 2)
+    // the throws over among the first four: one of them on its own, or two
+    let over = if g.rep == way || way < 2 && g.rep == way + 2 { true } else { false }
+    let home = if g.rep < WATCH { !over } else { roll(mut r) < 0.56 }
+    g.broke = if g.level >= 2 && g.rep == odd { 1 } else { 0 }
+    let usual = home != (g.broke != 0)
+    g.looks = if g.habit == ONE_LOOK { if usual { 1 } else { 2 } } else if g.habit == TWO_LOOKS { if usual { 2 } else { 1 } } else { 0 }
+    let more = roll(mut r)
+    let wait = if g.looks != 0 { LOOK_AT + LOOK_EVERY * g.looks.to_f32() + 0.25 + 1.1 * more } else if usual == (g.habit == SHORT_HOLD) { 1.15 + 0.35 * more } else { 3.1 + 0.9 * more }
+    for i in 0..3 {
+        g.plans[i] = if home { P_KICK } else { P_PICK }
+        g.styles[i] = pick_style(g, roll(mut r))
+        g.waits[i] = wait
+    }
+}
+
+/// When he first looks over, how often, and how long each look lasts.
+const LOOK_AT: f32 = 0.55
+const LOOK_EVERY: f32 = 1.25
+const LOOK_FOR: f32 = 0.72
+
+fn looking_over(g: Game) -> bool {
+    for i in 0..g.looks {
+        let at = LOOK_AT + LOOK_EVERY * i.to_f32()
+        if g.arm_t > at && g.arm_t < at + LOOK_FOR { return true }
+    }
+    false
 }
 
 /// Every pitch goes home. Some are caught, some are blocked and stay close, and some get away.
@@ -563,8 +630,8 @@ fn check_runner(g: Game) -> f32 {
 
 pub fn can_step(g: Game) -> bool { (g.phase == SET || (g.phase == SIGN && false)) && g.act == R_LEAD && g.quick == 0 }
 pub fn can_shuffle(g: Game) -> bool { g.quick == 0 && g.arm == A_HOME && g.act == R_LEAD && g.shuffled < (if g.steal_on == DELAY { 2 } else { 1 }) && g.caught_at <= 0.0 && g.phase != CALL }
-pub fn can_go(g: Game) -> bool { (g.phase == SET || g.phase == MOVE || g.phase == LIVE) && (g.act == R_LEAD || g.act == R_BACK) && g.answer == 0 }
-pub fn can_back(g: Game) -> bool { (g.phase == SET || g.phase == MOVE || g.phase == LIVE) && g.act == R_LEAD && g.answer == 0 }
+pub fn can_go(g: Game) -> bool { (g.phase == SET || g.phase == MOVE || g.phase == LIVE) && (g.act == R_LEAD || g.act == R_BACK) && g.answer == 0 && !only_watching(g) }
+pub fn can_back(g: Game) -> bool { (g.phase == SET || g.phase == MOVE || g.phase == LIVE) && g.act == R_LEAD && g.answer == 0 && !only_watching(g) }
 pub fn can_slide(g: Game) -> bool { g.act == R_RUN && g.quick == 0 && PATH - g.x < 9.0 }
 
 /// One lead step out (or back in): about two and a half feet.
@@ -651,6 +718,12 @@ pub fn see_again(mut g: Game) {
 /// Quick reads: right or wrong the moment the thumb comes down.
 fn answer(mut g: Game, what: u32) {
     g.answer = what
+    // he knows the habit, so he's going before anything moves: that's the free jump
+    let free = g.habit != 0 && g.moved_at < 0.0 && g.arm == A_SET && g.arm_t > g.waits[0] - FREE
+    if free {
+        pitcher_moves(mut g)
+        g.jump = 0.01
+    }
     let home = g.arm == A_HOME
     let early = g.moved_at < 0.0 || g.drill != 0 && !on_its_way(g)
     if g.drill != 0 {
@@ -883,7 +956,9 @@ fn run_pitcher(mut g: Game, dt: f32) {
     else if g.arm == A_SET && g.phase == SET {
         let wait = g.waits[g.cycle.to_u64()]
         g.glance -= dt
-        if g.glance < 0.0 {
+        if g.habit != 0 {
+            g.men[PITCHER].head_to = if looking_over(g) { check_runner(g) } else { 0.0 }
+        } else if g.glance < 0.0 {
             // eyes to the runner, eyes to the plate
             let looking = std.f32.abs(g.men[PITCHER].head_to) > 0.1
             g.men[PITCHER].head_to = if looking || g.level == 0 && g.arm_t > wait - 0.8 { 0.0 } else { check_runner(g) }
@@ -1184,7 +1259,7 @@ fn judge_quick(mut g: Game) {
         return
     }
     let late = if g.arm == A_PICK { g.holder != PITCHER.to_u32() && g.flying == 0 } else { g.plate_at > 0.0 && (g.base != 3 || g.t > g.plate_at + 1.5) }
-    if late { call(mut g, SLOW_READ, false, false) }
+    if late { call(mut g, if only_watching(g) { WATCHED } else { SLOW_READ }, false, false) }
 }
 
 // ---------- the signs ----------
@@ -1274,7 +1349,9 @@ fn tick(mut g: Game, dt: f32) {
     run_runner(mut g, dt)
     judge(mut g)
     for i in 0..MEN { move_man(mut g.men[i], dt) }
-    if g.quick != 0 && g.phase == CALL && g.t > g.called_at + (if g.ok != 0 { 0.95 } else { 2.2 }) { next(mut g) }
+    // after the last one to watch he says what the habit is, and the page moves on
+    let asked = g.habit != 0 && g.rep + 1 == WATCH
+    if g.quick != 0 && !asked && g.phase == CALL && g.t > g.called_at + (if g.ok != 0 { 0.95 } else { 2.2 }) { next(mut g) }
 }
 
 /// Behind the menu: the pitcher works, the runner's eyes stay on him.
