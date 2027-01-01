@@ -214,7 +214,7 @@
       if (dirty()) return [away() ? 'pa' : H[K.dirt] ? 'pb' : 'pc', !!H[K.ok]]; var id = b === 3 ? pick ? 'm3p' : H[K.dirt] && H[K.kick] > 13 ? 'm3a' : 'm3c' : b === 2 ? pick ? k === SPIN ? 'm2s' : 'm2k' : 'm2h' : !H[K.lefty] ? pick ? 'r1p' : 'r1h' : !pick ? 'l1h' : k === GOOD ? 'l1g' : k === SNAP ? 'l1s' : 'l1p';
       if (!quick && b < 3 && !pick && H[K.on] !== 1) return null; return [id, quick ? !!H[K.ok] : pick ? !(act === 1 || act === 3) && !(w === PICKED && !H[K.jump]) : b < 3 ? w !== MISSED : !!H[K.ok]];
     }
-    function learn() { var s = skill(); if (!s) return; me.sk = me.sk || {}; var a = me.sk[s[0]] = me.sk[s[0]] || [0, 0]; if (a[1] >= 24) { a[0] /= 2; a[1] /= 2; } a[1]++; if (s[1]) a[0]++; }
+    function learn() { var s = skill(); if (!s) return; me.sk = me.sk || {}; var a = me.sk[s[0]] = me.sk[s[0]] || [0, 0]; if (a[1] >= 24) { a[0] /= 2; a[1] /= 2; } a[1]++; if (s[1]) a[0]++; var w = SKILLS.filter(function (x) { var z = me.sk[x[0]]; return z && z[1] >= 4 && z[0] / z[1] < .8; }).sort(function (x, y) { return me.sk[x[0]][0] / me.sk[x[0]][1] - me.sk[y[0]][0] / me.sk[y[0]][1]; })[0]; me.weak = w ? [w[2] === 4 ? { pa: 'Pitches that get away', pb: 'Blocked pitches', pc: 'Caught pitches' }[w[0]] : w[1], Math.round(100 * me.sk[w[0]][0] / me.sk[w[0]][1])] : 0; }
     function weakest(base, hand) { // the move worth extra reps
       return SKILLS.filter(function (s) { var a = (me.sk || {})[s[0]]; return s.length > 2 && s[4] != null && a && a[1] >= 4 && a[0] / a[1] < .8 && (!base || s[2] === base) && (!hand || s[2] > 1 || s[3] === hand - 1); }).sort(function (x, y) { return me.sk[x[0]][0] / me.sk[x[0]][1] - me.sk[y[0]][0] / me.sk[y[0]][1]; })[0] || null;
     }
