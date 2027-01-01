@@ -46,7 +46,7 @@ def a9e():
 # ---------- throwing at things ----------
 @clip('t12','One-Hop Throws Into a Bucket')
 def t12():
-    rel=1.15;a=thrower(rel,3.2);z=10.5;c1=rel+.60;c2=c1+.24;n=a.n;B=Thing('ball',n);B.held(0,rel-.012,a);B.fly(rel-.012,c1,(0,.037,z-2.2),rps=14,spin=(-1,0,0));B.fly(c1,c2,(0,.15,z-.30),rps=10);B.fly(c2,c2+.05,(0,.09,z-.06),rps=2);B.rest(c2+.05);k=Thing('bucket',2).at((0,.15,z-.36),q=R.from_euler('x',90,degrees=True).as_quat());N=[at('ball',x,.037,zz) for x,zz in((.42,-.32),(.50,-.24),(.40,-.20),(.52,-.36))]
+    rel=1.15;a=thrower(rel,3.2);z=10.5;c1=rel+.60;c2=c1+.24;n=a.n;B=Thing('ball',n);B.held(0,rel-.012,a);B.fly(rel-.012,c1,(0,.037,z-2.2),rps=14,spin=(-1,0,0));B.fly(c1,c2,(0,.15,z-.30),rps=10);B.fly(c2,c2+.05,(0,.09,z-.06),rps=2);B.rest(c2+.05);k=Thing('bucket',2).at((0,.15,z-.36),q=R.from_euler('x',90,degrees=True).as_quat());N=[at('ball',x,.037,zz) for x,zz in((.42,-.34),(.55,-.22),(.37,-.16),(.60,-.40))]
     return dict(men=[MAN(a,skin=2)],things=[B,k,*N],set='field',floor='grass',shots=[S(.2,rel+.5,5.4,-76,'Bucket on its side, 30 to 40 feet away. Pick a small spot in front of it.',SLOW,el=8,who=[0],trail=arc_(a,rel-.26,rel+.22)),S(c1-.25,c2+.55,5.2,-32,'One hop, right in.',SLOW,el=13,fit=[(-.35,0,z-1.3),(.35,.7,z-1.3),(.35,0,z+.45)],hold=.4),S(.2,3.1,None,-166,'10 throws. Keep your high score on the bucket.',FULL,el=9,fit=[(-.5,0,0),(.5,1.9,0),(.5,.0,z)]),S(.2,3.1,None,-60,'10 throws. Keep your high score on the bucket.',FULL,el=9,who=[0])])
 @clip('p6','Hit 3 Spots: 9-Pitch Strike Test')
 def p6():
