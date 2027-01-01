@@ -701,6 +701,8 @@ fn scouting(level: u32, base: u32, hand: u32, way: u32, seed: u32) -> (u32, u32,
         if g.phase == CALL && was != CALL {
             if g.rep < WATCH {
                 assert g.why == WATCHED
+                // he gets to see where the ball went
+                assert g.arm == A_PICK || g.plate_at > 0.0
                 if g.plan == P_KICK { homes += 1 }
             }
             broken += g.broke
