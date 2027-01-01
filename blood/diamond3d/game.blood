@@ -157,6 +157,8 @@ pub struct Game {
     pub show: u32,
     /// The situation he misses most, so it comes up more. 0 for none.
     pub focus: u32,
+    /// 1 when the whole session is about that situation.
+    pub press: u32,
     /// What the cutoff man should do: 0 let it go, or the base to throw to.
     pub cut_best: u32,
     /// How close to home the other team's runners ended up, so stopping the lead runner is worth more.
@@ -577,12 +579,18 @@ fn drop_scene(mut g: Game, mut r: u32, outs: u32) -> bool {
     false
 }
 
+/// Whether this rep belongs to the situation he misses: two in five, or three in five when that is what he came for.
+fn due_now(g: Game) -> bool { (g.seed + g.rep * 3) % 5 < (if g.press != 0 { 3 } else { 2 }) }
+
+/// A newcomer starts with a plain one. Not when he has something to work on, or it is the only play.
+fn first_easy(g: Game) -> bool { g.level == 0 && g.rep == 0 && g.reps > 1 && g.quick == 0 && g.focus == 0 }
+
 /// Everything a catcher has to do once the pitch is on its way.
 fn catch_ball(mut g: Game, mut r: u32) {
     let hat: [u32; 20] = [L_STEAL, L_WILD, L_CUT, L_BUNT, L_STRIKE3, L_COVER, L_STEAL, L_SLOW, L_CUT, L_CORNERS, L_WILD, L_STEAL, L_POP, L_COVER, L_STRIKE3, L_CUT, L_BUNT, L_STEAL, L_LAST, L_CORNERS]
     let at_ = (g.seed + g.rep * 7) % 20
     let lesson = hat[at_.to_u64()]
-    if g.focus != 0 && (g.seed + g.rep * 3) % 5 < 2 { for k in 0..20 { if hat[k] == g.focus { lesson = g.focus } } }
+    if g.focus != 0 && due_now(g) { for k in 0..20 { if hat[k] == g.focus { lesson = g.focus } } }
     if g.quick != 0 && (lesson == L_CUT || lesson == L_COVER || lesson == L_POP || lesson == L_CORNERS) { lesson = if at_ % 2 == 0 { L_STEAL } else { L_SLOW } }
     if g.flow != 0 { lesson = pick_lesson(g, mut r, hat) }
     let outs: u32 = if g.flow != 0 { g.f_outs } else if roll(mut r) < 0.5 { 0 } else { 1 }
@@ -945,7 +953,7 @@ fn out_ball(mut g: Game, mut r: u32) {
     let hat: [u32; 20] = [15, 17, 16, 18, 17, 15, 16, 17, 18, 15, 17, 16, 15, 17, 16, 18, 17, 15, 16, 17]
     let at_ = (g.seed + g.rep * 7) % 20
     let lesson = hat[at_.to_u64()]
-    if g.focus >= O_FLY && g.focus <= O_GAP && (g.seed + g.rep * 3) % 5 < 2 { lesson = g.focus }
+    if g.focus >= O_FLY && g.focus <= O_GAP && due_now(g) { lesson = g.focus }
     if g.level == 0 && g.rep < 2 { lesson = if g.rep == 0 { O_FLY } else { O_HIT } }
     // a catch is not a decision
     if g.quick != 0 && lesson == O_FLY { lesson = if at_ % 2 == 0 { O_HIT } else { O_TAG } }
@@ -956,6 +964,8 @@ fn out_ball(mut g: Game, mut r: u32) {
     }
     g.lesson = lesson
     if out_scene(mut g, mut r, outs, lesson, 0.24) { return }
+    // other runners and other fly balls may have one
+    if lesson == O_TAG && g.flow == 0 { for _try in 0..2 { if out_scene(mut g, mut r, outs, lesson, 0.24) { return } } }
     g.lesson = if g.quick != 0 { O_HIT } else { O_FLY }
     // nothing with a clear answer: an everyday one, and never a ball that isn't his
     for _try in 0..5 { if out_scene(mut g, mut r, outs, g.lesson, -1.0) { return } }
@@ -971,12 +981,12 @@ fn glove_scene(mut g: Game, mut r: u32) {
     let hat: [u32; 20] = if me == PITCHER { [1, 11, 2, 20, 13, 29, 3, 11, 13, 20, 1, 29, 2, 6, 11, 7, 13, 20, 10, 29] }
         else if first_ { [1, 11, 2, 12, 3, 4, 13, 7, 2, 11, 9, 8, 12, 3, 10, 11, 6, 19, 13, 7] }
         else if me == THIRD { [1, 5, 3, 13, 12, 8, 4, 5, 10, 7, 3, 2, 9, 11, 6, 12, 13, 19, 5, 7] }
-        else { [1, 2, 11, 3, 12, 14, 4, 11, 7, 3, 13, 10, 5, 12, 9, 6, 14, 19, 13, 4] }
+        else { [1, 2, 11, 3, 12, 14, 4, 8, 7, 3, 13, 10, 5, 12, 9, 6, 14, 19, 8, 11] }
     // a run of reps goes through the hat without repeating much
     let at_ = (g.seed + g.rep * 7) % 20
     let lesson = hat[at_.to_u64()]
-    if g.focus != 0 && (g.seed + g.rep * 3) % 5 < 2 { for k in 0..20 { if hat[k] == g.focus { lesson = g.focus } } }
-    if g.level == 0 && lesson == L_RANGE && g.rep < 3 { lesson = L_ROUTINE }
+    if g.focus != 0 && due_now(g) { for k in 0..20 { if hat[k] == g.focus { lesson = g.focus } } }
+    if g.level == 0 && lesson == L_RANGE && g.rep < 3 && g.press == 0 || first_easy(g) { lesson = L_ROUTINE }
     if g.quick != 0 && (lesson == L_COVER || lesson == L_POP || lesson == L_CUT || lesson == L_CORNERS || lesson == L_PICKLE || lesson == L_WILD || lesson == L_BACKUP || lesson == L_BUNT && (me == SECOND || me == SHORT)) { lesson = if at_ % 2 == 0 { L_TWO } else { L_IN } }
     if g.flow != 0 { lesson = pick_lesson(g, mut r, hat) }
     g.lesson = lesson
@@ -1145,7 +1155,9 @@ fn bases_scene(mut g: Game, mut r: u32) {
         else if b == 2 { [40, 41, 22, 43, 31, 30, 36, 44, 41, 35, 54, 40, 36, 24, 43, 41] }
         else { [50, 41, 43, 31, 52, 44, 30, 50, 36, 35, 41, 51, 40, 52, 53, 22] }
     let lesson = hat[((g.seed + g.rep * 5) % 16).to_u64()]
-    if g.focus != 0 && (g.seed + g.rep * 3) % 5 < 2 { for k in 0..16 { if hat[k] == g.focus { lesson = g.focus } } }
+    if g.focus != 0 && due_now(g) { for k in 0..16 { if hat[k] == g.focus { lesson = g.focus } } }
+    // the first one on Easy is a plain one
+    if first_easy(g) { lesson = if b == 1 { B_FORCE } else { B_SINGLE } }
     if g.quick != 0 && lesson == B_THROW { lesson = B_SINGLE }
     if g.quick != 0 && lesson == B_CORNERS { lesson = B_FRONT }
     if g.quick != 0 && lesson == B_PICKLE { lesson = if b == 1 { B_FORCE } else { B_BEHIND } }

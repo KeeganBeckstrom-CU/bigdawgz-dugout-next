@@ -412,3 +412,13 @@ test "on a hit and run only the ground ball or a hit helps" {
     assert(!did_job(J_RUN, R_FLY, h, 260.0))
     assert(!did_job(J_RUN, R_HUNG, h, 0.0))
 }
+
+test "the first at-bat on easy is the plain one" {
+    let g = blank()
+    g.hand = v3(-0.5, 1.8, -14.2)
+    g.real = 1
+    for s in 1..40 {
+        start(mut g, 0, 0, 5, s.to_u32() * 991)
+        assert g.job == J_HARD && g.balls == 0 && g.strikes == 0
+    }
+}

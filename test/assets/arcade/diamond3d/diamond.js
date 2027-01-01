@@ -188,9 +188,15 @@
     function time() { return glove ? H[K.threw] ? H[K.threwT] : 0 : H[K.spot] ? H[K.goT] : 0; }
     function sec(t) { return t.toFixed(2) + ' s'; }
     /* what each player reads well, by situation, so the ones he misses can come back more often */
-    function learn(ok) { var L = H[K.lesson], a; me.sk = me.sk || {}; a = me.sk[L] = me.sk[L] || [0, 0]; if (a[1] >= 24) { a[0] /= 2; a[1] /= 2; } a[1]++; if (ok) a[0]++; var w = W.lessons().filter(function (l) { var z = me.sk[l[0]]; return z && z[1] >= 4 && z[0] / z[1] < .8; }).sort(function (x, y) { return pct(x[0]) - pct(y[0]); })[0]; me.weak = w ? [w[1], Math.round(100 * pct(w[0]))] : 0; }
+    function learn(ok) { var L = H[K.lesson], a; BPToday.hit(L, ok); me.at = me.at || {}; if (!ok) me.at[L] = H[K.spot]; me.sk = me.sk || {}; a = me.sk[L] = me.sk[L] || [0, 0]; if (a[1] >= 24) { a[0] /= 2; a[1] /= 2; } a[1]++; if (ok) a[0]++; var w = W.lessons().filter(function (l) { var z = me.sk[l[0]]; return z && z[1] >= 4 && z[0] / z[1] < .8; }).sort(function (x, y) { return pct(x[0]) - pct(y[0]); })[0]; me.weak = w ? [w[1], Math.round(100 * pct(w[0]))] : 0; }
     function pct(L) { var a = (me.sk || {})[L]; return a && a[1] >= 3 ? a[0] / a[1] : -1; }
     function weakest() { return W.lessons().map(function (l) { return l[0]; }).filter(function (L) { return (!glove || me.pick === 9 || (L > 14 && L < 19) === (me.pick > 5)) && (L !== 20 && L !== 29 || !me.pick || me.pick === 9 || L === 20 && me.pick === 1) && (L < 60 || me.pick === 1 || me.pick === 9) && me.sk && me.sk[L] && me.sk[L][1] >= 4 && pct(L) < .8; }).sort(function (a, b) { return pct(a) - pct(b); })[0] || 0; }
+    /* straight into the play he misses most, from the Arcade, at the spot where he missed it */
+    function fixIt() {
+      var l = W.lessons().filter(function (x) { return me.weak && x[1] === me.weak[0]; }).sort(function (x, y) { return (pct(x[0]) < 0 ? 2 : pct(x[0])) - (pct(y[0]) < 0 ? 2 : pct(y[0])); })[0], p0 = me.pick; if (!l) return;
+      BPToday.aim(l[0], l[1]); me.pick = me.at && me.at[l[0]] != null ? me.at[l[0]] : 9; only = l[0]; practice(false); only = 0; me.pick = p0;
+    }
+    var only = 0;
     function report() {
       var w = weakest(), T = W.lessons();
       sheet('<header class="lbh"><button type="button" class="lbx" data-d="home" aria-label="Back">' + BACK + '</button><div><h2>' + (glove ? 'Your plays' : 'Your reads') + '</h2><p>' + (w ? 'You’ll see more of <b>' + T.filter(function (l) { return l[0] === w; })[0][1].toLowerCase() + '</b> until it’s easy.' : 'Play each one 3 times to see how you’re doing.') + '</p></div></header><dl class="s3rd">' + T.map(function (l) { var k = pct(l[0]), n = Math.round(k * 100); return '<div class="' + (k < 0 ? '' : k >= .8 ? 'y' : 'n') + '"><dt>' + l[1] + '</dt><dd><i style="width:' + (k < 0 ? 0 : Math.max(3, n)) + '%"></i></dd><b>' + (k < 0 ? 'New' : n + '%') + '</b></div>'; }).join('') + '</dl><button class="d3go" data-d="reps">' + G.repsT + '</button><div class="d3two"><button data-d="reads">' + G.readsT + '</button><button data-d="home">Done</button></div>');
@@ -214,7 +220,7 @@
 
     /* ---------- sessions ---------- */
     function begin(o) { // { pick, n, quick, seed, title, each, done }
-      mode = o; habits = {}; menu.className = 'd3m off'; buildHud(o.title); W.level(lv); seen = H ? H[K.ev] : 0; playing = true; var a = 0, s = 0; E().d_flow(kit.game, o.flow ? 1 : 0); crew.forEach(function (p) { a += p.arm / 9; s += p.spd / 9; }); E().d_them(kit.game, s, a); E().d_focus(kit.game, o.solo ? weakest() : 0); E().d_start(kit.game, G.mode, lv, o.pick, o.n, o.quick ? 1 : 0, o.seed || 1 + Math.floor(Math.random() * 50000));
+      mode = o; habits = {}; menu.className = 'd3m off'; buildHud(o.title); W.level(lv); seen = H ? H[K.ev] : 0; playing = true; var a = 0, s = 0; E().d_flow(kit.game, o.flow ? 1 : 0); crew.forEach(function (p) { a += p.arm / 9; s += p.spd / 9; }); E().d_them(kit.game, s, a); E().d_focus(kit.game, o.solo ? only || weakest() : 0, only ? 1 : 0); E().d_start(kit.game, G.mode, lv, o.pick, o.n, o.quick ? 1 : 0, o.seed || 1 + Math.floor(Math.random() * 50000));
     }
     function sheet(html) { playing = false; mode = kn = null; hud.innerHTML = ''; E().d_menu(kit.game, G.mode); menu.className = 'd3m low'; menu.innerHTML = '<div class="d3box">' + html + '</div>'; }
     function paid(raw, xp) { var g = api.tally(raw, xp); me.played = 1; store(me); return g; }
@@ -331,7 +337,7 @@
         // our side: teammates in the field, or on the bases with you
         for (i = 0; i < 6; i++) pics['man' + i] = glove ? B.jersey(look, [18, 24, 3, 11, 5, 33][i], look.short, lc) : tiny; for (i = 0; i < 4; i++) pics['run' + i] = glove ? tiny : B.jersey(look, [12, 9, 27, 15][i], look.short, lc);
         draw = new window.Derby3DDraw(cv, { assets: kit.mesh, ground: window.S3Field.ground, shaders: window.S3Park.shaders, keep: !!window.__keep, pics: pics }); size(); club(Math.random() < .5 ? 'rac' : 'gee'); E().d_menu(kit.game, G.mode); advance(.001); // builds the picture behind the loading screen
-        loaded(function () { if (gone || !draw) return; setup(); prev = performance.now(); raf = requestAnimationFrame(tick);
+        loaded(function () { if (gone || !draw) return; setup(); var T = BPToday.day(key), n0 = me.n; if (T) { me.n = T.n; if (T.drill === 'fix') fixIt(); else if (T.drill === 'knowit') knowIt(); else practice(T.drill === 'reads'); me.n = n0; } prev = performance.now(); raf = requestAnimationFrame(tick);
         window.__dm = { kit: kit, draw: draw, state: state, K: K, advance: advance, coach: W, hold: function () { cancelAnimationFrame(raf); el.dataset.fixed = 1; }, auto: function (ms) { if (ms) el.dataset.auto = 1; else delete el.dataset.auto; E().d_auto(kit.game, ms); }, press: press, begin: begin, get H() { return H; } }; });
       }).catch(sorry);
     }

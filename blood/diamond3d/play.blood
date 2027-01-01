@@ -379,6 +379,7 @@ pub fn meet(p: Play, h: Hit, i: u64, from: f32) -> (f32, V3, bool) {
 pub fn gather(p: Play, h: Hit, from: f32, skip: u32) -> (u32, f32, V3, bool) {
     let who: u32 = 0
     let best: f32 = 99.0
+    let when: f32 = 99.0
     let spot_ = v3(0.0, 0.0, 0.0)
     let air = false
     for i in 0..9 {
@@ -388,13 +389,14 @@ pub fn gather(p: Play, h: Hit, from: f32, skip: u32) -> (u32, f32, V3, bool) {
         // and one in the infield to the man closest to it, but never the pitcher if somebody else has it
         let bias: f32 = if a && i < LEFT && size(b) > 40.0 { 0.35 } else if a { gap(b, p.men[i].at) * 0.03 + (if i < FIRST { 0.35 } else { 0.0 }) } else { 0.0 }
         if t + bias < best {
-            best = t
+            best = t + bias
+            when = t
             who = i.to_u32()
             spot_ = b
             air = a
         }
     }
-    (who, best, spot_, air)
+    (who, when, spot_, air)
 }
 
 /// Who covers which bag, given who has the ball. The jobs every infield is taught.
