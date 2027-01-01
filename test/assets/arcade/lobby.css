@@ -54,3 +54,5 @@
 @media (prefers-reduced-motion:reduce){.rvc canvas{animation:none}}
 @media (max-width:360px){.rvm{grid-template-columns:96px 1fr;gap:12px}.d3box .rvi h2{font-size:30px}}
 @media (orientation:landscape) and (max-height:500px){.d3m.low .d3box{max-width:580px}.d3box:has(.rvm) blockquote,.d3box:has(.rvm) .rva{display:none}}
+.d3box .lbk3{margin:0 0 14px}.lbk3 button{flex:1 1 0;min-width:0;padding:0 6px;font-size:16px;line-height:1.1;position:relative}
+.lbk3 i{display:inline-block;min-width:20px;margin-left:6px;padding:1px 5px;border-radius:10px;background:#5dff9b;color:#10131a;font-style:normal;font-size:14px;font-weight:800}
