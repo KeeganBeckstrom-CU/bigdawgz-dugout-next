@@ -13,7 +13,7 @@ fn blank() -> Game {
         slide_v: 0.0, margin: 0.0 }; 4], job: [0; 9], me_man: 0, mind: 0, me_run: 0, state: 0, ball: V3 { x: 0.0, y: 0.0, z: 0.0 }, holder: 0, held_t: 0.0, chaser: 0, 
         chase_t: 0.0, chase_p: V3 { x: 0.0, y: 0.0, z: 0.0 }, chase_air: 0, caught: 0, posed: 0, rel_t: 0.0, rel_base: 0, rel_to: 0, rel_v: 0.0, ta: V3 { x: 0.0, 
         y: 0.0, z: 0.0 }, tb: V3 { x: 0.0, y: 0.0, z: 0.0 }, t0: 0.0, t1: 0.0, to_base: 0, boot: 0, infly: 0, k3: 0, wild: 0, away: 0, arm: 0.0, think: 0.0, transfer: 0.0, over: 0, over_t: 0.0, thrown: [0; 4], 
-        throws: 0, cut_to: 0, relay: 0, cut_man: 0, cut_plan: 0, cut_done: 0, cut_off: 0.0, loft: 0.0, trail: 0, trail_i: 0, high: 0, nerve: 0.0, aim_to: 0, bold: 0, call_who: 0, call_at: 0, bunt: 0, steal: 0, jump: 0.0, cut_far: 0.0, cut_t: 0.0, pickle: 0, pk_men: [0; 2], pk_early: 0.0, pk_dir: 0.0, pk_seen: 0.0, pk_gap: 0.0, pk_right: 0.0, pk_drop: 0.0, pk_luck: 0, events: 0, log: [0; 8], quiet: 0, men: [Man { on: 0, lefty: 0, at: V3 { x: 0.0, y: 0.0, z: 0.0 }, yaw: 0.0, yaw_to: 0.0, spin: 0.0, big: 0.0, 
+        throws: 0, cut_to: 0, relay: 0, cut_man: 0, cut_plan: 0, cut_done: 0, cut_off: 0.0, loft: 0.0, trail: 0, trail_i: 0, high: 0, nerve: 0.0, aim_to: 0, bold: 0, hasty: 0, call_who: 0, call_at: 0, bunt: 0, steal: 0, jump: 0.0, cut_far: 0.0, cut_t: 0.0, pickle: 0, pk_men: [0; 2], pk_early: 0.0, pk_dir: 0.0, pk_seen: 0.0, pk_gap: 0.0, pk_right: 0.0, pk_drop: 0.0, pk_luck: 0, events: 0, log: [0; 8], quiet: 0, men: [Man { on: 0, lefty: 0, at: V3 { x: 0.0, y: 0.0, z: 0.0 }, yaw: 0.0, yaw_to: 0.0, spin: 0.0, big: 0.0, 
         now: 0.0, was: 0.0, fade: 0.0, fade_time: 0.0, rate: 0.0, stop: 0.0, to: V3 { x: 0.0, y: 0.0, z: 0.0 }, pace: 0.0, wait: 0.0, then: 0.0, then_yaw: 0.0, 
         head: 0.0, head_to: 0.0, hand: V3 { x: 0.0, y: 0.0, z: 0.0 }, glove: V3 { x: 0.0, y: 0.0, z: 0.0 }, eyes: V3 { x: 0.0, y: 0.0, z: 0.0 } }; 15] } }
 }
@@ -758,4 +758,38 @@ test "the outfield throw they teach is the one that counts" {
         }
     }
     assert(taught >= 20)
+}
+
+test "with the infield in he goes home sometimes and holds sometimes" {
+    let home_: u32 = 0
+    let first_: u32 = 0
+    for s in 2..6 {
+        for q in 0..40 {
+            let g = blank()
+            g.their_spd = 60.0
+            g.their_arm = 60.0
+            start(mut g, GLOVE, 1, s.to_u32(), 1, (q % 2).to_u32(), q.to_u32() * 37 + 9)
+            if g.lesson != L_IN { continue }
+            if g.par_throw == 4 { home_ += 1 } else { first_ += 1 }
+        }
+    }
+    assert home_ >= 5
+    assert first_ >= 5
+}
+
+test "a quick line drive always has somebody to double off" {
+    let n: u32 = 0
+    for s in 2..6 {
+        for q in 0..60 {
+            let g = blank()
+            g.their_spd = 60.0
+            g.their_arm = 60.0
+            start(mut g, GLOVE, 1, s.to_u32(), 1, 1, q.to_u32() * 37 + 9)
+            if g.lesson != L_LINER { continue }
+            for _i in 0..900 { step(mut g, 1.0 / 60.0); if g.had != 0 { break } }
+            n += 1
+            assert g.best == (if has(g.mask, 1) { 1 } else { 2 })
+        }
+    }
+    assert n >= 4
 }
