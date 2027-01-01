@@ -61,7 +61,7 @@ def p7():
     d['shots']=[S(0,1.1,3.8,-30,'Two middle fingers on top between the seams, squeezed together. Thumb underneath.','The grip',el=34,at=tuple(s),dist=.95,fov=17,drift=8),S(1.1,3.1,3.6,-30,'Ball sits a little deeper in your hand than a fastball.','The grip',el=34,at=tuple(s),dist=.95,fov=17,drift=8)]+[S(r-.6,r+.62,5,-80,d['shots'][1].say,SLOW,who=[0],trail=arc_(A,r-.26,r+.22)),S(r-1.2,min(A.T,r+1.1),None,-24,d['shots'][2].say,FULL,el=9,balls=True),S(r-1.2,min(A.T,r+1.1),None,-158,d['shots'][2].say,FULL,el=9,balls=True)];d['men'][0]['hand']='glove';return d
 @clip('p8','Short Bullpen: 20 Pitches')
 def p8():
-    a=pa((.0,2.33,2.33));a.root=a.root+[0,.155,0];a._P=None;n=a.n;t=np.arange(n)/FPS;f=P1=a.fk()[0];l=ss((t-1.35)/.25)*.12;a.root[:,1]-=l;a._P=None
+    a=pa((.0,2.33,2.33));a.root=a.root+[0,.155,0];a._P=None;n=a.n;t=np.arange(n)/FPS;f=P1=a.fk()[0];l=ss((t-1.35)/.25)*.068;a.root[:,1]-=l;a._P=None
     d=deliver(a,('Full warm-up first. Then 10 fastballs: 5 to each side of the plate.','5 changeups with the same arm speed.','Last 5: catcher calls the spot. Stay at 20.'),z=14.0,fl=.58,rubber=False,things=[at('mound',0,0,.0),at('plate',0,0,13.2)],skin=1,secs=(5,5));d['dirt']=[[0,.3,2.2,-99],[0,13.6,1.9,-99]];return d
 @clip('p9','Pitcher Runs to Cover First Base')
 def p9():

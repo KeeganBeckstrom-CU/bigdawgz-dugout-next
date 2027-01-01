@@ -67,7 +67,7 @@ def rshots(a,cs,say,az=(40,48,60),T=None,secs=(4.6,4.6,4.4),el=(8,8,12),who=None
 def soft(d,**k):return dict(KG,sL='open',sR='relax',hR=(-.14,.34,.18),oR=None,eR=(-.7,-.5,-.8))|d
 @clip('f12a','Bare-Hand Grounders on Your Knees','f12')
 def f12a():
-    a,p,B,cs=rally([soft({}),soft({k:v for k,v in KGF.items() if k in('hip','yaw','hL','oL','hR','oR','sR','eR')}),soft({k:v for k,v in KGB.items() if k in('hip','yaw','hL','oL','eL','hR','oR','sR','eR')})],2.3,dict(KNEE,sL='open'),bare='L',ball='tennis')
+    a,p,B,cs=rally([soft({}),soft({k:v for k,v in KGF.items() if k in('hip','yaw','hL','oL','hR','oR','sR','eR')}),soft({k:v for k,v in KGB.items() if k in('hip','yaw','hL','oL','eL','hR','oR','sR','eR')})],2.3,dict(KNEE,sL='open'),bare='L',ball='tennis');from clear import belly;a=belly(a,pad=.03,front=True,arms='L');a.free='L'
     return dict(men=[dict(a=a,skin=1,hand='none'),dict(a=p,no=12,skin=0)],things=[B],floor='dirt',shots=[S(cs[0]-.5,cs[0]+.3,3.4,40,'No glove. Use your glove hand. Catch it out front with soft fingers.','Straight on',el=9,who=[0],hold=.4),S(cs[1]-.5,cs[1]+.3,3.0,40,'Now to your glove side.','Forehand',el=9,who=[0],hold=.4),S(cs[2]-.5,cs[2]+.3,3.0,30,'Now reach across your body.','Backhand',el=9,who=[0],hold=.4),S(0,cs[2]+1.0,None,64,'5 straight on, 5 forehand, 5 backhand.',FULL,el=12,balls=True)])
 @clip('f12b','Same Grounders, Glove On','f12')
 def f12b():
