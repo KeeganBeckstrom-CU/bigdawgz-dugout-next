@@ -88,7 +88,7 @@ fn blank() -> Game {
         cut: 0,
         dust: 0.0,
         replay: 0, frozen: 0, replay_t: 0.0, focus: Focus { base: 0, lefty: 0, plan: 0, style: 0, press: 0 },
-        light: 0, drill: 0, scout: 0, habit: 0, looks: 0, sneak: 0, behind: 0, behind_at: 0.0, broke: 0, pace: 1.0, pop: 0.0, t_home: 0.0, t_pop: 0.0, t_run: 0.0, edge: 0.0,
+        light: 0, drill: 0, lob: 0, lob_at: 0.0, lob_wait: 0.0, threw_back: 0, scout: 0, habit: 0, looks: 0, sneak: 0, behind: 0, behind_at: 0.0, broke: 0, pace: 1.0, pop: 0.0, t_home: 0.0, t_pop: 0.0, t_run: 0.0, edge: 0.0,
         men: [stand(v3(0.0, 0.0, 0.0), 0.0, 0); 12],
     }
 }
@@ -922,4 +922,47 @@ test "when he only bluffs he goes back to his spot and the pitch goes home" {
             assert std.f32.abs(dive_limit(g) - usual) < 0.01
         }
     }
+}
+
+/// Plays the delayed steal drill: `way` 0 reads the throw back, 1 always goes, 2 always gets back, 3 goes as soon as it's caught.
+fn lobs(level: u32, way: u32, slow: f32, seed: u32) -> (u32, u32) {
+    let g = blank()
+    g.their_arm = 88.0
+    g.their_glove = 88.0
+    g.drill = 2
+    start(mut g, level, 1, 30, 1, seed)
+    let lobbed: u32 = 0
+    let was: u32 = 0
+    for _i in 0..60_000 {
+        if g.phase == OVER { break }
+        if g.phase == LIVE && g.answer == 0 {
+            if way == 3 { if g.caught_at > 0.0 && g.lob_at <= 0.0 { go(mut g, 0.0) } }
+            else if g.lob_at > 0.0 && g.t > g.lob_at + slow { if way == 1 || way == 0 && g.lob == 1 { go(mut g, 0.0) } else { back(mut g, 0.0) } }
+        }
+        step(mut g, 1.0 / 60.0)
+        assert g.arm != A_PICK && g.arm != A_OFF && g.dirt == 0
+        if g.phase == CALL && was != CALL && g.lob == 1 { lobbed += 1 }
+        was = g.phase
+    }
+    assert g.phase == OVER
+    (g.good, lobbed)
+}
+
+test "the delayed steal drill rewards reading the throw back, not one button or a guess" {
+    for l in 0..4 {
+        for k in 0..3 {
+            let seed = (l * 71 + k * 29 + 3).to_u32()
+            let (good, lobbed) = lobs(l.to_u32(), 0, 0.45, seed)
+            assert good == 30
+            assert lobbed > 7 && lobbed < 23
+            let (always, _a) = lobs(l.to_u32(), 1, 0.3, seed)
+            assert always == lobbed
+            let (never, _b) = lobs(l.to_u32(), 2, 0.3, seed)
+            assert never == 30 - lobbed
+            let (guess, _c) = lobs(l.to_u32(), 3, 0.0, seed)
+            assert guess == 0
+        }
+    }
+    let (late, _d) = lobs(3, 0, 1.1, 44)
+    assert late == 0
 }
