@@ -15,7 +15,7 @@
     },
     ahead: function (s) { // a teammate on the next base
       if (s.base === 3 || !on(s.mask, s.base + 1)) return;
-      return { q: 'You’ve got a great jump on this pitcher. Can you steal ' + BAG[s.base + 1] + ' on your own?', opts: YES, ok: [0], why: 'Your teammate is already on ' + BAG[s.base + 1] + '. You can only go if he goes too, on a double steal. Look ahead before every pitch.' };
+      return { q: 'You’ve got a great jump on this pitcher. Can you steal ' + BAG[s.base + 1] + '?', opts: [[0, 'Yes, on your own'], [1, 'Only if he goes too']], ok: [1], why: 'Your teammate is already on ' + BAG[s.base + 1] + '. You can only go if he goes too, on a double steal. Look ahead before every pitch.' };
     },
     ball4: function (s) {
       if (s.balls !== 3 || s.base === 3 || on(s.mask, s.base + 1)) return; var f = forced(s), n = BAG[s.base + 1];
@@ -34,7 +34,7 @@
     steal3: function (s) {
       if (s.base !== 2 || on(s.mask, 3)) return;
       if (s.outs === 1) return { q: 'You could steal third on this pitcher. How many outs is the best time to try it?', opts: [[0, 'None'], [1, 'One'], [2, 'Two']], ok: [1], why: 'With one out, a fly ball or a grounder can score you from third. With two outs it can’t, and with none you have plenty of time.' };
-      return { q: 'Stealing third would be a close play, and your coach left it up to you. Is it worth it?', opts: YES, ok: [0], why: s.outs ? 'With two outs, a base hit probably scores you from second anyway. Don’t make the last out at third unless you’re sure.' : 'With nobody out, you’re already in scoring position. Don’t make the first out at third unless you’re sure.' };
+      return { q: 'Stealing third would be a close play, and your coach left it up to you. What do you do?', opts: [[0, 'Go for it'], [1, 'Stay at second']], ok: [1], why: s.outs ? 'With two outs, a base hit probably scores you from second anyway. Don’t make the last out at third unless you’re sure.' : 'With nobody out, you’re already in scoring position. Don’t make the first out at third unless you’re sure.' };
     },
     balk: function (s, rnd) {
       var b = s.base, n = BAG[b], got = b === 3 ? 'You score' : 'You get ' + BAG[b + 1], O = [[1, got], [0, 'Nothing, play on']], L = [

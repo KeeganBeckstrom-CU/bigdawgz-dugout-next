@@ -114,6 +114,8 @@ pub struct Game {
     /// 1 is real at-bats, with a count and a job to do: `swings` counts the at-bats left.
     /// 2 is ball or strike: one decision after another, and the bat finds the ball by itself.
     pub real: u32,
+    /// Which at-bats to practice: 0 all of them, 1 bunts, 2 runners to move or score, 3 two strikes.
+    pub only: u32,
     pub balls: u32,
     pub strikes: u32,
     pub job: u32,
@@ -173,7 +175,7 @@ pub fn start(mut g: Game, level: u32, lefty: u32, swings: u32, seed: u32) {
     if g.real != 1 { return ready(mut g) }
     step_in(mut g)
     // the first one on Easy is the plain one: nobody on, no count
-    if level == 0 && swings > 1 {
+    if level == 0 && swings > 1 && g.only == 0 {
         g.job = J_HARD
         g.balls = 0
         g.strikes = 0
@@ -609,13 +611,22 @@ pub const R_BUNT: u32 = 11
 pub const R_BUNT_UP: u32 = 12
 pub const R_BUNT_FOUL: u32 = 13
 
+/// The job for a player who picked what to work on. `j` is a roll from 0 to 7, `last` the job before.
+fn picked(only: u32, j: u32, last: u32) -> u32 {
+    if only == 1 { return J_BUNT }
+    if only == 3 { return J_BATTLE }
+    let jobs: [u32; 4] = [J_SCORE, J_MOVE, J_IN, J_RUN]
+    let k = jobs[(j % 4).to_u64()]
+    if k == last { jobs[((j + 1) % 4).to_u64()] } else { k }
+}
+
 fn step_in(mut g: Game) {
     g.phase = BRIEF
     g.t = 0.0
     g.result = 0
     // never the same job twice in a row
     let j = (roll(mut g) * 8.0).to_u32() % JOBS
-    g.job = if j == g.job { (j + 1) % JOBS } else { j }
+    g.job = if g.only > 0 { picked(g.only, j, g.job) } else if j == g.job { (j + 1) % JOBS } else { j }
     g.balls = if g.job == J_BATTLE { 0 } else { (roll(mut g) * 2.2).to_u32() }
     g.strikes = if g.job == J_BATTLE { 2 } else { (roll(mut g) * 1.7).to_u32() }
     if g.job == J_RUN || g.job == J_BUNT { g.strikes = std.num.min(g.strikes, 1) }
