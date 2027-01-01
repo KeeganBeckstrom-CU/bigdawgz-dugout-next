@@ -60,6 +60,7 @@ fn blank() -> Game {
         trail: [v3(0.0, 0.0, 0.0); 48],
         trail_n: 0,
         real: 0, only: 0, balls: 0, strikes: 0, job: 0, change: 0, zone: 0, result: 0, good: 0, pulled: 0, square: 0.0,
+        plan: 0, who: 0, at: v3(0.0, 0.0, 0.0), when: 0.0, caught: 0, held_for: 0.0, throw_: 0,
     }
 }
 
@@ -535,4 +536,45 @@ test "a player who picks what to work on gets only those at-bats, and never the 
         }
         assert g.phase == OVER && seen >= 23
     }
+}
+
+/// Every ball in play gets the fielder that fits how it is scored, and he could really get there.
+test "the fielder who gets the ball fits the call" {
+    let seen: [u32; 4] = [0, 0, 0, 0]
+    let rushed: u32 = 0
+    for seed in 1..240 {
+        let g = blank()
+        g.real = 1
+        g.hand = v3(-0.5, 1.8, -14.2)
+        start(mut g, (seed % 4).to_u32(), 0, 3, seed.to_u32() * 7)
+        let late: f32 = ((seed * 37 % 90).to_f32() - 45.0) * 0.001
+        let under: f32 = ((seed * 53 % 30).to_f32() - 15.0) * 0.01
+        let n: u32 = 0
+        while g.phase != OVER && n < 60_000 {
+            n += 1
+            if g.phase == BRIEF { go_on(mut g) }
+            if g.phase == REPORT {
+                let r = g.result
+                let hit = g.swung != 0 && g.hit.ev > 0.0 && !bunting(g)
+                if hit && r != R_HOMER {
+                    seen[g.plan.to_u64()] += 1
+                    assert(g.plan == if r == R_HIT { 3 } else if r == R_GROUND { 2 } else { 1 })
+                    if g.plan != 3 {
+                        assert(g.caught == 1)
+                        let run = size(less(fielder(g.who.to_u64(), g.job), v3(g.at.x, 0.0, g.at.z)))
+                        if run / std.f32.max(g.when - 0.25, 0.1) > 8.6 { rushed += 1 }
+                    }
+                }
+                go_on(mut g)
+            }
+            if g.phase == PITCH && !bunting(g) {
+                g.aim_x = g.to.x
+                g.aim_y = g.to.y + under
+                if g.swung == 0 && g.t >= g.due - SWING_TIME + late { swing(mut g) }
+            }
+            step(mut g, 1.0 / 60.0)
+        }
+    }
+    assert(seen[1] > 30 && seen[2] > 15 && seen[3] > 30)
+    assert(rushed * 10 < seen[1] + seen[2])
 }

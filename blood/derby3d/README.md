@@ -38,3 +38,7 @@ The camera stands still from the first look at the pitcher until the ball is hit
 `test/assets/arcade/roster.js`: two clubs, 18 made-up players, five ratings each. Use the same file in every new game, and never change an `id`, because wins and losses are saved under it.
 Their pictures are in `test/assets/arcade/rivals/`, made from MakeHuman people (CC0) and photographed in this game. To change one, edit its line in
 `art/rivals.py`, then from the art folder run `rivals.py`, `node rivals_shoot.js <local site>/` (Playwright) and `rivals_pack.py <site>/assets/arcade/rivals`. None of them is a real person.
+
+## Real at-bats: fielders and runners
+
+`send_fielder` in game.blood decides who gets each ball, where and when, so that it always agrees with `outcome`. `d_play` hands that to the page, which passes it to `n_frame` in `blood/diamond3d/nine.blood`; that one only moves the players. The page fetches Gold Glove's engine and poses the first time they are needed, and real at-bats still work without them. The practice screen and the big-league bases are only drawn in the derby itself.

@@ -1,0 +1,219 @@
+/// The fielders and runners for the Home Run Derby's real at-bats. The derby decides what happens
+/// to the ball and who gets it (`d_play` there); this only moves the players to match.
+namespace diamond3d
+
+/// First, second, short, third, left, center, right; the runners who start on first, second and third; the hitter once he runs.
+pub const N_MEN: u64 = 12
+const N_RUN: u64 = 7
+const N_HIT: u64 = 10
+/// The catcher, only there when the throw is coming to him: he would block the hitter's view.
+const N_CATCH: u64 = 11
+pub const N_INFO: u64 = 3456
+pub const N_END: u64 = 3456 + 52
+
+@repr(C)
+pub struct Nine {
+    pub men: [Man; 12],
+    /// Where each fielder has been sent: 0 nowhere yet, 1 on his way, 2 on the ball, 3 throwing.
+    pub job: [u32; 12],
+    pub phase: f32,
+    pub t: f32,
+    pub clock: f32,
+    /// How far each runner is along the bases, and how fast he is going, in meters.
+    pub s: [f32; 4],
+    pub v: [f32; 4],
+}
+
+fn n_bag(i: u64) -> V3 {
+    let b: [V3; 4] = [v3(0.0, 0.0, 0.0), v3(15.0, 0.0, -15.0), v3(0.0, 0.0, -30.17), v3(-15.0, 0.0, -15.0)]
+    b[i % 4]
+}
+
+/// A spot `s` meters along the bases from home.
+fn n_line(s: f32) -> V3 {
+    let k = clamp(s / 21.3, 0.0, 3.999)
+    let i = k.to_u64()
+    mix(n_bag(i), n_bag(i + 1), k - i.to_f32())
+}
+
+fn n_home(info: [f32], i: u64) -> V3 { v3(info[20 + i * 2], 0.0, info[21 + i * 2]) }
+
+/// Everyone to his place for the next pitch.
+fn n_set(mut n: Nine, info: [f32], mask: u32) {
+    let plate = v3(0.0, 0.0, 0.0)
+    for i in 0..7 {
+        let at = n_home(info, i)
+        n.men[i] = stand(at, facing(at, plate), if i < 4 { F_READY } else { F_READY2 })
+        n.job[i] = 0
+    }
+    let lead: [f32; 3] = [2.7, 4.0, 2.4]
+    for r in 0..3 {
+        n.s[r] = 21.3 * (r + 1).to_f32() + lead[r]
+        n.v[r] = 0.0
+        let at = n_line(n.s[r])
+        n.men[N_RUN + r] = stand(at, facing(at, plate), R_HALF)
+        n.men[N_RUN + r].on = if mask / (if r == 0 { 1 } else if r == 1 { 2 } else { 4 }) % 2 == 1 { 1 } else { 0 }
+    }
+    n.s[3] = 0.6
+    n.v[3] = 0.0
+    n.men[N_HIT] = stand(n_line(0.6), 0.0, RUN)
+    n.men[N_HIT].on = 0
+    n.men[N_CATCH] = stand(v3(0.35, 0.0, -0.55), std.f32.PI, F_READY2)
+    n.men[N_CATCH].on = 0
+    n.job[N_CATCH] = 0
+}
+
+/// Runs somebody along the bases until `stop`, and stands him there.
+fn n_run(mut n: Nine, r: u64, stop: f32, top: f32, dt: f32) {
+    let k = N_RUN + r
+    let gap = stop - n.s[r]
+    let dir: f32 = if gap < 0.0 { -1.0 } else { 1.0 }
+    if std.f32.abs(gap) < 0.12 {
+        n.v[r] = 0.0
+        if n.men[k].now >= RUN.to_f32() && n.men[k].now < (RUN + RUN_N).to_f32() { strike(mut n.men[k], F_STAND.to_f32(), 0.2) }
+        return
+    }
+    n.v[r] = std.f32.min(n.v[r] + 6.5 * dt, top)
+    let go = std.f32.min(n.v[r] * dt, std.f32.abs(gap))
+    n.s[r] += go * dir
+    n.men[k].at = n_line(n.s[r])
+    if n.men[k].now < RUN.to_f32() || n.men[k].now >= (RUN + RUN_N).to_f32() { strike(mut n.men[k], RUN.to_f32(), 0.14) }
+    let loop_: f32 = (RUN_N - 1).to_f32()
+    let f = n.men[k].now - RUN.to_f32() + go / (STRIDE * n.men[k].big) * loop_
+    n.men[k].now = RUN.to_f32() + (if f >= loop_ { f - loop_ } else { f })
+    turn_to(mut n.men[k], facing(n.men[k].at, n_line(n.s[r] + 0.8 * dir)), 14.0)
+}
+
+fn n_runners(mut n: Nine, info: [f32], dt: f32) {
+    let t = info[1]
+    let plan = info[2].to_u32()
+    let job = info[15].to_u32()
+    let hit = info[17] > 0.5
+    let flying = n.phase == 4.0 || n.phase == 5.0
+    for r in 0..3 {
+        if n.men[N_RUN + r].on == 0 { continue }
+        let bag = 21.3 * (r + 1).to_f32()
+        // on a hit and run he leaves with the pitch
+        if job == 5 && (n.phase == 3.0 || flying && !(hit && plan == 1)) { n_run(mut n, r, bag + 21.2, 6.6, dt); continue }
+        if !flying || !hit || t < 0.25 { continue }
+        if plan == 1 && info[16] < 0.5 {
+            // in the air: back to the bag, and from third he tags up when it is deep enough
+            let deep = size(v3(info[4], 0.0, info[6])) > 62.0
+            if info[8] > 0.5 && r == 2 && deep { n_run(mut n, r, bag + 21.2, 6.6, dt) } else if info[8] < 0.5 || n.s[r] > bag + 0.2 { n_run(mut n, r, if deep || r == 2 { bag } else { bag + 4.0 }, 4.6, dt) }
+            continue
+        }
+        n_run(mut n, r, if info[16] > 0.5 || plan == 3 && r > 0 { std.f32.min(bag + 42.5, 85.0) } else { bag + 21.2 }, 6.6, dt)
+    }
+    // the hitter himself, once the picture has left the plate
+    if hit && n.phase == 4.0 && t > 0.9 && info[16] < 0.5 && job != 7 { n.men[N_HIT].on = 1 }
+    if hit && n.phase == 4.0 && t > 0.35 {
+        if n.men[N_HIT].on == 0 { n.s[3] = 0.6 + 5.7 * (t - 0.35); n.v[3] = 5.7; n.men[N_HIT].at = n_line(n.s[3]); n.men[N_HIT].yaw = facing(n_bag(0), n_bag(1)) } else { n_run(mut n, 3, if plan == 3 { 29.0 } else { 22.4 }, 6.2, dt) }
+    }
+}
+
+fn n_fielders(mut n: Nine, info: [f32], mask: u32, dt: f32) {
+    let t = info[1]
+    let plan = info[2].to_u32()
+    let who = info[3].to_u64() % 7
+    let at = v3(info[4], 0.0, info[6])
+    let high = info[5]
+    let when = info[7]
+    let ball = v3(info[10], info[11], info[12])
+    let job = info[15].to_u32()
+    if n.phase != 4.0 && n.phase != 5.0 || info[17] < 0.5 { return }
+    let level_ = v3(ball.x, 0.0, ball.z)
+    if info[13] > 2.0 && t > 0.4 { n.men[N_CATCH].on = 1 }
+    for i in 0..7 {
+        if n.job[i] == 0 && t > 0.18 {
+            n.job[i] = 1
+            let home = n.men[i].at
+            let to_plate = facing(at, v3(0.0, 0.0, 0.0))
+            if info[16] > 0.5 || plan == 0 {
+                if job == 7 && (i == 0 || i == 3) { send(mut n.men[i], mix(home, level_, 0.5), 5.0, G_MID, facing(home, level_)) }
+            } else if i == who {
+                // gets there a step ahead of it
+                let far = size(less(at, home))
+                let reach = if plan != 1 { G_LOW } else if high > 1.2 { F_READY2 } else { G_MID }
+                let spot_ = add(at, times(unit(at), 0.25))
+                send(mut n.men[i], spot_, clamp(far / std.f32.max(when - t - 0.25, 0.2), 2.2, 11.0), reach, to_plate)
+                n.men[i].spin = 9.0
+            } else if i == 0 {
+                send(mut n.men[i], v3(14.6, 0.0, -14.9), 5.2, F_HOLD, facing(n_bag(1), at))
+            } else if i == (if at.x > 0.0 && who != 2 { 2 } else { 1 }) {
+                send(mut n.men[i], n_bag(2), 5.0, F_HOLD, facing(n_bag(2), at))
+            } else if i == 3 {
+                send(mut n.men[i], add(n_bag(3), v3(0.4, 0.0, 0.3)), 4.4, F_HOLD, facing(n_bag(3), at))
+            } else if i > 3 && plan != 2 && std.f32.abs(at.x - home.x) < 40.0 {
+                // the next man over backs him up
+                send(mut n.men[i], mix(home, add(at, times(unit(at), 9.0)), 0.55), 5.2, F_READY2, facing(home, at))
+            } else { turn_to(mut n.men[i], facing(home, level_), 4.0) }
+        }
+        if i != who && n.men[i].pace <= 0.0 && n.job[i] > 0 { turn_to(mut n.men[i], facing(n.men[i].at, level_), 5.0) }
+    }
+    if plan == 0 { return }
+    // the glove goes up just before the ball is there
+    if n.job[who] == 1 && plan == 1 && t > when - 0.34 {
+        n.job[who] = 2
+        strike(mut n.men[who], if high > 1.2 { G_HIGH.to_f32() } else { G_MID.to_f32() }, 0.24)
+    }
+    if info[8] < 0.5 { return }
+    if n.job[who] < 2 { n.job[who] = 2 }
+    let held = info[9]
+    if info[13] > 2.0 {
+        turn_to(mut n.men[N_CATCH], facing(n.men[N_CATCH].at, level_), 8.0)
+        if n.job[N_CATCH] == 0 && held > info[14] - 0.35 {
+            n.job[N_CATCH] = 1
+            strike(mut n.men[N_CATCH], G_MID.to_f32(), 0.25)
+        }
+    }
+    if n.job[who] == 2 && held > 0.16 && (info[13] > 0.5 || plan != 2 && held > 0.35) {
+        n.job[who] = 3
+        n.men[who].pace = 0.0
+        if info[13] > 0.5 {
+            let to = if info[13] > 2.0 { v3(0.0, 0.0, 0.0) } else { n_bag(1) }
+            turn_to(mut n.men[who], facing(n.men[who].at, to), 11.0)
+            // up and throwing: the arm of a pitcher, hurried
+            play(mut n.men[who], (M_HOME + 14).to_f32(), (M_HOME + M_HOME_N - 1).to_f32(), 62.0, 0.20)
+        } else { strike(mut n.men[who], F_HOLD.to_f32(), 0.3) }
+    }
+    if info[13] == 1.0 && who != 0 && n.job[0] == 1 && held > info[14] - 0.45 {
+        n.job[0] = 2
+        n.men[0].at = v3(14.6, 0.0, -14.9)
+        n.men[0].pace = 0.0
+        n.men[0].yaw_to = facing(n.men[0].at, at)
+        strike(mut n.men[0], G_STRETCH.to_f32(), 0.3)
+    }
+}
+
+/// `info` is what the derby's `d_play` wrote. Writes each man's 24 bones, then 4 numbers about him:
+/// in the picture or not, x, z, and how far from the camera. The last two slots say where a held ball is.
+@export("n_frame")
+pub fn n_frame(mut n: Nine, info: [f32], mask: u32, dt: f32, eye_x: f32, eye_z: f32, joints: [f32], roots: [f32], turns: [i16], mut out: [f32]) {
+    if out.len() < N_END || info.len() < 40 { return }
+    let phase = info[0]
+    let fresh = phase == 9.0 || phase == 0.0 || phase == 7.0
+    // a new pitch after one that wasn't hit: runners who left go back
+    if fresh && n.phase != phase || n.clock == 0.0 || phase == 1.0 && n.phase != 1.0 { n_set(mut n, info, mask) }
+    n.phase = phase
+    n.clock += dt
+    n.t = info[1]
+    n_runners(mut n, info, dt)
+    n_fielders(mut n, info, mask, dt)
+    for i in 0..N_MEN {
+        let k = N_INFO + i * 4
+        out[k] = n.men[i].on.to_f32()
+        if n.men[i].on == 0 { continue }
+        move_man(mut n.men[i], dt)
+        write_man(mut n.men[i], joints, roots, turns, mut out, i * 288)
+        out[k + 1] = n.men[i].at.x
+        out[k + 2] = n.men[i].at.z
+        out[k + 3] = std.f32.sqrt((n.men[i].at.x - eye_x) * (n.men[i].at.x - eye_x) + (n.men[i].at.z - eye_z) * (n.men[i].at.z - eye_z))
+    }
+    let w = info[3].to_u64() % 7
+    let holding = info[8] > 0.5 && (info[13] < 0.5 || info[9] < 0.62)
+    out[N_INFO + 48] = if holding { 1.0 } else { 0.0 }
+    let g = if info[9] > 0.34 && info[13] > 0.5 { n.men[w].hand } else { n.men[w].glove }
+    out[N_INFO + 49] = g.x
+    out[N_INFO + 50] = g.y
+    out[N_INFO + 51] = g.z
+}

@@ -118,7 +118,7 @@ pub fn d_frame(
     let mid = if walking { v3(body.root.x + place.x, 0.85, body.root.z + place.z) } else { v3(-0.55, 0.85, -0.25) }
     look_flat(add(mid, times(unit(v3(-0.62, 0.72, 0.42)), 6.0)), mid, 2.3, 12.0, mut out, 20)
     look_flat(add(mid, times(unit(v3(0.66, 0.70, -0.20)), 6.0)), mid, 2.3, 12.0, mut out, 36)
-    let show = (g.phase == PITCH || g.phase == FLIGHT || (g.phase == AFTER && g.gone == 0 && g.swung != 0)) && !(g.landed == 1 && g.since > 0.25)
+    let show = (g.phase == PITCH || g.phase == FLIGHT || (g.phase == AFTER && g.gone == 0 && g.swung != 0) || (g.phase == REPORT && g.caught == 1)) && !(g.landed == 1 && g.since > 0.25)
     let b = if g.phase == WINDUP { g.hand } else { g.ball }
     let far = size(less(b, g.eye))
     let head: [f32; 12] = [
@@ -203,3 +203,20 @@ fn write_hud(g: Game, mut out: [f32]) {
 
 /// Keeps every export in the build.
 pub fn root() {}
+
+/// Real at-bats: what the fielders and runners need to know, for the page to hand to the field's engine.
+@export("d_play")
+pub fn d_play(g: Game, mut out: [f32]) {
+    if out.len() < 40 { return }
+    let all: [f32; 18] = [
+        g.phase.to_f32(), g.t, g.plan.to_f32(), g.who.to_f32(), g.at.x, g.at.y, g.at.z, g.when, g.caught.to_f32(), g.held_for,
+        g.ball.x, g.ball.y, g.ball.z, g.throw_.to_f32(), if g.throw_ == 0 { 0.0 } else { TO_THROW + throw_time(g) }, g.job.to_f32(), g.gone.to_f32(),
+        if g.swung != 0 && g.hit.ev > 0.0 && g.fair == 1 { 1.0 } else { 0.0 },
+    ]
+    for i in 0..18 { out[i] = all[i] }
+    for i in 0..7 {
+        let f = fielder(i, g.job)
+        out[20 + i * 2] = f.x
+        out[21 + i * 2] = f.z
+    }
+}

@@ -15,9 +15,7 @@
 
   /* ---------- the Blood module, and the derby's ballpark and players with a 12U infield ---------- */
   var kit = null, loading = null;
-  function field(k) { // the derby's park without its big-league bases, screen and bucket, plus bags 70 feet apart
-    var P = k.mesh.park, I = k.mesh.parkIdx, ix = [], v = Array.prototype.slice.call(P), i, j;
-    for (i = 0; i < I.length; i += 3) { var near = true; for (j = 0; j < 3; j++) { var q = I[i + j] * 9; if (!(Math.abs(P[q]) < 20 && P[q + 1] < 3 && P[q + 2] < -13.5 && P[q + 2] > -39.3)) near = false; } if (!near) ix.push(I[i], I[i + 1], I[i + 2]); }
+  function bags(v, ix) { // three bags 70 feet apart, and the rubber
     function box(x, z, w, d, h, turn) {
       var c = Math.cos(turn), s = Math.sin(turn); function pt(a, y, b) { return [x + a * c + b * s, y, z - a * s + b * c]; }
       [[[-w, 0, d], [w, 0, d], [w, h, d], [-w, h, d], [0, 1]], [[w, 0, -d], [-w, 0, -d], [-w, h, -d], [w, h, -d], [0, -1]], [[w, 0, d], [w, 0, -d], [w, h, -d], [w, h, d], [1, 0]], [[-w, 0, -d], [-w, 0, d], [-w, h, d], [-w, h, -d], [-1, 0]], [[-w, h, d], [w, h, d], [w, h, -d], [-w, h, -d], null]].forEach(function (f) {
@@ -25,13 +23,18 @@
       });
     }
     [[15, -15], [0, -30.17], [-15, -15]].forEach(function (b) { box(b[0], b[1], .19, .19, .075, Math.PI / 4); }); box(0, -15.24, .305, .076, .03, 0);
+  }
+  function field(k) { // the derby's park without its big-league bases, screen and bucket, plus bags 70 feet apart
+    var P = k.mesh.park, I = k.mesh.parkIdx, ix = [], v = Array.prototype.slice.call(P), i, j;
+    for (i = 0; i < I.length; i += 3) { var near = true; for (j = 0; j < 3; j++) { var q = I[i + j] * 9; if (!(Math.abs(P[q]) < 20 && P[q + 1] < 3 && P[q + 2] < -13.5 && P[q + 2] > -39.3)) near = false; } if (!near) ix.push(I[i], I[i + 1], I[i + 2]); }
+    bags(v, ix);
     var more = window.S3Park.build(v, ix, k.mesh);
     return { park: new Float32Array(v), parkIdx: new Uint32Array(ix), fans: more.fans, fanCount: more.fanCount };
   }
   function ground(src) { // same grass and dirt, 12U distances
     return [['vec2(0,-18.44)', 'vec2(0,-15.24)'], ['dm+edge,29.)', 'dm+edge,21.8)'], ['25.4+edge', '19.7+edge'], [/27\.4/g, '21.3'], [/3\.9\)/g, '3.3)'], [/,29\.\)/g, ',22.5)'], ['dm+edge,2.75', 'dm+edge,2.3'], ['1.-.35*smoothstep(1.,.0', '1.-.0*smoothstep(1.,.0']].reduce(function (s, r) { return s.replace(r[0], r[1]); }, src);
   }
-  window.S3Field = { field: field, ground: ground, book: 'bp-steal3d' }; // Gold Glove and Run the Bases play in the same park
+  window.S3Field = { field: field, ground: ground, bags: bags, book: 'bp-steal3d' }; // Gold Glove and Run the Bases play in the same park
   function load() {
     if (loading) return loading;
     var m = document.querySelector('meta[name="bp-build"]'), tag = '?b=' + (m ? m.content : '');
