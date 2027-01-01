@@ -44,11 +44,19 @@ subjects 9 and 124, free to use. The data was obtained from mocap.cs.cmu.edu. Th
 ## Round of Dec 31: menu, uniforms, second base
 
 - **Leg lift pick to second** (`LATE_TURN`, `m_late` in `art/moves.py`): identical to his pitch until `LATE` = 0.46 s, then the knee keeps turning. Legal even with the free foot past the back edge of the rubber: OBR 6.02(a)(1) comment makes the throw to second the exception.
-- A throw to third carries 0.12 s extra (`around`), because a runner at second has to wait on the knee and the catcher throws around the batter.
 - **Reps** are picked on the menu (5 to 50). A rival race is 3, 5 or 10 each. Scores are kept out of 10 so XP stays fair at any length.
 - **Feedback** is a verdict, what the pitcher showed, and one fix (`verdict()` in `steal.js`). `cost()` picks the fix that would have saved the most time.
 - **Uniforms** are painted by `jersey()` in `derby.js` and the player shader in `draw.js`, so the derby wears them too. The visiting club wears gray pants (`away`).
 - The rival's score sits in the score bar during a rep, so nothing covers the lead view.
+
+## Green light
+
+- `s_light(1)` before `s_start`: no signs. The coach gives the pitcher's time to the plate and the catcher's time to the tag, and the runner decides. First and second only.
+- `weigh()` picks a pitcher and catcher he can beat half the time, closer on the harder levels, and only where the numbers rounded to tenths agree with the real race. `clock_it()` works the times out; a test holds them within 0.18 s of what happens.
+- Going when it says go, holding when it says hold, and getting back on a pickoff are good reps. Beating a throw the numbers said he couldn't counts too.
+- Easy adds the times up. His own time changes with the pitcher, because he waits longer on a lefty or on the knee at second, so it is always shown.
+- This is how first base coaches use a stopwatch: leejudge.substack.com/p/how-to-steal-a-base, spiderselite.com/baserunning-is-math.
+- The throw to third takes 0.5 s longer than one to second (`around`), because a runner at second waits on the knee and can't lead much farther.
 
 ## Delayed steals
 
