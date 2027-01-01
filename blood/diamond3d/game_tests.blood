@@ -7,7 +7,7 @@ fn blank() -> Game {
         reach_n: 0.0, want: 0, threw: 0, threw_t: 0.0, best: 0, worths: [0.0; 5], spare: [0.0; 5], threw2: 0, best2: 0, hop: 0, how: 0, off: 0.0, had: 0, bobbled: 0, 
         missed: 0, my_job: 0, there_t: 0.0, moved_t: 0.0, spot_x: 0.0, spot_z: 0.0, spot_on: 0, go_t: 0.0, first_act: 0, early: 0, slid_from: 0.0, coach: 0, sign_t: 0.0, 
         why: 0, ok: 0, answer: 0, called_t: 0.0, auto: 0, streak: 0, best_streak: 0, sum_t: 0.0, sum_n: 0, their_spd: 0.0, their_arm: 0.0, eye: V3 { x: 0.0, y: 0.0, 
-        z: 0.0 }, look: V3 { x: 0.0, y: 0.0, z: 0.0 }, fov: 0.0, cut: 0, hand_x: 0.0, show: 0, focus: 0, press: 0, throws_left: 0, cut_best: 0, par_deep: 0.0, par_spare: 0.0, par_past: 0.0, par_back: V3 { x: 0.0, y: 0.0, z: 0.0 }, par_sum: 0.0, par_at: 0, vals: [0.0; 5], rule: 0, mid: V3 { x: 0.0, y: 0.0, z: 0.0 }, tilt: 0.0, lift: 0.0, flow: 0, frame: 0, f_mask: 0, f_outs: 0, f_spot: 0, f_runs: 0, f_total: 0, f_clean: 0, n_mask: 0, n_outs: 0, n_spot: 0, n_runs: 0, n_end: 0, f_last: 0, dirt: 0, block: 0, block_t: 0.0, blocked: 0, broke: 0, duo: 0, duo_mine: 0, said: 0, said_t: 0.0, heard: 0, bump: 0, duo_set: 0, h: Hit { first: 0.0, stop: 0.0, speed: 0.0, up: 0.0, az: 0.0, bad_at: 0.0, 
+        z: 0.0 }, look: V3 { x: 0.0, y: 0.0, z: 0.0 }, fov: 0.0, cut: 0, hand_x: 0.0, show: 0, focus: 0, press: 0, throws_left: 0, cut_best: 0, par_deep: 0.0, par_spare: 0.0, par_past: 0.0, par_back: V3 { x: 0.0, y: 0.0, z: 0.0 }, par_sum: 0.0, par_at: 0, vals: [0.0; 5], rule: 0, mid: V3 { x: 0.0, y: 0.0, z: 0.0 }, tilt: 0.0, lift: 0.0, flow: 0, frame: 0, f_mask: 0, f_outs: 0, f_spot: 0, f_runs: 0, f_total: 0, f_clean: 0, n_mask: 0, n_outs: 0, n_spot: 0, n_runs: 0, n_end: 0, f_last: 0, dirt: 0, block: 0, block_t: 0.0, blocked: 0, broke: 0, keep: 0, kept: 0, kept_t: 0.0, far_off: 0.0, halts: 0.0, back_at: 0.0, tag_at: 0.0, duo: 0, duo_mine: 0, said: 0, said_t: 0.0, heard: 0, bump: 0, duo_set: 0, h: Hit { first: 0.0, stop: 0.0, speed: 0.0, up: 0.0, az: 0.0, bad_at: 0.0, 
         path: [V3 { x: 0.0, y: 0.0, z: 0.0 }; 600] }, p: Play { t: 0.0, outs: 0, made: 0, runs: 0, third: 0, infield_in: 0, run: [Runner { on: 0, start: 0, base: 0, 
         goal: 0, act: 0, slid: 0, must_tag: 0, how: 0, s: 0.0, v: 0.0, lead: 0.0, act_t: 0.0, touch: 0.0, over: 0.0, swing: 0.0, top: 0.0, react: 0.0, out_t: 0.0, slide_from: 0.0, 
         slide_v: 0.0, margin: 0.0 }; 4], job: [0; 9], me_man: 0, mind: 0, me_run: 0, state: 0, ball: V3 { x: 0.0, y: 0.0, z: 0.0 }, holder: 0, held_t: 0.0, chaser: 0, 
@@ -1601,4 +1601,44 @@ test "a pitch in the dirt is blocked only by getting in front of it in time" {
     }
     assert(n > 60 && strikes * 5 > n && strikes * 2 < n)
     assert(bold > 8)
+}
+
+/// The player pitching with a runner on first. `what` is 1 to pitch, 2 to throw over, 9 for the right one, `late` after he could know.
+fn held_on(seed: u32, level: u32, what: u32, late: f32, lefty: u32) -> Game {
+    let g = blank()
+    g.throws_left = lefty
+    g.focus = L_HOLD
+    g.press = 1
+    start(mut g, GLOVE, level, PITCHER.to_u32(), 2, 0, seed)
+    if g.lesson != L_HOLD { return g }
+    ready(mut g)
+    for _i in 0..900 {
+        if g.phase == CALL { break }
+        let when = if what == 9 && g.keep == 3 { g.halts } else { 1.2 }
+        if what != 0 && g.kept == 0 && g.t > when + late { hold_it(mut g, if what != 9 { what } else if g.keep == 2 { 2 } else { 1 }) }
+        step(mut g, 1.0 / 60.0)
+    }
+    g
+}
+
+test "a runner on first is held on by reading his lead" {
+    let seen: [u32; 4] = [0; 4]
+    let picked: u32 = 0
+    for seed in 1..120 {
+        let s = seed.to_u32() * 137
+        let lv = seed.to_u32() % 4
+        let g = held_on(s, lv, 9, 0.3, seed.to_u32() % 2)
+        if g.lesson != L_HOLD { continue }
+        seen[g.keep.to_u64()] += 1
+        assert(g.phase == CALL && g.ok == 1 && g.mask == 1)
+        if g.why == F_PICKED { picked += 1 }
+        // doing nothing, the other thing, and going before he is set
+        assert(held_on(s, lv, 0, 0.0, 0).why == F_STALLED)
+        if g.keep == 1 { assert(g.why == F_ON_TIME && held_on(s, lv, 2, 0.3, 0).why == F_WASTED) }
+        if g.keep == 2 { assert(held_on(s, lv, 1, 0.3, 0).why == F_JUMPED) }
+        if g.keep == 3 { assert(held_on(s, lv, 1, 0.0, 0).why == F_JUMPED && held_on(s, lv, 2, 0.0, 0).ok == 1) }
+        let early = held_on(s, lv, 1, -0.7, 0)
+        assert(if lv > 1 { early.why == F_BALKED } else { early.kept == 1 })
+    }
+    assert(seen[1] > 8 && seen[2] > 8 && seen[3] > 8 && picked > 3 && picked < seen[2])
 }
