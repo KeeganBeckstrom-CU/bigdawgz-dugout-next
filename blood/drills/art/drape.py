@@ -36,6 +36,47 @@ def tidy(Y,M,eps=.04):
                     for a in range(3):o[f,i,a]=(1+eps)*(J[a,0]*r[0]+J[a,1]*r[1]+J[a,2]*r[2])
             return o
     return _tidy(Y.astype('f4'),M,F.armroll(M),F.CI,F.CV,F.VS,eps)
+_ease=None
+def ease(id,j,X,R,M,lo=80.,hi=112.,it=16):
+    """Deep in the crease of a kneeling leg the pants fold sharper than their points can draw, and the stripe breaks into zigzags. Only the
+    kinked spots near a deeply bent knee are smoothed, where they really are in the world. X (n,nv,3) pushes in mm"""
+    global _ease
+    import fabric as F
+    from mo import Act
+    y=F.V[:,1];n=len(X);BN_=dict(L=(16,17,1),R=(21,22,-1));d=np.split(R['raw'],np.cumsum(R['parts'])[:-1])[2+j*2].reshape(-1,int(R['F'])).astype('i8');c=((np.cumsum(d,1)+32768)%65536-32768).T;P,_=Act(c[:,3:99].reshape(-1,24,4)/32000.,c[:,:3]/2000,c[:,99:105]).fk();P=P[:n];M=M[:n]
+    if _ease is None:
+        nb=[[] for _ in y]
+        for a,b in F.E:nb[a].append(b);nb[b].append(a)
+        m=max(map(len,nb));_ease=np.array([q+[i]*(m-len(q)) for i,q in enumerate(nb)]),np.array([max(1,len(q)) for q in nb])
+    NB,NC_=_ease;out=None;most=0
+    for s,(th,sh,sg) in BN_.items():
+        bend=np.degrees(np.arccos(np.clip((np.einsum('nij,nij->n',M[:,th],M[:,sh])-1)/2,-1,1)));g=np.clip((bend-lo)/(hi-lo),0,1);g=g*g*(3-2*g);fr=np.where(g>0)[0]
+        if not len(fr):continue
+        v=np.where((F.kind==1)&(F.V[:,0]*sg>0)&(np.abs(y-.45)<.17))[0];loc=-np.ones(len(y),int);loc[v]=np.arange(len(v));reg=np.clip((.17-np.abs(y[v]-.45))/.05,0,1)
+        N=loc[NB[v]];self_=np.arange(len(v))[:,None];N=np.where(N<0,self_,N);deg=np.maximum((N!=self_).sum(1),1)
+        t=F.T;t=loc[t[(loc[t]>=0).all(1)]];A=np.zeros((len(fr),len(v),3,3));pos=np.zeros((len(fr),len(v),3));p=F.V[v][None]+X[fr][:,v]/1000.
+        for k in range(F.CI.shape[1]):
+            w=F.CV[v,k];b=F.CI[v,k];Mk=M[fr][:,b];A+=w[None,:,None,None]*Mk;pos+=w[None,:,None]*(np.einsum('fvij,fvj->fvi',Mk,p-F.BH[b][None])+P[fr][:,b])
+        x=pos.copy()
+        nr=np.cross(x[:,t[:,1]]-x[:,t[:,0]],x[:,t[:,2]]-x[:,t[:,0]]);nr/=np.maximum(np.linalg.norm(nr,axis=2,keepdims=True),1e-12)
+        # how far the cloth around a point disagrees about which way it faces
+        S=np.zeros((len(fr),len(v),3));C=np.zeros(len(v))
+        for k in range(3):
+            np.add.at(C,t[:,k],1)
+            for q in range(3):S[:,:,q]+=np.stack([np.bincount(t[:,k],nr[f,:,q],len(v)) for f in range(len(fr))])
+        rough=1-np.linalg.norm(S,axis=2)/np.maximum(C,1);h=np.clip((rough-.03)/.10,0,1)
+        for _ in range(3):h=np.maximum(h,.85*h[:,N].max(2))
+        h=(h[:,N].sum(2)+h)/(N.shape[1]+1)
+        from scipy.ndimage import gaussian_filter1d as gf
+        z=np.zeros((n,len(v)));z[fr]=h;h=gf(z,2,axis=0)[fr]*reg*g[fr][:,None]
+        for _ in range(it):
+            a=(x[:,N]*(N!=self_)[None,:,:,None]).sum(2)/deg[None,:,None];x=x+(a-x)*(h*.5)[...,None]
+            a=(x[:,N]*(N!=self_)[None,:,:,None]).sum(2)/deg[None,:,None];x=x-(a-x)*(h*.20)[...,None]      # and a little back out, so the leg doesn't get thinner
+        dx=x-pos;I=np.einsum('fvki,fvkj->fvij',A,A)+.03*np.eye(3);du=np.linalg.solve(I,np.einsum('fvki,fvk->fvi',A,dx)[...,None])[...,0]
+        if out is None:out=X.copy()
+        out[np.ix_(fr,v)]+=(du*1000).astype('f4');most=max(most,np.percentile(np.linalg.norm(dx,axis=2),99.9)*1000)
+    if out is not None:print('   %s_%d creases eased, %.0f mm at most'%(id,j,most),flush=True)
+    return X if out is None else out
 def shapes(Z,n,r):
     """the n best shared shapes, by power steps on a random start"""
     Q=Z.T@r.randn(len(Z),n+24).astype('f4')
@@ -58,13 +99,14 @@ def basis():
     z=gzip.compress(raw,9);open(OUT+'cloth.bin','wb').write(z);print('cloth.bin',len(raw),len(z))
 def dl(c):c=np.round(c).astype(int);assert np.abs(c).max()<32768,np.abs(c).max();d=np.vstack([c[:1],np.diff(c,axis=0)]);d=(d+32768)%65536-32768;return d.T.ravel().astype('<i2')
 def pack(ids,o=None):
+    from iron import KNEEL
     o=o or np.load(W+'/basis.npz');mean=o['mean'];Bs=[o['b%d'%k].astype('f4')*o['s%d'%k][:,None].astype('f4') for k in(0,1)];Pi=[np.linalg.pinv(b) for b in Bs]
     for id in ids:
         R=np.load(W+'/raw/%s.npz'%id);L=np.split(R['raw'],np.cumsum(R['parts'])[:-1]);men=int(R['men']);out=[L[0].copy()];ok=all(os.path.exists(W+'/sim/%s_%d.npy'%(id,j)) for j in range(men));out[0][4]=sum(NC) if ok else 0;e=[]
         for j in range(men):
             out+=[L[1+j*2],L[2+j*2]]
             if ok:
-                X=np.load(W+'/sim/%s_%d.npy'%(id,j)).astype('f4')/10-mean;X=tidy(X,turns(id,j,R))
+                X=np.load(W+'/sim/%s_%d.npy'%(id,j)).astype('f4')/10;TM=turns(id,j,R);X=tidy((ease(id,j,X,R,TM) if id in KNEEL else X)-mean,TM)
                 for k,g in enumerate(G):Y=X[:,g].reshape(len(X),-1);c=np.round(Y@Pi[k]);e.append(np.sqrt(((Y-c@Bs[k])**2).mean()*3));out.append(dl(c))
         out+=L[1+men*2:];z=gzip.compress(np.concatenate(out).astype('<i2').tobytes(),9);open(OUT+'clips/%s.bin'%id,'wb').write(z);print(id,len(z)//1024,'KB off',np.round(e,1),flush=True)
 if __name__=='__main__':
