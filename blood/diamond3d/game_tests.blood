@@ -7,7 +7,7 @@ fn blank() -> Game {
         reach_n: 0.0, want: 0, threw: 0, threw_t: 0.0, best: 0, worths: [0.0; 5], spare: [0.0; 5], threw2: 0, best2: 0, hop: 0, how: 0, off: 0.0, had: 0, bobbled: 0, 
         missed: 0, my_job: 0, there_t: 0.0, moved_t: 0.0, spot_x: 0.0, spot_z: 0.0, spot_on: 0, go_t: 0.0, first_act: 0, early: 0, slid_from: 0.0, coach: 0, sign_t: 0.0, 
         why: 0, ok: 0, answer: 0, called_t: 0.0, auto: 0, streak: 0, best_streak: 0, sum_t: 0.0, sum_n: 0, their_spd: 0.0, their_arm: 0.0, eye: V3 { x: 0.0, y: 0.0, 
-        z: 0.0 }, look: V3 { x: 0.0, y: 0.0, z: 0.0 }, fov: 0.0, cut: 0, hand_x: 0.0, show: 0, focus: 0, cut_best: 0, par_deep: 0.0, par_sum: 0.0, vals: [0.0; 5], rule: 0, mid: V3 { x: 0.0, y: 0.0, z: 0.0 }, tilt: 0.0, lift: 0.0, h: Hit { first: 0.0, stop: 0.0, speed: 0.0, up: 0.0, az: 0.0, bad_at: 0.0, 
+        z: 0.0 }, look: V3 { x: 0.0, y: 0.0, z: 0.0 }, fov: 0.0, cut: 0, hand_x: 0.0, show: 0, focus: 0, cut_best: 0, par_deep: 0.0, par_sum: 0.0, vals: [0.0; 5], rule: 0, mid: V3 { x: 0.0, y: 0.0, z: 0.0 }, tilt: 0.0, lift: 0.0, flow: 0, frame: 0, f_mask: 0, f_outs: 0, f_spot: 0, f_runs: 0, f_total: 0, f_clean: 0, n_mask: 0, n_outs: 0, n_spot: 0, n_runs: 0, n_end: 0, f_last: 0, h: Hit { first: 0.0, stop: 0.0, speed: 0.0, up: 0.0, az: 0.0, bad_at: 0.0, 
         path: [V3 { x: 0.0, y: 0.0, z: 0.0 }; 600] }, p: Play { t: 0.0, outs: 0, made: 0, runs: 0, third: 0, infield_in: 0, run: [Runner { on: 0, start: 0, base: 0, 
         goal: 0, act: 0, slid: 0, must_tag: 0, how: 0, s: 0.0, v: 0.0, lead: 0.0, act_t: 0.0, touch: 0.0, over: 0.0, top: 0.0, react: 0.0, out_t: 0.0, slide_from: 0.0, 
         slide_v: 0.0, margin: 0.0 }; 4], job: [0; 9], me_man: 0, mind: 0, me_run: 0, state: 0, ball: V3 { x: 0.0, y: 0.0, z: 0.0 }, holder: 0, held_t: 0.0, chaser: 0, 
@@ -557,4 +557,76 @@ test "a pitcher who stands and watches gets nobody" {
         step(mut g, 1.0 / 60.0)
     }
     assert g.phase == OVER && jobs > 8
+}
+
+/// Five innings, or five trips, with the built-in player. Checks that every play starts where the last one stopped.
+fn straight(mode: u32, level: u32, pick: u32, seed: u32) -> Game {
+    let g = blank()
+    g.their_spd = 70.0
+    g.their_arm = 70.0
+    g.auto = 120
+    g.flow = 1
+    start(mut g, mode, level, pick, 5, 0, seed)
+    let seen: u32 = 999
+    let (mask, outs, spot, frame): (u32, u32, u32, u32) = (g.f_mask, g.f_outs, g.f_spot, 0)
+    for _i in 0..120_000 {
+        if g.phase == OVER { break }
+        if g.rep != seen {
+            seen = g.rep
+            assert g.p.outs < 3
+            assert g.mask == g.f_mask && g.p.outs == g.f_outs
+            if g.frame == frame && g.rep > 0 { assert g.mask == mask && g.p.outs == outs && g.f_spot == spot }
+            if mode == BASES { assert g.spot == g.f_spot && (g.spot == 0 || has(g.mask, g.spot)) }
+            frame = g.frame
+        }
+        // no run counts on a play that ends with a force
+        if g.phase == CALL && g.p.outs + g.p.made == 3 && g.p.third == BY_FORCE { assert g.p.runs == 0 }
+        step(mut g, 1.0 / 60.0)
+        if g.phase == CALL { mask = g.n_mask; outs = g.n_outs; spot = g.n_spot }
+    }
+    assert g.phase == OVER
+    g
+}
+
+test "innings carry over from play to play at every position" {
+    for pick in 0..9 {
+        let g = straight(GLOVE, 1, pick.to_u32(), (pick * 91 + 5).to_u32())
+        assert g.rep >= 4 && g.rep < 60
+    }
+    for l in 0..4 {
+        let g = straight(GLOVE, l.to_u32(), 9, (l * 57 + 3).to_u32())
+        assert g.good * 10 >= g.rep * 7
+    }
+}
+
+test "trips around the bases end with a run, an out or the third out" {
+    let home: u32 = 0
+    for l in 0..4 {
+        for k in 0..3 {
+            let g = straight(BASES, l.to_u32(), 9, (l * 57 + k * 311 + 3).to_u32())
+            home += g.f_total
+            assert g.rep >= 4 && g.rep < 50
+        }
+    }
+    assert home > 12
+}
+
+test "standing still with two outs is wrong from every base" {
+    for b in 1..4 {
+        let g = blank()
+        g.their_spd = 70.0
+        g.their_arm = 70.0
+        start(mut g, BASES, 1, b.to_u32(), 20, 0, 31)
+        let two: u32 = 0
+        for _i in 0..60_000 {
+            if g.phase == OVER { break }
+            if g.phase == SCENE { ready(mut g) }
+            if g.phase == CALL {
+                if g.lesson == B_TWO_OUT { two += 1; assert g.ok == 0 }
+                next(mut g)
+            }
+            step(mut g, 1.0 / 60.0)
+        }
+        assert g.phase == OVER && two > 0
+    }
 }
