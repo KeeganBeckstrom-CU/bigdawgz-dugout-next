@@ -109,7 +109,14 @@ fn own_eyes(mut g: Game, dt: f32) {
     let r = g.p.run[i]
     let at = if g.spot == 0 && r.s < 0.2 { v3(BOX_X * KID, 0.0, BOX_Z * KID) } else { on_line(r) }
     // on the bag, with room for whoever is covering it
-    if r.act == H_ON && r.over <= 0.0 && r.base > 0 && r.base < 4 { at = way(r.s - 1.5 * ease(0.0, 0.6, r.act_t)) }
+    if r.act == H_ON && r.over <= 0.0 && r.base > 0 && r.base < 4 { at = less(at, times(way(r.s - 0.1), 1.5 * ease(0.0, 0.6, r.act_t))) }
+    // getting on or off a bag he moves there, he doesn't hop: what is left of a sudden change is carried and eased away
+    if g.cut != 0 { g.mid = v3(0.0, 0.0, 0.0) } else if r.slid == 0 {
+        let gone = less(less(flat(g.eye), g.mid), at)
+        if size(gone) > 0.19 && size(gone) < 3.0 { g.mid = add(g.mid, gone) }
+    }
+    g.mid = times(g.mid, std.f32.exp(0.0 - dt * 7.0))
+    at = add(at, g.mid)
     let bob = clamp(std.f32.abs(r.v) / 6.0, 0.0, 1.0)
     let step_ = g.clock * (6.0 + 13.0 * bob)
     let eye = v3(at.x, (if r.act == H_GO || r.act == H_ON || g.spot == 0 { 1.40 } else { 1.24 }) + std.f32.abs(std.f32.sin(step_)) * 0.055 * bob, at.z)
