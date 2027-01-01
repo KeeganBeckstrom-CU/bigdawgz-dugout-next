@@ -1498,7 +1498,8 @@ fn bases_scene(mut g: Game, mut r: u32) {
     if g.quick != 0 && (lesson == B_THROW || lesson == B_MOVING) { lesson = B_SINGLE }
     if g.quick != 0 && lesson == B_CORNERS { lesson = B_FRONT }
     if g.quick != 0 && lesson == B_PICKLE { lesson = if b == 1 { B_FORCE } else { B_BEHIND } }
-    if g.quick != 0 && b == 0 { lesson = if lesson == B_RUN_OUT || lesson == B_STRIKE3 || lesson == B_WIDE { B_SINGLE } else { lesson } }
+    // one base or two: about as many of each, so neither answer is a safe bet
+    if g.quick != 0 && b == 0 { lesson = if roll(mut r) < 0.52 { B_GAP } else if lesson == B_BOOT { B_BOOT } else { B_SINGLE } }
     if g.flow != 0 {
         let long: [u32; 20] = [0; 20]
         for k in 0..20 { long[k] = hat[k % 16] }

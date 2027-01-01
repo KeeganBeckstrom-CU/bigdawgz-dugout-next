@@ -240,7 +240,8 @@ fn guide_bat(mut g: Game, dt: f32) {
     // it never reaches for a ball: that is the hitter's mistake to make
     let strict = g.real != 0 && g.job != J_RUN
     if bunting(g) {
-        g.aim_y += (clamp(g.to.y + 0.03, ZONE_LO, ZONE_HI) - g.aim_y) * k
+        // a nudge the right way, never the whole trip: getting the bat down to the ball is the player's job
+        g.aim_y += (clamp(g.to.y + 0.03, ZONE_LO, ZONE_HI) - g.aim_y) * k * 0.1
         return
     }
     let tx = if strict { clamp(g.to.x, 0.0 - ZONE_X, ZONE_X) } else { g.to.x }
@@ -351,8 +352,11 @@ fn wait_for(g: Game) -> f32 { if g.real == 1 && g.job == J_WHERE { part_of(g.to.
 fn connect(mut g: Game) {
     let l = level_of(g.level)
     let late = g.tap + SWING_TIME - g.due
-    let dx = (g.to.x - g.aim_x) * (1.0 - l.help)
-    let dy = (g.to.y - g.aim_y) * (1.0 - l.help)
+    // no help reaching for a ball, except on a hit and run, when he has to swing at it
+    let reaching = g.real == 1 && g.zone == 0 && g.job != J_RUN
+    let help: f32 = if reaching { 0.0 } else { l.help }
+    let dx = (g.to.x - g.aim_x) * (1.0 - help)
+    let dy = (g.to.y - g.aim_y) * (1.0 - help)
     let fire: f32 = if g.streak >= 3 { 3.0 } else { 0.0 }
     // and the arms get tired
     let tired = 1.7 * std.f32.max(g.golds.to_f32() - 2.0, 0.0)
@@ -370,6 +374,12 @@ fn connect(mut g: Game) {
     }
     // in a real at-bat the middle of the bat is a line drive, not a homer
     if g.real != 0 && h.ev > 0.0 { h.la -= 12.0; h.ev *= 0.93 }
+    // reached for, it comes off the end of the bat or the handle. With two strikes that's still a ball in play or a foul
+    if reaching && h.ev > 0.0 {
+        h.ev *= if g.strikes == 2 { 0.88 } else { 0.72 }
+        // under the high one, over the rest
+        if g.strikes < 2 { h.la += if g.to.y > ZONE_HI { 34.0 } else { -17.0 } }
+    }
     g.hit = h
     g.late = late
     if g.swings > 0 && g.real == 0 { g.swings -= 1 }
