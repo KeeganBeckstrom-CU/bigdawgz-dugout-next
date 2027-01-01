@@ -72,7 +72,7 @@ pub fn s_next(mut g: Game) { next(mut g) }
 
 /// The move this runner misses most, so it comes up more. `base` 0 turns it off. Set it before `s_start`.
 @export("s_focus")
-pub fn s_focus(mut g: Game, base: u32, lefty: u32, plan: u32, style: u32) { g.focus = Focus { base, lefty, plan, style } }
+pub fn s_focus(mut g: Game, base: u32, lefty: u32, plan: u32, style: u32, press: u32) { g.focus = Focus { base, lefty, plan, style, press } }
 
 /// 1 plays the pitcher's last move again in slow motion, 0 goes back.
 @export("s_replay")

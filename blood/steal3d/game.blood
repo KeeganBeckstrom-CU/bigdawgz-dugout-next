@@ -235,7 +235,7 @@ pub struct Game {
 
 @repr(C)
 @derive(Copy)
-pub struct Focus { pub base: u32, pub lefty: u32, pub plan: u32, pub style: u32 }
+pub struct Focus { pub base: u32, pub lefty: u32, pub plan: u32, pub style: u32, pub press: u32 }
 
 @derive(Copy)
 struct Level { pitch: f32, transfer: f32, throw: f32, pick: f32, hurry: f32, picks: f32, offs: f32, quicks: f32, lefties: f32 }
@@ -318,7 +318,7 @@ pub fn begin(mut g: Game) {
     g.slick = if g.lefty != 0 && g.base == 1 && good_ { 1 } else { 0 }
     // extra turns at the move this runner misses most, when it fits what he asked to practice
     let f = g.focus
-    let extra = g.light == 0 && g.drill == 0 && f.base != 0 && roll(mut r2) < 0.40 && (g.pick_base == 0 || g.pick_base == f.base) && (g.hand == 0 || g.hand == f.lefty + 1)
+    let extra = g.light == 0 && g.drill == 0 && f.base != 0 && roll(mut r2) < (if f.press != 0 { 0.62 } else { 0.40 }) && (g.pick_base == 0 || g.pick_base == f.base) && (g.hand == 0 || g.hand == f.lefty + 1)
     if extra {
         g.base = f.base
         g.lefty = f.lefty
@@ -347,6 +347,12 @@ pub fn begin(mut g: Game) {
     g.dirt = if d < chance { 1 } else { 0 }
     let far = k < 0.55
     g.kick = if g.base == 3 { if far { 11.0 + 5.0 * k } else { 0.5 + 1.6 * (k - 0.55) } } else if far { 5.5 + 6.0 * k } else { 0.4 + 1.2 * (k - 0.55) }
+    // from third, the ones that get far enough away to score on
+    if g.drill == 0 && g.base == 3 && f.press == 2 && roll(mut r2) < 0.55 {
+        g.plans[0] = P_KICK
+        g.dirt = 1
+        g.kick = 13.2 + 0.5 * roll(mut r2)
+    }
     g.kick_x = roll(mut r) * 2.0 - 1.0
     g.snap = if g.level > 0 && roll(mut r) < 0.4 { 1 } else { 0 }
     let w1 = roll(mut r)
@@ -427,6 +433,8 @@ fn in_the_dirt(mut g: Game, mut r: u32) {
     g.snap = 0
     let what = roll(mut r)
     let far = roll(mut r)
+    // 2, 3 or 4: he came to work on the ones that get away, the blocked ones or the caught ones
+    if g.focus.press > 1 && roll(mut r) < 0.45 { what = if g.focus.press == 2 { 0.2 } else if g.focus.press == 3 { 0.6 } else { 0.9 } }
     g.dirt = if what < 0.70 { 1 } else { 0 }
     g.kick = if what < 0.44 { 5.5 + 6.5 * far } else { 0.4 + 0.7 * far }
 }
