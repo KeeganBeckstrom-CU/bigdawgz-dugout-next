@@ -657,6 +657,7 @@ fn picked(only: u32, j: u32, last: u32) -> u32 {
     if only == 1 { return J_BUNT }
     if only == 3 { return J_BATTLE }
     if only == 4 { return J_WHERE }
+    if only == 5 { return J_HARD }
     let jobs: [u32; 4] = [J_SCORE, J_MOVE, J_IN, J_RUN]
     let k = jobs[(j % 4).to_u64()]
     if k == last { jobs[((j + 1) % 4).to_u64()] } else { k }
@@ -718,7 +719,8 @@ fn real_pitch(mut g: Game) -> f32 {
     } else { g.to = v3(clamp(g.to.x, 0.0 - 0.21, 0.21), clamp(g.to.y, 0.54, 1.02), PLATE_Z) }
     g.zone = if off { 0 } else { 1 }
     let slow: [f32; 4] = [0.15, 0.26, 0.32, 0.36]
-    let c = roll(mut g) < slow[(g.level % 4).to_u64()]
+    // working on the changeup he sees about as many of them as fastballs
+    let c = roll(mut g) < (if g.only == 5 { 0.48 } else { slow[(g.level % 4).to_u64()] })
     g.change = if c { 1 } else { 0 }
     if c { 0.84 } else { 1.0 }
 }
