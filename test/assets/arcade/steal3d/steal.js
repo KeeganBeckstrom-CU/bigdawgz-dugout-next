@@ -199,7 +199,7 @@
       if (light() && ph === 1) return lv < 2 ? 'Coach: “Your call. Add up their times. If you’re quicker, <b>go</b> when he goes home. If not, <b>hold</b>.”' : 'Coach: “Your call. Close one.”';
       if (me.reps > 14 || lv > 1) return ''; if (quick) return ph === 2 && H[K.rep] < 4 ? b === 3 ? 'Pickoff or ball caught: <b>Back</b>. Ball gets away: <b>Go</b>.' : watchFor() : '';
       if (ph === 1) return b === 3 || light() ? '' : 'The touch right after <b>' + TOUCH[me.signs[0]] + '</b> is the sign.'; if (act) return '';
-      if (ph === 2 && H[K.x] < 5) return 'Step out to your lead.'; if (ph === 2 && H[K.arm] === 1) return watchFor();
+      if (ph === 2 && H[K.x] < 5) return 'Lead off until you reach your spot.'; if (ph === 2 && H[K.arm] === 1) return watchFor();
       if (delay() && (ph === 3 || ph === 4) && H[K.arm] === 2) return H[K.plate] > 0 ? '<b>Go!</b>' : 'Shuffle, shuffle. Wait for the catcher.';
       if (ph === 4 && !H[K.on]) return H[K.plate] > 0 ? 'Caught: <b>Back</b>. Got away: <b>Go</b>.' : 'Eyes on the plate.'; return '';
     }
@@ -307,7 +307,7 @@
       var w = H[K.why], b = H[K.base], L = [], n = H[K.sn], s = '', ld = H[K.lead], lim = H[K.limit], j = H[K.jump], pick = H[K.arm] === 3;
       if (n) { for (var i = 0, key = -1; i < n; i++) { var t = H[K.s0 + i], hot = t === me.signs[0] || i > 0 && H[K.s0 + i - 1] === me.signs[0] || t === me.signs[2]; s += (i ? ' ' : '') + (hot ? '<b>' + TOUCH[t] + '</b>' : '<span>' + TOUCH[t] + '</span>'); } }
       if (n) L.push(row('Sign', H[K.on] ? 'Steal' : 'No steal', w === MISSED || w === NOSIGN ? false : true));
-      L.push(row('Lead', Math.round(ld) + ' ft', ld > lim + .5 || ld < 5 ? false : true));
+      L.push(row('Lead', Math.round(ld) + ' ft', Math.round(ld) > Math.ceil(lim) || ld < 5 ? false : true));
       if (H[K.guess] && H[K.on]) L.push(row('Jump', 'First move')); else if (j && w !== EARLY && (H[K.on] || pick)) L.push(row(pick && H[K.act] !== 1 && H[K.act] !== 3 ? 'Started back in' : 'Jump', sec(j), j < 480)); if (!pick && !H[K.on] && w !== EARLY) L.push(row('Shuffle', H[K.shuf] ? 'Yes' : 'No', !!H[K.shuf]));
       if (H[K.slid] === 1 && lv) L.push(row('Slide', Math.round(H[K.slide]) + ' ft out', H[K.slide] > 6.2 && H[K.slide] < 11.6));
       if ([STOLE, CAUGHT, PICKED, BACKOK, TOOK, OUTDIRT].indexOf(w) >= 0 && !(w === PICKED && !j)) { var m = Math.abs(H[K.margin]); L.push(row(H[K.safe] ? 'Beat the tag by' : 'Out by', m > 1 ? 'Over 1 s' : sec(m * 1000), !!H[K.safe])); }
