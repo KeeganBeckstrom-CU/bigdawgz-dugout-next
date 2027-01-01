@@ -20,10 +20,11 @@
     slap: function (r) { return mix(r, .14, [{ lo: 700, hi: 3800, die: .008, v: .9 }, { hz: 340, to: 240, die: .014, v: .35 }]); },
     bounce: function (r) { return mix(r, .2, [{ hz: 130, to: 72, die: .034, v: 1 }, { lo: 200, hi: 1300, die: .018, v: .55 }]); },
     wall: function (r) { return mix(r, .26, [{ hz: 300, to: 190, die: .030, v: .8 }, { lo: 400, hi: 2800, die: .010, v: .9 }, { lo: 300, hi: 1200, at: .01, die: .05, v: .18 }]); },
+    net: function (r) { return mix(r, .42, [{ lo: 1400, hi: 5200, die: .045, up: .006, v: .8 }, { hz: 120, to: 78, die: .05, up: .004, v: .55 }, { lo: 900, hi: 3200, at: .07, die: .09, up: .02, v: .35 }]); },
     step: function (r) { return mix(r, .2, [{ lo: 90, hi: 420, die: .022, up: .004, v: 1 }, { lo: 900, hi: 3600, at: .006, die: .034, up: .008, v: .30 }]); },
     whoosh: function (r) { var n = Math.floor(.30 * r), d = noise(n), o = new Float32Array(n), x = 0, y = 0, i, m = 0; for (i = 0; i < n; i++) { var u = i / n, e = Math.pow(Math.sin(3.1416 * u), 2), a = 1 - Math.exp(-6.2832 * (350 + 1500 * e) / r), b = 1 - Math.exp(-6.2832 * (180 + 500 * e) / r); x += (d[i] - x) * a; y += (x - y) * b; o[i] = (x - y) * e; m = Math.max(m, Math.abs(o[i])); } for (i = 0; i < n; i++) o[i] *= .9 / m; return o; }
   };
-  var LOUD = { crack: .95, pop: .75, slap: .45, bounce: .55, wall: .6, step: .20, whoosh: .32 };
+  var LOUD = { crack: .95, pop: .75, slap: .45, bounce: .55, wall: .6, net: .5, step: .20, whoosh: .32 };
   function wake() { try { if (!A) { A = new (window.AudioContext || window.webkitAudioContext)(); out = A.createDynamicsCompressor(); out.connect(A.destination); } if (A.state === 'suspended') A.resume(); } catch (e) { A = null; } }
   ['pointerup', 'keydown'].forEach(function (n) { document.addEventListener(n, function () { if (on) wake(); }, { passive: true }); });
   window.DrillSound = {

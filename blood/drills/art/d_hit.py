@@ -98,7 +98,7 @@ bunt('v30','Catch It With the Bat',('Square up. Top hand pinches the bat from be
 bunt('h12','Bunting Stance in a Mirror',('Stand in your normal stance. When someone says “pivot,” turn on your feet.','Slide your top hand up and get the bat out front.','Bat head above your hands? Knees bent?'),skin=0,low=False,toss=False)
 @clip('h13','Hip Turns (No Stride)')
 def h13():
-    b=BS(sL='grip',sR='grip',bp=('c',0,.10,.19),bd=('c',-1,.06,0),aL=-.26,aR=.26,eL=(.4,-1,0),eR=(-.4,-1,0),fL=(.02,0,.34),fR=(0,0,-.32));T=dict(yaw=-6,pitch=4,twist=6,bend=6,hip=(0,.70,.05),tR=-28,pR=44,tL=-46,kR=(.1,0,1))
+    b=BS(sL='grip',sR='grip',bp=('c',0,.10,.19),bd=('c',-1,.06,0),aL=-.26,aR=.26,eL=(.4,-1,0),eR=(-.4,-1,0),fL=(.02,0,.34),fR=(0,0,-.32));T=dict(yaw=-6,pitch=4,twist=6,bend=6,hip=(0,.70,.05),tR=-28,pR=44,tL=-46,kR=(.1,0,1),fR=(-.056,0,-.445))
     ks=[K(0,b),K(.8,b)];t=.8
     for i in range(4):ks+=[K(t+.30,b,yaw=-98,hip=(0,.695,-.03)),K(t+.62,b,**T),K(t+1.25,b,**T),K(t+2.0,b),K(t+2.2,b)];t+=2.2
     a=keys(*ks,bat='LR',off=FIST);a.bat=(a.bat[0]-R.from_quat(a.bat[1]).apply([0,.235,0]),a.bat[1])

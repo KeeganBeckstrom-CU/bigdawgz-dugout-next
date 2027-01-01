@@ -38,11 +38,20 @@ def put(base,w,chest,arms,head=None,spine=True):
     P,M=base.fk();n=base.n;Q=base.Q.copy();c=np.array([slerp(M[i,3],chest[i],w[i]) for i in range(n)]);AR={b:slerpt(np.einsum('nji,njk->nik',M[:,3],M[:,b]),m,w) for b,m in arms.items()}
     for i in range(n):
         if w[i]<=0:continue
-        h=M[i,0];Q[i,3]=R.from_matrix(c[i]).as_quat();Q[i,1]=R.from_matrix(slerp(h,c[i],.32)).as_quat();Q[i,2]=R.from_matrix(slerp(h,c[i],.66)).as_quat()
+        h=M[i,0];e=ss(np.array([w[i]*3]))[0];bl=lambda b,m:R.from_matrix(slerp(M[i,b],m,e)).as_quat();Q[i,3]=R.from_matrix(c[i]).as_quat();Q[i,1]=bl(1,slerp(h,c[i],.32));Q[i,2]=bl(2,slerp(h,c[i],.66))
         for b in arms:Q[i,b]=R.from_matrix(c[i]@AR[b][i]).as_quat()
-        hd=M[i,5] if head is None else head[i];q=R.from_matrix(slerp(M[i,5],hd,w[i])).as_quat();Q[i,5]=q;Q[i,4]=R.from_matrix(slerp(c[i],R.from_quat(q).as_matrix(),.5)).as_quat()
+        hd=M[i,5] if head is None else head[i];q=R.from_matrix(slerp(M[i,5],hd,w[i])).as_quat();Q[i,5]=q;Q[i,4]=bl(4,slerp(c[i],R.from_quat(q).as_matrix(),.5))
     o=Act(Q,base.root,base.shape,base.bat,base.off);o.miss=base.miss;return depop(o)
 ARM={s:[BI(b+s) for b in('clav','uarm','farm','twist','hand')] for s in 'LR'}
+def restep(a,t0,t1):
+    """feet that a crossfade would drag along the ground between t0 and t1 take a small step instead, one and then the other"""
+    P=a.fk()[0];i,j=int(t0*FPS),min(a.n-1,int(t1*FPS));ft={};mv=[s for s in 'LR' if np.linalg.norm((P[j,BI('foot'+s)]-P[i,BI('foot'+s)])[[0,2]])>.03]
+    if not mv:return a
+    mv.sort(key=lambda s:-np.linalg.norm(P[j,BI('foot'+s)]-P[i,BI('foot'+s)]))
+    for q,s in enumerate(mv):
+        p=P[:,BI('foot'+s)].copy();m=(i+j)//2;u0,u1=(i,j) if len(mv)==1 else ((i,m+3) if q==0 else (m-3,j));k=np.arange(i,j+1);v=np.clip((k-u0)/(u1-u0),0,1);e=ss(v);d=np.linalg.norm((P[j,BI('foot'+s)]-P[i,BI('foot'+s)])[[0,2]])
+        p[k]=P[i,BI('foot'+s)]*(1-e[:,None])+P[j,BI('foot'+s)]*e[:,None];p[k,1]+=min(.03+.15*d,.08)*np.sin(np.pi*v)**1.8;ft[s]=p
+    return refit(a,feet=ft)
 def graft(base,src,t_base,t_src,a,b,ramp=(.18,.25),hands='LR',turn=0,chest=1.,speed=1.,lean=0):
     """src's chest and arms on base's legs. src time t_src lands on base time t_base; used from a to b seconds (base time)"""
     n=base.n;t=np.arange(n)/FPS;f=np.clip((t_src+(t-t_base)*speed)*FPS,0,src.n-1);s=warp(src,f/FPS)
