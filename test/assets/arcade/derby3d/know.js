@@ -94,6 +94,34 @@
       if (s.balls < 2 && s.strikes < 2) return;
       return { q: 'You keep swinging too early on his changeup. What should you do?', opts: [[1, 'Keep your hands back'], [0, 'Start sooner']], ok: [1], why: 'Take your stride, but leave your hands back until you see the ball. He wants you to swing before it gets there.' };
     },
+    fair: function (s, rnd) {
+      return one([{ q: 'Your grounder goes past third base on the fair side, then rolls into foul ground. What is it?', opts: [[1, 'A fair ball'], [0, 'A foul ball']], ok: [1], why: 'Once it’s past the bag in fair ground, it stays fair no matter where it rolls. Keep running.' },
+        { q: 'Your slow roller starts out foul, then spins back fair before it gets to first base. Nobody touched it. What is it?', opts: [[1, 'A fair ball'], [0, 'A foul ball']], ok: [1], why: 'Before the bag, what counts is where it stops or where somebody touches it. So never quit running on a slow roller.' },
+        { q: 'Your fly ball hits the foul pole above the fence. What is it?', opts: [[1, 'A home run'], [0, 'A foul ball'], [2, 'A double']], ok: [1], why: 'The pole is in fair ground, even with that name. Hit it on the fly and you can trot around the bases.' },
+        { q: 'Your line drive bounces once in the outfield and goes over the fence. What do you get?', opts: [[0, 'A home run'], [1, 'A double']], ok: [1], why: 'It has to clear the fence without bouncing to be a home run. One hop and over is two bases for everybody.' }], rnd);
+    },
+    catcher: function (s, rnd) {
+      if (s.mask !== 1 && s.mask !== 2 || s.strikes === 2) return; var to = s.mask === 1 ? 'second' : 'third';
+      if (rnd() < .5 && s.outs < 2) return { q: 'Your runner is stealing ' + to + '. You swing and miss, step across the plate, and the catcher bumps into you and can’t throw. What happens?', opts: [[1, 'You’re out'], [0, 'Nothing, play on']], ok: [1], why: 'That’s interference. You have to stay in the batter’s box and out of his way, so the out is on you and the runner goes back.' };
+      return { q: 'Your runner is stealing ' + to + ' and you let the pitch go by. What should you do?', opts: [[1, 'Stay still in the box'], [0, 'Step out of the box']], ok: [1], why: 'If you stay in the box and don’t move into his way, he has to throw around you. Step out in front of him and you can be called out.' };
+    },
+    touch: function (s, rnd) {
+      if (rnd() < .5 || s.outs === 2 || s.strikes === 2) return { q: 'You hit a slow roller in fair ground. Running to first, you kick it by accident. What happens?', opts: [[1, 'You’re out'], [0, 'You keep running']], ok: [1], why: 'If your own fair ball touches you after you leave the box, you’re out, even by accident. See where it is and run around it.' };
+      return { q: 'You bunt it up the first base line and the catcher is throwing from behind you. Where should you run?', opts: [[0, 'On the grass, inside the line'], [1, 'In the lane, outside the line']], ok: [1], why: 'The last half of the way has a lane marked for you. Run inside it and get in the way of the throw, and you can be called out.' };
+    },
+    ready: function (s, rnd) {
+      return one([{ q: 'You’re on deck. What’s the best way to get ready?', opts: [[1, 'Time his pitches'], [0, 'Watch the crowd'], [2, 'Rest your legs']], ok: [1], why: 'Swing along with each pitch to learn how fast he is. Then his first one to you won’t be a surprise.' },
+        { q: 'When should you look at your coach for a sign?', opts: [[0, 'Only before the first pitch'], [1, 'Before every pitch']], ok: [1], why: 'The sign can change with the count and the runners. Look every time, even when you don’t think there is one.' },
+        { q: 'You start to swing and stop. The umpire calls it a ball. Can the catcher ask the base umpire to check?', opts: YES, ok: [1], why: 'He can, and if the base umpire says you went around, it’s a strike. Hold up early, before the barrel gets out front.' },
+        { q: 'The umpire calls a strike on a pitch you thought was low. What do you do?', opts: [[1, 'Get ready for the next one'], [0, 'Tell him it was low']], ok: [1], why: 'That one’s over, and you can’t argue balls and strikes. Now you know he calls it there, so be ready for it.' }], rnd);
+    },
+    pick: function (s, rnd) {
+      if (s.balls === 3 && s.strikes === 1) return { q: 'It’s 3-1. What are you looking for?', opts: [[1, 'One pitch in your favorite spot'], [0, 'Anything close']], ok: [1], why: 'He has to throw a strike, so you get to be picky. If it’s your pitch, hit it hard. If it isn’t, take your chances on ball four.' };
+      if (s.balls || s.strikes) return;
+      if (rnd() < .5) return { q: 'The first pitch is right down the middle. What do you do?', opts: SWING, ok: [1], why: 'It may be the best one you see. Be ready to hit from the first pitch, and don’t take a good strike just to take one.' };
+      if (!(s.mask & 1)) return;
+      return { q: 'The pitcher just walked the batter ahead of you on four pitches. His first pitch to you is high. What do you do?', opts: SWING, ok: [0], why: 'He’s having trouble finding the zone, so make him prove he can. Swinging at a ball helps him out.' };
+    },
     where: function (s, rnd) {
       if (s.strikes > 1) return; var r = rnd();
       if (r < .34) return { q: 'The pitch is on the outside corner. Where should you try to hit it?', opts: [[1, 'The other way'], [0, 'Pull it']], ok: [1], why: 'Let it get deeper and hit it the other way. Right side if you bat righty, left side if you bat lefty. Pulling it usually makes a weak grounder.' };
@@ -101,7 +129,7 @@
       return { q: 'You’ve rolled over two outside pitches and grounded out both times. What should you fix?', opts: [[1, 'Wait a little longer'], [0, 'Swing sooner']], ok: [1], why: 'Rolling over means you got there too early and were pulling it. Let the outside pitch travel and hit it the other way.' };
     }
   };
-  var NAMES = { ahead: 'hitting when you’re ahead', two: 'two strikes', full: 'bases loaded, full count', three: '3-0 counts', move: 'moving the runner over', third: 'a runner on third', double: 'double plays', when: 'when to bunt', bunt: 'bunting', squeeze: 'the squeeze', run: 'the hit and run', strike3: 'dropped third strikes', foul: 'fouls with two strikes', hitby: 'getting hit by a pitch', box: 'the batter’s box', fly: 'pop-ups with runners on', first: 'running to first', change: 'changeups', where: 'inside and outside pitches' };
+  var NAMES = { ahead: 'hitting when you’re ahead', two: 'two strikes', full: 'bases loaded, full count', three: '3-0 counts', move: 'moving the runner over', third: 'a runner on third', double: 'double plays', when: 'when to bunt', bunt: 'bunting', squeeze: 'the squeeze', run: 'the hit and run', strike3: 'dropped third strikes', foul: 'fouls with two strikes', hitby: 'getting hit by a pitch', box: 'the batter’s box', fly: 'pop-ups with runners on', first: 'running to first', change: 'changeups', where: 'inside and outside pitches', fair: 'fair and foul balls', catcher: 'staying out of the catcher’s way', touch: 'running out your own ball', ready: 'getting ready to hit', pick: 'picking a pitch to hit' };
 
   function ask(rnd, lately) {
     lately = lately || []; var T = Object.keys(ASK).filter(function (k) { return lately.indexOf(k) < 0; });
