@@ -168,14 +168,14 @@
     function sorry(e) { if (window.console) console.error(e); menu.className = 'd3m'; menu.innerHTML = wontLoad(e); }
 
     var state = { team: rgb(look.tp), gold: rgb(look.ta), skin: TINT[me.skin], dark: me.skin > 2, ghost: 0, blur: 0, coachSkin: TINT[2], fire: 0, flying: 0, crowd: 1, flash: 0, hit: 0, trail: [.5, .5, .55], fat: 1, exposure: 1.10 };
-    var scale = 1, slowFrames = 0, prev = 0, frames = 0;
-    function size() { if (!draw) return; var d = Math.min(window.devicePixelRatio || 1, 2) * scale; draw.size(Math.max(2, Math.round(cv.clientWidth * d)), Math.max(2, Math.round(cv.clientHeight * d))); }
+    var prev = 0, pace = Pace(state, size);
+    function size() { if (!draw) return; var d = Math.min(window.devicePixelRatio || 1, 2) * pace.scale; draw.size(Math.max(2, Math.round(cv.clientWidth * d)), Math.max(2, Math.round(cv.clientHeight * d))); }
     function arr(T, at) { return new T(kit.e.memory.buffer, at[0], at[1]); }
     function tick(now) {
       if (gone) return; if (!api.alive(tok)) return leave(); raf = requestAnimationFrame(tick);
       var dt = Math.max(0, Math.min((now - prev) / 1000 || .016, .1)); // the first frame's time can be a hair before prev
       prev = now; advance(dt);
-      if (document.visibilityState === 'visible' && !el.dataset.fixed) { frames++; if (dt > .026) slowFrames++; if (frames > 70) { if (slowFrames > 42 && scale > .5) { scale = Math.max(.5, scale * .8); state.lean = 1; state.crowd = Math.max(.5, state.crowd - .15); size(); } frames = slowFrames = 0; } }
+      if (document.visibilityState === 'visible' && !el.dataset.fixed) pace.tick(dt);
     }
     function advance(dt) {
       var e = kit.e, a = kit.a; e.d_frame(kit.game, dt, cv.clientWidth / Math.max(1, cv.clientHeight), a.joints[0], a.joints[1], a.swingAt[0], a.swingAt[1], a.swingTurn[0], a.swingTurn[1], a.pitchAt[0], a.pitchAt[1], a.pitchTurn[0], a.pitchTurn[1], a.walkAt[0], a.walkAt[1], a.walkTurn[0], a.walkTurn[1], kit.sparks, kit.nSparks, kit.out, 920);
@@ -637,7 +637,22 @@
     var m = String(e && e.message || e || ''), net = navigator.onLine === false || /fetch|load failed|network|^(skin\d|cloth|bits|grass|fans)$|\b[45]\d\d\b/i.test(m);
     return '<div class="d3box"><h2>The park won’t load</h2><p>' + (net ? 'Part of the game didn’t download. Check your connection, then try again.' : m === 'lost' || m === 'memory' ? 'Your phone ran low on memory. Close a few other apps, then try again.' : 'This phone or browser may be too old for the 3D games. Update it, or try another phone.') + '</p><button class="d3go" data-d="retry">Try again</button><a class="d3sub" href="./">Back to the Arcade</a></div>';
   }
-  window.BP3D = { wontLoad: wontLoad, own: own, loader: loader, ink: ink, load: load, warm: warm, get: function (f) { return get(f); }, here: HERE, picture: picture, canvas: canvas, jersey: jersey, crowd: crowd, wall: wall, ribbon: ribbon, sign: sign, board: board, Audio: Audio, fit: fit, face: FACE, rgb: rgb, shade: shade, esc: esc, skin: SKIN, tint: TINT };
+  /* a phone that falls behind gets fewer dots and a simpler picture, a step at a time. An iPhone in Low Power Mode holds every page
+     to 30 pictures a second however little there is to draw, so if two steps change nothing, the sharp picture comes back.
+     The first second and a half doesn't count: the phone is still getting ready */
+  function Pace(state, size) {
+    var n = -90, slow = 0, even = 0, sum = 0, steps = 0, held = false, me = { scale: 1, tick: tick }; try { held = sessionStorage.getItem('bp-30') === '1'; } catch (e) {}
+    function set(k, lean, crowd) { me.scale = k; state.lean = lean; state.crowd = crowd; size(); }
+    function tick(dt) {
+      if (++n <= 0) return; sum += dt; if (dt > .026) slow++; if (dt > .029 && dt < .038) even++; if (n <= 70) return;
+      var behind = slow > 42, at30 = even > 60 && sum / n < .037; n = slow = even = sum = 0; if (!behind || held && at30) return;
+      if (held) { held = false; steps = 9; try { sessionStorage.removeItem('bp-30'); } catch (e) {} } // slower than 30: it really is behind
+      else if (steps === 2 && at30) { held = true; try { sessionStorage.setItem('bp-30', '1'); } catch (e) {} return set(1, 0, 1); }
+      if (me.scale > .5) { steps++; set(Math.max(.5, me.scale * .8), 1, Math.max(.5, state.crowd - .15)); }
+    }
+    return me;
+  }
+  window.BP3D = { Pace: Pace, wontLoad: wontLoad, own: own, loader: loader, ink: ink, load: load, warm: warm, get: function (f) { return get(f); }, here: HERE, picture: picture, canvas: canvas, jersey: jersey, crowd: crowd, wall: wall, ribbon: ribbon, sign: sign, board: board, Audio: Audio, fit: fit, face: FACE, rgb: rgb, shade: shade, esc: esc, skin: SKIN, tint: TINT };
   window.FX_EXTRA = window.FX_EXTRA || {};
   window.FX_EXTRA.derby3 = { def: def, run: visit };
   if (/[?&]g=derby2\b/.test(location.search)) location.replace(location.search.replace('g=derby2', 'g=derby3'));
