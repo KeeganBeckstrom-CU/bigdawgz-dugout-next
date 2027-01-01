@@ -84,3 +84,8 @@ Also in round 7
 - `cups.py`: slimmer knee cups with molded detail (painted in material 20), and the parts that stuck out are folded away (flap above the cup, tongue over the laces, shoulder caps, strap behind the knee). Order after `build.py`: `touch.py`, `knees.py`, `cups.py kid.bin props`.
 - Pants (material 2): stitched back pockets, fly, fine knit; nothing is drawn above the belt.
 - Left-handed view: `P.lefty(true)` in `clip.js` mirrors the whole scene while drawing. Shirts still read correctly. `DrillClip.words()` swaps left and right in the captions. Clips marked `r` in `clips.js` (running, catching, plays tied to a base) stay right-handed; the list is `RIGHTY` in `tools/index.py`.
+
+## Round 9
+- Picture only, no clip moved, so no review is undone. Caps have six sewn panels, stitching, eyelets and a button. The gold collar runs all the way around.
+- Skin under the jersey near the shoulder is no longer drawn (it poked through when a player bent over). The far side of the body glimpsed through a seam no longer sparkles.
+- The cage wall's color speckle is smoothed in setpack.py and saved at a higher quality (580 KB).

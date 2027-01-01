@@ -1,6 +1,6 @@
 """Turns Blender's pictures of the places into what the page loads: webp pictures and set.json (light from every side, the sun)."""
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-from exr import *;from PIL import Image;import json
+from exr import *;from PIL import Image,ImageFilter;import json
 W=os.environ.get('WORK','/home/user/w');OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../test/assets/drill3d/');S={};TURF=2.3
 KN=np.array([.282095]+[.488603]*3+[1.092548]*2+[.315392]+[1.092548]+[.546274]);AK=np.array([1]+[2/3]*3+[.25]*5)
 def basis(x,y,z):return np.stack([1+0*x,y,z,x,x*y,y*z,3*z*z-1,x*z,x*x-y*y],-1)
@@ -9,6 +9,8 @@ def dirs(h,w):
 def save(a,n,span,q=84,size=None):
     im=Image.fromarray((np.clip(a/span,0,1)**(1/2.2)*255+.5).astype('u1'));
     if size:im=im.resize(size,Image.LANCZOS)
+    if n=='pano_cage':   # Blender's leftover colour speckle in the dark wall: smooth the colour, keep the detail, and compress it less
+        y,cb,cr=im.convert('YCbCr').split();f=ImageFilter.GaussianBlur(5);g=np.array(im).astype(float);m=Image.fromarray(((g.max(2)-g.min(2)<38)*255).astype('u1')).filter(ImageFilter.GaussianBlur(3));im=Image.merge('YCbCr',(y,Image.composite(cb.filter(f),cb,m),Image.composite(cr.filter(f),cr,m))).convert('RGB');q=93
     im.save(OUT+n+'.webp',quality=q,method=6);print(n,os.path.getsize(OUT+n+'.webp'))
 def go(k,span,sun,sunC,top=None,**o):
     a=load(W+'/set/%s.exr'%k).astype(float);h,w=a.shape[:2];D,dw=dirs(h,w)
