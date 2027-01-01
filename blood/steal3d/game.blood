@@ -231,6 +231,9 @@ pub struct Game {
     pub their_arm: f32,
     pub their_glove: f32,
     pub eye: V3,
+    /// What is left of a sudden change of place, eased away so his view never jolts.
+    pub drift: f32,
+    pub eye_x: f32,
     pub look: V3,
     pub fov: f32,
     pub cut: u32,
