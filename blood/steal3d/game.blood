@@ -1377,12 +1377,18 @@ fn judge(mut g: Game) {
     } else if since > 2.0 { call(mut g, DAYDREAM, false, true) }
 }
 
+/// How long a player has to answer once the pitcher gives it away. Easy runs until the ball gets there.
+fn think_time(level: u32) -> f32 { if level == 1 { 1.0 } else if level == 2 { 0.82 } else { 0.68 } }
+
 fn judge_quick(mut g: Game) {
     if g.answer != 0 || g.moved_at < 0.0 { return }
     if g.drill != 0 {
         if g.plate_at > 0.0 && g.t > g.plate_at + 1.5 - 0.18 * g.level.to_f32() { call(mut g, SLOW_READ, false, false) }
         return
     }
+    // once he has shown it, waiting to see the throw isn't reading him; at third he does wait for the ball
+    let shown = g.moved_at + g.tell_after + (if g.habit != 0 { 0.4 } else { 0.0 })
+    if g.level != 0 && (g.base != 3 || g.arm == A_PICK) && g.t > shown + think_time(g.level) { return call(mut g, if only_watching(g) { WATCHED } else { SLOW_READ }, false, false) }
     let late = if g.arm == A_PICK { g.holder != PITCHER.to_u32() && g.flying == 0 } else { g.plate_at > 0.0 && (g.base != 3 || g.t > g.plate_at + 1.5) }
     if late { call(mut g, if only_watching(g) { WATCHED } else { SLOW_READ }, false, false) }
 }
