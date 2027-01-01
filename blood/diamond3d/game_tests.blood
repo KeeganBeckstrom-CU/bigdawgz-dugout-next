@@ -7,7 +7,7 @@ fn blank() -> Game {
         reach_n: 0.0, want: 0, threw: 0, threw_t: 0.0, best: 0, worths: [0.0; 5], spare: [0.0; 5], threw2: 0, best2: 0, hop: 0, how: 0, off: 0.0, had: 0, bobbled: 0, 
         missed: 0, my_job: 0, there_t: 0.0, moved_t: 0.0, spot_x: 0.0, spot_z: 0.0, spot_on: 0, go_t: 0.0, first_act: 0, early: 0, slid_from: 0.0, coach: 0, sign_t: 0.0, 
         why: 0, ok: 0, answer: 0, called_t: 0.0, auto: 0, streak: 0, best_streak: 0, sum_t: 0.0, sum_n: 0, their_spd: 0.0, their_arm: 0.0, eye: V3 { x: 0.0, y: 0.0, 
-        z: 0.0 }, look: V3 { x: 0.0, y: 0.0, z: 0.0 }, fov: 0.0, cut: 0, hand_x: 0.0, show: 0, focus: 0, press: 0, cut_best: 0, par_deep: 0.0, par_spare: 0.0, par_past: 0.0, par_back: V3 { x: 0.0, y: 0.0, z: 0.0 }, par_sum: 0.0, par_at: 0, vals: [0.0; 5], rule: 0, mid: V3 { x: 0.0, y: 0.0, z: 0.0 }, tilt: 0.0, lift: 0.0, flow: 0, frame: 0, f_mask: 0, f_outs: 0, f_spot: 0, f_runs: 0, f_total: 0, f_clean: 0, n_mask: 0, n_outs: 0, n_spot: 0, n_runs: 0, n_end: 0, f_last: 0, duo: 0, duo_mine: 0, said: 0, said_t: 0.0, heard: 0, bump: 0, duo_set: 0, h: Hit { first: 0.0, stop: 0.0, speed: 0.0, up: 0.0, az: 0.0, bad_at: 0.0, 
+        z: 0.0 }, look: V3 { x: 0.0, y: 0.0, z: 0.0 }, fov: 0.0, cut: 0, hand_x: 0.0, show: 0, focus: 0, press: 0, throws_left: 0, cut_best: 0, par_deep: 0.0, par_spare: 0.0, par_past: 0.0, par_back: V3 { x: 0.0, y: 0.0, z: 0.0 }, par_sum: 0.0, par_at: 0, vals: [0.0; 5], rule: 0, mid: V3 { x: 0.0, y: 0.0, z: 0.0 }, tilt: 0.0, lift: 0.0, flow: 0, frame: 0, f_mask: 0, f_outs: 0, f_spot: 0, f_runs: 0, f_total: 0, f_clean: 0, n_mask: 0, n_outs: 0, n_spot: 0, n_runs: 0, n_end: 0, f_last: 0, duo: 0, duo_mine: 0, said: 0, said_t: 0.0, heard: 0, bump: 0, duo_set: 0, h: Hit { first: 0.0, stop: 0.0, speed: 0.0, up: 0.0, az: 0.0, bad_at: 0.0, 
         path: [V3 { x: 0.0, y: 0.0, z: 0.0 }; 600] }, p: Play { t: 0.0, outs: 0, made: 0, runs: 0, third: 0, infield_in: 0, run: [Runner { on: 0, start: 0, base: 0, 
         goal: 0, act: 0, slid: 0, must_tag: 0, how: 0, s: 0.0, v: 0.0, lead: 0.0, act_t: 0.0, touch: 0.0, over: 0.0, swing: 0.0, top: 0.0, react: 0.0, out_t: 0.0, slide_from: 0.0, 
         slide_v: 0.0, margin: 0.0 }; 4], job: [0; 9], me_man: 0, mind: 0, me_run: 0, state: 0, ball: V3 { x: 0.0, y: 0.0, z: 0.0 }, holder: 0, held_t: 0.0, chaser: 0, 
@@ -1463,4 +1463,34 @@ test "a quick runner gets out of most rundowns, and the easier levels are easier
     assert(wins_at(BASES, B_PICKLE, 1, 1, 200) >= 6)
     assert(wins_at(BASES, B_PICKLE, 3, 1, 200) >= 5)
     assert(wins_at(BASES, B_PICKLE, 1, 3, 450) >= wins_at(BASES, B_PICKLE, 3, 3, 450))
+}
+
+test "a left-handed fielder reaches across with the other hand, and gets the same outs" {
+    // a ball to his left is the glove side for one and the backhand for the other
+    for left in 0..2 {
+        let m = stand(v3(0.0, 0.0, 10.0), std.f32.PI, F_READY)
+        m.lefty = left.to_u32()
+        let f = v3(std.f32.sin(m.yaw), 0.0, std.f32.cos(m.yaw))
+        pose_for(mut m, add(m.at, v3(f.z * 0.9, 0.2, 0.0 - f.x * 0.9)), 0.1)
+        assert m.now == (if left == 0 { G_FORE.to_f32() } else { G_BACK.to_f32() })
+    }
+    let good: [u32; 2] = [0, 0]
+    for left in 0..2 {
+        for spot in 0..9 {
+            let g = blank()
+            g.their_spd = 70.0
+            g.their_arm = 70.0
+            g.auto = 200
+            g.throws_left = left.to_u32()
+            start(mut g, GLOVE, 1, spot.to_u32(), 12, 0, 4321)
+            assert g.p.men[spot].lefty == left.to_u32()
+            for _i in 0..30_000 {
+                step(mut g, 1.0 / 60.0)
+                if g.phase == OVER { break }
+            }
+            good[left] += g.good
+        }
+    }
+    dbg((good[0], good[1]))
+    assert good[1] + 8 >= good[0]
 }

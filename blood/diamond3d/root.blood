@@ -56,6 +56,9 @@ pub fn d_focus(mut g: Game, lesson: u32, press: u32) {
     g.focus = lesson
     g.press = press
 }
+/// 1 when the player throws left-handed. Kept until it is changed.
+@export("d_hand")
+pub fn d_hand(mut g: Game, left: u32) { g.throws_left = left }
 @export("d_next")
 pub fn d_next(mut g: Game) { next(mut g) }
 
