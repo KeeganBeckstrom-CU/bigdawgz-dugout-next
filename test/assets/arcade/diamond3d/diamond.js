@@ -225,9 +225,9 @@
     }
     function sheet(html) { playing = false; mode = kn = null; hud.innerHTML = ''; E().d_menu(kit.game, G.mode); menu.className = 'd3m low'; menu.innerHTML = '<div class="d3box">' + html + '</div>'; }
     function paid(raw, xp) { var g = api.tally(raw, xp); me.played = 1; store(me); return g; }
-    function practice(quick) {
+    function practice(quick, set) { // set: everybody starts with these runners and outs, like extra innings in a tournament
       var n = me.n; club(BPToday.club());
-      begin({ solo: true, pick: me.pick, n: n, quick: quick, title: BPToday.title(quick ? G.readsT : G.repsT), done: function (good, avg) {
+      begin({ solo: true, fix: set, pick: set && !glove ? 9 : me.pick, n: n, quick: quick, title: BPToday.title(quick ? G.readsT : G.repsT), done: function (good, avg) {
         var g = paid(Math.round(good * 10 / Math.max(10, n)), quick ? Math.min(5, n) + good : Math.min(10, n) + good * 3); snd.organ(good / n >= .6); var GD = BPToday.over(good, n); if (GD) return sheet(GD);
         sheet('<p class="d3k">' + (quick ? G.readsT : G.repsT) + '</p><h2>' + W.grade(good / n) + '</h2><div class="d3vs"><span class="w"><small>' + (quick ? 'Right' : 'Good plays') + '</small><b>' + good + '</b><small>of ' + n + '</small></span><span><small>' + G.timeT + '</small><b>' + (avg ? avg.toFixed(2) : '–') + '</b><small>seconds</small></span></div>' + habit() + '<p class="rva">+' + g.xp + ' XP. ' + lifetime() + (g.up ? ' Level up: ' + esc(g.up) + '!' : '') + '</p>' + BPToday.line(key) + '<button class="d3go" data-d="' + (quick ? 'reads' : 'reps') + '">Go again</button><div class="d3two"><button data-d="' + (quick ? 'reps' : 'reads') + '">' + (quick ? G.repsT : G.readsT) + '</button><button data-d="home">Done</button></div>');
       } });
@@ -364,7 +364,7 @@
         // our side: teammates in the field, or on the bases with you
         for (i = 0; i < 6; i++) pics['man' + i] = glove ? B.jersey(look, [18, 24, 3, 11, 5, 33][i], look.short, lc) : tiny; for (i = 0; i < 4; i++) pics['run' + i] = glove ? tiny : B.jersey(look, [12, 9, 27, 15][i], look.short, lc);
         draw = new window.Derby3DDraw(cv, { assets: kit.mesh, ground: window.S3Field.ground, shaders: window.S3Park.shaders, keep: !!window.__keep, pics: pics }); size(); club(Math.random() < .5 ? 'rac' : 'gee'); E().d_menu(kit.game, G.mode); advance(.001); // builds the picture behind the loading screen
-        loaded(function () { if (gone || !draw) return; setup(); var T = BPToday.day(key), n0 = me.n; if (T) { me.n = T.n; if (T.drill === 'fix') fixIt(); else if (T.drill === 'knowit') knowIt(); else practice(T.drill === 'reads'); me.n = n0; } else fromLink(); prev = performance.now(); raf = requestAnimationFrame(tick);
+        loaded(function () { if (gone || !draw) return; setup(); var T = BPToday.day(key), n0 = me.n; if (T) { me.n = T.n; if (T.drill === 'fix') fixIt(); else if (T.drill === 'knowit') knowIt(); else practice(T.drill === 'reads', T.set); me.n = n0; } else fromLink(); prev = performance.now(); raf = requestAnimationFrame(tick);
         window.__dm = { kit: kit, draw: draw, state: state, K: K, advance: advance, coach: W, hold: function () { cancelAnimationFrame(raf); el.dataset.fixed = 1; }, auto: function (ms) { if (ms) el.dataset.auto = 1; else delete el.dataset.auto; E().d_auto(kit.game, ms); }, press: press, begin: begin, get H() { return H; } }; });
       }).catch(sorry);
     }
