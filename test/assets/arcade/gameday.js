@@ -33,6 +33,7 @@
     return '<p class="d3k">Game day' + (last ? ', final' : ', part ' + (i + 1) + ' of 4') + '</p><h2>' + h + '</h2><div class="d3vs"><span class="' + (won || !last && i > 1 && c.us >= c.them ? 'w' : '') + '"><small>You</small><b>' + c.us + '</b><small>' + (c.us === 1 ? 'run' : 'runs') + '</small></span><span class="' + (last && !won && !tie ? 'w' : '') + '"><small>' + them + '</small><b>' + c.them + '</b><small>' + (c.them === 1 ? 'run' : 'runs') + '</small></span></div>' +
       '<dl class="tgl">' + PARTS.map(function (x, k) { return '<div class="' + (k < s.r.length ? '' : 'o') + '"><dt>' + PART[x] + '</dt><dd>' + (k < s.r.length ? s.r[k] + ' of ' + N : '–') + '</dd></div>'; }).join('') + '</dl><p>' + p + '</p>' + (last ? '<p class="rva">+' + (won ? 25 : 15) + ' XP. Game days: ' + s.w + ' won, ' + s.l + ' lost' + (s.t ? ', ' + s.t + ' tied' : '') + '.</p><a class="d3go tdn" href="' + href(PARTS[0]) + '">Play another game</a><a class="d3go" href="./">Done</a>' : '<a class="d3go tdn" href="' + href(PARTS[i + 1]) + '">' + NEXT[PARTS[i + 1]] + '</a><a class="d3go" href="./">Finish it later</a>');
   };
+  T.leave = function () { live = null; }; // back at a game's own menu: what he plays now is just practice
   T.title = function (t) { return live ? 'Game day' : t; };
   var hub = T.hub;
   T.hub = function (nav) { hub(nav); var go = nav.querySelector('.tgo'), s = read(), a; if (!go) return; a = document.createElement('a'); a.className = 'tgo tgd'; a.href = href(PARTS[s.r.length % 4]); a.textContent = going(s) ? 'Finish game' : 'Game day'; go.after(a); };
