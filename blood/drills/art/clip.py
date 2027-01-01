@@ -1,6 +1,6 @@
 """Puts a clip together: who is in it, what they hold, the shots, the words. Writes clips/<id>.bin and .json"""
 from mo import *
-import gzip
+import gzip,sys
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../test/assets/drill3d/');G=9.81
 BOXES={'cage':(-5.6,5.6,-3.7,6.2),'room':(-3.4,3.4,-2.4,4.3)}
 IDQ=np.array([0,0,0,1.])
@@ -15,6 +15,8 @@ class Thing:
     def fly(s,t0,t1,p1=None,p0=None,spin=(1,0,0),rps=8,g=G,on=1):
         """through the air from where it is at t0 to p1 at t1"""
         a,b=int(round(t0*FPS)),min(s.n-1,int(round(t1*FPS)));p0=s.p[a].copy() if p0 is None else np.asarray(p0,float);p1=s.p[b].copy() if p1 is None else np.asarray(p1,float);T=(b-a)/FPS;t=np.arange(b-a+1)/FPS;v=(p1-p0)/T;v[1]+=g*T/2
+        if a>2 and s.air[a-1] and p0[1]<.14 and os.environ.get('BOUNCE'):
+            u=(s.p[a]-s.p[a-1])*FPS;h=np.hypot(u[0],u[2]);open(os.environ['BOUNCE'],'a').write('%s %s %.2f in %.1f down %.1f out %.1f up %.1f keep %.2f pop %.2f turn %d\n'%(sys._getframe(1).f_code.co_name,sys._getframe(2).f_code.co_name,t0,h,-u[1],np.hypot(v[0],v[2]),v[1],np.hypot(v[0],v[2])/max(h,.1),v[1]/max(-u[1],.1),np.degrees(np.arccos(np.clip((u[0]*v[0]+u[2]*v[2])/max(h*np.hypot(v[0],v[2]),1e-6),-1,1)))))
         s.p[a:b+1]=p0+v*t[:,None];s.p[a:b+1,1]-=g*t*t/2;s.spin(a,b,spin,rps);s.on[a:b+1]=on;s.air[a:b+1]=True;return s
     def spin(s,a,b,ax,rps):
         q0=R.from_quat(s.q[a] if s.on[a] else IDQ);t=np.arange(b-a+1)/FPS;s.q[a:b+1]=(R.from_rotvec(nrm(ax)[None]*(t*rps*2*np.pi)[:,None])*q0).as_quat()

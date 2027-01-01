@@ -46,8 +46,8 @@ def wallthrow(ks,rel,say,z=4.6,fl=.34,h=1.15,kind='ball',set='field',back=True,w
 FD=(0,-.62,1)
 GDN.update(oL=((.0,-.62,1),(0,.85,.55)),hL=(.05,.085,.40),hR=(-.05,.20,.43),oR=((.2,.0,1),(.35,-.9,-.1)))
 UPB=P(GDN,hip=(0,.64,-.05),pitch=20,bend=22,hL=(.06,.80,.25),hR=(-.02,.83,.26),oL=((-.45,.6,.5),(-.6,.0,-.7)),oR=((.6,.5,.4),(.4,-.2,-.8)),sL='g_mid',sR='ball',look=(0,-.35,1))
-FOREH=P(GDN,hip=(.05,.50,-.05),yaw=14,fL=(.34,0,.30),fR=(-.30,0,-.16),tL=14,tR=-30,hL=(.30,.10,.40),oL=((.1,-.6,1),(-.1,.85,.55)),hR=(-.16,.42,.20),oR=None,sR='relax',pR=16)
-BACKH=P(GDN,hip=(-.08,.50,-.02),yaw=-34,fL=(-.12,0,.34),fR=(-.28,0,-.20),tL=-30,tR=-62,pL=0,pR=14,hL=('w',-.42,.10,.44),oL=(('w',-.25,-.75,.75),('w',.25,.55,.85)),eL=(.9,.6,.2),hR=(-.22,.44,.05),oR=None,sR='relax',kL=(.1,0,1))
+FOREH=P(GDN,hip=(.05,.50,-.05),yaw=14,fL=(.34,0,.30),fR=(-.30,0,-.16),tL=14,tR=-30,hL=(.30,.10,.40),oL=((.1,-.6,1),(-.1,.85,.55)),hR=(-.16,.42,.20),oR=None,sR='relax',eR=(-.7,-.5,-.8),pR=16)
+BACKH=P(GDN,hip=(-.08,.50,-.02),yaw=-34,fL=(-.12,0,.34),fR=(-.28,0,-.20),tL=-30,tR=-62,pL=0,pR=14,hL=('w',-.42,.10,.44),oL=(('w',-.25,-.75,.75),('w',.25,.55,.85)),eL=(.9,.6,.2),hR=(-.22,.44,.05),oR=None,sR='relax',eR=(-.7,-.5,-.8),kL=(.1,0,1))
 def rolled(n,p,rel,c,land,hop=.05,kind='ball',ease=1.12,first=.55):
     """a ball rolled by p, skipping along the ground to `land` at c"""
     B=Thing(kind,n);B.held(0,rel,p,'R');q=B.p[int(rel*FPS)];l=np.array(land,float);d=l-q;d[1]=0;u=d/np.linalg.norm(d);g=q+u*first;g[1]=.037;B.fly(rel,rel+.13,g,spin=np.cross([0,1,0],u),rps=2);B.roll(rel+.13,c,l,hop=hop,ease=ease);return B

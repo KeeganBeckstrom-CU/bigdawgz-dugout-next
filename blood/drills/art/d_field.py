@@ -57,17 +57,17 @@ BR=dict(sL='relax',sR='open')
 KST=dict(KGD,hR=(-.02,.12,.44),oR=((0,-.62,1),(0,.85,.55)),hL=(.16,.30,.30),oL=None,sL='relax',sR='open')
 KFO=dict(KST,hip=(-.05,.34,-.08),yaw=-14,hR=(-.36,.12,.36),oR=((-.1,-.6,1),(.1,.85,.55)))
 KBA=dict(KST,hip=(.05,.34,-.08),yaw=26,hR=('w',.34,.13,.36),oR=(('w',.3,-.7,.75),('w',-.25,.55,.85)),eR=(-.9,.6,.2))
-KG=dict(KGD);KGF=dict(KGD,hip=(.05,.34,-.08),yaw=14,hL=(.36,.10,.36),oL=((.1,-.6,1),(-.1,.85,.55)),hR=(-.12,.34,.22),oR=None,sR='relax');KGB=dict(KGD,hip=(-.05,.34,-.08),yaw=-26,hL=('w',-.36,.11,.38),oL=(('w',-.3,-.7,.75),('w',.25,.55,.85)),eL=(.9,.6,.2),hR=(-.16,.36,.10),oR=None,sR='relax')
+KG=dict(KGD);KGF=dict(KGD,hip=(.05,.34,-.08),yaw=14,hL=(.36,.10,.36),oL=((.1,-.6,1),(-.1,.85,.55)),hR=(-.12,.34,.22),oR=None,sR='relax',eR=(-.7,-.5,-.8));KGB=dict(KGD,hip=(-.05,.34,-.08),yaw=-26,hL=('w',-.36,.11,.38),oL=(('w',-.3,-.7,.75),('w',.25,.55,.85)),eL=(.9,.6,.2),hR=(-.16,.36,.10),oR=None,sR='relax',eR=(-.7,-.5,-.8))
 KB=dict(KNEE,hR=(-.05,.34,.40),hL=(.14,.36,.36),oL=None,oR=((0,-.5,1),(0,.8,.5)),**{k:v for k,v in BR.items()})
 def rshots(a,cs,say,az=(40,48,60),T=None,secs=(4.6,4.6,4.4),el=(8,8,12),who=None,ends=.7,pad=1.0):
     q=[]
     for i,c in enumerate(cs[:len(say)-1]):q.append(S(c-.55,c+.35,secs[min(i,2)],az[min(i,len(az)-2)],say[i],SLOW,el=el[0],who=[0],hold=.5,pad=pad))
     q.append(S(0,T or min(a.T,cs[-1]+ends),None,az[-1],say[-1],FULL,el=el[2],balls=True));return q
 # bare hand first, then the glove: two clips, so each one is easy to follow. The bare hand is his glove hand.
-def soft(d,**k):return dict(KG,sL='open',sR='relax',hR=(-.14,.34,.18),oR=None)|d
+def soft(d,**k):return dict(KG,sL='open',sR='relax',hR=(-.14,.34,.18),oR=None,eR=(-.7,-.5,-.8))|d
 @clip('f12a','Bare-Hand Grounders on Your Knees','f12')
 def f12a():
-    a,p,B,cs=rally([soft({}),soft({k:v for k,v in KGF.items() if k in('hip','yaw','hL','oL')}),soft({k:v for k,v in KGB.items() if k in('hip','yaw','hL','oL','eL')})],2.3,dict(KNEE,sL='open'),bare='L',ball='tennis')
+    a,p,B,cs=rally([soft({}),soft({k:v for k,v in KGF.items() if k in('hip','yaw','hL','oL','hR','oR','sR','eR')}),soft({k:v for k,v in KGB.items() if k in('hip','yaw','hL','oL','eL','hR','oR','sR','eR')})],2.3,dict(KNEE,sL='open'),bare='L',ball='tennis')
     return dict(men=[dict(a=a,skin=1,hand='none'),dict(a=p,no=12,skin=0)],things=[B],floor='dirt',shots=[S(cs[0]-.5,cs[0]+.3,3.4,40,'No glove. Use your glove hand. Catch it out front with soft fingers.','Straight on',el=9,who=[0],hold=.4),S(cs[1]-.5,cs[1]+.3,3.0,40,'Now to your glove side.','Forehand',el=9,who=[0],hold=.4),S(cs[2]-.5,cs[2]+.3,3.0,30,'Now reach across your body.','Backhand',el=9,who=[0],hold=.4),S(0,cs[2]+1.0,None,64,'5 straight on, 5 forehand, 5 backhand.',FULL,el=12,balls=True)])
 @clip('f12b','Same Grounders, Glove On','f12')
 def f12b():

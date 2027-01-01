@@ -24,8 +24,8 @@ def legdown(b):
         for b_ in('footL','toeL'):k=BI(b_);g=slerp(F0[k],F1[k],v)@hang;m[k]=slerp(M[i,k],g,w[i])
         for b_ in('thighL','shinL','footL','toeL'):Q[i,BI(b_)]=R.from_matrix(m[BI(b_)]).as_quat()
     return depop(Act(Q,b.root,b.shape,b.bat,b.off))
-def _pitch():
-    b=moc('124_01',236,520).move(deg=18);P,_=b.fk();p=P[FPS:int(1.42*FPS),BI('footR')].mean(0);b.root=b.root-[p[0],0,p[2]];b._P=None;b.off=GO;return gloved(legdown(b))
+def _pitch(late=False):
+    b=moc('124_01',236,520).move(deg=18);P,_=b.fk();p=P[FPS:int(1.42*FPS),BI('footR')].mean(0);b.root=b.root-[p[0],0,p[2]];b._P=None;b.off=GO;b=legdown(b);return gloved(latebreak(b),.93,1.25) if late else gloved(b)
 def gloved(a,t0=.80,t1=1.10):
     """the recorded pitcher had no glove on. Until his hands break, the glove stands up in front of his chest with the throwing hand inside it"""
     P,M=a.fk();n=a.n;C=M[:,3];t=np.arange(n)/FPS;w=1-ss((t-t0)/(t1-t0));at_=lambda v:P[:,3]+np.einsum('nij,j->ni',C,np.array(v,float));tn=lambda s,f,p:np.einsum('nij,jk->nik',C,hori(s,f,p));pl=lambda s,v:np.einsum('nij,j->ni',C,np.array(v))*w[:,None]+((P[:,BI('farm'+s)]-(P[:,BI('uarm'+s)]+P[:,BI('hand'+s)])/2)*8+np.array([0,-.12,0]))*(1-w[:,None])
@@ -40,7 +40,7 @@ def layback(a,rel=PREL,more=40,at_=.060,rise=.15,fall=.055):
     return depop(Act(Q,a.root,a.shape,a.bat,a.off))
 PITCH=layback(_pitch())           # back foot at 0,0; stride foot lands near 0,0,1.0
 def pitchact(t0=0.,t1=2.33):
-    a=cut(PITCH,t0,t1);r=PREL-t0;a.shape=shapes(a.n,[(0,'g_mid')],[(0,'ball'),(r+.05,'open',.05),(r+.3,'relax',.2)]);a.rel=r;return a
+    a=cut(PITCH2,t0,t1);r=PREL-t0;a.shape=shapes(a.n,[(0,'g_mid')],[(0,'ball'),(r+.05,'open',.05),(r+.3,'relax',.2)]);a.rel=r;return a
 def put(base,w,chest,arms,head=None,spine=True):
     """base with someone else's chest and arms. chest (n,3,3) world, arms {bone: (n,3,3) relative to the chest}"""
     P,M=base.fk();n=base.n;Q=base.Q.copy();c=np.array([slerp(M[i,3],chest[i],w[i]) for i in range(n)]);AR={b:slerpt(np.einsum('nji,njk->nik',M[:,3],M[:,b]),m,w) for b,m in arms.items()}
@@ -51,6 +51,12 @@ def put(base,w,chest,arms,head=None,spine=True):
         hd=M[i,5] if head is None else head[i];q=R.from_matrix(slerp(M[i,5],hd,w[i])).as_quat();Q[i,5]=q;Q[i,4]=bl(4,slerp(c[i],R.from_quat(q).as_matrix(),.5))
     o=Act(Q,base.root,base.shape,base.bat,base.off);o.miss=base.miss;from clear import belly;return belly(depop(o))
 ARM={s:[BI(b+s) for b in('clav','uarm','farm','twist','hand')] for s in 'LR'}
+def latebreak(a,t0=.87,wait=.15,t1=1.56):
+    """a pitcher's hands stay together until the lifted knee starts down, the way it is taught. The recorded arms wait, then catch up before the front foot lands. Release on is untouched"""
+    from scipy.ndimage import gaussian_filter1d as gf
+    P,M=a.fk();n=a.n;t=np.arange(n)/FPS;src=np.where(t<t0,t,np.where(t<t1,np.interp(t,[t0,t0+wait,t1-.12,t1],[t0,t0+.02,t1-.15,t1]),t));src=t+gf(src-t,6,mode='nearest')
+    m=warp(a,src).fk()[1];o=put(a,np.ones(n),M[:,3],{b:np.einsum('nji,njk->nik',m[:,3],m[:,b]) for h in 'LR' for b in ARM[h]});u=ss((t-t1)/.05);o.Q=qst(o.Q,a.Q,u);o._P=None;return o
+PITCH2=layback(_pitch(True))      # the whole delivery, for pitchers
 def restep(a,t0,t1):
     """feet that a crossfade would drag along the ground between t0 and t1 take a small step instead, one and then the other"""
     P=a.fk()[0];i,j=int(t0*FPS),min(a.n-1,int(t1*FPS));ft={};mv=[s for s in 'LR' if np.linalg.norm((P[j,BI('foot'+s)]-P[i,BI('foot'+s)])[[0,2]])>.03]
