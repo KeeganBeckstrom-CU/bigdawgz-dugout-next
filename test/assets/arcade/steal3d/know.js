@@ -9,6 +9,27 @@
   function one(a, rnd) { return a[Math.min(a.length - 1, Math.floor(rnd() * a.length))]; }
 
   var ASK = {
+    delayed: function (s, rnd) { // go if he lobs it
+      if (s.base !== 1 || on(s.mask, 2)) return;
+      if (rnd() < .5) return { q: 'You have the delayed steal. The catcher catches the pitch, stands up and looks right at you. What do you do?', opts: [[0, 'Go anyway'], [1, 'Stay']], ok: [1], why: 'The delayed steal means go if he lobs it back, not go no matter what. If he’s looking at you, he’s ready to throw.' };
+      return { q: 'You have the delayed steal. What tells you to go?', opts: [[1, 'A lazy lob to the pitcher'], [0, 'The pitcher’s leg kick']], ok: [1], why: 'You want them to forget about you. Shuffle out like it’s any other pitch, then go as the catcher’s arm comes up for a slow throw back.' };
+    },
+    unsure: function (s) { // not sure of the sign
+      if (s.base === 3) return;
+      return { q: 'Your coach went through the signs, and you’re not sure if that was a steal. What do you do?', opts: [[0, 'Go, just in case'], [1, 'Ask to see them again'], [2, 'Watch what the batter does']], ok: [1], why: 'Stay on the bag and ask for the signs again. It happens to big leaguers too, and it’s a lot better than guessing.' };
+    },
+    liner: function (s) { // a line drive while he's off the bag
+      if (s.base < 3 && on(s.mask, s.base + 1)) return; var two = s.outs === 2;
+      return { q: 'You’re in your lead, and the batter hits a line drive near an infielder. What’s your first move?', opts: [[1, 'Run'], [0, 'Stop and lean back']], ok: [two ? 1 : 0], why: two ? 'With two outs there’s nothing to lose. Run on contact, every time.' : 'If he catches it and throws to ' + BAG[s.base] + ' before you’re back, that’s two outs on one swing. Make sure it gets through, then run.' };
+    },
+    corners: function (s) { // first and third
+      if (s.base !== 1 || s.mask !== 5) return;
+      return { q: 'You’re stealing second, your teammate is on third, and the throw is going to beat you easily. What’s the smart play?', opts: [[0, 'Slide in and hope'], [1, 'Stop and get in a rundown']], ok: [1], why: 'Stop before the tag and make them chase you. While they do, your teammate can score from third. Just don’t get tagged first.' };
+    },
+    breakup: function (s) { // sliding on a double play
+      if (s.base !== 1 || s.outs === 2) return;
+      return { q: 'A grounder means you’re forced at second. Can you slide at the fielder to mess up his throw to first?', opts: YES, ok: [0], why: 'Slide straight into the bag. If you go out of your way to hit him, you’re out and the batter is out too.' };
+    },
     behind: function (s) { // the shortstop sneaking in at second
       if (s.base !== 2) return;
       return { q: 'The shortstop leaves his spot and comes in behind you. What do you do?', opts: [[0, 'Hold your lead'], [1, 'Step back'], [2, 'Steal third']], ok: [1], why: 'Once he’s at the bag, they can throw the moment the pitcher turns. Shorten your lead until he goes back, then take it again.' };
@@ -78,7 +99,7 @@
       return { q: 'Where do you take your lead off third?', opts: [[1, 'In foul ground'], [0, 'In fair ground']], ok: [1], why: 'If a fair ball hits you in fair ground, you’re out. In foul ground, it’s just a foul ball.' };
     }
   };
-  var NAMES = { behind: 'the shortstop behind you', full: 'full counts', ahead: 'looking ahead', ball4: 'stealing on ball four', foul: 'foul balls', fly: 'fly balls while you steal', steal3: 'when to steal third', balk: 'balks', hitby: 'hit batters', wild: 'bad pickoff throws', strike3: 'dropped third strikes', ready: 'when to leave the bag', after: 'getting back', foulside: 'which side of the line at third', squeeze: 'the squeeze' };
+  var NAMES = { delayed: 'the delayed steal', unsure: 'signs you’re not sure about', liner: 'line drives', corners: 'first and third', breakup: 'sliding on a double play', behind: 'the shortstop behind you', full: 'full counts', ahead: 'looking ahead', ball4: 'stealing on ball four', foul: 'foul balls', fly: 'fly balls while you steal', steal3: 'when to steal third', balk: 'balks', hitby: 'hit batters', wild: 'bad pickoff throws', strike3: 'dropped third strikes', ready: 'when to leave the bag', after: 'getting back', foulside: 'which side of the line at third', squeeze: 'the squeeze' };
 
   function ask(base, rnd, lately) {
     lately = lately || []; var T = Object.keys(ASK).filter(function (k) { return lately.indexOf(k) < 0; });
@@ -86,7 +107,7 @@
       var k = T.splice(Math.floor(rnd() * T.length), 1)[0];
       for (var i = 0; i < 90; i++) {
         var b = base || 1 + Math.floor(rnd() * 3), m = 1 << (b - 1); for (var j = 1; j < 4; j++) if (j !== b && rnd() < .3) m |= 1 << (j - 1);
-        var s = { base: b, mask: m, outs: Math.floor(rnd() * 3), balls: Math.floor(rnd() * 4), strikes: Math.floor(rnd() * 3) }, q = ASK[k](s, rnd); if (q) { for (var z in q) s[z] = q[z]; s.topic = k; return s; }
+        var s = { base: b, mask: m, outs: Math.floor(rnd() * 3), balls: Math.floor(rnd() * 4), strikes: Math.floor(rnd() * 3) }, q = ASK[k](s, rnd); if (q) { if (q.opts.length === 2 && q.opts !== YES && k !== 'hitby' && rnd() < .5) q.opts = [q.opts[1], q.opts[0]]; for (var z in q) s[z] = q[z]; s.topic = k; return s; }
       }
     }
     return lately.length ? ask(base, rnd, []) : null;
