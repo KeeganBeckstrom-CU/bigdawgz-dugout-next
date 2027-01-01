@@ -130,3 +130,10 @@ Round 15
 - `tools/rows.js NAME ids...` makes one row of ten full-speed frames per clip; `tools/crop.js ids...` lists when the first player's head leaves the picture (close-ups of hands, feet and targets are meant to). Both need the page server on 8765.
 - A camera that follows a player indoors widens its lens when a wall stops it (clip.py), so he isn't cut off.
 - Dust: overlapping puffs share their strength, and each stays small, so there's no glow around a sliding player.
+
+Round 16
+- After running `props.py`, gzip props.bin into test/assets/drill3d, then run `cups.py KID.BIN test/assets/drill3d/props`, or the loose catcher's mask loses its black cage.
+- The room picture is saved at quality 95: plain walls show blocks at anything less. It adds 0.3 MB for indoor clips only.
+- `props.py` takes the loose cap from the shipped kid.bin, so run brim.py first.
+- `iron.knees()`: in the kneeling drills listed in `KNEEL`, the body comes down until the knee touches the ground. The thigh keeps its angle, the shin settles back, hands stay put. Add a new kneeling drill to that list.
+- a1a and a1b are filmed from the side.
