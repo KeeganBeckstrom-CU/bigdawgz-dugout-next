@@ -43,13 +43,13 @@
   function js(k) { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } }
   function score(g, w) { var a = (read().dr || {})[g + '.' + w] || (js({ steal3: 'bp-steal3d', glove3: 'bp-glove3d', bases3: 'bp-bases3d' }[g] || '-').sk || {})[g === 'steal3' ? w : w.split('.')[0]]; return a && a[1] >= 4 ? Math.round(100 * a[0] / a[1]) : -1; }
   function days(n) { return n > 1 ? ' That’s ' + n + ' days in a row.' : ''; }
-  /* one line for the end of a session */
-  function line(g) {
+  /* one line for the end of a session. Under half right, going again is the main button and the next game waits */
+  function line(g, r) {
     var C = sent(g); if (C) return went() + C;
     var W = went(), s = state(), k = s.n[g] || 0, left = GAMES.filter(function (x) { return (s.n[x] || 0) < NEED; });
     if (!left.length) return W + '<p class="tdl on"><b>Today’s reps are done.</b>' + days(s.run) + '</p>';
     if (k < NEED) return W + '<p class="tdl"><b>Today’s reps:</b> ' + k + ' of ' + NEED + ' ' + UNIT[g] + ' here.</p>';
-    return W + '<p class="tdl on"><b>Done here for today.</b> ' + (left.length === 1 ? 'Only ' + NAME[left[0]] + ' is left.' : left.length + ' games to go.') + '</p><a class="d3go tdn" href="' + href(next(s)) + '">Next: ' + NAME[next(s)] + '</a>';
+    var low = r < .5; return W + '<p class="tdl' + (low ? '"><b>One more round will help.</b> ' : ' on"><b>Done here for today.</b> ') + (left.length === 1 ? low ? NAME[left[0]] + ' is the last one.' : 'Only ' + NAME[left[0]] + ' is left.' : left.length + ' games to go.') + '</p><a class="d3go tdn' + (low ? ' low' : '') + '" href="' + href(next(s)) + '">Next: ' + NAME[next(s)] + '</a>';
   }
   /* the one thing worth practicing next, out of everything the four games have seen him do lately */
   function weak() {
