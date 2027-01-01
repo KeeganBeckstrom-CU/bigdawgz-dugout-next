@@ -210,6 +210,8 @@ pub struct Play {
     pub wide: u32,
     /// The runner tries for second no matter what. For checking that it would be wrong.
     pub dare: u32,
+    /// A runner is stealing second, and this one covers it: second base with a right-handed batter up, short with a lefty. 0 when nobody has to ask.
+    pub taker: u32,
     pub past_t: f32,
     /// How far in front of second the man who can cut it stands.
     pub cut_far: f32,
@@ -473,7 +475,10 @@ pub fn give_jobs(mut p: Play, h: Hit) {
 }
 
 /// Right field has first, center has second, left has third.
-pub fn backer(p: Play) -> u64 { (9 - p.behind).to_u64() }
+pub fn backer(p: Play) -> u64 { if p.taker != 0 { mate_of(p.taker).to_u64() } else { (9 - p.behind).to_u64() } }
+
+/// The other man in the middle. He is the one who runs in behind the bag.
+pub fn mate_of(i: u32) -> u32 { if i == SHORT.to_u32() { SECOND.to_u32() } else { SHORT.to_u32() } }
 
 /// How far past the base an outfielder meets a throw that got away.
 fn how_deep(base: u32) -> f32 { if base == 1 { 11.0 } else if base == 2 { 13.0 } else { 18.0 } }
@@ -486,6 +491,8 @@ fn deep_for(p: Play) -> f32 {
     let b = bag(p.behind)
     let d = unit(flat(less(b, p.chase_p)))
     if p.wide == 3 { return 2.6 }
+    // he starts close by: about 14 feet behind it
+    if p.taker != 0 { return 4.3 }
     let far = how_deep(p.behind)
     for _k in 0..14 {
         let at = add(b, times(d, far))
@@ -544,6 +551,7 @@ fn job_spot(p: Play, i: u64) -> V3 {
     }
     if j == J_BACKUP {
         if p.behind != 0 && i == backer(p) { return behind_spot(p) }
+        if p.taker != 0 && i.to_u32() == mate_of(p.taker) { return v3(0.0, 0.0, bag(2).z - 4.3) }
         if i >= LEFT { return mix(p.men[i].at, flat(add(p.chase_p, times(unit(flat(p.chase_p)), 7.0))), 0.6) }
         if i == PITCHER && p.cut_to != 0 { return backup_spot(p) }
         if i == PITCHER { return if p.chaser.to_u64() >= LEFT { v3(-2.0, 0.0, 5.0) } else { p.men[i].at } }
@@ -627,6 +635,7 @@ pub fn off_the_pitch(mut p: Play) {
     p.cut_man = SECOND.to_u32()
     p.transfer = POP
     if p.steal > 3 { p.job[SECOND] = J_BACKUP; p.cut_man = NOBODY }
+    if p.taker != 0 { p.job[mate_of(p.taker).to_u64()] = J_BACKUP; p.job[p.taker.to_u64()] = 2 }
     for b in 1..3 {
         if !off(p, b) || p.run[b].on != 1 { continue }
         let (far, v) = sprint(p.run[b].top, p.jump)
@@ -638,7 +647,7 @@ pub fn off_the_pitch(mut p: Play) {
     }
     for i in 0..9 {
         if i.to_u32() == p.me_man || i == CATCHER || i == PITCHER { continue }
-        let s = if i == CENTER && p.behind != 2 { v3(0.0, 0.0, -44.0) } else if p.job[i] == J_NONE { p.men[i].at } else { job_spot(p, i) }
+        let s = if i == CENTER && (p.behind != 2 || p.taker != 0) { v3(0.0, 0.0, -44.0) } else if p.job[i] == J_NONE { p.men[i].at } else { job_spot(p, i) }
         let far_ = gap(s, p.men[i].at)
         if far_ > 0.3 { send_after(mut p.men[i], s, clamp(far_ / 1.25, 3.2, 5.6), if p.job[i] <= 4 || i == SECOND { F_CATCH } else { F_READY }, facing(s, p.chase_p), 0.10) }
     }

@@ -13,7 +13,7 @@ fn blank() -> Game {
         slide_v: 0.0, margin: 0.0 }; 4], job: [0; 9], me_man: 0, mind: 0, me_run: 0, state: 0, ball: V3 { x: 0.0, y: 0.0, z: 0.0 }, holder: 0, held_t: 0.0, chaser: 0, 
         chase_t: 0.0, chase_p: V3 { x: 0.0, y: 0.0, z: 0.0 }, chase_air: 0, due: 0, caught: 0, posed: 0, rel_t: 0.0, rel_base: 0, rel_to: 0, rel_v: 0.0, ta: V3 { x: 0.0, 
         y: 0.0, z: 0.0 }, tb: V3 { x: 0.0, y: 0.0, z: 0.0 }, t0: 0.0, t1: 0.0, to_base: 0, boot: 0, infly: 0, k3: 0, wild: 0, away: 0, arm: 0.0, think: 0.0, transfer: 0.0, over: 0, over_t: 0.0, thrown: [0; 4], 
-        throws: 0, cut_to: 0, relay: 0, cut_man: 0, cut_plan: 0, cut_done: 0, cut_off: 0.0, loft: 0.0, trail: 0, trail_i: 0, high: 0, nerve: 0.0, aim_to: 0, bold: 0, hasty: 0, call_who: 0, call_at: 0, bunt: 0, steal: 0, jump: 0.0, moving: 0, behind: 0, wide: 0, dare: 0, past_t: 0.0, cut_far: 0.0, cut_t: 0.0, pickle: 0, pk_men: [0; 2], pk_early: 0.0, pk_dir: 0.0, pk_seen: 0.0, pk_gap: 0.0, pk_right: 0.0, pk_drop: 0.0, pk_luck: 0, events: 0, log: [0; 8], quiet: 0, men: [Man { on: 0, lefty: 0, at: V3 { x: 0.0, y: 0.0, z: 0.0 }, yaw: 0.0, yaw_to: 0.0, spin: 0.0, big: 0.0, 
+        throws: 0, cut_to: 0, relay: 0, cut_man: 0, cut_plan: 0, cut_done: 0, cut_off: 0.0, loft: 0.0, trail: 0, trail_i: 0, high: 0, nerve: 0.0, aim_to: 0, bold: 0, hasty: 0, call_who: 0, call_at: 0, bunt: 0, steal: 0, jump: 0.0, moving: 0, behind: 0, wide: 0, dare: 0, taker: 0, past_t: 0.0, cut_far: 0.0, cut_t: 0.0, pickle: 0, pk_men: [0; 2], pk_early: 0.0, pk_dir: 0.0, pk_seen: 0.0, pk_gap: 0.0, pk_right: 0.0, pk_drop: 0.0, pk_luck: 0, events: 0, log: [0; 8], quiet: 0, men: [Man { on: 0, lefty: 0, at: V3 { x: 0.0, y: 0.0, z: 0.0 }, yaw: 0.0, yaw_to: 0.0, spin: 0.0, big: 0.0, 
         now: 0.0, was: 0.0, fade: 0.0, fade_time: 0.0, rate: 0.0, stop: 0.0, to: V3 { x: 0.0, y: 0.0, z: 0.0 }, pace: 0.0, wait: 0.0, then: 0.0, then_yaw: 0.0, 
         head: 0.0, head_to: 0.0, hand: V3 { x: 0.0, y: 0.0, z: 0.0 }, glove: V3 { x: 0.0, y: 0.0, z: 0.0 }, eyes: V3 { x: 0.0, y: 0.0, z: 0.0 } }; 15] } }
 }
@@ -1141,4 +1141,42 @@ test "running through first takes him straight past the bag and into foul ground
     assert(p.x > bag(1).x + 1.5 && p.z < bag(1).z - 1.0)
     // foul: farther to the right than the line
     assert(p.x > 0.0 - p.z)
+}
+
+test "on a steal of second the batter's side says who covers and who backs up" {
+    let spots: [u64; 2] = [SHORT, SECOND]
+    for lv in 0..4 {
+        for s in 0..2 {
+            let g = blank()
+            g.their_spd = 70.0
+            g.their_arm = 70.0
+            g.auto = 100
+            g.focus = L_TAKE
+            start(mut g, GLOVE, lv.to_u32(), spots[s].to_u32(), 40, 0, 4321)
+            let seen: u32 = 0
+            let right: u32 = 0
+            let covers: u32 = 0
+            let stops: u32 = 0
+            let last: u32 = 99
+            for _i in 0..60_000 {
+                step(mut g, 1.0 / 60.0)
+                if g.phase == OVER { break }
+                if g.phase == CALL && last != g.rep {
+                    last = g.rep
+                    if g.lesson == L_TAKE {
+                        seen += 1
+                        right += g.ok
+                        let his = if g.p.men[HITTER].lefty != 0 { SHORT } else { SECOND }
+                        assert((g.my_job == 2) == (his == spots[s]))
+                        assert((g.my_job == J_BACKUP) == (his != spots[s]))
+                        if g.my_job == 2 { covers += 1 } else if g.had != 0 { stops += 1 }
+                    }
+                }
+            }
+            assert(seen >= 8)
+            assert(right * 10 >= seen * 9)
+            assert(covers >= 2 && covers + 2 <= seen)
+            assert(stops >= 1)
+        }
+    }
 }
