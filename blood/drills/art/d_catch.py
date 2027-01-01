@@ -85,10 +85,10 @@ def popthrow(c,rel,cat=None,settle=.65,preset=False):
     """catch in the stance, right foot replaces, left foot at the target, throw"""
     e=cat or P(CR,**MID);g=P(e,sL='g_mid',hip=(0,.44,-.04),yaw=e['yaw']-14,hL=(-.02,.66,.30),hR=(-.07,.64,.28),sR='open',oL=UPB['oL'],oR=UPB['oR'],look=('w',0,1.2,12))
     q=sideways(yaw=-58,fR=(-.03,.0,BZ),tR=-78,fL=(.22,.0,.16),tL=-8,pL=24,hip=(-.02,.68,.12),kL=(.45,0,1),kR=(-1,0,.55),hL=(-.02,.92,.24),hR=(-.07,.92,.24));return [K(c,e),K(c+.12,g),K(c+.30,q,first='R',lift=.6)]+stepthrow(rel-.42,rel,.66,(-.03,BZ),settle=settle)[1:]
-def catchthrow(pre,c,rel,z=6.4,say=(),skin=0,r0=.45,shots=None,ball='ball',tk=None,lead=None,floor='dirt',end=1.0,kind='toss',fl=.44,man={},turn=0,ramp=(.16,.28),**kw):
+def catchthrow(pre,c,rel,z=6.4,say=(),skin=0,r0=.45,shots=None,ball='ball',tk=None,lead=None,floor='dirt',end=1.0,kind='toss',cut=None,fl=.44,man={},turn=0,ramp=(.16,.28),**kw):
     ks=pre+(tk or popthrow(c,rel));c2=rel+fl;T=max(c2+end,ks[-1][0]+.1);ks.append(K(T,ks[-1][1]));n=int(round(T*FPS))+1;g=glove_at(ks,c,MO_,MPOCKET);h=pad(restep(join(face(feeder(kind,r0,c+.1,seed=6),z),face(catcher_of(c2-c+.25,T-c+.25,1.12,seed=6),z),mix=.35),c-.25,c+.1),n);B=Thing(ball,n);B.held(0,r0,h,'R');B.fly(r0,c,g,rps=3);a0=keys(*ks,off=MO_,look=B.p.copy());a=throw(a0,rel,lead or min(.46,rel-c-.16),.6,turn,ramp=ramp);k=int((c+.14)*FPS);a.shape[:k,3:]=a0.shape[:k,3:]
     B.held(c,c+.16,a,'L',off=MPOCKET);B.held(c+.28,rel-.012,a,'R');B.swap(c+.14,c+.30,a,'L',a,'R',oa=MPOCKET);B.held(c2,T,h,'L',off=POCKET);B.fly(rel-.012,c2,rps=14,spin=(-1,0,0))
-    d=dict(men=[CM(a,skin=skin,**man),dict(a=h,no=12,skin=2,hand='glove')],things=[B],floor=floor,shots=[S(c-.45,rel-.30,5.0,-40,say[0],SLOW,el=7,who=[0],hold=.5),S(c+.05,rel+.55,5.2,-84,say[1],SLOW,el=6,who=[0],trail=arc_(a,rel-.22,rel+.2)),S(.1,T-.2,None,-150,say[2],FULL,el=11,balls=True),S(.2,rel+.7,None,-70,say[2],FULL,el=9,who=[0])]);d.update(kw);d['act']=a
+    d=dict(men=[CM(a,skin=skin,**man),dict(a=h,no=12,skin=2,hand='glove')],things=[B],floor=floor,shots=[S(c-.45 if cut is None else c-.6,rel-.30 if cut is None else c+cut,5.0,-40,say[0],SLOW,el=7,who=[0],hold=.5 if cut is None else 1.0),S(c+.05,rel+.55,5.2,-84,say[1],SLOW,el=6,who=[0],trail=arc_(a,rel-.22,rel+.2)),S(.1,T-.2,None,-150,say[2],FULL,el=11,balls=True),S(.2,rel+.7,None,-70,say[2],FULL,el=9,who=[0])]);d.update(kw);d['act']=a
     if shots:d['shots']=shots(a,c,rel,T)
     d.pop('act');return d
 def ready(c,b=None,**k):r=P(b or CR,hL=(.10,.36,.40),oL=((-.15,.4,1),(-.4,-.4,.8)),**k);return [K(0,r),K(c-.45,r)]
@@ -97,7 +97,7 @@ def c3():
     m=P(CR,hL=(.02,.50,.42),oL=UPB['oL'],sL='g_mid',hR=(-.08,.46,.36),oR=UPB['oR'],sR='ball',look=('w',0,1.2,12));ks=[K(0,m),K(.8,m)]
     q=sideways(yaw=-58,fR=(-.03,.0,BZ),tR=-78,fL=(.22,.0,.16),tL=-8,pL=24,hip=(-.02,.68,.12),kL=(.45,0,1),kR=(-1,0,.55),hL=(-.02,.92,.24),hR=(-.07,.92,.24));ks+=[K(1.06,q,first='R',lift=.6),K(1.34,PWR),K(1.95,PWR),K(2.75,m),K(3.2,m)];d=3.2;rel=d+.88;ks+=[K(d+.26,q,first='R',lift=.6)]+stepthrow(rel-.42,rel,.66,(-.03,BZ))[1:];T=rel+1.3;ks.append(K(T,ks[-1][1]));a0=keys(*ks,off=MO_);a=throw(a0,rel,.46,.6,ramp=(.16,.28));k=int((rel-.46)*FPS);a.shape[:k,3:]=a0.shape[:k,3:]
     n=a.n;c2=rel+.44;h=pad(face(catcher_of(c2,T,1.05,seed=6),6.4),n);B=Thing('ball',n);B.held(0,rel-.012,a,'R');B.held(c2,T,h,'L',off=POCKET);B.fly(rel-.012,c2,rps=14,spin=(-1,0,0))
-    return dict(men=[CM(a,skin=1),dict(a=h,no=6,skin=0,hand='glove')],things=[B,at('base',0,0,6.1)],floor='dirt',shots=[S(.6,1.14,4.8,34,'Right foot replaces: it lands under your middle.',SLOW,el=9,who=[0],hold=.5),S(1.0,1.6,4.6,-78,'Left foot goes to the target. Elbows up, ready to throw.',SLOW,el=6,who=[0],hold=.7),S(.5,2.2,None,-40,'10 reps without a throw.',FULL,el=9,who=[0]),S(d-.1,T-.2,None,-150,'Then 5 with a throw.',FULL,el=11,balls=True),S(d-.1,rel+.6,None,-74,'Then 5 with a throw.',FULL,el=8,who=[0])])
+    return dict(men=[CM(a,skin=1),dict(a=h,no=6,skin=0,hand='glove')],things=[B,at('base',0,0,6.1)],floor='dirt',shots=[S(.6,1.14,4.8,34,'Right foot replaces: it lands under your middle.',SLOW,el=9,who=[0],hold=.5),S(1.0,1.6,4.6,-78,'Left foot goes to the target. Elbows up, ready to throw.',SLOW,el=6,who=[0],hold=.7),S(.3,3.0,None,-40,'10 reps without a throw.',FULL,el=9,who=[0]),S(d-.1,T-.2,None,-150,'Then 5 with a throw.',FULL,el=11,balls=True),S(d-.1,rel+.6,None,-74,'Then 5 with a throw.',FULL,el=8,who=[0])])
 @clip('v64','Catcher Footwork Standing Up')
 def v64():
     q=sideways(yaw=-58,fR=(-.03,.0,BZ),tR=-78,fL=(.22,.0,.16),tL=-8,pL=24,hip=(-.02,.68,.12),kL=(.45,0,1),kR=(-1,0,.55),hL=(-.02,.94,.24),hR=(-.07,.94,.24),sR='open');m=P(CR,**MID,look=(0,.05,1));w=P(PWR,sR='open');ks=[K(0,m),K(.7,m)];t=.7
@@ -107,12 +107,12 @@ def v64():
 def v65():
     c=1.0;rel=c+.86;st=P(CR,hip=(0,.60,-.02),pitch=16,bend=12,fL=(.24,0,.06),fR=(-.20,0,.0),pL=0,pR=0,hL=(.04,.92,.42),oL=MF,hR=(-.10,.86,.34),sR='open');g=P(st,yaw=-46,hip=(0,.66,.02),tR=-70,fL=(.10,.02,.18),tL=-10,hL=(-.02,.96,.26),hR=(-.07,.96,.24),oL=UPB['oL'],oR=UPB['oR'],sL='g_mid',look=('w',0,1.2,12))
     tk=[K(c,st),K(c+.30,g,first='L')]+stepthrow(rel-.42,rel,.64,(-.20,.0),settle=.65)[1:]
-    return catchthrow([K(0,P(st,hL=(.10,.80,.36))),K(c-.4,P(st,hL=(.10,.80,.36)))],c,rel,say=('Catch it square to the target, knees bent.','Back foot stays down. Switch shoulders: front one points at the target, then you throw.','Every rep starts from the glove.'),skin=2,tk=tk)
+    return catchthrow([K(0,P(st,hL=(.10,.80,.36))),K(c-.4,P(st,hL=(.10,.80,.36)))],c,rel,say=('Catch it square to the target, knees bent.','Back foot stays down. Switch shoulders: front one points at the target, then you throw.','Every rep starts from the glove.'),skin=2,tk=tk,cut=.10)
 @clip('v66','Throw From Your Knees')
 def v66():
     c=1.05;rel=c+.80;b=P(BLK,hip=(0,.44,-.10),pitch=8,bend=10,hL=(.04,.70,.44),oL=MF,hR=(-.10,.62,.34),sR='open',oR=((0,.6,1),(.6,-.2,.5)),look='ball',lift=0);Y=lambda p,y,**k:{**P(p,**k),'yaw':y};g=Y(b,-22,twist=-34,hL=(.0,.74,.24),hR=(-.06,.74,.23),oL=UPB['oL'],oR=UPB['oR'],sL='g_mid',look=('w',0,1.2,12));r=Y(b,8,twist=8,hip=(0,.50,.02),pitch=14,look=('w',0,1.2,12))
     tk=[K(c,b),K(c+.26,g),K(rel-.22,Y(g,-20)),K(rel,r),K(rel+.25,Y(r,12,pitch=24)),K(rel+.75,P(b,hL=(.12,.60,.28),hR=(-.14,.56,.26)))]
-    return catchthrow([K(0,b),K(c-.4,b)],c,rel,z=5.6,say=('Start on your knees. Catch it out front.','Turn your shoulders, get your elbow up, and throw over the top.','10 throws.'),skin=1,tk=tk,fl=.40)
+    return catchthrow([K(0,b),K(c-.4,b)],c,rel,z=5.6,say=('Start on your knees. Catch it out front.','Turn your shoulders, get your elbow up, and throw over the top.','10 throws.'),skin=1,tk=tk,fl=.40,cut=.12)
 @clip('v67','The Dunk')
 def v67():
     c=1.05;e=P(CR,**MID)|{'hR':(-.14,.56,.30),'oR':((0,1,.3),(.8,-.1,.5)),'sR':'open'};pr=P(e,hL=(.08,.42,.42));rel=c+.95;q=sideways(yaw=-58,fR=(-.03,.0,BZ),tR=-78,fL=(.22,.0,.16),tL=-8,pL=24,hip=(-.02,.68,.12),kL=(.45,0,1),kR=(-1,0,.55),hL=(-.04,.92,.22),hR=(-.08,.94,.22))
@@ -120,7 +120,7 @@ def v67():
     return catchthrow([K(0,pr),K(c-.4,pr)],c,rel,skin=0,tk=tk,say=('','',''),shots=lambda a,c,rel,T:[S(c-.45,c+.12,4.4,24,'Bare hand ready by the mitt, fingers up.',SLOW,el=6,who=[0],hold=.4),S(c-.05,c+.42,5.0,-22,'Bring the glove to your hand and dunk the ball in.',SLOW,el=6,fit=[(-.5,.2,.1),(.35,1.6,.3)],hold=.5),S(c+.2,rel+.55,3.8,-84,'Come up ready to throw.',SLOW,el=6,who=[0],trail=arc_(a,rel-.22,rel+.2)),S(.1,T-.2,None,-150,'15 reps.',FULL,el=11,balls=True)])
 @clip('v68','Preset Shuffle and Throw')
 def v68():
-    c=1.05;e=P(CR,0,0,0,**MID)|{'yaw':-24,'fR':(-.20,0,-.12),'tR':-52,'hip':(0,.42,-.08),'tL':10};rel=c+.74;return catchthrow(ready(c,e),c,rel,skin=2,tk=popthrow(c-.0,rel,P(e,hip=(0,.44,-.02))),say=('Start turned a little toward second base.','Get moving as you catch. Right foot down, and throw.','Catch, right foot, throw.'))
+    c=1.05;e=P(CR,0,0,0,**MID)|{'yaw':-24,'fR':(-.20,0,-.12),'tR':-52,'hip':(0,.42,-.08),'tL':10};rel=c+.74;return catchthrow(ready(c,e),c,rel,skin=2,cut=.0,tk=popthrow(c-.0,rel,P(e,hip=(0,.44,-.02))),say=('Start turned a little toward second base.','Get moving as you catch. Right foot down, and throw.','Catch, right foot, throw.'))
 @clip('c6','Mitt-to-Hand Transfers')
 def c6():
     b=sideways(yaw=-60,hip=(0,.72,.02),fL=(.02,0,.30),fR=(-.02,0,-.24),hL=(.10,1.08,.34),oL=((.0,1,.15),(-.2,-.1,1)),hR=(-.10,1.0,.26),sL='g_mid',sR='open',look=(-.1,-.35,1));t1=dict(hL=(-.01,1.07,.27),oL=((-.45,.8,.35),(-.9,-.1,-.35)),hR=(-.08,1.09,.25),oR=((.35,.85,.35),(.8,.0,-.3)));ear=dict(hL=(.16,1.08,.27),oL=((-.45,.7,.5),(-.6,.0,-.7)),hR=(-.27,1.32,-.02),oR=((-.1,1,-.2),(-.3,.1,-1)),eR=(-.8,.4,-.2),sR='ball',look=('w',0,1.2,12))
