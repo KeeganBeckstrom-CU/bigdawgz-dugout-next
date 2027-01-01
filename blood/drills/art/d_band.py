@@ -2,7 +2,7 @@
 from fam import *
 from d_floor import sh,cyc,W_,FLAT
 GRN='#0f8a3c'
-def band(*p,**k):return dict(p=list(p),w=.0022,h=.020,col=GRN,up=[0,1,0],**k)
+def band(*p,**k):return dict(p=list(p),w=.0012,h=.020,rest=.95 if p[0][0]<0 else .34,col=GRN,up=[0,1,0],**k)
 UP=BOX(hip=(0,.80,0),bend=2,fL=(.14,0,0),fR=(-.14,0,0),hL=(.23,.80,.06),hR=(-.23,.80,.06),sL='fist',sR='fist',eL=(1,-.5,-.6),eR=(-1,-.5,-.6),look=(0,0,1))
 HANGR=dict(hR=(-.235,.64,.05),sR='relax');HANGL=dict(hL=(.235,.64,.05),sL='relax')
 def k3(a,b,n=4,go=1.1,hold_=.5,back=1.4,rest=.2,start=3.0,pre=None):
@@ -34,7 +34,7 @@ def a10b():
     a=keys(*ks,off=FIST);a.s0=2.9;p,l=anc(1.45,.32,1.0);f=[(-.65,0,0),(-.65,1.85,0),(1.45,0,.3),(1.45,1.2,.3)];return ex(a,bshots(a,('Band at elbow height, elbow at your side, hand straight ahead.','Step away from the anchor and hold. Don’t let the band turn you.','Elbow stays glued to your ribs. 2 sets of 8.'),az=(14,-24,40),el=(7,8,18),fit=f),things=[p],lines=[band(l,hp('R'))],man=dict(skin=2))
 @clip('v8','Band Sword Pull')
 def v8():
-    A=P(UP,**HANGL,yaw=4,twist=10,bend=8,hR=(.15,.84,.17),oR=((.6,-.75,.2),(.3,.2,-.9)),eR=(-.6,.2,.8),look=(.2,-.3,1));Z=P(UP,**HANGL,twist=-14,bend=-2,hR=(-.46,1.74,.08),oR=((-.5,.85,.1),(.1,.1,1)),eR=(-1,-.2,-.4),look=(-.3,.25,1));a=k3(A,Z,go=1.2);p,l=anc(.95,.05,.14);return ex(a,bshots(a,('Band low. Grab it by your opposite hip.','Pull up and out, like drawing a sword.','Finish with your arm high, thumb back. 2 sets of 8 each arm.'),az=(8,-34,30),el=(6,6,9),fit=[(-.62,0,0),(-.55,2.02,0),(.95,0,0),(.4,1.8,0)]),things=[p],lines=[band(l,hp('R'))],man=dict(skin=0))
+    A=P(UP,**HANGL,yaw=4,twist=10,bend=8,hR=(.15,.84,.17),oR=((.6,-.75,.2),(.3,.2,-.9)),eR=(-.6,.2,.8),look=(.2,-.3,1));Z=P(UP,**HANGL,twist=-14,bend=-2,hR=(-.46,1.74,.08),oR=((-.5,.85,.1),(.1,.1,1)),eR=(-1,-.2,-.4),look=(-.3,.25,1));a=k3(A,Z,go=1.2);p,l=anc(.95,.05,.14);return ex(a,bshots(a,('Band low. Grab it by your opposite hip.','Pull up and out, like drawing a sword.','Finish with your arm high, thumb back. 2 sets of 8 each arm.'),az=(8,-34,30),el=(6,6,9),fit=[(-.62,0,0),(-.55,2.02,0),(.95,0,0),(.4,1.8,0)]),things=[p],lines=[band(l,hp('R'),over=[spot('chest',q) for q in [(0.17, 0.03, 0.091), (0.12, 0.08, 0.167), (0.07, 0.14, 0.183), (0.02, 0.2, 0.175), (-0.03, 0.25, 0.141), (-0.08, 0.31, 0.094)]],fw=[spot('chest'),spot('chest',(0,0,.1))])],man=dict(skin=0))
 @clip('v9','Band Internal Rotation at 90')
 def v9():
     A=P(UP,**HANGL,hR=('c',-.45,.47,-.02),oR=((0,1,-.1),(0,.1,1)),eR=(-1,.05,-.1),fL=(.13,0,.16),fR=(-.13,0,-.14));Z=P(A,hR=('c',-.45,.13,.30),oR=((0,-.12,1),(0,-1,-.12)));a=k3(A,Z);p,l=anc(-.42,-1.15,1.0);return ex(a,bshots(a,('Band behind you. Elbow up at shoulder height, bent to 90 degrees.','Turn your hand forward and down, then slowly back up.','Elbow stays level. Light band only. 2 sets of 8.'),az=(-62,-18,-100),el=(7,8,8),fit=[(-.7,.5,-.9),(.3,1.95,.4),(-.4,1.0,-1.15),(.35,.5,.3)]),things=[p],lines=[band(l,hp('R'))],man=dict(skin=1))
