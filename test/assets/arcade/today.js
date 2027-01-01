@@ -38,6 +38,10 @@
     var a = aimed; if (!a || !a.n) return ''; var d = document.createElement('i'); d.textContent = a.name; aimed = { id: a.id, name: a.name, n: 0, ok: 0 };
     return '<p class="tdl on"><b>' + d.innerHTML + ':</b> ' + a.ok + ' of ' + a.n + ' right this time.</p>';
   }
+  /* how each drill has gone lately: right and tries, older ones fading out. The field, the bases and the pitcher's moves keep their own */
+  function tally(g, id, ok) { var s = read(), d = s.dr = s.dr || {}, a = d[g + '.' + id] = d[g + '.' + id] || [0, 0]; if (a[1] >= 24) { a[0] /= 2; a[1] /= 2; } a[1]++; if (ok) a[0]++; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
+  function js(k) { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } }
+  function score(g, w) { var a = (read().dr || {})[g + '.' + w] || (js({ steal3: 'bp-steal3d', glove3: 'bp-glove3d', bases3: 'bp-bases3d' }[g] || '-').sk || {})[g === 'steal3' ? w : w.split('.')[0]]; return a && a[1] >= 4 ? Math.round(100 * a[0] / a[1]) : -1; }
   function days(n) { return n > 1 ? ' That’s ' + n + ' days in a row.' : ''; }
   /* one line for the end of a session */
   function line(g) {
@@ -48,7 +52,6 @@
   }
   /* the one thing worth practicing next, out of everything the four games have seen him do lately */
   function weak() {
-    function js(k) { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } }
     var L = [['steal3', 'bp-steal3d'], ['glove3', 'bp-glove3d'], ['bases3', 'bp-bases3d']].map(function (x) { var w = js(x[1]).weak; return w && w.length === 2 && [x[0], String(w[0]), +w[1] || 0]; });
     var r = js('bp-derby3d').rb || {}; // real at-bats: strikes seen and swung at, balls seen and swung at
     if (r.b >= 10 && r.bs / r.b > .25) L.push(['derby3', 'Letting balls go by', Math.round(100 - 100 * r.bs / r.b)]);
@@ -75,6 +78,12 @@
   }
   /* the Drills page: a coach turns on sending, then taps the drill to send */
   function drills(box) {
+    var tried = 0, got = 0, all = document.querySelectorAll('.drs a');
+    all.forEach(function (a) {
+      var q = new URLSearchParams(a.getAttribute('href').split('?')[1]), p = score(q.get('g'), q.get('work')), i; if (p < 0) return;
+      tried++; if (p >= 80) got++; i = document.createElement('i'); i.className = p >= 80 ? 'top' : p < 60 ? 'low' : ''; i.textContent = p + '%'; i.setAttribute('aria-label', p + ' percent right lately'); a.insertBefore(i, a.firstChild);
+    });
+    if (tried) document.querySelector('.drt p').innerHTML = 'You’ve tried <b>' + tried + '</b> of ' + all.length + '. You get <b>' + got + '</b> right at least 80% of the time.';
     var b = box.querySelector('button'), m = box.querySelector('p'), on = false;
     function say(t) { m.textContent = t; m.hidden = !t; }
     b.onclick = function () {
@@ -89,5 +98,5 @@
       });
     });
   }
-  window.BPToday = { drills: drills, send: send, add: add, line: line, hub: hub, state: state, weak: weak, day: day, level: level, lv: function (g) { return Math.max(0, Math.min(3, +(read().lv || {})[g] || 0)); }, over: function () { return ''; }, title: function (t) { return t; }, leave: function () {}, club: function () { return Math.random() < .5 ? 'rac' : 'gee'; }, aim: aim, hit: hit };
+  window.BPToday = { tally: tally, drills: drills, send: send, add: add, line: line, hub: hub, state: state, weak: weak, day: day, level: level, lv: function (g) { return Math.max(0, Math.min(3, +(read().lv || {})[g] || 0)); }, over: function () { return ''; }, title: function (t) { return t; }, leave: function () {}, club: function () { return Math.random() < .5 ? 'rac' : 'gee'; }, aim: aim, hit: hit };
 })();
