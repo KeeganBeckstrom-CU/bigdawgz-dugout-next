@@ -55,11 +55,11 @@ def runpath(pts,ts,still=None,end=None,v0=0,v1=0,lean=1.,phase=0,n=None,shape=('
     o=refit(a,feet=ft);o.dist=s;o.v=v;o.xz=xz;o.hd=hd;return o
 def slide(z0,t0,t1,side=1,pop=None,z1=None,T=None,hand=None):
     """keys for a bent-leg slide that starts at z0 (hips) at t0 and stops at z1 at t1; pop: when he is standing. Left foot leads"""
-    F=lambda z,**k:BOX(**{**dict(yaw=0,sL='relax',sR='relax',lift=0,first='both',look=('w',0,.5,z1+3)),**k});S=F(0,hip=(0,.108,0),pitch=-52,bend=16,fL=(.10,.10,.80),pL=-38,kL=(.05,1,.2),fR=(.10,.035,.40),tR=70,pR=66,kR=(-1,.02,.55),hL=(.36,.62,-.02),hR=(-.40,.58,-.06),oL=((.2,1,.1),(0,0,1)),oR=((-.2,1,.1),(0,0,1)),eL=(1,-.4,-.4),eR=(-1,-.4,-.4),sL='open',sR='open')
+    F=lambda z,**k:BOX(**{**dict(yaw=0,sL='relax',sR='relax',lift=0,first='both',look=('w',0,.5,z1+3)),**k});S=F(0,hip=(0,.108,0),pitch=-52,bend=16,fL=(.10,.10,.80),pL=-38,kL=(.05,1,.2),fR=(.12,.0,.38),tR=38,pR=10,nR=84,kR=(-1,.0,.50),hL=(.36,.62,-.02),hR=(-.40,.58,-.06),oL=((.2,1,.1),(0,0,1)),oR=((-.2,1,.1),(0,0,1)),eL=(1,-.4,-.4),eR=(-1,-.4,-.4),sL='open',sR='open')
     mv=lambda p,z:{**p,'fL':(p['fL'][0],p['fL'][1],p['fL'][2]+z),'fR':(p['fR'][0],p['fR'][1],p['fR'][2]+z),'hip':(p['hip'][0],p['hip'][1],p['hip'][2]+z)};zl=z0+.80;D=z1-zl;ts=np.linspace(0,1,6);ks=[K(t0-.02,F(0,hip=(0,.62,z0-.35),pitch=-12,bend=14,fL=(.10,.16,z0+.20),pL=-10,fR=(-.10,.06,z0-.55),pR=40,kR=(-.4,.3,1),hL=(.36,.92,.1),hR=(-.36,.92,.0)))]
     for u in ts:v=2*u-u*u;ks.append(K(t0+.30+(t1-t0-.30)*u,mv(S,zl+D*v)))
     if pop:
-        U=mv(S,z1);ks+=[K(t1+.12,{**U,'pitch':-20,'bend':26,'hip':(-.02,.30,z1+.10),'fL':(.10,.0,z1+.66),'pL':0,'hR':(-.30,.55,.28)}),K(t1+.32,F(0,hip=(0,.60,z1+.42),pitch=16,bend=22,fL=(.11,.0,z1+.66),pL=0,fR=(-.08,.05,z1+.34),pR=40,kR=(-.3,.4,1),hL=(.30,.75,.25),hR=(-.30,.75,.25))),K(pop,F(0,hip=(0,.76,z1+.62),pitch=8,bend=8,fL=(.13,0,z1+.66),fR=(-.13,0,z1+.58),hL=(.26,.85,.2),hR=(-.26,.85,.2),look=(0,-.05,1)))]
+        U=mv(S,z1);ks+=[K(t1+.12,{**U,'pitch':-20,'bend':26,'hip':(-.02,.30,z1+.10),'fL':(.10,.0,z1+.66),'pL':0,'nR':40,'hR':(-.30,.55,.28)}),K(t1+.32,F(0,hip=(0,.60,z1+.42),pitch=16,bend=22,fL=(.11,.0,z1+.66),pL=0,fR=(-.08,.05,z1+.34),pR=40,kR=(-.3,.4,1),hL=(.30,.75,.25),hR=(-.30,.75,.25))),K(pop,F(0,hip=(0,.76,z1+.62),pitch=8,bend=8,fL=(.13,0,z1+.66),fR=(-.13,0,z1+.58),hL=(.26,.85,.2),hR=(-.26,.85,.2),look=(0,-.05,1)))]
         ks.append(K(max(T or 0,pop+.7),ks[-1][1],hip=(0,.79,z1+.62),pitch=2,bend=3))
     return ks
 HEL=dict(hat='helmet',hand='none')

@@ -101,3 +101,54 @@ def iron(a,note=None,hands=True):
             if x not in b.__dict__ and not x.startswith('_'):setattr(b,x,y)
         b.miss,b.mt=a.miss,a.mt;a=b
     return a
+
+def like(a,Q):
+    b=mo.Act(Q,a.root,a.shape,a.bat,a.off)
+    for x,y in a.__dict__.items():
+        if x not in b.__dict__ and not x.startswith('_'):setattr(b,x,y)
+    b.miss,b.mt=a.miss,a.mt;return b
+def toes(a,low=-.018,ball=.025,most=48.):
+    """a shoe bends at the ball of the foot when the heel comes up, so the tip never goes into the ground. It bends 48 degrees at the most; past that the foot comes up instead"""
+    global SOLE
+    if 'SOLE' not in globals():
+        k=np.load(mo.W+'/kid.npz');w=k['W'][:,:24].argmax(1);SOLE={}
+        for s in 'LR':
+            v=k['P'][(w==BI('toe'+s))&(k['mat']==4)]-mo.BH[BI('toe'+s)];v=v[v[:,2]>-.03];g=np.vstack([np.eye(3),-np.eye(3),[[x,y,z] for x in(-1,1) for y in(-1,1) for z in(-1,1)],[[0,y,z] for y in(-1,1) for z in(-2,-1,1,2)]]);SOLE[s]=v[np.unique((v@g.T).argmax(0))]
+    def raised(a,up):
+        P,M=a.fk();q=M.copy()
+        for i in range(a.n):
+            m=list(q[i])
+            for s in up:
+                if up[s][i]<1e-4:continue
+                kn=P[i,BI('shin'+s)]-(P[i,BI('thigh'+s)]+P[i,BI('foot'+s)])/2+m[0]@np.array([0,0,.03]);mo.limb(m,P[i,BI('thigh'+s)],'thigh'+s,'shin'+s,'foot'+s,P[i,BI('foot'+s)]+[0,up[s][i],0],kn,m[0])
+            q[i]=np.array(m)
+        return like(a,R.from_matrix(q.reshape(-1,3,3)).as_quat().reshape(a.n,24,4))
+    soft=lambda u,k=9:np.maximum(gf(maximum_filter1d(np.maximum(u,0),k),2.5),0)
+    P,M=a.fk();Q=a.Q.copy()
+    for s in 'LR':   # motion capture leaves the toes curled up even on a flat foot: start from a straight shoe (a foot lying on its edge is left alone)
+        f,b=BI('foot'+s),BI('toe'+s);w=np.clip((.62-np.abs(M[:,f,1,0]))/.22,0,1);d=(R.from_matrix(M[:,b]).inv()*R.from_matrix(M[:,f])).as_rotvec();Q[:,b]=(R.from_matrix(M[:,b])*R.from_rotvec(d*w[:,None])).as_quat()
+    a=like(a,Q)
+    P,M=a.fk();up={}
+    for s in 'LR':   # first the ball of the foot itself: as high as it is when he stands flat
+        u=ball-P[:,BI('toe'+s),1]
+        if (u>.006).any():up[s]=soft(u)
+    if up:a=raised(a,up)
+    def bend(a):
+        P,M=a.fk();new=None;left={}
+        for s in 'LR':
+            b=BI('toe'+s);v=SOLE[s];lo=lambda m,y:(y[:,None]+np.einsum('nj,vj->nv',m[:,1],v)).min(1)
+            bad=np.where(lo(M[:,b],P[:,b,1])<low)[0]
+            if not len(bad):continue
+            fw=np.einsum('nji,nj->ni',M[:,BI('foot'+s)],M[:,b,:,2]);ph=np.degrees(np.arctan2(fw[:,1],fw[:,2]));room=np.clip(most-ph,0,80)
+            G=np.arange(0,82,2);m=M[bad,b];y=P[bad,b,1];H=np.array([lo(m@R.from_euler('x',-q,degrees=True).as_matrix(),y) for q in G]);th=np.zeros(a.n);rs=np.zeros(a.n)
+            for c,f in enumerate(bad):
+                h=H[:,c];i=np.where(h>=low)[0];g=G[i[0]-1]+2*(low-h[i[0]-1])/(h[i[0]]-h[i[0]-1]) if len(i) else G[h.argmax()]
+                th[f]=min(g,room[f]);rs[f]=max(0,low-np.interp(th[f],G,h))
+            u=soft(th,7)
+            if new is None:new=a.Q.copy()
+            new[:,b]=(R.from_matrix(M[:,b])*R.from_euler('x',-u[:,None],degrees=True)).as_quat()
+            if rs.max()>.004:left[s]=soft(rs)
+        return new,left
+    new,left=bend(a)
+    if left:a=raised(a,left);new,_=bend(a)
+    return a if new is None else like(a,new)
