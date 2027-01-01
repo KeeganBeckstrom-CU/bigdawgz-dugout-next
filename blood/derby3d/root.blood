@@ -73,6 +73,9 @@ pub fn d_only(mut g: Game, only: u32) { g.only = only }
 /// On from the situation, or from how the at-bat went.
 @export("d_go")
 pub fn d_go(mut g: Game) { go_on(mut g) }
+/// Turns his back to a pitch that is coming at him.
+@export("d_turn")
+pub fn d_turn(mut g: Game) { turn_away(mut g) }
 @export("d_duel")
 pub fn d_duel(level: u32, power: f32, contact: f32, seed: u32) -> f32 { duel_swing(level, power, contact, seed) }
 
@@ -86,7 +89,9 @@ pub const O_TRAIL: u64 = 652
 pub const O_HUD: u64 = 844
 /// The see-through bat the player aims with.
 pub const O_AIM: u64 = 896
-pub const O_END: u64 = 912
+/// Whether the pitch is coming at him, whether he has turned (2 in time), and whether he can.
+pub const O_AWAY: u64 = 912
+pub const O_END: u64 = 915
 
 /// Moves the game on and writes everything the page needs to draw it.
 @export("d_frame")
@@ -110,6 +115,7 @@ pub fn d_frame(
     let now = if walking { walk_pose(walk_at, walk_turn, g.t * 38.0) } else { swing_pose(swing_at, swing_turn, g.bat_f, g.high) }
     let body = if g.fade < 1.0 && !walking { blend_pose(swing_pose(swing_at, swing_turn, g.old_f, g.high), now, ease(0.0, 1.0, g.fade)) } else { now }
     if g.square > 0.0 && !walking { body = blend_pose(body, bunt_pose(g.high), ease(0.0, 1.0, g.square)) }
+    if g.turning > 0.0 && !walking { body = blend_pose(body, away_pose(), ease(0.0, 1.0, g.turning)) }
     let _hand = write_bones(body, joints, place, mut out, O_BATTER)
     write_bone(body.turn[24], add(body.bat, place), mut out, O_BAT)
     aim_bat(g, mut out)
@@ -118,7 +124,7 @@ pub fn d_frame(
     let mid = if walking { v3(body.root.x + place.x, 0.85, body.root.z + place.z) } else { v3(-0.55, 0.85, -0.25) }
     look_flat(add(mid, times(unit(v3(-0.62, 0.72, 0.42)), 6.0)), mid, 2.3, 12.0, mut out, 20)
     look_flat(add(mid, times(unit(v3(0.66, 0.70, -0.20)), 6.0)), mid, 2.3, 12.0, mut out, 36)
-    let show = (g.phase == PITCH || g.phase == FLIGHT || (g.phase == AFTER && g.gone == 0 && g.swung != 0) || (g.phase == REPORT && g.caught == 1)) && !(g.landed == 1 && g.since > 0.25)
+    let show = (g.phase == PITCH || g.phase == FLIGHT || (g.phase == AFTER && g.gone == 0 && (g.swung != 0 || g.at_him != 0)) || (g.phase == REPORT && g.caught == 1)) && !(g.landed == 1 && g.since > 0.25)
     let b = if g.phase == WINDUP { g.hand } else { g.ball }
     let far = size(less(b, g.eye))
     let head: [f32; 12] = [
@@ -199,6 +205,9 @@ fn write_hud(g: Game, mut out: [f32]) {
         if g.real != 0 { g.job.to_f32() + 1.0 } else { 0.0 }, (g.balls * 10 + g.strikes).to_f32(), g.change.to_f32(), g.zone.to_f32(), g.result.to_f32(), g.good.to_f32(),
     ]
     for i in 0..52 { out[O_HUD + i] = hud[i] }
+    out[O_AWAY] = g.at_him.to_f32()
+    out[O_AWAY + 1] = if g.turned <= 0.0 { 0.0 } else if safe_turn(g) { 2.0 } else { 1.0 }
+    out[O_AWAY + 2] = if g.real == 1 && !bunting(g) && (g.phase == READY || g.phase == WINDUP || g.phase == PITCH && g.swung == 0 && g.turned <= 0.0) { 1.0 } else { 0.0 }
 }
 
 /// Keeps every export in the build.
