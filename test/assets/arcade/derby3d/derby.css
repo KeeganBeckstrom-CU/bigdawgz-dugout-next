@@ -170,3 +170,9 @@ a.d3go{display:flex;align-items:center;justify-content:center;text-decoration:no
 .bpw{padding:8px 2px;margin:0 -2px;text-decoration:underline dotted var(--ac);text-decoration-thickness:2px;text-underline-offset:4px;cursor:pointer}
 .d3 .bpwd{margin:8px 0 4px!important;padding:10px 12px;border-radius:8px;background:rgba(255,255,255,.1);color:#fff;font-size:17px!important;line-height:1.35;font-weight:500}.bpwd b{color:var(--ac)}
 .g3scene .g3back,.s3ask .g3back{margin:10px 0 0;color:#cdc7e2;font-size:16px;font-weight:600}.g3back+.g3ask{margin-top:4px!important}
+
+/* turning away from a pitch: always there in a real at-bat, so it gives nothing away */
+.d3tn{pointer-events:none;opacity:0;position:absolute;left:14px;bottom:calc(env(safe-area-inset-bottom) + 30px);width:104px;height:104px;padding:0 12px;border:0;border-radius:50%;background:rgba(12,10,28,.84);font-size:18px!important;font-weight:680;line-height:1.15;cursor:pointer;touch-action:none;transition:opacity .15s,transform .12s}
+.d3tn.on{opacity:1;pointer-events:auto}.d3tn.on:active{transform:scale(.94)}.d3tn.now{background:#fff;color:#1c1030!important}
+@media (hover:hover) and (pointer:fine){.d3tn::after{content:"T";display:block;width:22px;margin:4px auto 0;border-radius:5px;background:rgba(0,0,0,.34);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3);color:#fff;font-size:13px;line-height:20px;font-weight:700}}
+.d3h.real .d3hint{bottom:calc(env(safe-area-inset-bottom) + 152px)}.d3h.know .d3tn{display:none}

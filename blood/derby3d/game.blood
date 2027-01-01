@@ -116,6 +116,10 @@ pub struct Game {
     pub real: u32,
     /// Which at-bats to practice: 0 all of them, 1 bunts, 2 runners to move or score, 3 two strikes.
     pub only: u32,
+    /// This pitch is coming at the hitter; when he turned away from it (0 if he hasn't); and how far he has turned, 0 to 1.
+    pub at_him: u32,
+    pub turned: f32,
+    pub turning: f32,
     pub balls: u32,
     pub strikes: u32,
     pub job: u32,
@@ -198,6 +202,8 @@ fn ready(mut g: Game) {
     g.t = 0.0
     g.swung = 0
     g.pulled = 0
+    g.at_him = 0
+    g.turned = 0.0
     g.gone = 0
     g.landed = 0
     g.bounced = 0
@@ -268,7 +274,7 @@ pub fn swing(mut g: Game) { swing_since(mut g, 0.0) }
 
 /// The finger came down `ago` seconds before now: count the swing from then, not from when the page heard about it.
 pub fn swing_since(mut g: Game, ago: f32) {
-    if g.phase != PITCH || g.swung != 0 { return }
+    if g.phase != PITCH || g.swung != 0 || g.turned > 0.0 { return }
     // squared around, a tap pulls the bat back
     if bunting(g) {
         if g.t < g.due { g.pulled = 1 }
@@ -283,6 +289,18 @@ pub fn swing_since(mut g: Game, ago: f32) {
     g.tap = std.f32.max(g.t - clamp(ago, -0.02, 0.2), 0.0)
     tell(mut g, E_SWING)
 }
+
+/// Front shoulder in, back to the pitcher, chin down. He can't swing once he has turned.
+pub fn turn_away(mut g: Game) {
+    if g.phase != PITCH || g.real != 1 || g.swung != 0 || g.turned > 0.0 || g.t > g.due || bunting(g) { return }
+    g.turned = std.f32.max(g.t, 0.01)
+}
+
+/// It takes a moment to get all the way around.
+pub const TURN_TIME: f32 = 0.16
+
+/// Turned soon enough that it gets him in the back and not in front.
+pub fn safe_turn(g: Game) -> bool { g.turned > 0.0 && g.turned < g.due - TURN_TIME }
 
 /// Whether he was told to bunt this time up.
 pub fn bunting(g: Game) -> bool { g.real == 1 && g.job == J_BUNT }
@@ -366,6 +384,8 @@ fn connect(mut g: Game) {
     let part = if g.real == 1 && g.job == J_WHERE { part_of(g.to.x, g.lefty) } else { 0.0 }
     late -= wait_for(g)
     let h = meet(late, dx, dy, bat, pull)
+    // nobody gets the bat on one that's in on his body
+    if g.at_him != 0 { h.ev = 0.0 }
     if part != 0.0 && h.ev > 0.0 {
         h.spray = clamp(h.spray - pull * 20.5 * part, -75.0, 75.0)
         // pulling the far one rolls it over, and the near one that got too deep jams him
@@ -510,6 +530,8 @@ pub fn step(mut g: Game, real: f32) {
     // he squares as the pitcher starts his motion, and pulls back quicker than that
     let out_ = bunting(g) && g.pulled == 0 && (g.phase == WINDUP || g.phase == PITCH || g.phase == FLIGHT || (g.phase == AFTER && g.swung != 0))
     g.square = clamp(g.square + if out_ { dt * 2.6 } else { 0.0 - dt * 6.0 }, 0.0, 1.0)
+    let away = g.turned > 0.0 && (g.phase == PITCH || g.phase == AFTER || g.phase == REPORT)
+    g.turning = clamp(g.turning + if away { dt / TURN_TIME } else { 0.0 - dt * 3.0 }, 0.0, 1.0)
     g.fade = std.f32.min(1.0, g.fade + real * 1.8)
     let want: f32 = if g.gone == 1 && g.phase != READY { 1.0 } else if g.phase == FLIGHT && g.feet > 340.0 { 0.65 } else { 0.12 + 0.06 * std.f32.min(g.streak.to_f32(), 4.0) }
     g.cheer += (want - g.cheer) * (1.0 - std.f32.exp(0.0 - real * if want > g.cheer { 5.0 } else { 0.8 }))
@@ -535,7 +557,8 @@ pub fn step(mut g: Game, real: f32) {
             guide_bat(mut g, dt)
             let n: u64 = 3
             for _i in 0..n { fly(mut g.ball, mut g.vel, g.spin, dt / 3.0) }
-            if g.auto != 0 && bunting(g) {
+            if g.auto != 0 && g.at_him != 0 { if g.t > g.due - 0.34 { turn_away(mut g) } }
+            else if g.auto != 0 && bunting(g) {
                 g.aim_y = g.to.y + 0.02
                 if g.zone == 0 { g.pulled = 1 }
             } else if g.auto != 0 && (g.real == 0 || g.zone != 0) && g.swung == 0 && g.t >= g.due - SWING_TIME + wait_for(g) {
@@ -555,7 +578,15 @@ pub fn step(mut g: Game, real: f32) {
             } else {
                 // step into it so the front foot lands just before a perfect swing
                 let k = clamp(g.t / std.f32.max(g.due - SWING_TIME, 0.1), 0.0, 1.0)
-                if !bunting(g) { g.bat_f = std.f32.max(g.bat_f, 90.0 + 29.0 * k) }
+                if !bunting(g) && g.turned <= 0.0 { g.bat_f = std.f32.max(g.bat_f, 90.0 + 29.0 * k) }
+                if g.at_him != 0 && g.t >= g.due {
+                    // off him and onto the dirt
+                    g.vel = v3(g.vel.x * 0.1, 0.7, -0.9)
+                    g.spin = v3(0.0, 0.0, 0.0)
+                    g.phase = AFTER
+                    g.t = 0.0
+                    return tell(mut g, E_TAKE)
+                }
                 if g.t > g.due + 0.22 && g.real == 2 { decided(mut g) } else if g.t > g.due + 0.22 {
                     g.phase = AFTER
                     g.t = 0.0
@@ -581,9 +612,10 @@ pub fn step(mut g: Game, real: f32) {
         }
         AFTER => {
             follow_through(mut g, dt)
+            if g.at_him != 0 && g.swung == 0 && g.ball.y > 0.05 { fly(mut g.ball, mut g.vel, g.spin, dt) }
             if g.landed == 0 && g.ball.z < 14.0 && g.swung != 0 && g.gone == 0 && g.hit.ev <= 0.0 { fly(mut g.ball, mut g.vel, g.spin, dt) }
             if g.real == 2 && g.swung != 0 && g.hit.ev > 0.0 && g.ball.y > 0.05 { fly(mut g.ball, mut g.vel, g.spin, dt) }
-            let hold: f32 = if g.real == 2 { 0.95 } else if g.gone == 1 { 2.3 } else if g.swung == 0 { 0.5 } else { 1.0 }
+            let hold: f32 = if g.real == 2 { 0.95 } else if g.gone == 1 { 2.3 } else if g.at_him != 0 && g.swung == 0 { 1.0 } else if g.swung == 0 { 0.5 } else { 1.0 }
             if g.t > hold { if g.real == 1 { count_pitch(mut g) } else { next_pitch(mut g) } }
         }
         _ => {
@@ -661,13 +693,16 @@ pub const R_HUNG: u32 = 10
 pub const R_BUNT: u32 = 11
 pub const R_BUNT_UP: u32 = 12
 pub const R_BUNT_FOUL: u32 = 13
+/// Hit by a pitch: turned away from it, or stood there and took it.
+pub const R_TURNED: u32 = 14
+pub const R_STUNG: u32 = 15
 
 /// The job for a player who picked what to work on. `j` is a roll from 0 to 7, `last` the job before.
 fn picked(only: u32, j: u32, last: u32) -> u32 {
     if only == 1 { return J_BUNT }
     if only == 3 { return J_BATTLE }
     if only == 4 { return J_WHERE }
-    if only == 5 { return J_HARD }
+    if only == 5 || only == 6 { return J_HARD }
     let jobs: [u32; 4] = [J_SCORE, J_MOVE, J_IN, J_RUN]
     let k = jobs[(j % 4).to_u64()]
     if k == last { jobs[((j + 1) % 4).to_u64()] } else { k }
@@ -695,6 +730,8 @@ fn step_in(mut g: Game) {
     g.landed = 0
     g.trail_n = 0
     g.plan = 0
+    g.at_him = 0
+    g.turned = 0.0
     g.caught = 0
     g.ball = v3(0.0, -5.0, -15.0)
     tell(mut g, E_BRIEF)
@@ -714,6 +751,15 @@ pub fn go_on(mut g: Game) {
 
 /// Settles where the pitch crosses and what it is. Returns how fast it is next to a fastball.
 fn real_pitch(mut g: Game) -> f32 {
+    if g.real == 1 && g.job != J_RUN && g.job != J_BUNT && (g.only == 0 || g.only == 6) && roll(mut g) < (if g.only == 6 { 0.38 } else { 0.05 }) {
+        // one that got away from him
+        let in_ = 0.60 + 0.20 * roll(mut g)
+        g.to = v3(if g.lefty != 0 { in_ } else { 0.0 - in_ }, 0.80 + 0.34 * roll(mut g), PLATE_Z)
+        g.at_him = 1
+        g.zone = 0
+        g.change = 0
+        return 1.0
+    }
     let miss: [f32; 4] = [0.17, 0.12, 0.09, 0.07]
     let chance: f32 = if g.job == J_WHERE && g.real == 1 { 0.24 } else if g.balls == 3 { 0.36 } else if g.strikes == 2 { 0.46 } else { 0.42 }
     let off = roll(mut g) < chance
@@ -780,7 +826,9 @@ pub fn did_job(job: u32, what: u32, h: Contact, feet: f32) -> bool {
 fn count_pitch(mut g: Game) {
     g.arm_f = 44.0
     let what: u32 = 0
-    if g.swung == 0 {
+    if g.at_him != 0 && g.swung == 0 {
+        what = if safe_turn(g) { R_TURNED } else { R_STUNG }
+    } else if g.swung == 0 {
         if g.zone != 0 { g.strikes += 1 } else { g.balls += 1 }
         if g.strikes == 3 { what = R_LOOK }
         if g.balls == 4 { what = R_WALK }
@@ -800,6 +848,12 @@ fn count_pitch(mut g: Game) {
     }
     g.result = what
     let went = went_with(part_of(g.to.x, g.lefty), other_way(g.hit.spray, g.lefty))
+    if what == R_TURNED || what == R_STUNG {
+        if what == R_TURNED { g.good += 1 }
+        g.phase = REPORT
+        g.t = 0.0
+        return tell(mut g, E_REPORT)
+    }
     // hit the right way with something on it is a good swing, wherever it ended up
     if (if g.job == J_WHERE && what != R_WALK && what != R_WHIFF && what != R_LOOK && what != R_HOMER { went && (what == R_HIT || what != R_POP && g.hit.ev > 62.0) } else { did_job(g.job, what, g.hit, g.feet) }) { g.good += 1 }
     g.phase = REPORT

@@ -59,7 +59,7 @@ fn blank() -> Game {
         hand: v3(0.0, 0.0, 0.0),
         trail: [v3(0.0, 0.0, 0.0); 48],
         trail_n: 0,
-        real: 0, only: 0, balls: 0, strikes: 0, job: 0, change: 0, zone: 0, result: 0, good: 0, pulled: 0, square: 0.0,
+        real: 0, only: 0, at_him: 0, turned: 0.0, turning: 0.0, balls: 0, strikes: 0, job: 0, change: 0, zone: 0, result: 0, good: 0, pulled: 0, square: 0.0,
         plan: 0, who: 0, at: v3(0.0, 0.0, 0.0), when: 0.0, caught: 0, held_for: 0.0, throw_: 0,
     }
 }
@@ -349,7 +349,7 @@ test "taking every pitch strikes out more than it walks" {
         // squared to bunt, letting it go means pulling the bat back
         if g.phase == PITCH && bunting(g) { g.pulled = 1 }
         step(mut g, 1.0 / 60.0)
-        if g.phase == REPORT && was != REPORT { assert g.result == R_LOOK || g.result == R_WALK || g.result == R_HUNG; if g.result == R_LOOK { looks += 1 }; if g.result == R_WALK { walks += 1 } }
+        if g.phase == REPORT && was != REPORT { assert g.result == R_LOOK || g.result == R_WALK || g.result == R_HUNG || g.result == R_STUNG; if g.result == R_LOOK { looks += 1 }; if g.result == R_WALK { walks += 1 } }
         was = g.phase
         if g.phase == REPORT || g.phase == BRIEF { go_on(mut g) }
     }
@@ -732,4 +732,48 @@ test "a swing goes just as far on a phone that draws fewer frames" {
             assert(std.f32.abs(a.feet - c.feet) < 6.0)
         }
     }
+}
+
+/// Practicing the turn. `how` is 0 to stand there, 1 to turn in time, 2 to turn too late, 3 to swing at it.
+fn inside_one(seed: u32, level: u32, lefty: u32, how: u32) -> Game {
+    let g = blank()
+    g.real = 1
+    g.only = 6
+    g.lefty = lefty
+    g.hand = v3(0.0, 1.75, -15.45)
+    start(mut g, level, lefty, 3, seed)
+    for _i in 0..4000 {
+        if g.phase == WALK { skip_walk(mut g) }
+        if g.phase == REPORT { return g }
+        if g.phase == BRIEF { go_on(mut g) }
+        if g.phase == PITCH && g.at_him != 0 {
+            if how == 1 && g.t > g.due - 0.3 { turn_away(mut g) }
+            if how == 2 && g.t > g.due - 0.05 { turn_away(mut g) }
+            if how == 3 && g.t > g.due - 0.3 { swing(mut g) }
+        }
+        step(mut g, 1.0 / 60.0)
+    }
+    g
+}
+
+test "a pitch coming at him is a base either way, and a good one only if he turns in time" {
+    let n: u32 = 0
+    let strikes: u32 = 0
+    for seed in 1..50 {
+        let s = seed.to_u32() * 211
+        let lv = seed.to_u32() % 4
+        let side = seed.to_u32() % 2
+        let g = inside_one(s, lv, side, 1)
+        if g.result != R_TURNED { continue }
+        n += 1
+        assert(g.good == 1 && g.at_him == 1)
+        assert(if side == 1 { g.to.x > 0.5 } else { g.to.x < -0.5 })
+        for how in [0u32, 2] {
+            let bad = inside_one(s, lv, side, how)
+            assert(bad.result == R_STUNG && bad.good == 0)
+        }
+        // swinging at it is a strike, like any other miss
+        if inside_one(s, lv, side, 3).result != R_TURNED { strikes += 1 }
+    }
+    assert(n > 15 && strikes == n)
 }
