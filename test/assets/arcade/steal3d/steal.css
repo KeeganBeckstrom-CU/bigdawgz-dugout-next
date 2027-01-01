@@ -133,3 +133,8 @@
 .s3sit{display:flex;align-items:center;gap:14px}.s3sit svg{flex:none}.s3sit h3{margin:0;font-size:24px;line-height:1.1;font-weight:780;font-stretch:92%}.s3sit p{margin:4px 0 0;color:var(--ac);font-size:16.5px;font-weight:700}
 .know .s3sign,.know .s3two,.know .s3pad,.know .s3tip,.know .s3peek,.know .s3foot,.know .d3foe{display:none}
 @media (max-height:520px){.s3ask{left:auto;right:0;width:400px;margin:0;border-top:0;border-left:4px solid var(--ac);max-height:100%;overflow:auto;padding:10px 16px}.s3sit h3{font-size:20px}.s3ask .g3ask{margin-top:6px;font-size:17px}.s3ask .g3why p{font-size:16px;margin-top:8px}}
+
+/* scouting a pitcher */
+.s3 .s3pair .s3wide{grid-column:1/-1;min-height:46px;display:flex;align-items:center;justify-content:center;gap:10px}.s3 .s3pair .s3wide small{margin:0}.s3ask .g3ans.s3hab{display:grid;grid-template-columns:1fr;gap:8px}.s3ask .g3ans.s3hab button{min-height:46px;text-align:left;padding:8px 14px}
+.s3ask .g3ans.s3hab .x{display:none}
+@media (max-height:520px){.s3ask .g3ans.s3hab{gap:5px}.s3ask .g3ans.s3hab button{min-height:38px;padding:5px 12px}}
