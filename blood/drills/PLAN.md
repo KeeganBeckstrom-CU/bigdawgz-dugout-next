@@ -93,3 +93,9 @@ Also in round 7
 ## Round 10
 - Watched all 215 clips at eight moments each. v2 and v3 (lunges): the front leg ran through the belly, so the foot is now outside the hands. Cameras moved on o2, r7, v69, v36, g3 and g10 so nobody is cut off. t12's spare balls no longer overlap.
 - New check: tools/motion/thru.py finds legs and arms that pass through the trunk (run fk.py first). Its forearm numbers in throws and swings are false alarms, since it measures against an upright chest; they were looked at up close.
+
+## Round 11
+- Throws: `lib.layback()` turns the forearm back around the upper arm just before release, because motion capture smooths that moment away. It now peaks near 165 degrees of shoulder rotation. Youth studies measured 166 to 168 at age 12 (Sabick; Nissen, both quoted in PMC5435152). Every throw and pitch uses it through `PITCH`.
+- Swings: `lib.whip()` times the bat so it keeps gaining speed and is fastest at the ball (before, it slowed down just ahead of contact). `lib.firm()` stops the hips a little sooner, so the front leg braces and the head stays behind the ball.
+- Review page: Approve opens the next clip, the page reopens at the first clip not reviewed, keyboard shortcuts on a computer, and the vote buttons stay at the bottom of the screen on a phone.
+- The clip clock can't run backwards on the first frame any more.

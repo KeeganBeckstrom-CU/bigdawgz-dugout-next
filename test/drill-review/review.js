@@ -16,11 +16,13 @@
       if (cat && c.c !== cat) return; var s = st(c); if (f === 'new' && s && !stale(c)) return; if ((f === 'ok' || f === 'fix') && s !== f) return; if (f === 'flag' && !c.note) return;
       if (q && (c.n + ' ' + D.drills[c.d].n).toLowerCase().indexOf(q) < 0) return;
       if (c.c !== last) { g.appendChild(el('h3', '', D.cat[c.c])); last = c.c; }
-      var b = el('button', 'c' + (cur === c ? ' on' : '')), w = el('span'), i = el('img'); b.type = 'button'; b.dataset.id = c.id; i.src = 'img/' + c.id + '.webp?' + c.v; i.alt = ''; i.loading = 'lazy'; i.width = 320; i.height = 240; w.appendChild(i); b.appendChild(w); var d = el('div', '', c.n); d.appendChild(el('small', stale(c) ? '' : s, word(c))); b.appendChild(d); b.onclick = function () { open(c, true); }; g.appendChild(b); shown.push(c);
+      var b = el('button', 'c' + (cur === c ? ' on' : '')), w = el('span'), i = el('img'); b.type = 'button'; b.dataset.id = c.id; i.src = 'img/' + c.id + '.webp?' + c.v; i.alt = ''; i.loading = 'lazy'; i.width = 320; i.height = 240; w.appendChild(i); b.appendChild(w); var d = el('div', '', c.n); d.appendChild(el('small', stale(c) ? '' : s, word(c))); b.appendChild(d); b.onclick = function () { $('done').textContent = ''; open(c, true); }; g.appendChild(b); shown.push(c);
     });
     if (!shown.length) g.appendChild(el('p', 'none', 'No clips match. Clear the search or pick “All clips”.'));
   }
-  function vote(s) { var r = R[cur.id] || (R[cur.id] = {}), was = r.s; r.s = was === s && r.v === cur.v ? '' : s; r.v = cur.v; save(); marks(); list(); if (s === 'fix' && r.s) $('note').focus(); }
+  function after() { var L = shown.length ? shown : D.clips, i = L.indexOf(cur); return i < 0 ? L[0] : L[i + 1]; }
+  /* Approve goes straight on to the next clip. "Needs changes" stays, so there's time to write why */
+  function vote(s) { var r = R[cur.id] || (R[cur.id] = {}), was = r.s, to = after(), n = cur.n; r.s = was === s && r.v === cur.v ? '' : s; r.v = cur.v; save(); marks(); list(); if (s === 'fix' && r.s) $('note').focus(); if (s === 'ok' && r.s && to) { open(to, $('stage').getBoundingClientRect().top < -40); $('done').textContent = 'Approved “' + n + '”. Here’s the next one.'; } else $('done').textContent = s === 'ok' && r.s ? 'Approved “' + n + '”. That’s the last clip in this list.' : ''; }
   function marks() { var s = st(cur); $('ok').setAttribute('aria-pressed', s === 'ok'); $('fix').setAttribute('aria-pressed', s === 'fix'); $('ok').textContent = s === 'ok' ? 'Approved' : 'Approve'; $('notebox').hidden = s !== 'fix'; $('note').value = (R[cur.id] || {}).n || ''; }
   function open(c, go) {
     cur = c; var d = D.drills[c.d]; $('crumb').textContent = D.cat[c.c] + (d.n !== c.n ? ' · from “' + d.n + '”' : ''); $('name').textContent = c.n; $('flag').hidden = !c.note; $('flag').textContent = c.note || '';
@@ -49,7 +51,7 @@
   function snd() { SND.on(loud); $('snd').textContent = loud ? 'Sound on' : 'Sound off'; $('snd').setAttribute('aria-pressed', loud); } if (SND) { snd(); $('snd').onclick = function () { loud = !loud; try { localStorage.setItem('bp-drill-sound', loud ? 'on' : 'off'); } catch (e) {} snd(); }; } else $('snd').hidden = true;
   $('cam').onclick = function () { P.turn(0, 0); this.hidden = true; $('hint').hidden = false; };
   function step(n) { var L = shown.length ? shown : D.clips, i = L.indexOf(cur); open(L[((i < 0 ? 0 : i + n) + L.length) % L.length]); }
-  $('next').onclick = function () { step(1); }; $('prev').onclick = function () { step(-1); }; $('ok').onclick = function () { vote('ok'); }; $('fix').onclick = function () { vote('fix'); };
+  $('next').onclick = function () { $('done').textContent = ''; step(1); }; $('prev').onclick = function () { $('done').textContent = ''; step(-1); }; $('ok').onclick = function () { vote('ok'); }; $('fix').onclick = function () { vote('fix'); };
   $('note').oninput = function () { (R[cur.id] || (R[cur.id] = {})).n = this.value; save(); };
   $('q').oninput = list; $('show').onchange = list;
   $('send').onclick = function () {
@@ -61,6 +63,10 @@
   D.left.forEach(function (x) { $('left').appendChild(el('li', '', x.n)); });
   count(); list();
   try { P = new window.DrillClip($('stage'), { on: function (e, x) { if (e === 'time') time(x); else if (e === 'play') btn(true); else if (e === 'pause') btn(false); else if (e === 'turn') { $('cam').hidden = false; $('hint').hidden = true; } } }); window.__clip = P; P.ready.catch(function () { $('load').textContent = 'This browser can’t draw the clips. Try Safari or Chrome, updated to the latest version.'; }); } catch (e) { P = null; $('load').textContent = 'This browser can’t draw the clips. Try Safari or Chrome, updated to the latest version.'; }
-  open(by[location.hash.slice(1)] || D.clips[0]);
+  open(by[location.hash.slice(1)] || D.clips.filter(function (c) { return !st(c) || stale(c); })[0] || D.clips[0]);
+  document.addEventListener('keydown', function (e) {
+    var t = e.target; if (e.ctrlKey || e.metaKey || e.altKey || $('dlg').open || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return; var k = e.key.toLowerCase();
+    if (k === ' ' && t.tagName !== 'BUTTON' && t.tagName !== 'SUMMARY') $('play').click(); else if (k === 'arrowright') $('next').click(); else if (k === 'arrowleft') $('prev').click(); else if (k === 'a') $('ok').click(); else if (k === 'n') $('fix').click(); else return; e.preventDefault();
+  });
   document.addEventListener('visibilitychange', function () { if (document.hidden && P) P.pause(); });
 })();

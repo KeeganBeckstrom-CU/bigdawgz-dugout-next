@@ -30,7 +30,15 @@ def gloved(a,t0=.80,t1=1.10):
     """the recorded pitcher had no glove on. Until his hands break, the glove stands up in front of his chest with the throwing hand inside it"""
     P,M=a.fk();n=a.n;C=M[:,3];t=np.arange(n)/FPS;w=1-ss((t-t0)/(t1-t0));at_=lambda v:P[:,3]+np.einsum('nij,j->ni',C,np.array(v,float));tn=lambda s,f,p:np.einsum('nij,jk->nik',C,hori(s,f,p));pl=lambda s,v:np.einsum('nij,j->ni',C,np.array(v))*w[:,None]+((P[:,BI('farm'+s)]-(P[:,BI('uarm'+s)]+P[:,BI('hand'+s)])/2)*8+np.array([0,-.12,0]))*(1-w[:,None])
     o=refit(a,off={'L':GO['L'],'R':FBALL['R']},hL=(at_((.0,.11,.27)),tn('L',(-.30,.93,.20),(-.75,-.10,-.65)),w),hR=(at_((-.01,.10,.255)),tn('R',(.45,.62,.64),(.80,-.10,.59)),w),poleL=pl('L',[.8,-.75,-.1]),poleR=pl('R',[-.8,-.75,-.1]));o.off=a.off;return o
-PITCH=_pitch();PREL=1.735           # back foot at 0,0; stride foot lands near 0,0,1.0
+PREL=1.735
+def layback(a,rel=PREL,more=40,at_=.060,rise=.15,fall=.055):
+    """motion capture smooths away the moment the forearm lays back as the chest turns to the target. This turns the throwing forearm back around the upper arm just before release, and is gone again by release"""
+    P,M=a.fk();n=a.n;t=np.arange(n)/FPS-(rel-at_);w=np.where(t<0,ss(1+t/rise),ss(1-t/fall));Q=a.Q.copy();r=[BI(b) for b in('uarmR','farmR','twistR','handR')]
+    for i in np.where(w>1e-4)[0]:
+        u=nrm(P[i,BI('farmR')]-P[i,BI('uarmR')]);d=R.from_rotvec(u*np.radians(more*w[i]))
+        for b in r:Q[i,b]=(R.from_rotvec(u*np.radians(more*w[i]*(.8 if b==r[0] else 1)))*R.from_quat(Q[i,b])).as_quat()
+    return depop(Act(Q,a.root,a.shape,a.bat,a.off))
+PITCH=layback(_pitch())           # back foot at 0,0; stride foot lands near 0,0,1.0
 def pitchact(t0=0.,t1=2.33):
     a=cut(PITCH,t0,t1);r=PREL-t0;a.shape=shapes(a.n,[(0,'g_mid')],[(0,'ball'),(r+.05,'open',.05),(r+.3,'relax',.2)]);a.rel=r;return a
 def put(base,w,chest,arms,head=None,spine=True):
@@ -84,14 +92,27 @@ def stepthrow(t0,rel,stride=.62,back=(0,-.24),start=None,finish='square',x=0,set
      K(rel+settle,sideways(yaw=0,pitch=6,bend=8,fR=(bx+x-.20,0,lz+.06),pR=0,tR=-10,fL=(bx+x+.02,0,lz),tL=5,hip=(bx+x-.09,.76,lz+.04),hL=(.18,.95,.27),hR=(-.18,.92,.26),sR='relax',**k))]
 # ---------- the swing ----------
 def _swing():
-    fr0=196;b=moc('124_07',196,470).move(deg=0);b.off={'L':FIST['L'],'R':FIST['R']};b=center(b,0,'hips');return b
-SW0=_swing();SCON=(340-196)/120
+    fr0=196;b=moc('124_07',196,470).move(deg=0);b.off={'L':FIST['L'],'R':FIST['R']};b=center(b,0,'hips');return firm(b)
+def firm(b):
+    """the front leg braces: his hips stop a little sooner, so the front knee is nearly straight when the bat meets the ball and his head stays behind it"""
+    P,_=b.fk();t=np.arange(b.n)/FPS-SCON;w=ss((t+.20)/.19)*ss((.62-t)/.45);h=b.root.copy();h[:,2]-=.045*w;h[:,1]+=.010*w
+    return refit(b,hips=h,feet={s:P[:,BI('foot'+s)] for s in 'LR'})
+SCON=(340-196)/120;SW0=_swing()
 BATK=[(196,(-.30,.90,.32)),(290,(-.30,.90,.32)),(312,(-.36,.90,.10)),(320,(-.30,.88,.34)),(326,(-.05,.52,.85)),(331,(.42,.06,.90)),(336,(.86,-.17,.47)),(340,(.975,-.21,-.02)),(344,(.80,-.17,-.58)),(349,(.10,-.02,-.99)),(354,(-.62,.16,-.76)),(360,(-.96,.27,.02)),(368,(-.62,.40,.68)),(378,(.05,.20,.98)),(392,(.36,-.12,.92)),(470,(.40,-.20,.90))]
+def whip(ks,tau=.175,slow=.20):
+    """when the bat gets to each direction. It starts slow behind his hands, keeps gaining, is fastest at the ball and then lets up. Frames of the recording"""
+    f=np.array([k[0] for k in ks],float);d=np.array([nrm(np.array(k[1],float)) for k in ks]);an=np.r_[0,np.cumsum(np.degrees(np.arccos(np.clip((d[1:]*d[:-1]).sum(1),-1,1))))];c=int(np.where(f==340)[0][0]);s0=3
+    A=an-an[c];T=f.copy();A0=-A[s0];om=2*A0/tau
+    for i in range(s0,c):T[i]=340-120*(tau-tau*np.sqrt(max(0,1+A[i]/A0)))
+    e=len(f)-3   # by this frame the bat has wrapped around; on the way there it slows evenly from its top speed
+    u=np.linspace(0,(f[e]-340)/120,400);sh=np.exp(-u/slow);B_=np.cumsum(sh);B_=(B_-B_[0])/(B_[-1]-B_[0])*A[e]
+    for i in range(c+1,e):T[i]=340+120*np.interp(A[i],B_,u)
+    return T
 def swing(height=.70,out=0.0,depth=0.0,hands='LR',barrel=None,sweet=.60,face=None):
     """a full swing: contact at SCON seconds with the ball `height` up, `out` farther from the hitter, `depth` farther toward the pitcher"""
     a=SW0;n=a.n;fr=196+np.arange(n)*120//FPS;P,M=a.fk();CT=int(round(SCON*FPS));turn=np.array([-1,1,-1.])
     dy=np.clip((height-.70)*1.0,-.3,.3);aim=nrm(np.array([.975,-.21+dy*.9,-.02+depth*1.1]));ks=[(f,(np.array(v) if f!=340 else aim)*turn) for f,v in BATK]
-    bd=pch([k[0] for k in ks],np.array([k[1] for k in ks]),fr.astype(float));bd/=np.linalg.norm(bd,axis=1)[:,None];g=(P[:,BI('handL')]+P[:,BI('handR')])/2;fL=P[CT,BI('footL')]
+    kt=whip(ks);bd=pch(kt,np.array([k[1] for k in ks]),fr.astype(float));bd/=np.linalg.norm(bd,axis=1)[:,None];g=(P[:,BI('handL')]+P[:,BI('handR')])/2;fL=P[CT,BI('footL')]
     tip=np.array([P[CT,0,0]-.60-out,height,fL[2]+.02+depth]);want=tip-bd[CT]*sweet
     w=np.where(fr>340,np.exp(-((fr-340)/14.)**2),np.exp(-((fr-340)/11.)**2));g=g+w[:,None]*(want-g[CT])
     for i in range(n):
@@ -111,7 +132,7 @@ def swing(height=.70,out=0.0,depth=0.0,hands='LR',barrel=None,sweet=.60,face=Non
     if hands=='L':al={'L':-.045}
     if hands=='R':al={'R':-.02}
     # where a hand can't get to the handle without folding up against his shoulder, the whole bat rides a little farther out
-    for _ in range(5 if len(hands)==2 else 0):
+    for _ in range(12 if len(hands)==2 else 0):
         o=refit(a,bat=(g,bd,hands));e=np.zeros((n,3))
         for s in hands:
             h=o.hand(s,FIST[s])-g;e+=h-bd*(h*bd).sum(1)[:,None]
