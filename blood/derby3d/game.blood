@@ -166,7 +166,14 @@ pub fn start(mut g: Game, level: u32, lefty: u32, swings: u32, seed: u32) {
     g.good = 0
     g.balls = 0
     g.strikes = 0
-    if g.real == 1 { step_in(mut g) } else { ready(mut g) }
+    if g.real != 1 { return ready(mut g) }
+    step_in(mut g)
+    // the first one on Easy is the plain one: nobody on, no count
+    if level == 0 && swings > 1 {
+        g.job = J_HARD
+        g.balls = 0
+        g.strikes = 0
+    }
 }
 
 fn ready(mut g: Game) {
