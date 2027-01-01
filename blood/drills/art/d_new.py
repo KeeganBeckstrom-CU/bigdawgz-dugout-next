@@ -5,7 +5,7 @@ from d_team import pad
 from d_team2 import seq,watch,popkeys
 from d_catch import blockrep,CM
 # ---------- leads. First base at 0,0, second toward -x, the pitcher toward +z ----------
-LDS=BOX(hip=(0,.63,-.06),pitch=27,bend=15,fL=(.34,0,0),fR=(-.34,0,-.03),tL=4,tR=-16,pL=7,pR=7,hL=(.27,.62,.27),hR=(-.27,.62,.27),oL=((-.1,-.8,.6),(-1,0,.2)),oR=((.1,-.8,.6),(1,0,.2)),eL=(1,-.2,-.4),eR=(-1,-.2,-.4),sL='relax',sR='relax',look=('w',-4,1.2,9))
+LDS=BOX(hip=(0,.63,-.06),pitch=27,bend=15,fL=(.34,0,0),fR=(-.34,0,-.03),tL=4,tR=-16,pL=7,pR=7,hL=(.19,.55,.37),hR=(-.19,.55,.37),oL=((-.1,-.8,.6),(-1,0,.2)),oR=((.1,-.8,.6),(1,0,.2)),eL=(.8,-.5,-.6),eR=(-.8,-.5,-.6),sL='relax',sR='relax',look=('w',-4,1.2,9))
 def lead(l,r,z=0,**k):return {**LDS,'fL':(l,0,z),'fR':(r,0,z-.03),'hip':((l+r)/2,.63,z-.06),**k}
 ONB=BOX(hip=(-.16,.79,-.02),pitch=4,bend=4,fL=(-.02,0,.0),fR=(-.32,0,-.02),tL=2,tR=-8,sL='relax',sR='relax',hL=(.20,.84,.12),hR=(-.20,.84,.12),look=('w',-4,1.2,9))
 def takelead(t=.7):
