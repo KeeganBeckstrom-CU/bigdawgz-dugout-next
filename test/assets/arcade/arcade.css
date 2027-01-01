@@ -315,3 +315,4 @@ h1{margin:0 0 4px;font-weight:700;font-size:28px;line-height:1.05;text-shadow:0 
 @media (min-width:700px){.drs>div{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:359px){.tgo{font-size:15px;padding:9px 5px}.tday{column-gap:6px}}
 .bpwl{margin:22px 0 8px;border-radius:14px;background:rgba(18,16,26,.78);color:#fff}.bpwl summary{padding:16px;font-size:19px;font-weight:700;cursor:pointer}.bpwl dl{margin:0;padding:0 16px 8px}.bpwl div{padding:10px 0;border-top:1px solid rgba(255,255,255,.12)}.bpwl dt{font-weight:700;font-size:17px;color:#f2b632}.bpwl dd{margin:3px 0 0;font-size:16px;line-height:1.4}
+.drrep{min-height:44px;margin:6px 0 0;padding:0;border:0;background:none;color:#f2b632;font:inherit;font-size:16px;font-weight:700;text-decoration:underline;text-underline-offset:4px;cursor:pointer}.drsend .drrep,.drsend .drrm{display:none}.drt .drrm{margin:4px 0 8px;padding:12px;border-radius:10px;background:#12101a;color:#fff;font-size:16px}

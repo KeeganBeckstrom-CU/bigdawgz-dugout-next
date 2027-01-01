@@ -79,13 +79,13 @@
   }
   /* the Drills page: a coach turns on sending, then taps the drill to send */
   function drills(box) {
-    var tried = 0, got = 0, low = [], all = document.querySelectorAll('.drs a');
+    var tried = 0, got = 0, low = [], had = [], all = document.querySelectorAll('.drs a');
     all.forEach(function (a) {
       var q = new URLSearchParams(a.getAttribute('href').split('?')[1]), p = score(q.get('g'), q.get('work')), i; if (p < 0) return;
-      tried++; if (p >= 80) got++; else low.push([p, a]); i = document.createElement('i'); i.className = p >= 80 ? 'top' : p < 60 ? 'low' : ''; i.textContent = p + '%'; i.setAttribute('aria-label', p + ' percent right lately'); a.insertBefore(i, a.firstChild);
+      tried++; had.push([p, name(a)]); if (p >= 80) got++; else low.push([p, a]); i = document.createElement('i'); i.className = p >= 80 ? 'top' : p < 60 ? 'low' : ''; i.textContent = p + '%'; i.setAttribute('aria-label', p + ' percent right lately'); a.insertBefore(i, a.firstChild);
     });
     if (tried) document.querySelector('.drt p').innerHTML = 'You’ve tried <b>' + tried + '</b> of ' + all.length + '. You get <b>' + got + '</b> right at least 80% of the time.';
-    fromCoach(all); if (!plan(read())) mine(low);
+    fromCoach(all); if (!plan(read())) mine(low); if (tried > 2) report(had, all.length);
     var b = box.querySelector('button'), m = box.querySelector('p'), on = false, picks = [], go = document.createElement('button'); go.type = 'button'; go.className = 'drgo'; go.hidden = true; b.after(go);
     function say(t) { m.textContent = t; m.hidden = !t; }
     function draw() {
@@ -130,6 +130,19 @@
     var b = document.createElement('button'); b.type = 'button'; b.className = 'tgo drm'; b.innerHTML = 'Work on your lowest ' + (L.length === 2 ? 'two' : 'three') + '<small></small>'; b.lastChild.textContent = L.map(function (x) { return name(x[1]); }).join(', ');
     b.onclick = function () { var s = read(); s.plan = { ids: L.map(function (x) { return [idOf(x[1]), name(x[1])]; }), day: s.day, done: {}, own: 1 }; save(s); location.href = hrefOf(s.plan.ids[0][0]); };
     document.querySelector('.drt').after(b);
+  }
+  /* his scores as a plain message to send the coach: nothing leaves the phone unless he sends it, and his name isn't in it */
+  function report(L, of) {
+    L.sort(function (x, y) { return y[0] - x[0]; }); var good = L.filter(function (x) { return x[0] >= 80; }).slice(0, 4), low = L.filter(function (x) { return x[0] < 80; }).slice(-4).reverse();
+    function list(a) { return a.map(function (x) { return x[1] + ' ' + x[0] + '%'; }).join('\n'); }
+    var t = 'My practice scores on Basepaths\n' + L.length + ' of ' + of + ' drills tried' + (good.length ? '\n\nDoing well:\n' + list(good) : '') + (low.length ? '\n\nStill working on:\n' + list(low) : '');
+    var b = document.createElement('button'), m = document.createElement('p'); b.type = 'button'; b.className = 'drrep'; b.textContent = 'Send my scores to my coach'; m.className = 'drrm'; m.setAttribute('role', 'status'); m.hidden = true;
+    function show() { m.hidden = false; m.style.whiteSpace = 'pre-line'; m.textContent = t; }
+    b.onclick = function () {
+      if (navigator.share && matchMedia('(pointer:coarse)').matches) return navigator.share({ text: t }).catch(function (e) { if (e && e.name !== 'AbortError') show(); });
+      if (navigator.clipboard) return navigator.clipboard.writeText(t).then(function () { m.hidden = false; m.textContent = 'Copied. Paste it in a message to your coach.'; }, show); show();
+    };
+    document.querySelector('.drt').appendChild(b); b.after(m);
   }
   /* the end of a drill from the coach's list: check it off and hand over to the next one */
   function sent(g) {
