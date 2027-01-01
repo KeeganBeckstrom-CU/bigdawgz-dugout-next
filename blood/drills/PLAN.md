@@ -165,3 +165,5 @@ Round 20 (all in mo.py unless said)
 - `easy`/`unhurry`: hips never speed up or slow down faster than `PUSH` (13 m/s²).
 - Review page: picture and percentage while loading (`progress`), next clip fetched ahead (`warm`).
 - `clearground` (run in clip.py): a traveling foot comes about 2 inches off the ground. Slides and slow drags are left alone.
+
+Round 21: arms stay inside what a real arm can do. `wristed` in `art/mo.py` swings the elbow to where the wrist bends and turns least, `supple` caps the wrist near 80 degrees, and `guarded` eases both off wherever they would put an arm into the body or make it jump. Full deliveries use `PITCH2` (hands break as the knee starts down, `latebreak`); plain throws keep `PITCH`. Set `BOUNCE=file` while building to log every bounce (speed kept, pop). Known and next: cloth tears a little at a fully folded knee and at the hip crease (f12b at 5.3 s, v40 at 8 s).
