@@ -33,3 +33,5 @@ Baserunning and fielding rules follow common youth coaching: go on the ground wh
 `d_focus(lesson, press)` deals the play a player misses most in two reps out of five, or three out of five when `press` is 1. The Arcade's "toughest one" link (`fx.html?g=...&fix=1`) uses it, at the spot where he last missed that play. Steal or Stay has the same in `s_focus`. `gather` decides whose ball it is: among everybody who can get there, a pop-up goes to the man closest to it, and the pitcher last.
 
 `nine.blood` is not part of these two games: it moves the fielders and runners in the Home Run Derby's real at-bats.
+
+**Calling for the ball** (`L_CALL`, `duo_scene`, `two_men`, `judge_duo` in game.blood): a fly ball two fielders can both reach. It belongs to whoever ranks higher in `rank_of` (center, the corner outfielders, short, second, the corners, catcher, pitcher). He calls it or gives it up with `d_call`; silence, or two calls, is a drop. `Play.due` tells the other fielders whose it is.
