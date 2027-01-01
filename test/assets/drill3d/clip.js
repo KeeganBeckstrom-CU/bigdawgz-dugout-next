@@ -5,7 +5,17 @@
   var SKIN = [[1.10, 1.07, 1.03, 0], [1.02, .88, .74, 0], [.70, .50, .33, 0], [2.05, 2.1, 1.7, 1], [.95, .92, .85, 1]], HAIR = [[.055, .030, .016], [.018, .012, .009], [.012, .009, .008], [.16, .085, .035], [.008, .007, .007]];
   var LOOK = { name: 'Big Dawgz', short: 'Dawgz', tp: '#4b1f8c', ta: '#f2b01e', logo: null };
   function rgb(h) { return [1, 3, 5].map(function (i) { return Math.pow(parseInt(h.substr(i, 2), 16) / 255, 2.2); }); }
-  function get(f, k) { return fetch(HERE + f + TAG).then(function (r) { if (!r.ok) throw new Error(f + ' ' + r.status); return k === 'json' ? r.json() : r.arrayBuffer(); }); }
+  function get(f, k) { return fetch(HERE + f + TAG).then(function (r) { if (!r.ok) throw new Error(f + ' ' + r.status); if (BIG[f]) return count(f, r); return k === 'json' ? r.json() : r.arrayBuffer(); }); }
+  /* how far the first big download is, from 0 to 1 */
+  var BIG = { 'kid.bin': 1386, 'cloth.bin': 1400, 'props.bin': 354, 'drill.wasm': 144 }, got = {}, told = [];
+  function count(f, r) {
+    if (!r.body || !r.body.getReader) { got[f] = BIG[f]; tell(); return r.arrayBuffer(); } var rd = r.body.getReader(), L = [], n = 0;
+    return (function next() { return rd.read().then(function (x) { if (x.done) { var a = new Uint8Array(n), o = 0; L.forEach(function (c) { a.set(c, o); o += c.length; }); got[f] = BIG[f]; tell(); return a.buffer; } L.push(x.value); n += x.value.length; got[f] = Math.min(BIG[f], n / 1000); tell(); return next(); }); })();
+  }
+  function tell() { var a = 0, b = 0; for (var k in BIG) { a += got[k] || 0; b += BIG[k]; } told.forEach(function (f) { f(a / b); }); }
+  /* the next clip, fetched ahead so it opens right away. Keeps the last few only */
+  var ahead = {}, order = [];
+  function both(id) { var p = ahead[id]; if (!p) { p = ahead[id] = Promise.all([get('clips/' + id + '.json', 'json'), get('clips/' + id + '.bin')]); order.push(id); if (order.length > 4) delete ahead[order.shift()]; p.catch(function () { if (ahead[id] === p) { delete ahead[id]; order.splice(order.indexOf(id), 1); } }); } return p; }
   function pic(src) { return new Promise(function (ok, no) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { no(new Error(src)); }; i.src = src + TAG; }); }
   function gun(b) { return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }
   var once = {}; function load(n, f) { return once[n] || (once[n] = f().catch(function (e) { once[n] = null; throw e; })); }
@@ -59,9 +69,11 @@
       return Promise.all([pic(A + 'skin1.webp'), pic(A + 'skin2.webp'), pic(A + 'cloth.webp'), pic(A + 'bits.webp'), face.load().then(function (f) { document.fonts.add(f); }, function () {})]);
     }).then(function (p) { stage.picture('skin1', p[0], { wrap: 1 }); stage.picture('skin2', p[1], { wrap: 1 }); stage.picture('cloth', p[2], { wrap: 1 }); stage.picture('bits', p[3], { wrap: 1 }); stage.picture('logo', badge(look)); });
     function shirt(no) { var n = 'j' + no; if (!stage.has(n)) stage.picture(n, jersey(look, no)); return n; }
+    if (opt.progress) told.push(opt.progress);
+    self.warm = function (id) { self.ready.then(function () { both(id).catch(function () {}); }); };
     self.load = function (id) {
       var want = id; self.want = id; self.pause();
-      return self.ready.then(function () { return Promise.all([get('clips/' + id + '.json', 'json'), get('clips/' + id + '.bin')]); }).then(function (r) {
+      return self.ready.then(function () { return both(id); }).then(function (r) {
         if (self.want !== want || dead) return; var info = r[0], z = new Uint8Array(r[1]), e = K.e, raw = z[z.length - 4] | z[z.length - 3] << 8 | z[z.length - 2] << 16, set = K.sets[info.set];
         var zp = e.room(z.length), rp = e.room(raw), cp = e.room(raw); new Uint8Array(e.memory.buffer, zp, z.length).set(z); var n = e.c_unpack(zp, z.length, rp, raw, cp, raw / 2) >>> 0; e.blood_free(zp, z.length); e.blood_free(rp, raw); if (!n) throw new Error('clip'); if (C) e.blood_free(C.p, C.size);
         var fl = info.floor || set.floor, need = [['pano_' + set.id, 0], ['floor_' + set.floor, 2]]; if (info.dirt && info.dirt.length || fl === 'dirt') need.push(['floor_dirt', 2]);

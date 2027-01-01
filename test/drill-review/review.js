@@ -30,8 +30,8 @@
     $('old').textContent = ''; if (d.v) { var a = el('a', '', 'See the old video'); a.href = d.v; a.target = '_blank'; a.rel = 'noopener'; $('old').appendChild(a); } else $('old').textContent = 'New: this drill never had a video.';
     marks(); document.querySelectorAll('.c').forEach(function (b) { b.classList.toggle('on', b.dataset.id === c.id); });
     history.replaceState(null, '', '#' + c.id); if (go) $('stage').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
-    hands(); if (!P) return; $('load').hidden = false; $('load').textContent = 'Loading…'; $('cam').hidden = true; $('hint').hidden = false;
-    P.load(c.id).then(function () { if (cur !== c) return; $('load').hidden = true; ticks(); P.play(); }).catch(function () { $('load').textContent = 'This clip didn’t load. Check your connection and tap it again.'; });
+    hands(); if (!P) return; $('load').hidden = false; $('load').textContent = 'Loading…'; $('load').style.backgroundImage = 'url("img/' + c.id + '.webp?' + c.v + '")'; $('cam').hidden = true; $('hint').hidden = false;
+    P.load(c.id).then(function () { if (cur !== c) return; $('load').hidden = true; ticks(); P.play(); var n = after(); if (n && n !== c) P.warm(n.id); }).catch(function () { $('load').textContent = 'This clip didn’t load. Check your connection and tap it again.'; });
   }
   function ticks() { var t = $('ticks'); t.textContent = ''; t.appendChild(el('em')); P.info.steps.forEach(function (s) { if (s[0] > .1) { var i = el('i'); i.style.left = s[0] / P.info.len * 100 + '%'; t.appendChild(i); } }); lastSay = -1; time(P.time()); }
   var lastSay = -1;
@@ -62,7 +62,7 @@
   var N = $('cats'); [['', 'All']].concat(Object.keys(D.cat).map(function (k) { return [k, D.cat[k]]; })).forEach(function (c) { var b = el('button', '', c[1]); b.type = 'button'; b.setAttribute('aria-pressed', !c[0]); b.onclick = function () { cat = c[0]; N.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); list(); }; N.appendChild(b); });
   D.left.forEach(function (x) { $('left').appendChild(el('li', '', x.n)); });
   count(); list();
-  try { P = new window.DrillClip($('stage'), { on: function (e, x) { if (e === 'time') time(x); else if (e === 'play') btn(true); else if (e === 'pause') btn(false); else if (e === 'turn') { $('cam').hidden = false; $('hint').hidden = true; } } }); window.__clip = P; P.ready.catch(function () { $('load').textContent = 'This browser can’t draw the clips. Try Safari or Chrome, updated to the latest version.'; }); } catch (e) { P = null; $('load').textContent = 'This browser can’t draw the clips. Try Safari or Chrome, updated to the latest version.'; }
+  try { P = new window.DrillClip($('stage'), { progress: function (k) { if (!$('load').hidden) $('load').textContent = k < 1 ? 'Loading… ' + Math.round(k * 100) + '%' : 'Loading…'; }, on: function (e, x) { if (e === 'time') time(x); else if (e === 'play') btn(true); else if (e === 'pause') btn(false); else if (e === 'turn') { $('cam').hidden = false; $('hint').hidden = true; } } }); window.__clip = P; P.ready.catch(function () { $('load').textContent = 'This browser can’t draw the clips. Try Safari or Chrome, updated to the latest version.'; }); } catch (e) { P = null; $('load').textContent = 'This browser can’t draw the clips. Try Safari or Chrome, updated to the latest version.'; }
   open(by[location.hash.slice(1)] || D.clips.filter(function (c) { return !st(c) || stale(c); })[0] || D.clips[0]);
   document.addEventListener('keydown', function (e) {
     var t = e.target; if (e.ctrlKey || e.metaKey || e.altKey || $('dlg').open || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return; var k = e.key.toLowerCase();
