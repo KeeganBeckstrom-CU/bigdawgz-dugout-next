@@ -47,3 +47,7 @@ When only the uniform changes, `rivals_dress.js` and then `rivals_dress.py` put 
 **See it early** (`vanish` in `derby.js`): in Ball or strike, a player can choose to see only most or half of each pitch. The page hides the ball and its trail partway; the engine still flies it. Hiding part of the flight is an established way to train pitch recognition (https://doi.org/10.3389/fpsyg.2016.00292). Bests are kept apart, and rivals and the lobby always show the whole pitch.
 
 **Changeups** (`d_only(5)`): every at-bat has nobody on, and about half the pitches are changeups. The fastball's timing misses the changeup at every level; a test holds the gap wider than the whole hitting window. The coaching is the standard one: be ready for the fastball, keep your hands back on the slow one.
+
+## Chasing and bunting have to be earned
+
+In real at-bats the level's reach help only works on strikes. A ball the hitter reaches for comes off weaker, rolled over or popped up, unless there are two strikes (then a foul or anything in play is the job) or a hit and run is on. On a bunt the bat starts at the top of the zone and only drifts a little by itself on Easy and Medium, so the player has to bring it down to the ball.
