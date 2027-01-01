@@ -397,6 +397,7 @@ fn set_field(mut g: Game, outs: u32, close: bool) {
     p.moving = 0
     p.behind = 0
     p.taker = 0
+    p.up_line = 0
     p.stray = 0
     p.stray_by = 0.0
     p.wide = 0
@@ -686,6 +687,8 @@ pub const L_LOOK: u32 = 66
 pub const L_BLOCK: u32 = 67
 /// The pitcher comes set with a runner on first, and reads his lead.
 pub const L_HOLD: u32 = 68
+/// The catcher follows the batter up the line, in case the throw to first gets away.
+pub const L_UP_LINE: u32 = 69
 
 /// Somebody is stealing and there is no cutoff man: second, third, or both. Finds one a good throw gets, with a little time to spare.
 fn steal_scene(mut g: Game, mut r: u32, outs: u32) -> bool {
@@ -1075,18 +1078,42 @@ fn hold_tick(mut g: Game, dt: f32) {
     }
 }
 
+/// Nobody on and a grounder to the infield: he runs up the line, in foul ground, and gets behind first.
+fn up_line_scene(mut g: Game, mut r: u32, outs: u32) -> bool {
+    g.mask = 0
+    if g.flow != 0 && g.f_mask != 0 { return false }
+    set_field(mut g, outs, false)
+    g.p.behind = 1
+    g.p.up_line = 1
+    for _k in 0..70 {
+        let c = roll(mut r)
+        let whose = if c < 0.42 { SHORT } else if c < 0.80 { THIRD } else { SECOND }
+        hit_it(mut g.h, between(mut r, 19.0, 25.0) * level_of(g.level).speed, aim(g.p.men[whose].at, between(mut r, -2.2, 2.2)), between(mut r, -0.30, -0.02), 0, roll(mut r))
+        let _run = foresee(mut g, NOBODY)
+        if g.my_job != J_BACKUP || g.par_throw != 1 || g.par_made == 0 { continue }
+        // a run he can make if he goes right away
+        if 0.75 + (gap(g.p.men[CATCHER].at, g.par_back) - 3.6) / 5.4 > g.par_past + back_room(g) { continue }
+        g.p.away = if roll(mut r) < 0.5 { 1 } else { 0 }
+        return true
+    }
+    g.p.behind = 0
+    g.p.up_line = 0
+    false
+}
+
 /// Everything a catcher has to do once the pitch is on its way.
 fn catch_ball(mut g: Game, mut r: u32) {
-    let hat: [u32; 20] = [L_STEAL, L_WILD, L_CUT, L_BUNT, L_STRIKE3, L_COVER, L_STEAL, L_SLOW, L_CUT, L_CORNERS, L_BLOCK, L_STEAL, L_POP, L_COVER, L_STRIKE3, L_BLOCK, L_BUNT, L_STEAL, L_LAST, L_CORNERS]
+    let hat: [u32; 20] = [L_STEAL, L_WILD, L_CUT, L_BUNT, L_STRIKE3, L_COVER, L_STEAL, L_UP_LINE, L_CUT, L_CORNERS, L_BLOCK, L_STEAL, L_POP, L_UP_LINE, L_STRIKE3, L_BLOCK, L_BUNT, L_SLOW, L_LAST, L_CORNERS]
     let at_ = (g.seed + g.rep * 7) % 20
     let lesson = hat[at_.to_u64()]
     if g.focus != 0 && due_now(g) { for k in 0..20 { if hat[k] == g.focus { lesson = g.focus } } }
-    if g.quick != 0 && (lesson == L_CUT || lesson == L_COVER || lesson == L_POP || lesson == L_CORNERS || lesson == L_BLOCK) { lesson = if at_ % 2 == 0 { L_STEAL } else { L_SLOW } }
+    if g.quick != 0 && (lesson == L_CUT || lesson == L_COVER || lesson == L_POP || lesson == L_CORNERS || lesson == L_BLOCK || lesson == L_UP_LINE) { lesson = if at_ % 2 == 0 { L_STEAL } else { L_SLOW } }
     if g.flow != 0 { lesson = pick_lesson(g, mut r, hat) }
     let outs: u32 = if g.flow != 0 { g.f_outs } else if roll(mut r) < 0.5 { 0 } else { 1 }
     g.lesson = lesson
     let u = roll(mut r)
     if lesson == L_BLOCK { return block_scene(mut g, mut r, outs) }
+    if lesson == L_UP_LINE { if up_line_scene(mut g, mut r, outs) { return }; lesson = L_COVER; g.lesson = L_COVER }
     if lesson == L_STEAL && steal_scene(mut g, mut r, outs) { return }
     if lesson == L_CORNERS && corners_scene(mut g, mut r, outs) { return }
     if lesson == L_WILD && wild_scene(mut g, mut r, outs) { return }
@@ -2276,6 +2303,7 @@ fn fits(g: Game, lesson: u32) -> bool {
     }
     if me == CATCHER {
         if lesson == L_BLOCK { return false }
+        if lesson == L_UP_LINE { return m == 0 }
         if lesson == L_STEAL { return m == 1 || m == 2 || m == 3 }
         if lesson == L_STRIKE3 { return two || !a }
         if lesson == L_COVER { return m == 7 && !two }
@@ -2564,6 +2592,12 @@ pub fn catching(g: Game) -> bool { g.mode == GLOVE && g.spot == CATCHER.to_u32()
 pub fn front_of(g: Game) -> V3 {
     if g.mode == GLOVE && g.spot == CATCHER.to_u32() {
         let at = flat(g.p.men[CATCHER].at)
+        if g.p.up_line != 0 && g.phase == LIVE {
+            // where he's running, then past the bag at whoever is throwing, then at the ball if it gets by
+            let see = if g.p.state == B_LOOSE { flat(g.p.ball) } else { mix(bag(1), flat(g.p.chase_p), 0.04 + 0.34 * ease(13.0, 21.0, size(at))) }
+            let to = less(see, at)
+            return if size(to) > 1.5 { unit(to) } else { unit(less(v3(0.0, 0.0, -15.0), at)) }
+        }
         let d = less(flat(if g.p.state == B_LOOSE { g.p.tb } else { g.p.chase_p }), v3(0.0, 0.0, 1.35))
         if g.phase == LIVE && g.p.state == B_BAT && g.p.chaser == g.spot && size(d) > 1.2 { return unit(d) }
         return unit(less(v3(0.0, 0.0, -15.0), at))
@@ -3113,7 +3147,7 @@ fn judge_glove(mut g: Game) {
     let p = g.p
     if g.duo != 0 { return judge_duo(mut g) }
     if g.quick == 0 && g.spot.to_u64() >= LEFT { return judge_out(mut g) }
-    if g.p.taker != 0 && g.my_job == J_BACKUP { return judge_back(mut g) }
+    if (g.p.taker != 0 || g.p.up_line != 0) && g.my_job == J_BACKUP { return judge_back(mut g) }
     if g.p.stray != 0 && g.my_job == 1 { return judge_stretch(mut g) }
     if p.pickle != 0 {
         if p.over == 0 || p.over_t < 0.8 { return }

@@ -13,7 +13,7 @@ fn blank() -> Game {
         slide_v: 0.0, margin: 0.0 }; 4], job: [0; 9], me_man: 0, mind: 0, me_run: 0, state: 0, ball: V3 { x: 0.0, y: 0.0, z: 0.0 }, holder: 0, held_t: 0.0, chaser: 0, 
         chase_t: 0.0, chase_p: V3 { x: 0.0, y: 0.0, z: 0.0 }, chase_air: 0, due: 0, caught: 0, posed: 0, rel_t: 0.0, rel_base: 0, rel_to: 0, rel_v: 0.0, ta: V3 { x: 0.0, 
         y: 0.0, z: 0.0 }, tb: V3 { x: 0.0, y: 0.0, z: 0.0 }, t0: 0.0, t1: 0.0, to_base: 0, boot: 0, infly: 0, k3: 0, wild: 0, away: 0, arm: 0.0, think: 0.0, transfer: 0.0, over: 0, over_t: 0.0, thrown: [0; 4], 
-        throws: 0, cut_to: 0, relay: 0, cut_man: 0, cut_plan: 0, cut_done: 0, cut_off: 0.0, loft: 0.0, trail: 0, trail_i: 0, high: 0, nerve: 0.0, aim_to: 0, bold: 0, hasty: 0, call_who: 0, call_at: 0, bunt: 0, steal: 0, jump: 0.0, moving: 0, behind: 0, wide: 0, dare: 0, taker: 0, stray: 0, stray_by: 0.0, past_t: 0.0, wander: 0, side: 0, side_i: 0, veer: 0.0, looked: 0, cut_far: 0.0, cut_t: 0.0, pickle: 0, pk_men: [0; 2], pk_early: 0.0, pk_dir: 0.0, pk_seen: 0.0, pk_gap: 0.0, pk_right: 0.0, pk_drop: 0.0, pk_luck: 0, events: 0, log: [0; 8], quiet: 0, men: [Man { on: 0, lefty: 0, at: V3 { x: 0.0, y: 0.0, z: 0.0 }, yaw: 0.0, yaw_to: 0.0, spin: 0.0, big: 0.0, 
+        throws: 0, cut_to: 0, relay: 0, cut_man: 0, cut_plan: 0, cut_done: 0, cut_off: 0.0, loft: 0.0, trail: 0, trail_i: 0, high: 0, nerve: 0.0, aim_to: 0, bold: 0, hasty: 0, call_who: 0, call_at: 0, bunt: 0, steal: 0, jump: 0.0, moving: 0, behind: 0, wide: 0, dare: 0, taker: 0, up_line: 0, stray: 0, stray_by: 0.0, past_t: 0.0, wander: 0, side: 0, side_i: 0, veer: 0.0, looked: 0, cut_far: 0.0, cut_t: 0.0, pickle: 0, pk_men: [0; 2], pk_early: 0.0, pk_dir: 0.0, pk_seen: 0.0, pk_gap: 0.0, pk_right: 0.0, pk_drop: 0.0, pk_luck: 0, events: 0, log: [0; 8], quiet: 0, men: [Man { on: 0, lefty: 0, at: V3 { x: 0.0, y: 0.0, z: 0.0 }, yaw: 0.0, yaw_to: 0.0, spin: 0.0, big: 0.0, 
         now: 0.0, was: 0.0, fade: 0.0, fade_time: 0.0, rate: 0.0, stop: 0.0, to: V3 { x: 0.0, y: 0.0, z: 0.0 }, pace: 0.0, wait: 0.0, then: 0.0, then_yaw: 0.0, 
         head: 0.0, head_to: 0.0, hand: V3 { x: 0.0, y: 0.0, z: 0.0 }, glove: V3 { x: 0.0, y: 0.0, z: 0.0 }, eyes: V3 { x: 0.0, y: 0.0, z: 0.0 } }; 15] } }
 }
@@ -646,7 +646,7 @@ test "the catcher throws out runners, fields his spot, chases the wild one and c
             if g.phase == LIVE && g.rep != seen {
                 seen = g.rep
                 n[g.lesson.to_u64()] += 1
-                if g.lesson == L_COVER || g.lesson == L_CUT { assert g.my_job == 4 } else { assert g.my_job == J_BALL }
+                if g.lesson == L_COVER || g.lesson == L_CUT { assert g.my_job == 4 } else if g.lesson == L_UP_LINE { assert g.my_job == J_BACKUP } else { assert g.my_job == J_BALL }
             }
         }
         assert g.phase == OVER
@@ -1079,6 +1079,41 @@ test "outfielders who run in behind the base get there, at every spot" {
             assert(had > 2)
         }
     }
+}
+
+/// A catcher with nobody on: whether he gets behind first when he runs, and when he stays home.
+fn up_the_line(seed: u32, level: u32, awake: bool) -> Game {
+    let g = blank()
+    start(mut g, GLOVE, level, CATCHER.to_u32(), 2, 0, seed)
+    g.focus = L_UP_LINE
+    g.press = 1
+    begin(mut g)
+    if g.lesson != L_UP_LINE { return g }
+    if awake { g.auto = 300 }
+    ready(mut g)
+    for _i in 0..1500 {
+        if g.phase == CALL { break }
+        step(mut g, 1.0 / 60.0)
+    }
+    g
+}
+
+test "a catcher with nobody on follows the batter and gets behind first" {
+    let (n, good, had): (u32, u32, u32) = (0, 0, 0)
+    for seed in 1..90 {
+        let lv = seed.to_u32() % 4
+        let g = up_the_line(seed.to_u32() * 97, lv, true)
+        if g.lesson != L_UP_LINE { continue }
+        n += 1
+        assert(g.phase == CALL && g.mask == 0 && g.my_job == J_BACKUP)
+        good += g.ok
+        if g.had != 0 { had += 1 }
+        let idle = up_the_line(seed.to_u32() * 97, lv, false)
+        assert(idle.phase == CALL && idle.ok == 0 && idle.why == F_NOBACK)
+    }
+    assert n > 30
+    assert good * 10 >= n * 9
+    assert had > 12
 }
 
 test "an outfielder who stands and watches never backs anybody up" {

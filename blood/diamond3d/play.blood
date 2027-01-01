@@ -212,6 +212,8 @@ pub struct Play {
     pub dare: u32,
     /// A runner is stealing second, and this one covers it: second base with a right-handed batter up, short with a lefty. 0 when nobody has to ask.
     pub taker: u32,
+    /// 1 when it is the catcher, not right field, who the throw to first gets away to.
+    pub up_line: u32,
     /// The throw to first when the player is the first baseman: 1 right at him, 2 wide but he can reach it from the bag, 3 too wide for that.
     pub stray: u32,
     /// How far off it is, toward the outfield when positive and toward home when not.
@@ -494,7 +496,7 @@ pub fn give_jobs(mut p: Play, h: Hit) {
 }
 
 /// Right field has first, center has second, left has third.
-pub fn backer(p: Play) -> u64 { if p.taker != 0 { mate_of(p.taker).to_u64() } else { (9 - p.behind).to_u64() } }
+pub fn backer(p: Play) -> u64 { if p.up_line != 0 { CATCHER } else if p.taker != 0 { mate_of(p.taker).to_u64() } else { (9 - p.behind).to_u64() } }
 
 /// How far a first baseman can reach from where he stands.
 pub const REACH: f32 = 1.45
