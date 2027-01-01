@@ -20,7 +20,7 @@
     try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} if (hit) P.award(all ? 30 : 10);
   }
   /* today's practice: a different drill in each game from one day to the next */
-  var PLAN = { steal3: ['reads', 'reps', 'knowit', 'dirt'], glove3: ['knowit', 'reads', 'reps'], bases3: ['reads', 'knowit', 'reps'], derby3: ['eye', 'real', 'knowit'] }, ON = new URLSearchParams(location.search).get('day') === '1', FIX = new URLSearchParams(location.search).get('fix') === '1', WORK = (/^[a-z0-9.]{1,12}$/.exec(new URLSearchParams(location.search).get('work') || '') || [''])[0], used = false, aimed = null;
+  var PLAN = { steal3: ['reads', 'reps', 'knowit', 'dirt'], glove3: ['knowit', 'reads', 'reps'], bases3: ['reads', 'knowit', 'reps'], derby3: ['eye', 'real', 'knowit'] }, ON = new URLSearchParams(location.search).get('day') === '1', FIX = new URLSearchParams(location.search).get('fix') === '1', WORK = (/^[a-z0-9.]{1,12}$/.exec(new URLSearchParams(location.search).get('work') || '') || [''])[0], used = false, aimed = null, checked = false;
   function next(s) { var left = GAMES.filter(function (g) { return (s.n[g] || 0) < NEED; }); return left.filter(function (g) { return s.n[g]; })[0] || left[0]; }
   function href(g) { return 'fx.html?g=' + g + '&day=1'; }
   /* what to open this game into, once: { drill, n, lv }, or null for the ordinary menu. peek leaves it for the game itself. */
@@ -45,6 +45,7 @@
   function days(n) { return n > 1 ? ' That’s ' + n + ' days in a row.' : ''; }
   /* one line for the end of a session */
   function line(g) {
+    var C = sent(g); if (C) return went() + C;
     var W = went(), s = state(), k = s.n[g] || 0, left = GAMES.filter(function (x) { return (s.n[x] || 0) < NEED; });
     if (!left.length) return W + '<p class="tdl on"><b>Today’s reps are done.</b>' + days(s.run) + '</p>';
     if (k < NEED) return W + '<p class="tdl"><b>Today’s reps:</b> ' + k + ' of ' + NEED + ' ' + UNIT[g] + ' here.</p>';
@@ -60,14 +61,14 @@
   }
   /* the Arcade: how each card stands, and one line under them */
   function hub(nav) {
-    var s = state(), bar = nav.querySelector('.tday');
+    var s = state(), bar = nav.querySelector('.tday'), coach = plan(read()); if (coach && !left(coach).length) coach = null;
     nav.querySelectorAll('.t3d').forEach(function (a) {
       var g = (a.getAttribute('href').match(/g=(\w+)/) || [])[1], k = Math.min(NEED, s.n[g] || 0), e = a.querySelector('em'); if (!e) return;
       e.textContent = k >= NEED ? 'Done' : k ? k + ' of ' + NEED : '3D'; a.classList.toggle('dn', k >= NEED);
     });
     var w = weak(), fix = nav.querySelector('.tfix'); if (!fix && w) { fix = document.createElement('a'); fix.className = 'tfix'; nav.appendChild(fix); }
     if (fix) { fix.hidden = !w; if (w) { fix.href = 'fx.html?g=' + w[0] + '&fix=1'; fix.innerHTML = '<span><b></b> is your toughest one lately, ' + w[2] + '% right.</span><u>Practice it in ' + NAME[w[0]] + '</u>'; fix.querySelector('b').textContent = w[1]; } }
-    if (bar) bar.innerHTML = '<span>' + (s.done === GAMES.length ? '<b>Today’s reps are done.</b>' + (s.run > 1 ? ' ' + s.run + ' days in a row.' : ' Nice work.') + '</span>' : '<b>Today’s reps:</b> ' + (s.done ? s.done + ' of 4 games done' + (s.run ? ', ' + s.run + '-day run' : '') : s.run ? 'keep your ' + s.run + '-day run going' : NEED + ' in each game') + '.</span><a class="tgo" href="' + href(next(s)) + '">' + (s.done || Object.keys(s.n).length ? 'Keep going' : 'Start practice') + '</a>' + '<a class="tgo tdr" href="drills.html">Drills</a>');
+    if (bar) bar.innerHTML = '<span>' + (s.done === GAMES.length ? '<b>Today’s reps are done.</b>' + (s.run > 1 ? ' ' + s.run + ' days in a row.' : ' Nice work.') + '</span>' : '<b>Today’s reps:</b> ' + (s.done ? s.done + ' of 4 games done' + (s.run ? ', ' + s.run + '-day run' : '') : s.run ? 'keep your ' + s.run + '-day run going' : NEED + ' in each game') + '.</span><a class="tgo" href="' + href(next(s)) + '">' + (s.done || Object.keys(s.n).length ? 'Keep going' : 'Start practice') + '</a>' + '<a class="tgo tdr" href="drills.html">' + (coach ? 'Coach: ' + (coach.ids.length - left(coach).length) + ' of ' + coach.ids.length : 'Drills') + '</a>');
   }
   /* hand a practice link to the phone's share sheet, or copy it. o: q (after the ?), page (if not this one), title, text, box to show the link in if neither works, done */
   function send(o) {
@@ -84,19 +85,50 @@
       tried++; if (p >= 80) got++; i = document.createElement('i'); i.className = p >= 80 ? 'top' : p < 60 ? 'low' : ''; i.textContent = p + '%'; i.setAttribute('aria-label', p + ' percent right lately'); a.insertBefore(i, a.firstChild);
     });
     if (tried) document.querySelector('.drt p').innerHTML = 'You’ve tried <b>' + tried + '</b> of ' + all.length + '. You get <b>' + got + '</b> right at least 80% of the time.';
-    var b = box.querySelector('button'), m = box.querySelector('p'), on = false;
+    fromCoach(all);
+    var b = box.querySelector('button'), m = box.querySelector('p'), on = false, picks = [], go = document.createElement('button'); go.type = 'button'; go.className = 'drgo'; go.hidden = true; b.after(go);
     function say(t) { m.textContent = t; m.hidden = !t; }
+    function draw() {
+      all.forEach(function (a) { var k = picks.indexOf(a); a.classList.toggle('pk', k >= 0); if (k >= 0) a.dataset.k = k + 1; else delete a.dataset.k; });
+      go.hidden = !picks.length; go.textContent = 'Send ' + (picks.length === 1 ? 'this drill' : picks.length + ' drills'); var old = box.querySelector('.bpurl'); if (old) old.remove();
+    }
     b.onclick = function () {
-      on = !on; document.body.classList.toggle('drsend', on); b.setAttribute('aria-pressed', on); b.textContent = on ? 'Done sending' : 'Coaches: send a drill'; var old = box.querySelector('.bpurl'); if (old) old.remove();
-      say(on ? 'Tap a drill below. Your players open the link and go right to it.' : '');
+      on = !on; picks = []; document.body.classList.toggle('drsend', on); b.setAttribute('aria-pressed', on); b.textContent = on ? 'Cancel' : 'Coaches: send drills'; draw();
+      say(on ? 'Tap the drills you want, in order. Your players get one link.' : '');
     };
-    document.querySelectorAll('.drs a').forEach(function (a) {
+    go.onclick = function () {
+      var n = picks.map(name), one = picks.length === 1, u = one ? picks[0].getAttribute('href').split('?') : ['drills.html', 'do=' + picks.map(idOf).join('-')];
+      send({ page: u[0], q: u[1], title: one ? n[0] + ' drill' : picks.length + ' drills from your coach', text: one ? picks[0].querySelector('small').textContent : n.join(', '), box: box, done: function () { say('Link copied. Paste it in your team chat.'); } });
+    };
+    all.forEach(function (a) {
       a.addEventListener('click', function (e) {
-        if (!on) return; e.preventDefault();
-        var n = a.querySelector('b').textContent, u = a.getAttribute('href').split('?');
-        send({ page: u[0], q: u[1], title: n + ' drill', text: a.querySelector('small').textContent, box: box, done: function () { say(n + ' link copied. Paste it in your team chat.'); } });
+        if (!on) return; e.preventDefault(); var k = picks.indexOf(a);
+        if (k >= 0) picks.splice(k, 1); else if (picks.length < 8) picks.push(a); else return say('Eight is the most you can send at once.');
+        say('Tap the drills you want, in order. Your players get one link.'); draw();
       });
     });
+  }
+  function name(a) { var t = a.querySelector('b').textContent; return /work=know/.test(a.getAttribute('href')) ? t + ' questions' : t; }
+  function idOf(a) { var q = new URLSearchParams(a.getAttribute('href').split('?')[1]); return q.get('g')[0] + q.get('work'); } // s, g, b or d for the game, then the drill
+  function hrefOf(id) { return 'fx.html?g=' + { s: 'steal3', g: 'glove3', b: 'bases3', d: 'derby3' }[id[0]] + '&work=' + id.slice(1); }
+  /* the drills a coach sent in one link (drills.html?do=g2.4-sr1p): kept until they're done, or for two weeks */
+  function plan(s) { var p = s.plan; return p && p.ids && p.ids.length && Date.parse(s.day) - Date.parse(p.day) < 12096e5 && (left(p).length || p.end === s.day) ? p : null; }
+  function left(p) { return p.ids.filter(function (x) { return !p.done[x[0]]; }); }
+  function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
+  function fromCoach(all) {
+    var s = read(), by = {}, want = new URLSearchParams(location.search).get('do'), ids = []; all.forEach(function (a) { by[idOf(a)] = a; });
+    if (want) want.split('-').slice(0, 8).forEach(function (x) { if (by.hasOwnProperty(x) && !ids.some(function (y) { return y[0] === x; })) ids.push([x, name(by[x])]); });
+    if (ids.length && JSON.stringify(ids) !== JSON.stringify((plan(s) || {}).ids)) { s.plan = { ids: ids, day: s.day, done: {} }; save(s); }
+    var p = plan(s); if (!p) return; var L = left(p), d = document.createElement('section'); d.className = 'drs drp';
+    d.innerHTML = '<h2>From your coach</h2><p>' + (L.length ? p.ids.length - L.length + ' of ' + p.ids.length + ' done' : 'All done. Nice work.') + '</p><div>' + p.ids.map(function (x) { return '<a href="' + hrefOf(x[0]).replace('&', '&amp;') + '"' + (p.done[x[0]] ? ' class="dn"' : '') + '><b></b><small></small></a>'; }).join('') + '</div>' + (L.length ? '<a class="tgo" href="' + hrefOf(L[0][0]).replace('&', '&amp;') + '">' + (L.length < p.ids.length ? 'Keep going' : 'Start') + '</a>' : '');
+    d.querySelectorAll('div a').forEach(function (a, i) { var x = p.ids[i]; a.firstChild.textContent = x[1]; a.lastChild.textContent = p.done[x[0]] ? 'Done' : by[x[0]] ? by[x[0]].querySelector('small').textContent : ''; });
+    document.querySelector('.drt').after(d);
+  }
+  /* the end of a drill from the coach's list: check it off and hand over to the next one */
+  function sent(g) {
+    if (!WORK || checked) return ''; checked = true; var s = read(), p = plan(s), id = g[0] + WORK; if (!p || !p.ids.some(function (x) { return x[0] === id; })) return '';
+    p.done[id] = 1; var L = left(p); if (!L.length) p.end = s.day; save(s); var t = document.createElement('i'); t.textContent = L.length ? L[0][1] : '';
+    return '<p class="tdl on"><b>From your coach:</b> ' + (L.length ? p.ids.length - L.length + ' of ' + p.ids.length + ' done.' : 'all ' + p.ids.length + ' done. Nice work.') + '</p>' + (L.length ? '<a class="d3go tdn" href="' + hrefOf(L[0][0]).replace('&', '&amp;') + '">Next: ' + t.innerHTML + '</a>' : '');
   }
   window.BPToday = { tally: tally, drills: drills, send: send, add: add, line: line, hub: hub, state: state, weak: weak, day: day, level: level, lv: function (g) { return Math.max(0, Math.min(3, +(read().lv || {})[g] || 0)); }, over: function () { return ''; }, title: function (t) { return t; }, leave: function () {}, club: function () { return Math.random() < .5 ? 'rac' : 'gee'; }, aim: aim, hit: hit };
 })();
