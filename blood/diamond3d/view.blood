@@ -24,6 +24,8 @@ fn heading(g: Game) -> V3 {
         return unit(flat(less(if g.kept == 1 { him } else { mix(bag(g.mask), him, if g.mask == 2 { 0.5 } else { 0.6 }) }, at)))
     }
     if g.phase != LIVE && g.phase != CALL { return home }
+    // up the line behind the batter: first base, until he has the ball
+    if g.p.up_line != 0 && g.phase == LIVE && g.had == 0 && g.my_job == J_BACKUP { return home }
     let near = gap(g.p.ball, at)
     // while it is coming at him, and once he has it, his body stays square
     if g.p.state == B_BAT && g.p.chaser == g.spot {
