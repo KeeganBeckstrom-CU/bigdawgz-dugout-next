@@ -171,7 +171,7 @@
       var ring = lv === 0 && (ph === 2 && H[K.arm] === 1 || ph === 3) && act === 0 && H[K.fx] > 0; show(ui.foot, ring); show(ui.post, ring);
       if (ring) { ui.foot.style.transform = 'translate(' + H[K.fx] * w + 'px,' + H[K.fy] * h + 'px)'; ui.post.style.transform = 'translate(' + H[K.hx] * w + 'px,' + H[K.hy] * h + 'px)'; var back = H[K.arm] === 3 && backFirst(); ui.foot.classList.toggle('hot', ph === 3 && !back); ui.post.classList.toggle('hot', ph === 3 && back); }
       set(ui.sub, (ui.vs._h ? BAG[b].charAt(0).toUpperCase() + BAG[b].slice(1) : esc(mode.title)) + (sign ? '' : H[K.lefty] ? ', lefty' : ', righty'));
-      ui.tip.classList.toggle('lit', light() && sign); set(ui.tip, H[K.why] === WATCHED && ph === 5 ? '<b>' + showed() + '</b>' : scouting() && ph === 5 && H[K.broke] ? '<b>' + showed() + ' He broke his habit, so keep watching his feet.</b>' : scouting() && ph === 5 && !H[K.ok] ? '<b>' + (H[K.why] === EARLY ? 'You left before his habit told you to.' : showed()) + '</b>' : quick && ph === 5 && !H[K.ok] ? '<b>' + brief() + '</b>' : tip(ph, b, quick, act));
+      ui.tip.classList.toggle('lit', (light() || delay()) && sign); set(ui.tip, H[K.why] === WATCHED && ph === 5 ? '<b>' + showed() + '</b>' : scouting() && ph === 5 && H[K.broke] ? '<b>' + showed() + ' He broke his habit, so keep watching his feet.</b>' : scouting() && ph === 5 && !H[K.ok] ? '<b>' + (H[K.why] === EARLY ? 'You left before his habit told you to.' : showed()) + '</b>' : quick && ph === 5 && !H[K.ok] ? '<b>' + brief() + '</b>' : tip(ph, b, quick, act));
     }
     /* his move again, slowly, stopping where his feet give him away */
     var slowed = false;
@@ -222,12 +222,14 @@
       if (scouting()) return H[K.watching] ? ph < 5 ? 'Just watch. Does he look over? How long does he hold it?' : '' : ph < 5 && act === 0 && (lv === 0 || H[K.rep] < WATCH + 2) ? USE[H[K.habit]] : '';
       if (lobbing()) return lv < 2 && H[K.rep] < 4 && (ph === 2 || ph === 3) ? 'Watch the catcher after he catches it. Lazy lob: <b>Go</b>. He looks at you: <b>Back</b>.' : '';
       if (dirty()) return lv < 2 && H[K.rep] < 4 && (ph === 2 || ph === 3) ? 'Watch the ball all the way in. Gets away: <b>Go</b>. Caught or blocked: <b>Back</b>.' : '';
+      if (delay() && H[K.lob] && ph === 1) return 'First base coach: “Delayed steal. Two shuffles, then watch the catcher. <b>Go if he lobs it back. If he looks at you, stay.</b>”';
       if (delay() && ph === 1) return 'First base coach: “Nobody’s covering second. Two shuffles, then <b>go when the ball gets to the catcher</b>.”';
       if (light() && ph === 1) return lv < 2 ? 'Coach: “Your call. Add up their times. If you’re quicker, <b>go</b> when he goes home. If not, <b>hold</b>.”' : 'Coach: “Your call. Close one.”';
       if (me.reps > 14 || lv > 1) return ''; if (quick) return ph === 2 && H[K.rep] < 4 ? b === 3 ? 'Pickoff or ball caught: <b>Back</b>. Ball gets away: <b>Go</b>.' : watchFor() : '';
       if (ph === 1) return b === 3 || light() ? '' : 'The touch right after <b>' + TOUCH[me.signs[0]] + '</b> is the sign.'; if (act) return '';
       if (ph === 2 && H[K.x] < 5) return 'Lead off until you reach your spot.'; if (ph === 2 && H[K.arm] === 1) return watchFor();
       if (!H[K.on] && ph === 3 && H[K.cShuf]) return b === 1 ? 'Foot going home? <b>Shuffle</b>, and land as the ball gets there.' : 'Going home? <b>Shuffle</b>, and land as the ball gets there.';
+      if (delay() && H[K.lob] && (ph === 3 || ph === 4) && H[K.arm] === 2) return H[K.plate] > 0 ? 'Lob or look?' : 'Shuffle, shuffle. Watch the catcher.';
       if (delay() && (ph === 3 || ph === 4) && H[K.arm] === 2) return H[K.plate] > 0 ? '<b>Go!</b>' : 'Shuffle, shuffle. Wait for the catcher.';
       if (ph === 4 && !H[K.on]) return H[K.plate] > 0 ? 'Caught: <b>Back</b>. Got away: <b>Go</b>.' : 'Eyes on the plate.'; return '';
     }
@@ -311,6 +313,14 @@
         if (w === BADODDS) return v('Out, and the numbers said hold', sums, 'Even a great jump only saves a tenth or two. Save it for a slower pitcher or catcher.', 'odds');
         c = cost(); if (w === CAUGHT) return v('Right call, but out', sums, c ? c[2] : 'Good lead and a good jump. Sometimes they make a perfect throw.', c && c[1]);
         if (w === STOLE) return by < 0 ? v('Safe, but that was a risk', sums, 'You needed a better jump than usual and got it. Most of the time you’re out on that one.') : H[K.guess] ? v('Stole ' + to, sums, 'Right call, but you left before he had to go home. Wait for his foot.', 'guess') : v('Stole ' + to, sums, c && c[0] > .07 ? 'Right call. ' + c[2] : 'Right call, great jump. That’s how good baserunners think.', c && c[0] > .12 && c[1]);
+      }
+      if (delay() && H[K.lob] && !pick) {
+        var hid = !(H[K.lobAt] > 0), eyed = H[K.lob] === 2;
+        if (w === TIPPED) return hid ? v(safe ? 'Safe, but that was a guess' : 'You left too soon', '', 'The catcher still had the ball and hadn’t shown you anything. Wait for the throw back: go if he lobs it, stay if he looks.', 'lob') : v(safe ? 'Safe, but he was looking at you' : 'He was looking right at you', '', 'He stood up with his arm back, so he was ready to throw. The delayed steal means go if he lobs it, not go no matter what.', 'lob');
+        if (w === HELD) return v('Smart to stay', '', 'The catcher stood up and looked at you, so the play was off. ' + (shuf ? 'Good runners wait for the lazy lob.' : 'Next time take two shuffles on the pitch, so you’re ready if he lobs it.'), !shuf && 'shuf');
+        if (w === MISSED) return v('You could have gone', '', 'He lobbed it back without looking at you. That’s the one the delayed steal is for. Go as his arm comes up.', 'lob');
+        if (w === STOLE) return v('Delayed steal, safe at second', '', shuf < 2 ? 'Great read on the lob. Get both shuffles in and you’ll be about 5 feet closer.' : 'You saw the lazy lob and took the base before the pitcher could turn around.', shuf < 2 && 'shuf');
+        if (w === CAUGHT) return j > 700 ? v('Caught stealing', '', 'Right read, late start. You left ' + sec(j) + ' after he started to lob it. Go as his arm comes up.', 'lob') : v('Caught stealing', '', shuf < 2 ? 'Right read, but you started too far away. Take both shuffles on the pitch.' : 'Right read and a good start. The pitcher turned and made a perfect throw.', shuf < 2 && 'shuf');
       }
       if (delay() && !pick) {
         if (w === TIPPED) return v(safe ? 'Safe, but you left too soon' : 'You left too soon', '', 'You broke while the ball was still on its way, so everyone saw you go. Take your two shuffles and leave when it reaches the catcher.', 'delay');
