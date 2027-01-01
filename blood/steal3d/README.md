@@ -77,3 +77,8 @@ subjects 9 and 124, free to use. The data was obtained from mocap.cs.cmu.edu. Th
 - The first four (`WATCH`) are only to watch and don't count. They always have two or three pitches and one or two throws over. Then the page asks what the habit is, and the engine waits for `s_next`.
 - Knowing it lets the runner leave up to `FREE` seconds before the first move. On Hard and Expert he breaks the habit once, so the feet still matter.
 - Counting looks and hold times is how runners are taught to scout: peaktraining.ai/baseball/base-runner/film-study, mindandmuscle.ai/blog/parent-guides/teaching-advanced-base-running.
+
+## Throws over that get away
+
+- Full reps only. When he gets back on a pickoff, the throw sometimes gets by the man at the bag (`loose`): 2 rolls a long way, 3 stays close. He gets up, finds the ball, and takes the next base only on a 2. `take_it` is the runner, `gets_by` and `run_loose` are the other team.
+- `OUT_ON_LOOSE` is going when he shouldn't or too late, `LEFT_IT` is staying when the base was there. The time shown is from when it got by.
