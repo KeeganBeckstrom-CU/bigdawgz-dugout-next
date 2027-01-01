@@ -53,3 +53,8 @@
 .g3ans button{min-height:54px;padding:6px 12px;border:0;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;font:inherit;font-size:18px;font-weight:700;line-height:1.15;cursor:pointer}
 .g3ans button:active{background:rgba(255,255,255,.28)}.g3ans .y{background:#1f8f4e}.g3ans .n{background:#b3261e}.g3ans .x{opacity:.45}.g3ans.n3 .x{display:none}
 .g3why .d3go{margin-top:14px}.g3why b{color:var(--ac)}.g3rem{margin:14px 0 4px;font-size:20px;font-weight:800}.g3miss{margin:0;padding:0 0 0 20px;font-size:16.5px;line-height:1.35}.g3miss li{margin:6px 0}
+@media (orientation:landscape) and (max-height:500px){
+  .know .g3scene{max-height:100%;overflow:auto;padding:10px 16px}.know .g3scene h3{font-size:20px}.g3scene .g3ask{margin-top:6px;font-size:17px}.g3ans{margin-top:10px;gap:6px}.g3ans button{min-height:46px;font-size:16px;padding:4px 6px}
+  .g3ans.n3{grid-template-columns:repeat(3,1fr)}.g3ans.n3 .x{display:block}.g3ans.n4{grid-template-columns:repeat(4,1fr)}.g3scene .g3why p{margin-top:8px;font-size:16px}.g3why .d3go{margin-top:10px;min-height:48px;padding:8px}
+}
+@media (max-width:345px){.g3 .d3home .d3seg{gap:4px}.g3 .d3home .s3q+.d3seg button{font-size:13px;padding:0 2px}}
