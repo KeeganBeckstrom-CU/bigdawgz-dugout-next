@@ -343,7 +343,7 @@
       if (H[K.slid] === 1 && lv) L.push(row('Slide', Math.round(H[K.slide]) + ' ft out', H[K.slide] > 6.2 && H[K.slide] < 11.6));
       if ([STOLE, CAUGHT, PICKED, BACKOK, TOOK, OUTDIRT, OUTLOOSE].indexOf(w) >= 0 && !(H[K.loose] && w === BACKOK) && !(w === PICKED && !j)) { var m = Math.abs(H[K.margin]); L.push(row(H[K.safe] ? 'Beat the tag by' : 'Out by', m > 1 ? 'Over 1 s' : sec(m * 1000), !!H[K.safe])); }
       var T = verdict(); if (T.why) habits[T.why] = (habits[T.why] || 0) + 1;
-      ui.card.innerHTML = '<h3 class="' + (H[K.ok] ? 'y' : 'n') + '">' + T.t + '</h3>' + (T.saw ? '<p class="s3saw">' + T.saw + '</p>' : '') + '<p>' + T.fix + '</p><dl>' + L.join('') + '</dl>' + (n && (w === MISSED || w === NOSIGN) ? '<p class="s3seq">' + s + '</p>' : '') + (H[K.canSlow] ? '<button type="button" class="d3b2 s3see" data-d="slow">See his feet in slow motion</button>' : '') + '<button type="button" class="d3go" data-d="nextrep">' + (H[K.rep] + 1 >= H[K.reps] ? 'See how you did' : 'Next rep') + '</button>';
+      ui.card.innerHTML = '<h3 class="' + (H[K.ok] ? 'y' : 'n') + '">' + T.t + '</h3>' + (T.saw ? '<p class="s3saw">' + T.saw + '</p>' : '') + '<p>' + T.fix + '</p><dl>' + L.join('') + '</dl>' + (n && (w === MISSED || w === NOSIGN) ? '<p class="s3seq">' + s + '</p>' : '') + (H[K.canSlow] ? '<button type="button" class="d3b2 s3see" data-d="slow">See his feet in slow motion</button>' : '') + '<button type="button" class="d3go" data-d="nextrep">' + (H[K.rep] + 1 >= H[K.reps] ? 'See how you did' : 'Next rep') + '</button>'; BPToday.words(ui.card);
       var c = ui.card; setTimeout(function () { if (!gone && playing && c.innerHTML && H[K.phase] === 5) c.className = 's3card on'; }, el.dataset.fixed ? 0 : 650);
     }
     function nextRep() { if (scouting() && H[K.rep] === WATCH - 1) return; ui.card.className = 's3card'; E().s_next(kit.game); }
@@ -400,7 +400,7 @@
     function answer(v) {
       if (!kn || kn.got !== null) return; var q = kn.q, ok = q.ok.indexOf(v) >= 0; kn.got = v; kn.i++; if (ok) kn.good++; kn.row = ok ? kn.row + 1 : 0; kn.top = Math.max(kn.top, kn.row); if (!ok) kn.miss.push(q); BPToday.tally('steal3', 'know', ok); BPToday.add('steal3'); set(ui.good, String(kn.good));
       ui.ask.querySelectorAll('.g3ans button').forEach(function (b) { var w = +b.dataset.d.split(':')[1]; b.disabled = true; b.className = q.ok.indexOf(w) >= 0 ? 'y' : w === v ? 'n' : 'x'; });
-      ui.ask.querySelector('.g3why').innerHTML = '<p><b>' + (ok ? kn.row > 2 ? kn.row + ' in a row. ' : 'Right. ' : 'Not that one. ') + '</b>' + q.why + '</p><button type="button" class="d3go" data-d="asknext">' + (kn.i >= kn.n ? 'See how you did' : 'Next') + '</button>';
+      ui.ask.querySelector('.g3why').innerHTML = '<p><b>' + (ok ? kn.row > 2 ? kn.row + ' in a row. ' : 'Right. ' : 'Not that one. ') + '</b>' + q.why + '</p><button type="button" class="d3go" data-d="asknext">' + (kn.i >= kn.n ? 'See how you did' : 'Next') + '</button>'; BPToday.words(ui.ask.querySelector('.g3why'));
       if (ok) snd.step(1); else snd.groan(); if (navigator.vibrate) try { navigator.vibrate(ok ? 12 : [20, 50, 20]); } catch (x) {} if (kn.o.each && kn.i < kn.n) kn.o.each();
     }
     function onAsk() { if (!kn || kn.got === null) return; if (kn.i < kn.n) return askNext(); var k = kn; kn = null; hud.classList.remove('know'); k.o.done(k); }

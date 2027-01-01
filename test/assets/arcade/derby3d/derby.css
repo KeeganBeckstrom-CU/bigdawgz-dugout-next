@@ -166,3 +166,6 @@ a.d3go{display:flex;align-items:center;justify-content:center;text-decoration:no
 .g3ans .y::before,.s3card h3.y::before,.d3rep h3.y::before{content:"\2713\00a0"}.g3ans .n::before,.s3card h3.n::before,.d3rep h3.n::before{content:"\2715\00a0"}
 .d3spot.mark::after{position:absolute;inset:0;display:grid;place-items:center;font:800 15px/1 system-ui,sans-serif;color:#121017;content:"\2715"}.d3spot.mark.y::after{content:"\2713"}
 .lined .d3aim .ring{stroke-width:5}
+/* a baseball word you can tap */
+.bpw{padding:8px 2px;margin:0 -2px;text-decoration:underline dotted var(--ac);text-decoration-thickness:2px;text-underline-offset:4px;cursor:pointer}
+.d3 .bpwd{margin:8px 0 4px!important;padding:10px 12px;border-radius:8px;background:rgba(255,255,255,.1);color:#fff;font-size:17px!important;line-height:1.35;font-weight:500}.bpwd b{color:var(--ac)}
