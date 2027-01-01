@@ -9,7 +9,7 @@ pub fn d_unpack(packed: [u8], mut out: [u8]) -> u32 {
     all.len().to_u32()
 }
 
-/// `mode` 1 Gold Glove, 2 Run the Bases. `pick` is a position (2 first, 3 second, 4 short, 5 third, 6 left, 7 center, 8 right), a base (0 to 3), or 9 for a mix.
+/// `mode` 1 Gold Glove, 2 Run the Bases. `pick` is a position (0 pitcher, 1 catcher, 2 first, 3 second, 4 short, 5 third, 6 left, 7 center, 8 right), a base (0 to 3), or 9 for a mix.
 @export("d_start")
 pub fn d_start(mut g: Game, mode: u32, level: u32, pick: u32, reps: u32, quick: u32, seed: u32) { start(mut g, mode, level, pick, reps, quick, seed) }
 
