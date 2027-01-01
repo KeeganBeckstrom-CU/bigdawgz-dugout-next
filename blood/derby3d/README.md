@@ -28,6 +28,7 @@ Nothing is fetched from the team database or sent anywhere.
   It needs `test/supabase/basepaths-game-rooms.sql` in the team database. Until that has been run it says the lobby isn't open yet. With sample data the teammates are made up.
 - **Real at-bats** (`d_real(1)`): a count and one of seven jobs, like moving a runner or a hit and run. `outcome` turns contact into a hit or an out, `did_job` says whether it helped.
 - **Ball or strike** (`d_real(2)`): one decision after another. The bat finds the ball by itself; right is swinging at a strike or letting a ball go.
+- **Rival drills** (`faceOff` in `derby.js`): a quick match can also be 15 pitches of ball or strike, or five real at-bats each. Contact decides how often a rival is right. Ties keep going until somebody is ahead.
 - **Full derby**: three rounds against seven rivals.
 
 The camera stands still from the first look at the pitcher until the ball is hit (`plate_view`); a test holds it to that. Speed up (`d_fast`) lasts for one ball: the flight runs 14 times as fast, and the result still stays up long enough to read.
