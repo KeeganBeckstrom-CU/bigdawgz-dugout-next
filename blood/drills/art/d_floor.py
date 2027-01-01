@@ -45,7 +45,7 @@ def v3():
 def v4():
     def lg(x,y,z,k,p=60,t=0):return P(QUAD,fL=(x,y,z),kL=k,pL=p,tL=t,hip=(-.03,.43,-.30))
     q=lg(.12,0,-.70,(.05,-1,.6),88);o1_=lg(.52,.26,-.52,(1,-.25,.35),60,50);o2=lg(.40,.42,-.86,(1,-.3,-.1),60,30);k=lg(.14,.86,-.86,(.15,-1,-.2),40);k2=lg(.13,.40,-.78,(.05,-1,.1),70)
-    a=keys(*cyc([o1_,o1_,o2,k,k,k2,q],[.9,.1,.6,.8,.35,.6,.6],3,start=2.0,first=q,one=[1.1,.6,.7,.9,.8,.7,.6]));return ex(a,sh((.3,3.7,150,9,'On hands and knees. Lift one knee out to the side.','Slow'),(3.7,7.4,112,7,'Rotate it back, kick the heel at the sky, and bring it down.','Slow'),(7.4,a.T,60,8,'Back stays flat. 5 each way, each leg.','Slow')),things=[at('mat',0,0,-.25)])
+    a=keys(*cyc([o1_,o1_,o2,k,k,k2,q],[.9,.1,.6,.8,.35,.6,.6],3,start=2.0,first=q,one=[1.1,.6,.7,.9,.8,.7,.6]));return ex(a,sh((.3,3.7,52,12,'On hands and knees. Lift one knee out to the side.','Slow'),(3.7,7.4,112,7,'Rotate it back, kick the heel at the sky, and bring it down.','Slow'),(7.4,a.T,60,8,'Back stays flat. 5 each way, each leg.','Slow')),things=[at('mat',0,0,-.25)])
 PLK=BOX(hip=(0,.43,-.42),pitch=70,bend=0,fL=(.09,0,-1.23),fR=(-.09,0,-1.23),pL=58,pR=58,tL=0,tR=0,kL=(0,-1,.3),kR=(0,-1,.3),hL=W_(.18,.025,.06),hR=W_(-.18,.025,.06),oL=ho(-4),oR=ho(4),eL=(.8,.1,-1),eR=(-.8,.1,-1),sL='open',sR='open',look=(0,-1,.5),lift=.3)
 @clip('a1d','Yoga Push-Up to Cobra','a1')
 def a1d():

@@ -147,6 +147,7 @@ def operator(s,men,things,x,fps,n,tn,plain):
     Q=np.concatenate(Q,1);miss=np.isnan(Q[...,0]);H=np.stack(H,1);el=np.radians(s.el);w=int(1.3*8)|1;sg=.55*8
     near=1.45/2/np.tan(np.radians(s.fov)/2)/.66   # no closer than this, so he has room around him
     def film(az,still=False):
+        hid=0.
         a=np.radians(az);d=np.array([np.sin(a)*np.cos(el),np.sin(el),np.cos(a)*np.cos(el)]);rt=nrm(np.cross([0,1,0],d));up=np.cross(d,rt);X,Y,Z=Q@rt,Q@up,Q@d;hi=lambda v:np.where(miss,-1e3,v).max(1);lo=lambda v:np.where(miss,1e3,v).min(1)
         if still:f=lambda v:np.full(m,v.max());g=lambda v:np.full(m,v.min())
         else:f=lambda v:g1(mx(v,w,mode='nearest'),sg,mode='nearest');g=lambda v:g1(mn(v,w,mode='nearest'),sg,mode='nearest')
@@ -156,7 +157,9 @@ def operator(s,men,things,x,fps,n,tn,plain):
         e=np.where(miss,0,np.maximum(np.abs(X-cx[:,None]),np.abs(Y-cy[:,None]))/tn+Z-z[:,None]).max(1);D=np.maximum(D,0)+max(0,(e-D).max())
         mid=cx[:,None]*rt+cy[:,None]*up+z[:,None]*d;big=(1/(D[:,None]-(H-mid[:,None])@d)).mean(0);big=.6*big[0]+.4*big.mean();sep=1.
         if H.shape[1]>1:u=np.sort(((H-mid[:,None])@rt)/(D[:,None]-(H-mid[:,None])@d)/tn,1);sep=np.percentile(np.diff(u,axis=1).min(1),20)
-        return big,sep,mid,D
+        if H.shape[1]>1 and (s.who is None or 0 in s.who):   # how much of the shot someone stands between the camera and the one doing the drill
+            k=D[:,None]-(H-mid[:,None])@d;u=(H-mid[:,None])@rt/k;hid=((k[:,1:]<k[:,:1]-.35)&(np.abs(u[:,1:]-u[:,:1])<.27/k[:,1:]+.17/k[:,:1])).any(1).mean()
+        return big,sep,mid,D,hid
     unit=1.45/2/np.tan(np.radians(s.fov)/2);b0=film(s.az,True)
     if own:md,D0_=plain;a=np.radians(s.az);b0=((1/(D0_-(H-md)@np.array([np.sin(a)*np.cos(el),np.sin(el),np.cos(a)*np.cos(el)]))).mean(0),b0[1])
     if own:b0=(.6*b0[0][0]+.4*b0[0].mean(),b0[1])
@@ -164,10 +167,10 @@ def operator(s,men,things,x,fps,n,tn,plain):
     best=None
     lim=60 if s.tag=='Full speed' else 20   # a slow teaching shot keeps the side it was meant to be seen from
     for da in range(-lim,lim+1,10):
-        q=film(s.az+da);v=q[0]*(1-abs(da)*.0032)*(1 if q[1]>.26 else .55+q[1])
+        q=film(s.az+da);v=q[0]*(1-abs(da)*.0032)*(1 if q[1]>.26 else .55+q[1])*max(1-3*q[4],.1)
         if best is None or v>best[0]:best=(v,s.az+da,q)
     if best[2][0]<b0[0]*1.10:return None
-    v,az,(big,sep,mid,D)=best;print('   filmed by hand: %s shot %.1f, players %.2f -> %.2f of the picture, %+d degrees'%(s.tag,s.t0,b0[0]*unit,big*unit,az-s.az),flush=True);i=np.arange(len(x));return np.radians(az),np.stack([np.interp(i,ci,mid[:,c]) for c in range(3)],1),np.interp(i,ci,D)
+    v,az,(big,sep,mid,D,_)=best;print('   filmed by hand: %s shot %.1f, players %.2f -> %.2f of the picture, %+d degrees'%(s.tag,s.t0,b0[0]*unit,big*unit,az-s.az),flush=True);i=np.arange(len(x));return np.radians(az),np.stack([np.interp(i,ci,mid[:,c]) for c in range(3)],1),np.interp(i,ci,D)
 def make(id,name,men,shots,things=(),set='field',floor=None,dirt=(),chalk=(),lines=(),marks=(),trails=(),fps=30,wide=None,drill=None,note=None,extra=None):
     """men: [dict(a=Act, hand='glove', hat='cap', no=7, skin=0)]"""
     men=[dict(m) for m in men];n=max(m['a'].n for m in men);ts=[];steps=[];t=0;cam=[];TR=[]
