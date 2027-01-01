@@ -176,3 +176,4 @@ a.d3go{display:flex;align-items:center;justify-content:center;text-decoration:no
 .d3tn.on{opacity:1;pointer-events:auto}.d3tn.on:active{transform:scale(.94)}.d3tn.now{background:#fff;color:#1c1030!important}
 @media (hover:hover) and (pointer:fine){.d3tn::after{content:"T";display:block;width:22px;margin:4px auto 0;border-radius:5px;background:rgba(0,0,0,.34);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3);color:#fff;font-size:13px;line-height:20px;font-weight:700}}
 .d3h.real .d3hint{bottom:calc(env(safe-area-inset-bottom) + 152px)}.d3h.know .d3tn{display:none}
+.d3box .s3work{color:#fff}.d3box .s3work b{color:var(--ac)}
