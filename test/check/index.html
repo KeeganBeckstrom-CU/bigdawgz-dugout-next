@@ -24,6 +24,7 @@
   button:disabled{opacity:.55;cursor:default}
   label{display:block;margin:14px 0 6px;font-weight:600}
   input{width:100%;box-sizing:border-box;min-height:52px;padding:12px 14px;border-radius:14px;border:1.5px solid #34405a;background:#0c1220;color:#fff;font:500 17px Inter,sans-serif}
+  [hidden]{display:none!important}
   input:focus{outline:none;border-color:#3D8BFF;box-shadow:0 0 0 3px rgba(61,139,255,.3)}
   .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .note{padding:12px 14px;border-radius:14px;background:#151d2e;border:1px solid #26304a;color:#c3cad6;font-size:14.5px}
@@ -34,6 +35,16 @@
 <main>
   <h1>Sign-in check</h1>
   <p>Runs every part of signing in against the real team database, so you know it works before families try it. Nothing here touches a team: the practice account it makes is deleted at the end.</p>
+  <form id="gate">
+    <p class="note">Nothing runs until you press Start. It makes a practice account in the real database, so it needs a Basepaths admin's own sign-in.</p>
+    <label for="ge">Admin email</label>
+    <input id="ge" type="email" inputmode="email" autocomplete="username" autocapitalize="off" required>
+    <label for="gp">Password</label>
+    <input id="gp" type="password" autocomplete="current-password" required>
+    <button class="pri" id="start" type="submit">Start the check</button>
+    <p id="gmsg" role="alert" style="margin-top:12px"></p>
+  </form>
+  <div id="rest" hidden>
   <div id="sum" role="status" aria-live="polite">Checking…</div>
   <div id="auto"></div>
   <button class="sec" id="again" type="button">Run the check again</button>
@@ -54,6 +65,7 @@
   <h2>Try the screens yourself</h2>
   <a class="btn pri" id="open" href="../app/">Open the test app with real sign-in</a>
   <a class="btn sec" href="../app/" id="sample">Back to the test app with sample data</a>
+  </div>
 </main>
 <script>
 (function () {
@@ -159,7 +171,18 @@
   /* the test app's real sign-in switch (same storage key the gold tag uses) */
   $('#open').onclick = function () { try { localStorage.setItem('test:bp-real', '1'); } catch (e) {} };
   $('#sample').onclick = function () { try { localStorage.removeItem('test:bp-real'); } catch (e) {} };
-  run();
+
+  /* Start: the database itself says whether this is an admin (dz_test_start). The sign-in is used for that one question, then signed out. */
+  var GE = { bad_login: "That email or password isn't right.", login_locked: 'Too many wrong passwords. Wait 15 minutes.', not_admin: 'Only a Basepaths admin can run this.', offline: "Couldn't reach the database. Check your internet." };
+  $('#gate').onsubmit = async function (e) {
+    e.preventDefault(); var b = $('#start'), t = null; b.disabled = true; $('#gmsg').textContent = 'Checking who you are…';
+    try {
+      t = (await rpc('dz_login', { p_email: $('#ge').value.trim(), p_pw: $('#gp').value })).token;
+      await rpc('dz_test_start', { p_tok: t });
+      $('#gate').hidden = true; $('#rest').hidden = false; run();
+    } catch (x) { $('#gmsg').textContent = GE[x.message] || 'That didn\'t work (' + x.message + ').'; }
+    $('#gp').value = ''; b.disabled = false; if (t) rpc('dz_logout', { p_tok: t }).catch(function () {});
+  };
 })();
 </script>
 <script src="../assets/auto-update.js"></script>

@@ -25,7 +25,7 @@ def call(fn, args, role='anon'):
         names = ', '.join('%s => %%s' % k for k in args)
         vals = [psycopg2.extras.Json(v) if (k == 'p_val' or isinstance(v, (dict, list))) else v for k, v in args.items()]   # like PostgREST: JSON args stay JSON
         cur.execute('select to_jsonb(%s(%s))' % (fn, names), vals)
-        return 200, cur.fetchone()[0]
+        r = cur.fetchone()[0]; return (400 if isinstance(r, dict) and r.get('code') == 'P0001' else 200), r   # a refused password is a reply marked 400 (basepaths-protect.sql)
     except psycopg2.Error as e:
         m = (e.pgerror or str(e)).split('\n')[0].replace('ERROR:  ', '')
         if 'does not exist' in m and 'function' in m: return 404, {'message': 'Could not find the function ' + fn, 'code': 'PGRST202'}
@@ -487,7 +487,13 @@ with sync_playwright() as p:
         c.close()
 
         # ---- the Sign-in check page ----
-        c, g = ctx(real=False); g.goto(B + 'check/'); g.wait_for_function("!document.querySelector('#again').disabled", timeout=15000)
+        c, g = ctx(real=False); n0 = sql('select count(*) from dg_users')[0][0]; seen = []; g.on('request', lambda q: seen.append(q.url) if '/rpc/' in q.url else None); g.goto(B + 'check/'); W(g, 1200)
+        T('check page: opening it does nothing until Start', not seen and g.locator('#start').is_visible() and not g.locator('#rest').is_visible())
+        call('dz_signup', {'p_email': 'boss@check.test', 'p_pw': 'secret1', 'p_name': 'Boss', 'p_role': 'coach'}); sql("update dg_users set is_admin=false where email='boss@check.test'")
+        def start(pw): g.fill('#ge', 'boss@check.test'); g.fill('#gp', pw); g.click('#start'); W(g, 900)
+        start('wrong1'); T('...a wrong password is turned away', "isn't right" in g.inner_text('#gmsg') and not g.locator('#rest').is_visible())
+        start('secret1'); T('...so is someone who isn\'t an admin', 'Only a Basepaths admin' in g.inner_text('#gmsg') and not any('dz_signup' in u for u in seen))
+        sql("update dg_users set is_admin=true where email='boss@check.test'"); start('secret1'); g.wait_for_function("!document.querySelector('#again').disabled", timeout=15000)
         T('check page: all green with everything set up', g.inner_text('#sum') == 'Everything works.' and g.locator('.row.bad').count() == 0)
         T('check page deleted its practice account', call('dz_login', {'p_email': 'x', 'p_pw': 'x'})[0] == 400 and DB.cursor() is not None)
         cur = DB.cursor(); cur.execute("select count(*) from dg_users where email like 'signin-check-%@example.com'"); T('...no practice accounts left', cur.fetchone()[0] == 0); cur.close()
